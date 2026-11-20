@@ -17,7 +17,14 @@ export type AdminUser = {
 
 export type AdminUserPage = { items: AdminUser[]; total: number; page: number; limit: number };
 
-type UserListPayload = { items?: AdminUser[]; users?: AdminUser[]; total?: number; page?: number; limit?: number };
+type UserListPayload = {
+  items?: AdminUser[];
+  users?: AdminUser[];
+  total?: number;
+  page?: number;
+  limit?: number;
+  pagination?: { pageIndex?: number; pageSize?: number; totalCount?: number };
+};
 type UserDetailPayload = AdminUser | { user: AdminUser };
 
 const basePath = "/api/v1/admin/user";
@@ -32,7 +39,12 @@ export const adminUsersService = {
     if (query.status) params.set("status", query.status);
     const response = await api.get<ApiResponse<UserListPayload>>(`${basePath}?${params}`, { signal });
     const payload = response.data;
-    return { items: payload.items ?? payload.users ?? [], total: payload.total ?? 0, page: payload.page ?? query.page, limit: payload.limit ?? query.limit };
+    return {
+      items: payload.items ?? payload.users ?? [],
+      total: payload.pagination?.totalCount ?? payload.total ?? 0,
+      page: payload.pagination?.pageIndex ?? payload.page ?? query.page,
+      limit: payload.pagination?.pageSize ?? payload.limit ?? query.limit,
+    };
   },
   async detail(id: string, signal?: AbortSignal): Promise<AdminUser> {
     if (staffAdminDemoEnabled) return (await import("../demo/admin-users-demo")).adminUsersDemo.detail(id);

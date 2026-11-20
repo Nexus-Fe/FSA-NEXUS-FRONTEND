@@ -21,7 +21,14 @@ export type SellerRegistration = {
 
 export type SellerRegistrationPage = { items: SellerRegistration[]; total: number; page: number; limit: number };
 
-type ListPayload = { items?: SellerRegistration[]; registrations?: SellerRegistration[]; total?: number; page?: number; limit?: number };
+type ListPayload = {
+  items?: SellerRegistration[];
+  registrations?: SellerRegistration[];
+  total?: number;
+  page?: number;
+  limit?: number;
+  pagination?: { pageIndex?: number; pageSize?: number; totalCount?: number };
+};
 
 const basePath = "/api/v1/admin/seller-registrations";
 const detailPath = (id: string) => `${basePath}/${encodeURIComponent(id)}`;
@@ -33,7 +40,12 @@ export const sellerRegistrationsService = {
     if (query.status) params.set("status", query.status);
     const response = await api.get<ApiResponse<ListPayload>>(`${basePath}?${params}`, { signal });
     const payload = response.data;
-    return { items: payload.items ?? payload.registrations ?? [], total: payload.total ?? 0, page: payload.page ?? query.page, limit: payload.limit ?? query.limit };
+    return {
+      items: payload.items ?? payload.registrations ?? [],
+      total: payload.pagination?.totalCount ?? payload.total ?? 0,
+      page: payload.pagination?.pageIndex ?? payload.page ?? query.page,
+      limit: payload.pagination?.pageSize ?? payload.limit ?? query.limit,
+    };
   },
   async detail(id: string, signal?: AbortSignal): Promise<SellerRegistration> {
     if (staffAdminDemoEnabled) return (await import("../demo/seller-registrations-demo")).sellerRegistrationsDemo.detail(id);

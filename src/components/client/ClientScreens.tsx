@@ -116,10 +116,12 @@ export const StaffSellerDetailScreenClient = dynamic(
   { ssr: false, loading: ScreenLoading },
 );
 export const StaffReportsScreenClient = dynamic(
-  () => import("@/features/staff/StaffScreens").then((module) => module.StaffReportsScreen),
+  () => import("@/features/staff/StaffPhase2Screens").then((module) => module.StaffReportsPhase2Screen),
   { ssr: false, loading: ScreenLoading },
 );
 export const StaffQueueScreenClient = dynamic(() => import("@/features/staff/StaffScreens").then((module) => module.StaffQueueScreen), { ssr: false, loading: ScreenLoading });
+export const StaffWithdrawalsScreenClient = dynamic(() => import("@/features/staff/StaffPhase2Screens").then((module) => module.StaffWithdrawalsScreen), { ssr: false, loading: ScreenLoading });
+export const StaffModerationScreenClient = dynamic(() => import("@/features/staff/StaffPhase2Screens").then((module) => module.StaffModerationScreen), { ssr: false, loading: ScreenLoading });
 
 export const AdminUsersScreenClient = dynamic(
   () => import("@/features/admin/AdminUsersScreen").then((module) => module.AdminUsersScreen),
@@ -130,7 +132,12 @@ export const AdminRolesScreenClient = dynamic(
   { ssr: false, loading: ScreenLoading },
 );
 export const AdminOverviewScreenClient = dynamic(() => import("@/features/admin/AdminScreens").then((module) => module.AdminOverviewScreen), { ssr: false, loading: ScreenLoading });
-export const AdminAuditLogScreenClient = dynamic(() => import("@/features/admin/AdminScreens").then((module) => module.AdminAuditLogScreen), { ssr: false, loading: ScreenLoading });
+export const AdminAuditLogScreenClient = dynamic(() => import("@/features/admin/AdminPhase2Screens").then((module) => module.AdminAuditLogPhase2Screen), { ssr: false, loading: ScreenLoading });
 export const AdminContractScreenClient = dynamic(() => import("@/features/admin/AdminScreens").then((module) => module.AdminContractScreen), { ssr: false, loading: ScreenLoading });
 export const AdminCategoriesScreenClient = dynamic(() => import("@/features/admin/AdminCategoriesScreen").then((module) => module.AdminCategoriesScreen), { ssr: false, loading: ScreenLoading });
+export const AdminCouponsScreenClient = dynamic(() => import("@/features/admin/AdminPhase2Screens").then((module) => module.AdminCouponsScreen), { ssr: false, loading: ScreenLoading });
+export const AdminLedgerScreenClient = dynamic(() => import("@/features/admin/AdminPhase2Screens").then((module) => module.AdminLedgerScreen), { ssr: false, loading: ScreenLoading });
+export const AdminLedgerReconciliationScreenClient = dynamic(() => import("@/features/admin/AdminPhase2Screens").then((module) => module.AdminLedgerReconciliationScreen), { ssr: false, loading: ScreenLoading });
+export const AdminConfigsScreenClient = dynamic(() => import("@/features/admin/AdminPhase2Screens").then((module) => module.AdminConfigsScreen), { ssr: false, loading: ScreenLoading });
+export const AdminSystemHealthScreenClient = dynamic(() => import("@/features/admin/AdminPhase2Screens").then((module) => module.AdminSystemHealthScreen), { ssr: false, loading: ScreenLoading });
 

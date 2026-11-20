@@ -28,7 +28,6 @@ export const staffNavigation: NavigationItem[] = [
   { label: "Báo cáo & khiếu nại", href: ROUTES.staff.reports, icon: "flag" },
   { label: "Duyệt yêu cầu rút", href: ROUTES.staff.withdrawals, icon: "wallet" },
   { label: "Kiểm duyệt sản phẩm", href: ROUTES.staff.productModeration, icon: "grid" },
-  { label: "Sai lệch giao dịch", href: ROUTES.staff.discrepancies, icon: "orders" },
 ];
 
 export const adminNavigation: NavigationItem[] = [

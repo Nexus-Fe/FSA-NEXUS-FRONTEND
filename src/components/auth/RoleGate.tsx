@@ -41,6 +41,11 @@ export function RoleGate({ allowedRoles, children, demoAccess = false }: { allow
 
 export function StaffAdminDemoGate({ allowedRoles, children }: { allowedRoles: string[]; children: ReactNode }) {
   const pathname = usePathname();
-  const demoRoute = pathname === "/admin/categories" || pathname === "/admin/users" || pathname === "/staff/sellers" || /^\/staff\/sellers\/[^/]+$/.test(pathname);
+  const demoRoute = ["/admin/categories", "/admin/users", "/staff/sellers", "/staff/withdrawals", "/staff/reports", "/staff/product-moderation", "/admin/coupons", "/admin/ledger", "/admin/configs", "/admin/audit-log", "/admin/system-health"].includes(pathname) || /^\/staff\/sellers\/[^/]+$/.test(pathname) || /^\/admin\/ledger\/reconciliation\/[^/]+$/.test(pathname);
   return <RoleGate allowedRoles={allowedRoles} demoAccess={demoRoute}>{children}</RoleGate>;
+}
+
+export function SellerPhase2DemoGate({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  return <RoleGate allowedRoles={["Seller"]} demoAccess={pathname === "/seller/wallet" || pathname === "/seller/withdrawals"}>{children}</RoleGate>;
 }

@@ -1,5 +1,5 @@
-import { AdminContractScreenClient } from "@/components/client/ClientScreens";
+import { AdminLedgerScreenClient } from "@/components/client/ClientScreens";
 
 export default function AdminLedgerPage() {
-  return <AdminContractScreenClient screen="ledger" />;
+  return <AdminLedgerScreenClient />;
 }

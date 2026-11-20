@@ -18,14 +18,14 @@ const statuses = [
 
 function statusLabel(status: string): string {
   const value = status.toUpperCase();
-  if (value === "PENDING" || value === "PENDING_APPROVAL") return "Chờ duyệt";
+  if (value === "PENDING" || value === "PENDING_APPROVAL" || value === "PENDINGAPPROVAL") return "Chờ duyệt";
   if (value === "APPROVED") return "Đã duyệt";
   if (value === "REJECTED") return "Từ chối";
   return status;
 }
 
 function isPending(status: string): boolean {
-  return ["PENDING", "PENDING_APPROVAL"].includes(status.toUpperCase());
+  return ["PENDING", "PENDING_APPROVAL", "PENDINGAPPROVAL"].includes(status.toUpperCase());
 }
 
 function documentUrl(value?: string | null): string | null {

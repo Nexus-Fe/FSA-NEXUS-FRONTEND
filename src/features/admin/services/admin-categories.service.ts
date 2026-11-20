@@ -37,7 +37,8 @@ export const adminCategoriesService = {
   },
   async create(input: CategoryInput): Promise<void> {
     if (staffAdminDemoEnabled) return (await import("../demo/admin-categories-demo")).adminCategoriesDemo.create(input);
-    await api.post<ApiResponse<AdminCategory>>("/api/v1/categories", input);
+    const { parentId, ...fields } = input;
+    await api.post<ApiResponse<AdminCategory>>("/api/v1/categories", parentId ? { ...fields, parentId } : fields);
   },
   async update(id: string, input: CategoryInput & { isActive: boolean }): Promise<void> {
     if (staffAdminDemoEnabled) return (await import("../demo/admin-categories-demo")).adminCategoriesDemo.update(id, input);
