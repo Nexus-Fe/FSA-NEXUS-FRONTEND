@@ -117,7 +117,9 @@ export const ERROR_DICTIONARY: Record<string, Entry> = {
 
   SYSTEM_VOUCHER_NOT_ALLOWED_FOR_COD: { message: "Mã giảm giá của sàn không dùng được khi thanh toán khi nhận hàng (COD).", hint: "Bỏ mã của sàn hoặc chọn thanh toán bằng ví." },
   ORDER_NOT_FOUND: { message: "Không tìm thấy đơn hàng." },
+  ORDER_CANNOT_BE_CANCELLED: { message: "Đơn hàng này không thể hủy vì đã được người bán xác nhận hoặc đang được xử lý giao.", hint: RELOAD },
   SUB_ORDER_NOT_FOUND: { message: "Không tìm thấy đơn của gian hàng." },
+  SUB_ORDER_CANNOT_BE_CANCELLED: { message: "Đơn hàng của gian hàng này không thể hủy vì người bán đã xác nhận hoặc đơn đã được xử lý giao.", hint: RELOAD },
   ORDER_EMPTY: { message: "Đơn hàng không còn sản phẩm nào đang hoạt động." },
   INVALID_STATUS: { message: "Đơn hàng không ở trạng thái cho phép thao tác này.", hint: RELOAD },
   ORDER_PAYMENT_DEADLINE_EXPIRED: { message: "Đơn hàng đã quá hạn thanh toán.", hint: "Đặt lại đơn mới từ giỏ hàng." },
