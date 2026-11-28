@@ -15,7 +15,6 @@ import {
   ShipmentTimelineList,
   type PagedShipments,
   type ShipmentDetail,
-  type ShipmentStatusOverview,
   type SubOrderShipment,
 } from "@/features/fulfillment";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -107,12 +106,6 @@ const GHN_SIMULATE_STATUS_OPTIONS: readonly GhnSimOption[] = [
     targetEnum: "Cancelled",
     description: "Hủy bỏ yêu cầu giao vận trên hệ thống GHN.",
   },
-];
-
-const GHN_CARRIER_ACTION_OPTIONS: readonly SelectBoxOption[] = [
-  { value: "cancel", label: "Hủy vận đơn trên GHN (cancel) — Khi chưa lấy hàng" },
-  { value: "return", label: "Yêu cầu chuyển hoàn (return) — Khi giao lỗi hoặc lưu kho" },
-  { value: "storing", label: "Yêu cầu giao lại / Nhập kho (storing) — Khi lưu kho hoặc chờ trả" },
 ];
 
 const SHIPMENT_STATUS_ORDER: Record<string, number> = {
@@ -326,13 +319,6 @@ export function AdminShipmentsScreen() {
   const [reason, setReason] = useState("");
   const [force, setForce] = useState(false);
 
-  // Dual state & GHN-first controls
-  const [carrierOverview, setCarrierOverview] = useState<ShipmentStatusOverview | null>(null);
-  const [carrierLoading, setCarrierLoading] = useState(false);
-  const [syncLoading, setSyncLoading] = useState(false);
-  const [updateMode, setUpdateMode] = useState<"system_first" | "ghn_first">("system_first");
-  const [ghnActionStatus, setGhnActionStatus] = useState<"cancel" | "return" | "storing">("cancel");
-
   const [lookupLoading, setLookupLoading] = useState(() => Boolean(readInitialQueryParams().code));
   const [submitting, setSubmitting] = useState(false);
   const [printLoading, setPrintLoading] = useState(false);
@@ -352,23 +338,6 @@ export function AdminShipmentsScreen() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const hydratedRef = useRef(false);
-
-  const fetchLiveCarrierStatus = useCallback(async (trackingCode: string) => {
-    const code = trackingCode?.trim();
-    if (!code) {
-      setCarrierOverview(null);
-      return;
-    }
-    setCarrierLoading(true);
-    try {
-      const overview = await fulfillmentService.getCarrierLiveStatus(code);
-      setCarrierOverview(overview);
-    } catch {
-      setCarrierOverview(null);
-    } finally {
-      setCarrierLoading(false);
-    }
-  }, []);
 
   const activeSort = SORT_OPTIONS.find((s) => s.value === sortOption) ?? SORT_OPTIONS[0];
   const statusQuery = selectedStatuses.join(",");
@@ -574,7 +543,6 @@ export function AdminShipmentsScreen() {
         if (shipment) {
           setActiveShipment(shipment);
           setInputCode(getShipmentCodeKey(shipment));
-          void fetchLiveCarrierStatus(shipment.trackingNumber ?? shipment.ghnOrderCode ?? shipment.id);
           if (initial.modal === "seller") {
             setModalState({ type: "seller", tab: initial.tab });
           } else if (initial.modal === "buyer") {
@@ -596,7 +564,7 @@ export function AdminShipmentsScreen() {
     return () => {
       active = false;
     };
-  }, [resolveShipmentByAnyCode, fetchLiveCarrierStatus]);
+  }, [resolveShipmentByAnyCode]);
 
   const effectiveSelectedStatus = useMemo(() => {
     if (!activeShipment || force) return selectedStatus;
@@ -623,16 +591,13 @@ export function AdminShipmentsScreen() {
       setMasterOrderShipments(masterShipments);
       if (!shipment) {
         setActiveShipment(null);
-        setCarrierOverview(null);
         setErrorMessage(`Không tìm thấy vận đơn nào khớp với mã "${code}".`);
         return;
       }
       setActiveShipment(shipment);
       setInputCode(getShipmentCodeKey(shipment));
-      void fetchLiveCarrierStatus(shipment.trackingNumber ?? shipment.ghnOrderCode ?? shipment.id);
     } catch (cause) {
       setActiveShipment(null);
-      setCarrierOverview(null);
       setErrorMessage(
         cause instanceof Error && cause.message
           ? cause.message
@@ -662,43 +627,6 @@ export function AdminShipmentsScreen() {
     }
   }
 
-  async function executeGhnFirstSwitch() {
-    const tracking = activeShipment?.trackingNumber || activeShipment?.ghnOrderCode || inputCode.trim();
-    if (!tracking) {
-      setErrorMessage("Vui lòng nhập mã vận đơn GHN hoặc SubOrder ID để cập nhật trạng thái.");
-      return;
-    }
-    setSubmitting(true);
-    setErrorMessage("");
-    setSuccessMessage("");
-    try {
-      const res = await fulfillmentService.switchCarrierStatus({
-        trackingNumber: tracking,
-        status: ghnActionStatus,
-        reasonCode: reason ? "ADMIN_MANUAL_ACTION" : undefined,
-        reason: reason.trim() || undefined,
-        note: description.trim() || undefined,
-      });
-
-      setSuccessMessage(
-        `Lệnh đổi trạng thái trên GHN thành công! Trạng thái GHN: "${res.ghnStatus}". Hệ thống đã đồng bộ trạng thái vận đơn sang "${shipmentStatusLabel(res.currentStatus)}" ${
-          res.commerceStatusNotified ? `và cập nhật SubOrder (${res.commerceStatusNotified}).` : ""
-        }`,
-      );
-
-      setRefreshTrigger((v) => v + 1);
-      const { shipment: updated } = await resolveShipmentByAnyCode(res.trackingNumber || tracking);
-      if (updated) {
-        setActiveShipment(updated);
-      }
-      await fetchLiveCarrierStatus(res.trackingNumber || tracking);
-    } catch (cause) {
-      setErrorMessage(formatError(describeError(cause, { operation: "write" })));
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
   async function executeSimulateStatus(targetStatusValue: string, customDesc?: string) {
     const tracking = inputCode.trim();
     if (!tracking) {
@@ -721,22 +649,12 @@ export function AdminShipmentsScreen() {
         shipperPhone: shipperPhone.trim() || "0901234567",
         reason: reason.trim() || undefined,
         force,
-        strategy: "SystemFirst",
       });
 
-      let ghnNotice = "";
-      if (res.ghnSync) {
-        if (res.ghnSync.attempted && res.ghnSync.success) {
-          ghnNotice = ` Đồng thời cổng GHN đã cập nhật (${res.ghnSync.ghnStatus}).`;
-        } else if (res.ghnSync.attempted && !res.ghnSync.success) {
-          ghnNotice = ` (Lưu ý: Đồng bộ GHN: ${res.ghnSync.message}, hệ thống đã cập nhật thành công nội bộ).`;
-        }
-      }
-
       setSuccessMessage(
-        `Cập nhật trạng thái hệ thống thành công! Trạng thái vận đơn: "${shipmentStatusLabel(res.currentStatus ?? res.newStatus)}". ${
+        `Cập nhật trạng thái giả lập thành công! Trạng thái vận đơn: "${shipmentStatusLabel(res.currentStatus ?? res.newStatus)}". ${
           res.commerceStatusNotified ? `Đã đồng bộ sang Commerce SubOrder (${res.commerceStatusNotified}).` : ""
-        }${ghnNotice}`,
+        }`,
       );
 
       setRefreshTrigger((v) => v + 1);
@@ -744,7 +662,6 @@ export function AdminShipmentsScreen() {
       if (updated) {
         setActiveShipment(updated);
       }
-      await fetchLiveCarrierStatus(res.trackingNumber || tracking);
     } catch (cause) {
       setErrorMessage(formatError(describeError(cause, { operation: "write" })));
     } finally {
@@ -754,11 +671,7 @@ export function AdminShipmentsScreen() {
 
   async function handleSimulateSubmit(event: FormEvent) {
     event.preventDefault();
-    if (updateMode === "ghn_first") {
-      await executeGhnFirstSwitch();
-    } else {
-      await executeSimulateStatus(effectiveSelectedStatus, description);
-    }
+    await executeSimulateStatus(effectiveSelectedStatus, description);
   }
 
   async function handlePrintLabel(shipmentId?: string) {
@@ -787,8 +700,7 @@ export function AdminShipmentsScreen() {
     setMasterOrderShipments([]);
     setModalState(null);
     setErrorMessage("");
-    setSuccessMessage(`Đã chọn vận đơn ${code}. Bạn có thể thao tác vòng đời GHN bên dưới.`);
-    void fetchLiveCarrierStatus(shipment.trackingNumber ?? shipment.ghnOrderCode ?? shipment.id);
+    setSuccessMessage(`Đã chọn vận đơn ${code}. Bạn có thể giả lập tiến trình giao hàng bên dưới.`);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 

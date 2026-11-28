@@ -125,14 +125,6 @@ export type SimulateShipperStatusParams = {
   reason?: string;
   podUrl?: string;
   force?: boolean;
-  strategy?: "SystemFirst" | string;
-};
-
-export type GhnSyncAttemptResult = {
-  attempted: boolean;
-  success: boolean;
-  message?: string | null;
-  ghnStatus?: string | null;
 };
 
 export type SimulateShipperStatusResult = {
@@ -142,50 +134,6 @@ export type SimulateShipperStatusResult = {
   previousStatus: string;
   currentStatus: string;
   newStatus?: string;
-  commerceStatusNotified?: string | null;
-  isSuccess: boolean;
-  message: string;
-  ghnSync?: GhnSyncAttemptResult | null;
-};
-
-export type CarrierLiveStatus = {
-  isAvailable: boolean;
-  orderCode: string | null;
-  rawStatus: string | null;
-  mappedStatus: string | null;
-  description: string | null;
-  updatedAt: string | null;
-  errorMessage?: string | null;
-};
-
-export type ShipmentStatusOverview = {
-  shipmentId: string;
-  orderId: string;
-  subOrderNo?: string | null;
-  trackingNumber?: string | null;
-  ghnOrderCode?: string | null;
-  systemShipmentStatus: string;
-  expectedSubOrderStatus: string;
-  systemUpdatedAt: string;
-  carrierStatus: CarrierLiveStatus;
-  isSynchronized: boolean;
-  syncMessage: string;
-};
-
-export type SwitchCarrierStatusParams = {
-  trackingNumber: string;
-  status: string;
-  reasonCode?: string;
-  reason?: string;
-  note?: string;
-};
-
-export type SwitchCarrierStatusResult = {
-  trackingNumber: string;
-  orderId: string;
-  previousStatus: string;
-  currentStatus: string;
-  ghnStatus: string;
   commerceStatusNotified?: string | null;
   isSuccess: boolean;
   message: string;
