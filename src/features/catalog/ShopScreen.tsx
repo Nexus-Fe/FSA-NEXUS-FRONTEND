@@ -15,6 +15,14 @@ import { ROUTES } from "@/constants/routes";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
+import { sellerService } from "@/features/seller/services/seller.service";
+import {
+  normalizeShowcaseConfig,
+  SHOWCASE_PRODUCT_BADGE_LABELS,
+  SHOWCASE_PRODUCT_BADGE_TONES,
+  SHOWCASE_VOUCHER_BADGE_LABELS,
+  type SellerShowcaseConfig,
+} from "@/features/seller/shop-showcase-state";
 import { CatalogScreen } from "./CatalogScreens";
 
 type PublicSellerProfile = {
@@ -68,13 +76,16 @@ type ShopPageState = {
   sellerId: string;
   activeTab: ShopMiniTab;
   copiedHotline: boolean;
+  copiedVoucherCode: string | null;
 };
 
 type ShopPageAction =
   | { type: "SYNC_ROUTE"; sellerId: string; activeTab: ShopMiniTab }
   | { type: "SET_TAB"; tab: ShopMiniTab }
   | { type: "HOTLINE_COPIED" }
-  | { type: "RESET_COPIED" };
+  | { type: "RESET_COPIED" }
+  | { type: "VOUCHER_COPIED"; code: string }
+  | { type: "RESET_VOUCHER_COPIED" };
 
 function shopPageReducer(state: ShopPageState, action: ShopPageAction): ShopPageState {
   switch (action.type) {
@@ -84,6 +95,7 @@ function shopPageReducer(state: ShopPageState, action: ShopPageAction): ShopPage
         sellerId: action.sellerId,
         activeTab: action.activeTab,
         copiedHotline: state.sellerId === action.sellerId ? state.copiedHotline : false,
+        copiedVoucherCode: state.sellerId === action.sellerId ? state.copiedVoucherCode : null,
       };
     case "SET_TAB":
       return state.activeTab === action.tab ? state : { ...state, activeTab: action.tab };
@@ -91,12 +103,17 @@ function shopPageReducer(state: ShopPageState, action: ShopPageAction): ShopPage
       return { ...state, copiedHotline: true };
     case "RESET_COPIED":
       return state.copiedHotline ? { ...state, copiedHotline: false } : state;
+    case "VOUCHER_COPIED":
+      return { ...state, copiedVoucherCode: action.code };
+    case "RESET_VOUCHER_COPIED":
+      return state.copiedVoucherCode ? { ...state, copiedVoucherCode: null } : state;
   }
 }
 
 type ShopPageContextValue = {
   state: ShopPageState;
   profile: PublicSellerProfile | null;
+  showcase: SellerShowcaseConfig | null;
   loading: boolean;
   error: Error | null;
   reload: () => void;
@@ -137,6 +154,7 @@ export function ShopScreen() {
     sellerId,
     activeTab: urlTab,
     copiedHotline: false,
+    copiedVoucherCode: null,
   });
 
   useEffect(() => {
@@ -149,15 +167,31 @@ export function ShopScreen() {
     return () => window.clearTimeout(timeout);
   }, [state.copiedHotline]);
 
+  useEffect(() => {
+    if (!state.copiedVoucherCode) return;
+    const timeout = window.setTimeout(() => dispatch({ type: "RESET_VOUCHER_COPIED" }), 2500);
+    return () => window.clearTimeout(timeout);
+  }, [state.copiedVoucherCode]);
+
   const key = sellerId ? `/api/v1/sellers/${encodeURIComponent(sellerId)}` : null;
   const profile = useApiResource(key, async (signal) => {
     if (!key) throw new Error("Thiếu thông tin gian hàng.");
     return unwrap(await api.get<ApiResponse<PublicSellerProfile> | PublicSellerProfile>(key, { signal }));
   });
 
+  const showcaseKey = sellerId ? `/api/v1/sellers/${encodeURIComponent(sellerId)}/showcase` : null;
+  const showcaseResource = useApiResource(showcaseKey, async (signal) => {
+    if (!sellerId) return null;
+    try {
+      return normalizeShowcaseConfig(unwrap(await sellerService.getPublicShowcase(sellerId, signal)));
+    } catch {
+      return null;
+    }
+  });
+
   const featuredKey =
     sellerId && state.activeTab === "overview"
-      ? `/api/v1/products/search?${new URLSearchParams({ page: "1", pageSize: "8", saleType: "REGULAR", status: "ACTIVE", sellerId })}`
+      ? `/api/v1/products/search?${new URLSearchParams({ page: "1", pageSize: "24", saleType: "REGULAR", status: "ACTIVE", sellerId })}`
       : null;
   const featuredProducts = useApiResource(featuredKey, async (signal) => {
     if (!featuredKey) return { items: [], totalCount: 0 };
@@ -189,11 +223,29 @@ export function ShopScreen() {
     () => ({
       state,
       profile: profile.data,
+      showcase: showcaseResource.data,
       loading: profile.loading,
       error: profile.error,
       reload: profile.reload,
     }),
-    [state, profile.data, profile.loading, profile.error, profile.reload],
+    [state, profile.data, showcaseResource.data, profile.loading, profile.error, profile.reload],
+  );
+
+  const showcase = showcaseResource.data;
+  const pinnedShowcaseProducts = useMemo(() => {
+    if (!showcase?.enabled || !showcase.featuredSection.pinnedProducts.length) return [];
+    const byId = new Map(featuredRows.map((item) => [item.id, item]));
+    return showcase.featuredSection.pinnedProducts
+      .map((pinned) => {
+        const product = byId.get(pinned.productId);
+        return product ? { pinned, product } : null;
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+  }, [showcase, featuredRows]);
+
+  const showVoucherHero = Boolean(
+    showcase?.enabled &&
+      (showcase.voucherSection.description.trim() || showcase.voucherSection.pinnedVouchers.length > 0),
   );
 
   function switchTab(nextTab: ShopMiniTab) {
@@ -207,6 +259,15 @@ export function ShopScreen() {
     try {
       await navigator.clipboard.writeText(hotline);
       dispatch({ type: "HOTLINE_COPIED" });
+    } catch {
+      /* Clipboard permission unavailable */
+    }
+  }
+
+  async function copyVoucherCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      dispatch({ type: "VOUCHER_COPIED", code });
     } catch {
       /* Clipboard permission unavailable */
     }
@@ -282,6 +343,91 @@ export function ShopScreen() {
 
           {state.activeTab === "overview" && (
             <div className="public-shop-mini-layout" role="tabpanel" aria-label="Dạo shop">
+              {showVoucherHero && showcase && (
+                <Card className="card-pad shop-voucher-hero" aria-label="Ưu đãi và Voucher của gian hàng">
+                  <p className="overline">Ưu đãi gian hàng</p>
+                  <h2>{showcase.voucherSection.title || "Ưu đãi & Voucher của gian hàng"}</h2>
+                  {showcase.voucherSection.description && (
+                    <p className="shop-voucher-hero-desc">{showcase.voucherSection.description}</p>
+                  )}
+                  {showcase.voucherSection.pinnedVouchers.length > 0 && (
+                    <div className="shop-voucher-grid">
+                      {showcase.voucherSection.pinnedVouchers.map((v) => (
+                        <div className="shop-voucher-ticket" key={v.voucherId}>
+                          <div className="shop-voucher-ticket-head">
+                            <strong>{v.code}</strong>
+                            {v.badge && (
+                              <Badge tone={v.badge === "HOT" ? "red" : "sky"}>
+                                {SHOWCASE_VOUCHER_BADGE_LABELS[v.badge]}
+                              </Badge>
+                            )}
+                          </div>
+                          <p>
+                            {v.discountType === "Percentage"
+                              ? `Giảm ${v.discountValue}%${v.maxDiscountAmount ? ` (tối đa ${formatMoney(v.maxDiscountAmount)})` : ""}`
+                              : `Giảm ${formatMoney(v.discountValue)}`}
+                          </p>
+                          <small>{v.name} · Đơn từ {formatMoney(v.minOrderAmount)}</small>
+                          <button
+                            type="button"
+                            className="button button-secondary button-small"
+                            onClick={() => void copyVoucherCode(v.code)}
+                          >
+                            {state.copiedVoucherCode === v.code ? "Đã sao chép mã" : "Sao chép mã"}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              )}
+
+              {pinnedShowcaseProducts.length > 0 && showcase && (
+                <section aria-labelledby="shop-pinned-showcase-title">
+                  <SectionHeading
+                    id="shop-pinned-showcase-title"
+                    title={showcase.featuredSection.title || "Sản phẩm Sale & Bán chạy nhất"}
+                    hint="Những sản phẩm đang có ưu đãi hoặc nổi bật nhất do gian hàng chọn lọc."
+                    action={
+                      <button type="button" className="button button-secondary button-small" onClick={() => switchTab("products")}>
+                        Xem tất cả sản phẩm <Icon name="arrow" size={14} />
+                      </button>
+                    }
+                  />
+                  <div className="product-grid catalog-products">
+                    {pinnedShowcaseProducts.map(({ pinned, product }) => {
+                      const hasPriceRange = typeof product.maxPrice === "number" && typeof product.price === "number" && product.maxPrice > product.price;
+                      return (
+                        <article className="product-card" key={product.id}>
+                          <Link href={ROUTES.catalog.product(product.id)} className="product-media">
+                            <BackendImage src={resolveImageUrl(product.imageUrl ?? null)} alt={product.name} compact />
+                          </Link>
+                          <div className="product-body">
+                            <div className="shop-featured-badges">
+                              <Badge tone={SHOWCASE_PRODUCT_BADGE_TONES[pinned.badge]}>
+                                {SHOWCASE_PRODUCT_BADGE_LABELS[pinned.badge]}
+                              </Badge>
+                              {pinned.voucherCode && <Badge tone="indigo">Mã {pinned.voucherCode}</Badge>}
+                            </div>
+                            <h3><Link href={ROUTES.catalog.product(product.id)}><TruncatedText text={product.name} label="Tên sản phẩm" block /></Link></h3>
+                            <p className="product-seller">Đang bán</p>
+                            <div className="product-bottom">
+                              <div className="product-card-price">
+                                <span>{hasPriceRange ? "Giá từ" : "Giá bán"}</span>
+                                <strong>{formatMoney(product.price ?? Number.NaN)}</strong>
+                              </div>
+                              <Link aria-label={`Xem ${product.name}`} href={ROUTES.catalog.product(product.id)} className="round-link">
+                                <Icon name="arrow" size={18} />
+                              </Link>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
               {shopCategories.length > 0 && (
                 <Card className="card-pad">
                   <SectionHeading

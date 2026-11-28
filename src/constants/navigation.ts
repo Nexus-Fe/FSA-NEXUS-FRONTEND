@@ -41,6 +41,7 @@ export const sellerNavigationSections: NavigationSection[] = [
         { label: "Quản lý sản phẩm", href: ROUTES.seller.products, icon: "package" },
         { label: "Quản lý kho", href: ROUTES.seller.inventory, icon: "warehouse" },
         { label: "Hồ sơ gian hàng", href: ROUTES.seller.shop, icon: "store" },
+        { label: "Quản lý gian hàng", href: ROUTES.seller.shopManagement, icon: "sliders" },
       ],
     },
   },
