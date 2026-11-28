@@ -2466,6 +2466,7 @@ export function SellerOrdersScreen() {
   );
 
   async function acceptOrder(sub: SellerSubOrderSummary) {
+    if (busyId) return;
     setBusyId(sub.subOrderId);
     setFeedback("");
     setActionError("");
@@ -2478,6 +2479,7 @@ export function SellerOrdersScreen() {
       resource.reload();
     } catch (reason) {
       setActionError(msg(reason as Error));
+      resource.reload();
     } finally {
       setBusyId(null);
     }
@@ -2705,14 +2707,14 @@ export function SellerOrderDetailScreen() {
   const canRetryShipment = Boolean(
     sub &&
       needsShipmentRetry(sub.status, effectiveTrackingCode) &&
-      (!accepted || shipmentInfo.data !== undefined),
+      (!accepted || shipmentInfo.data !== undefined || Boolean(shipmentInfo.error)),
   );
   const canAccept = Boolean(sub && canSellerAccept(sub));
   const pickShifts = useApiResource(canAccept ? "shipping-pick-shifts" : null, (signal) => fulfillmentService.getPickShifts(signal));
   const [selectedPickShiftId, setSelectedPickShiftId] = useState<number | null>(null);
 
   async function handleAccept() {
-    if (!sub) return;
+    if (!sub || busy) return;
     setBusy(true);
     setFeedback("");
     setActionError("");

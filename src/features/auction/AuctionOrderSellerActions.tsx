@@ -34,7 +34,7 @@ export function AuctionOrderSellerActions({ orderId }: { orderId: string }) {
   const canRetryShipment = Boolean(
     (status === "CONFIRMED" || status === "SELLERACCEPTED") &&
       !effectiveTrackingCode &&
-      timeline.data !== undefined,
+      (timeline.data !== undefined || Boolean(timeline.error)),
   );
 
   const parsedShipping = (() => {
@@ -85,6 +85,7 @@ export function AuctionOrderSellerActions({ orderId }: { orderId: string }) {
             : "Không thể xử lý đơn đấu giá.",
       );
       order.reload();
+      if (accept) timeline.reload();
     } finally {
       setBusy(false);
     }

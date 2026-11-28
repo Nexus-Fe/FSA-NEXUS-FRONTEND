@@ -66,7 +66,7 @@ export const ERROR_DICTIONARY: Record<string, Entry> = {
   BUSINESS_RULE_VIOLATION: { message: "Thao tác không hợp lệ theo quy định (ví dụ chuyển tiền cho chính mình)." },
   SHIPMENT_NOT_FOUND: { message: "Không tìm thấy vận đơn của đơn này." },
   SHIPMENT_NOT_RETURNING: { message: "Vận đơn này chưa ở trạng thái hoàn hàng nên chưa xác nhận hoàn được.", hint: RELOAD },
-  SHIPMENT_ALREADY_EXISTS: { message: "Đơn này đã có vận đơn.", hint: "Tải lại trang để xem mã vận đơn." },
+  SHIPMENT_ALREADY_EXISTS: { message: "Đơn hàng này đã được tạo vận đơn GHN rồi.", hint: "Hệ thống đã đồng bộ lại mã vận đơn mới nhất." },
   FULFILLMENT_SERVICE_UNAVAILABLE: { message: "Hệ thống vận chuyển chưa phản hồi.", hint: "Thử lại sau ít phút.", kind: "unavailable" },
   WAREHOUSE_NOT_FOUND: { message: "Không tìm thấy kho." },
   WITHDRAWAL_NOT_FOUND: { message: "Không tìm thấy yêu cầu rút tiền." },
