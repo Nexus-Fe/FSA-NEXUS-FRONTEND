@@ -1,13 +1,17 @@
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import type {
+  CarrierLiveStatus,
   OrderShipmentTracking,
   PagedShipments,
   Shipment,
   ShipmentDetail,
   ShipmentFilterQuery,
+  ShipmentStatusOverview,
   ShipmentTimeline,
   SimulateShipperStatusParams,
   SimulateShipperStatusResult,
+  SwitchCarrierStatusParams,
+  SwitchCarrierStatusResult,
 } from "../types";
 
 export const fulfillmentService = {
@@ -38,6 +42,27 @@ export const fulfillmentService = {
   /** Pulls the latest carrier status directly from GHN for a shipment (seller/staff/admin). */
   async syncShipmentStatus(shipmentId: string): Promise<ShipmentDetail> {
     return unwrap(await api.post<ApiResponse<ShipmentDetail> | ShipmentDetail>(`/api/v1/shipments/${encodeURIComponent(shipmentId)}/sync-status`, {}));
+  },
+  /** Pulls latest carrier status by tracking number and syncs to Commerce SubOrder. */
+  async syncShipmentStatusByTracking(trackingNumber: string): Promise<ShipmentDetail> {
+    return unwrap(await api.post<ApiResponse<ShipmentDetail> | ShipmentDetail>(
+      `/api/v1/shipments/tracking/${encodeURIComponent(trackingNumber)}/sync-status`,
+      {},
+    ));
+  },
+  /** Inspects and compares live carrier (GHN) status side-by-side with local shipment and sub-order status. */
+  async getCarrierLiveStatus(trackingNumber: string, signal?: AbortSignal): Promise<ShipmentStatusOverview> {
+    return unwrap(await api.get<ApiResponse<ShipmentStatusOverview> | ShipmentStatusOverview>(
+      `/api/v1/shipments/${encodeURIComponent(trackingNumber)}/carrier-status`,
+      { signal },
+    ));
+  },
+  /** Switches shipment status directly on GHN carrier platform (GHN-first). */
+  async switchCarrierStatus(params: SwitchCarrierStatusParams): Promise<SwitchCarrierStatusResult> {
+    return unwrap(await api.post<ApiResponse<SwitchCarrierStatusResult> | SwitchCarrierStatusResult>(
+      `/api/v1/shipments/${encodeURIComponent(params.trackingNumber)}/switch-carrier-status`,
+      params,
+    ));
   },
   /** Status history of a winning auction order's shipment (Commerce). */
   async getAuctionOrderTimeline(auctionOrderId: string, signal?: AbortSignal): Promise<ShipmentTimeline> {
