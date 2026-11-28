@@ -3,13 +3,18 @@
 import Link from "next/link";
 import { createContext, useContext, useEffect, useMemo, useReducer, type Dispatch } from "react";
 import { SellerAuctionStats } from "@/features/auction/SellerAuctionStats";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { BackendImage } from "@/components/ui/BackendImage";
-import { Card, TruncatedText } from "@/components/ui/Primitives";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
+import { Icon } from "@/components/ui/Icon";
+import { Badge, ButtonLink, Card, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
+import { CardGridSkeleton } from "@/components/ui/Skeleton";
+import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
-import { resolveImageUrl } from "@/lib/presentation";
+import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { CatalogScreen } from "./CatalogScreens";
 
 type PublicSellerProfile = {
@@ -18,23 +23,70 @@ type PublicSellerProfile = {
   hotline?: string | null;
   ratingAvg?: number | null;
   totalProducts?: number | null;
+  createdAt?: string | null;
 };
+
+type ShopPreviewProduct = {
+  id: string;
+  productId?: string;
+  name: string;
+  price?: number;
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  primaryImageUrl?: string | null;
+  imageUrl?: string;
+  brand?: string;
+  status?: string;
+  categoryId?: string;
+  categoryName?: string;
+};
+
+type ShopPreviewPage = {
+  items: ShopPreviewProduct[];
+  pagination?: { totalCount?: number };
+};
+
+export type ShopMiniTab = "overview" | "products" | "auctions" | "info";
+
+const SHOP_TAB_OPTIONS: ReadonlyArray<{ value: ShopMiniTab; label: string }> = [
+  { value: "overview", label: "Dạo shop" },
+  { value: "products", label: "Tất cả sản phẩm" },
+  { value: "auctions", label: "Đấu giá & Uy tín" },
+  { value: "info", label: "Thông tin gian hàng" },
+];
+
+const CATALOG_QUERY_KEYS = ["keyword", "categoryId", "sortBy", "minPrice", "maxPrice", "brand", "minRating", "page", "pageSize"];
+
+function resolveInitialTab(rawTab: string | null, hasCatalogFilter: boolean): ShopMiniTab {
+  if (rawTab === "overview" || rawTab === "products" || rawTab === "auctions" || rawTab === "info") {
+    return rawTab;
+  }
+  return hasCatalogFilter ? "products" : "overview";
+}
 
 type ShopPageState = {
   sellerId: string;
+  activeTab: ShopMiniTab;
   copiedHotline: boolean;
 };
 
 type ShopPageAction =
-  | { type: "SYNC_SELLER"; sellerId: string }
+  | { type: "SYNC_ROUTE"; sellerId: string; activeTab: ShopMiniTab }
+  | { type: "SET_TAB"; tab: ShopMiniTab }
   | { type: "HOTLINE_COPIED" }
   | { type: "RESET_COPIED" };
 
 function shopPageReducer(state: ShopPageState, action: ShopPageAction): ShopPageState {
   switch (action.type) {
-    case "SYNC_SELLER":
-      if (state.sellerId === action.sellerId) return state;
-      return { sellerId: action.sellerId, copiedHotline: false };
+    case "SYNC_ROUTE":
+      if (state.sellerId === action.sellerId && state.activeTab === action.activeTab) return state;
+      return {
+        sellerId: action.sellerId,
+        activeTab: action.activeTab,
+        copiedHotline: state.sellerId === action.sellerId ? state.copiedHotline : false,
+      };
+    case "SET_TAB":
+      return state.activeTab === action.tab ? state : { ...state, activeTab: action.tab };
     case "HOTLINE_COPIED":
       return { ...state, copiedHotline: true };
     case "RESET_COPIED":
@@ -52,7 +104,7 @@ type ShopPageContextValue = {
 
 /**
  * Scoped Parent–Child Context for `/shops/[id]`:
- * - Parent (`ShopScreen`) owns the seller profile resource and page-level interaction state (`copiedHotline`).
+ * - Parent (`ShopScreen`) owns seller profile resource, Shopee-style mini-layout tab (`activeTab`), and clipboard feedback (`copiedHotline`).
  * - Child (`CatalogScreen` with `sellerId`) keeps all filter/sort/pagination state colocated inside its own subtree + URL.
  */
 const ShopPageStateContext = createContext<ShopPageContextValue | null>(null);
@@ -66,14 +118,30 @@ export function useShopPageDispatch() {
   return useContext(ShopPageDispatchContext);
 }
 
+function formatJoinedDate(value?: string | null): string {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return parsed.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
 export function ShopScreen() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const sellerId = String(id ?? "");
-  const [state, dispatch] = useReducer(shopPageReducer, { sellerId, copiedHotline: false });
+  const hasCatalogFilter = CATALOG_QUERY_KEYS.some((key) => Boolean(searchParams.get(key)));
+  const urlTab = resolveInitialTab(searchParams.get("tab"), hasCatalogFilter);
+
+  const [state, dispatch] = useReducer(shopPageReducer, {
+    sellerId,
+    activeTab: urlTab,
+    copiedHotline: false,
+  });
 
   useEffect(() => {
-    dispatch({ type: "SYNC_SELLER", sellerId });
-  }, [sellerId]);
+    dispatch({ type: "SYNC_ROUTE", sellerId, activeTab: urlTab });
+  }, [sellerId, urlTab]);
 
   useEffect(() => {
     if (!state.copiedHotline) return;
@@ -86,7 +154,36 @@ export function ShopScreen() {
     if (!key) throw new Error("Thiếu thông tin gian hàng.");
     return unwrap(await api.get<ApiResponse<PublicSellerProfile> | PublicSellerProfile>(key, { signal }));
   });
+
+  const featuredKey =
+    sellerId && state.activeTab === "overview"
+      ? `/api/v1/products/search?${new URLSearchParams({ page: "1", pageSize: "8", saleType: "REGULAR", status: "ACTIVE", sellerId })}`
+      : null;
+  const featuredProducts = useApiResource(featuredKey, async (signal) => {
+    if (!featuredKey) return { items: [], totalCount: 0 };
+    const result = unwrap(await api.get<ApiResponse<ShopPreviewPage> | ShopPreviewPage>(featuredKey, { signal }));
+    const items = (result.items ?? [])
+      .filter((item) => !item.status || item.status.toUpperCase() === "ACTIVE")
+      .map((item) => ({
+        ...item,
+        id: item.id ?? item.productId ?? "",
+        price: item.minPrice ?? item.price ?? Number.NaN,
+        imageUrl: item.primaryImageUrl ?? item.imageUrl,
+      }));
+    return { items, totalCount: result.pagination?.totalCount ?? items.length };
+  });
+
   const shopName = profile.data?.shopName?.trim();
+  const featuredRows = useMemo(() => featuredProducts.data?.items ?? [], [featuredProducts.data]);
+  const shopCategories = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of featuredRows) {
+      if (item.categoryId && item.categoryName && !map.has(item.categoryId)) {
+        map.set(item.categoryId, item.categoryName);
+      }
+    }
+    return [...map.entries()];
+  }, [featuredRows]);
 
   const contextValue = useMemo<ShopPageContextValue>(
     () => ({
@@ -98,6 +195,13 @@ export function ShopScreen() {
     }),
     [state, profile.data, profile.loading, profile.error, profile.reload],
   );
+
+  function switchTab(nextTab: ShopMiniTab) {
+    dispatch({ type: "SET_TAB", tab: nextTab });
+    const base = ROUTES.catalog.shop(sellerId);
+    const nextUrl = nextTab === "overview" ? base : `${base}?tab=${nextTab}`;
+    router.replace(nextUrl, { scroll: false });
+  }
 
   async function copyHotline(hotline: string) {
     try {
@@ -128,7 +232,7 @@ export function ShopScreen() {
               <div className="public-shop-identity">
                 <p className="overline">Gian hàng trên Nexus</p>
                 <h1><TruncatedText text={shopName} label="Tên gian hàng" block /></h1>
-                <p>Khám phá các sản phẩm đang được bán tại gian hàng này.</p>
+                <p>Khám phá sản phẩm nổi bật, bộ lọc toàn bộ mặt hàng và thông tin liên hệ của gian hàng.</p>
                 <div className="product-detail-seller-facts">
                   {typeof profile.data?.ratingAvg === "number" && profile.data.ratingAvg > 0 && <span>★ {profile.data.ratingAvg.toFixed(1)}/5</span>}
                   {typeof profile.data?.totalProducts === "number" && <span>{profile.data.totalProducts} sản phẩm</span>}
@@ -147,7 +251,13 @@ export function ShopScreen() {
                   </p>
                 )}
               </div>
-              <a className="button button-primary public-shop-action" href="#catalog-results">Xem sản phẩm</a>
+              <button
+                type="button"
+                className="button button-primary public-shop-action"
+                onClick={() => switchTab("products")}
+              >
+                Chọn mua sản phẩm
+              </button>
             </> : <div className="public-shop-unavailable">
               <p className="overline">Gian hàng trên Nexus</p>
               <h1>Thông tin gian hàng</h1>
@@ -160,7 +270,191 @@ export function ShopScreen() {
             </div>}
           </Card>
 
-          <CatalogScreen sellerId={sellerId} showHeading={false} />
+          <div className="public-shop-tabs">
+            <FluidChoiceBar
+              options={SHOP_TAB_OPTIONS}
+              value={state.activeTab}
+              onChange={switchTab}
+              ariaLabel="Chuyển khu vực trong gian hàng"
+              mode="tabs"
+            />
+          </div>
+
+          {state.activeTab === "overview" && (
+            <div className="public-shop-mini-layout" role="tabpanel" aria-label="Dạo shop">
+              {shopCategories.length > 0 && (
+                <Card className="card-pad">
+                  <SectionHeading
+                    title="Danh mục trong gian hàng"
+                    hint="Chọn nhanh một danh mục để lọc sản phẩm của shop."
+                  />
+                  <div className="public-shop-cat-pills">
+                    {shopCategories.map(([catId, catName]) => (
+                      <Link
+                        key={catId}
+                        className="button button-secondary button-small"
+                        href={`${ROUTES.catalog.shop(sellerId)}?tab=products&categoryId=${encodeURIComponent(catId)}`}
+                      >
+                        {catName}
+                      </Link>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              <section aria-labelledby="shop-featured-products-title">
+                <SectionHeading
+                  id="shop-featured-products-title"
+                  title="Sản phẩm nổi bật của gian hàng"
+                  hint={
+                    featuredProducts.loading
+                      ? "Đang tải sản phẩm của gian hàng…"
+                      : `Hiển thị ${Math.min(featuredRows.length, 4)} / ${featuredProducts.data?.totalCount ?? featuredRows.length} sản phẩm đang bán.`
+                  }
+                  action={
+                    <button type="button" className="button button-secondary button-small" onClick={() => switchTab("products")}>
+                      Xem tất cả sản phẩm <Icon name="arrow" size={14} />
+                    </button>
+                  }
+                />
+                {featuredProducts.error && <ErrorState cause={featuredProducts.error} onRetry={featuredProducts.reload} />}
+                {featuredProducts.loading && !featuredRows.length ? (
+                  <CardGridSkeleton count={4} label="Đang tải sản phẩm nổi bật…" />
+                ) : featuredRows.length > 0 ? (
+                  <div className="product-grid catalog-products">
+                    {featuredRows.slice(0, 4).map((product) => {
+                      const hasPriceRange = typeof product.maxPrice === "number" && typeof product.price === "number" && product.maxPrice > product.price;
+                      const metaText = product.brand ?? product.categoryName ?? "";
+                      return (
+                        <article className="product-card" key={product.id}>
+                          <Link href={ROUTES.catalog.product(product.id)} className="product-media">
+                            <BackendImage src={resolveImageUrl(product.imageUrl ?? null)} alt={product.name} compact />
+                          </Link>
+                          <div className="product-body">
+                            <p className="product-category">{metaText ? <TruncatedText text={metaText} label="Thương hiệu / Danh mục" block /> : ""}</p>
+                            <h3><Link href={ROUTES.catalog.product(product.id)}><TruncatedText text={product.name} label="Tên sản phẩm" block /></Link></h3>
+                            <p className="product-seller">Đang bán</p>
+                            <div className="product-bottom">
+                              <div className="product-card-price">
+                                <span>{hasPriceRange ? "Giá từ" : "Giá bán"}</span>
+                                <strong>{formatMoney(product.price ?? Number.NaN)}</strong>
+                              </div>
+                              <Link aria-label={`Xem ${product.name}`} href={ROUTES.catalog.product(product.id)} className="round-link">
+                                <Icon name="arrow" size={18} />
+                              </Link>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                ) : featuredProducts.error ? null : (
+                  <EmptyState
+                    className="empty-grid"
+                    title="Gian hàng chưa có sản phẩm đang bán"
+                    description="Bạn có thể xem thông tin gian hàng hoặc khám phá các gian hàng khác trên Nexus."
+                    actionLabel="Xem các gian hàng khác"
+                    actionHref={ROUTES.catalog.shops}
+                  />
+                )}
+              </section>
+            </div>
+          )}
+
+          {state.activeTab === "products" && (
+            <div className="public-shop-mini-layout" role="tabpanel" aria-label="Tất cả sản phẩm">
+              <CatalogScreen sellerId={sellerId} showHeading={false} />
+            </div>
+          )}
+
+          {state.activeTab === "auctions" && (
+            <div className="public-shop-mini-layout" role="tabpanel" aria-label="Đấu giá và uy tín">
+              <Card className="card-pad">
+                <SectionHeading
+                  title="Hoạt động đấu giá & Độ tin cậy"
+                  hint="Thống kê thực tế ghi nhận từ hệ thống đấu giá Nexus."
+                  action={<ButtonLink href={ROUTES.auction.index} variant="secondary" small>Mở sàn đấu giá</ButtonLink>}
+                />
+                <div className="public-shop-info-grid">
+                  <div>
+                    <Badge tone="sky">Đánh giá gian hàng</Badge>
+                    <p style={{ marginTop: 10 }}>
+                      {typeof profile.data?.ratingAvg === "number" && profile.data.ratingAvg > 0
+                        ? `★ ${profile.data.ratingAvg.toFixed(1)} / 5.0`
+                        : "Chưa có đánh giá trung bình."}
+                    </p>
+                  </div>
+                  <div>
+                    <Badge tone="green">Thống kê phiên đấu giá</Badge>
+                    <div style={{ marginTop: 10 }}>
+                      <SellerAuctionStats sellerId={sellerId} />
+                      <p className="status-note">Chỉ hiển thị thống kê đấu giá khi gian hàng có lịch sử phiên đã quyết toán trên hệ thống.</p>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            </div>
+          )}
+
+          {state.activeTab === "info" && (
+            <div className="public-shop-mini-layout" role="tabpanel" aria-label="Thông tin gian hàng">
+              <div className="public-shop-info-grid">
+                <Card className="card-pad">
+                  <SectionHeading title="Hồ sơ gian hàng" />
+                  <dl className="seller-shop-facts">
+                    <div><dt>Tên gian hàng</dt><dd>{shopName || "—"}</dd></div>
+                    <div><dt>Mã người bán</dt><dd>{sellerId || "—"}</dd></div>
+                    <div>
+                      <dt>Đánh giá</dt>
+                      <dd>
+                        {typeof profile.data?.ratingAvg === "number" && profile.data.ratingAvg > 0
+                          ? `★ ${profile.data.ratingAvg.toFixed(1)} / 5`
+                          : "Chưa có đánh giá"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Tổng sản phẩm</dt>
+                      <dd>{typeof profile.data?.totalProducts === "number" ? `${profile.data.totalProducts} sản phẩm` : "—"}</dd>
+                    </div>
+                    <div><dt>Tham gia Nexus</dt><dd>{formatJoinedDate(profile.data?.createdAt)}</dd></div>
+                    <div>
+                      <dt>Hotline</dt>
+                      <dd>
+                        {profile.data?.hotline ? (
+                          <span className="action-row">
+                            <span>{profile.data.hotline}</span>
+                            <button
+                              type="button"
+                              className="button button-secondary button-small"
+                              onClick={() => void copyHotline(profile.data!.hotline!)}
+                            >
+                              {state.copiedHotline ? "Đã sao chép" : "Sao chép"}
+                            </button>
+                          </span>
+                        ) : "Chưa công khai"}
+                      </dd>
+                    </div>
+                  </dl>
+                </Card>
+
+                <Card className="card-pad">
+                  <SectionHeading title="Cam kết & Mua sắm tại gian hàng" />
+                  <dl className="seller-shop-facts">
+                    <div><dt>Thanh toán</dt><dd>Bảo vệ giao dịch qua Ví Nexus (Escrow)</dd></div>
+                    <div><dt>Vận chuyển</dt><dd>Theo dõi vận đơn trực tiếp qua GHN</dd></div>
+                    <div><dt>Gộp đơn cùng shop</dt><dd>Thêm nhiều sản phẩm từ cùng gian hàng vào giỏ trước khi báo giá</dd></div>
+                  </dl>
+                  <div className="seller-shop-shortcuts">
+                    <button type="button" className="button button-primary button-small" onClick={() => switchTab("products")}>
+                      Xem tất cả sản phẩm
+                    </button>
+                    <ButtonLink href={ROUTES.buyer.cart} variant="secondary" small>Mở giỏ hàng</ButtonLink>
+                    <ButtonLink href={ROUTES.catalog.shops} variant="secondary" small>Khám phá gian hàng khác</ButtonLink>
+                  </div>
+                </Card>
+              </div>
+            </div>
+          )}
         </div>
       </ShopPageStateContext.Provider>
     </ShopPageDispatchContext.Provider>

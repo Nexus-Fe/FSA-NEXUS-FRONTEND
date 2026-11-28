@@ -143,6 +143,22 @@ export function ProductDetailScreen() {
     if (!sellerKey) throw new Error("Thiếu mã gian hàng.");
     return unwrap(await api.get<ApiResponse<SellerProfile> | SellerProfile>(sellerKey, { signal }));
   });
+  const shopMoreKey = product?.sellerId
+    ? `/api/v1/products/search?saleType=REGULAR&status=ACTIVE&sellerId=${encodeURIComponent(product.sellerId)}&page=1&pageSize=6`
+    : null;
+  const shopMoreResource = useApiResource(shopMoreKey, async (signal) => {
+    if (!shopMoreKey) return [];
+    const response = unwrap(await api.get<ApiResponse<RelatedPage> | RelatedPage>(shopMoreKey, { signal }));
+    if (!Array.isArray(response?.items)) return [];
+    return response.items.filter(
+      (item) =>
+        item &&
+        item.status?.toUpperCase() === "ACTIVE" &&
+        item.saleType?.toUpperCase() === "REGULAR" &&
+        typeof item.minPrice === "number" &&
+        item.minPrice > 0,
+    );
+  });
   const relatedKey = product?.category?.categoryId
     ? `/api/v1/products/search?saleType=REGULAR&minPrice=1&categoryId=${encodeURIComponent(product.category.categoryId)}`
     : null;
@@ -227,6 +243,8 @@ export function ProductDetailScreen() {
   const reviewCount = product.rating?.reviewCount ?? 0;
   const specifications = readSpecifications(product.specifications);
   const relatedProducts = (relatedResource.data ?? []).filter((item) => item.productId !== product.productId).slice(0, 4);
+  const shopMoreProducts = (shopMoreResource.data ?? []).filter((item) => item.productId !== product.productId).slice(0, 4);
+  const shopProductsHref = product.sellerId ? `${ROUTES.catalog.shop(product.sellerId)}?tab=products` : "";
 
   async function addToCart() {
     if (!canAdd || !selectedVariant || !product) return;
@@ -254,7 +272,10 @@ export function ProductDetailScreen() {
       <div className="product-detail-toast-content">
         <strong>Đã thêm vào giỏ hàng</strong>
         <p>{cartNotice.item}</p>
-        <Link href={ROUTES.buyer.cart}>Xem giỏ hàng</Link>
+        <div className="action-row">
+          <Link href={ROUTES.buyer.cart}>Xem giỏ hàng</Link>
+          {shopProductsHref && <Link href={shopProductsHref}>Mua thêm từ gian hàng</Link>}
+        </div>
       </div>
       <button type="button" className="product-detail-toast-close" aria-label="Đóng thông báo" onClick={() => setCartNotice(null)}>×</button>
     </div>}
@@ -382,6 +403,11 @@ export function ProductDetailScreen() {
             {adding ? "Đang thêm…" : "Thêm vào giỏ"}
           </button>
           <Link className="button button-secondary" href={ROUTES.buyer.cart}>Xem giỏ hàng</Link>
+          {shopProductsHref && (
+            <Link className="button button-secondary" href={shopProductsHref}>
+              Chọn thêm từ gian hàng
+            </Link>
+          )}
         </div>
         {cartError && <p className="notice" role="alert">{cartError}</p>}
       </div>
@@ -413,16 +439,35 @@ export function ProductDetailScreen() {
                 {typeof sellerResource.data.ratingAvg === "number" && sellerResource.data.ratingAvg > 0 && <span>★ {sellerResource.data.ratingAvg.toFixed(1)}/5</span>}
                 {typeof sellerResource.data.totalProducts === "number" && sellerResource.data.totalProducts > 0 && <span>{sellerResource.data.totalProducts} sản phẩm</span>}
               </div>
-              <Link className="button button-secondary button-small product-detail-shop-link" href={ROUTES.catalog.shop(product.sellerId)}>Xem gian hàng và sản phẩm khác</Link>
+              <Link className="button button-secondary button-small product-detail-shop-link" href={shopProductsHref || ROUTES.catalog.shop(product.sellerId)}>Chọn thêm sản phẩm của gian hàng</Link>
             </div>
           </> : <div>
             <p role={sellerResource.error ? "alert" : "status"}>{sellerResource.loading ? "Đang tải thông tin gian hàng…" : "Tên gian hàng tạm thời chưa tải được. Bạn vẫn có thể xem các sản phẩm của gian hàng."}</p>
             {sellerResource.error && <button type="button" className="button button-secondary button-small" onClick={sellerResource.reload}>Thử lại</button>}
-            <Link className="button button-secondary button-small product-detail-shop-link" href={ROUTES.catalog.shop(product.sellerId)}>Xem gian hàng</Link>
+            <Link className="button button-secondary button-small product-detail-shop-link" href={shopProductsHref || ROUTES.catalog.shop(product.sellerId)}>Xem gian hàng</Link>
           </div>}
         </Card>
       </section>}
       </aside>
+      {product.sellerId && shopMoreProducts.length > 0 && (
+        <section className="product-detail-section product-detail-related-section" aria-labelledby="shop-more-products-title">
+          <SectionHeading
+            id="shop-more-products-title"
+            title={`Sản phẩm khác của ${sellerResource.data?.shopName?.trim() || "gian hàng"}`}
+            hint="Chọn thêm sản phẩm từ cùng gian hàng để gộp đơn thuận tiện hơn."
+            action={<Link href={shopProductsHref}>Xem toàn bộ gian hàng →</Link>}
+          />
+          <div className="product-detail-related">
+            {shopMoreProducts.map((item) => (
+              <Link className="product-detail-related-item" href={ROUTES.catalog.product(item.productId)} key={item.productId}>
+                <div className="product-detail-related-image"><BackendImage src={resolveImageUrl(item.primaryImageUrl)} alt="" compact /></div>
+                <span><TruncatedText text={item.name} label="Sản phẩm của gian hàng" block /></span>
+                <strong>{formatMoney(item.minPrice)}</strong>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       {product.category?.categoryId && <section className="product-detail-section product-detail-related-section" aria-labelledby="related-products-title">
         <SectionHeading id="related-products-title" title="Sản phẩm cùng danh mục" hint="Gợi ý từ các gian hàng trên Nexus" />
         {relatedResource.error && <p className="notice" role="alert">Không tải được sản phẩm cùng danh mục.</p>}

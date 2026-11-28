@@ -182,3 +182,38 @@ Tất cả các kiểm tra tĩnh, unit test và biên dịch production đều �
 - **Đồng bộ kho Fulfillment:** Theo quy tắc chống suy diễn dữ liệu giả, `/seller/shop` giữ nguyên cảnh báo rằng trạng thái hồ sơ ở UserService không tự chứng minh kho đã được tạo ở Fulfillment; chỉ hiển thị `Mã kho GHN` khi backend trả về `ghnShopId` thật.
 - **Kiểm thử E2E với Backend thật:** Cần smoke test trực tiếp trên môi trường có `Gateway + UserService + CatalogService + FulfillmentService` đang chạy để xác minh round-trip lưu `PATCH /api/v1/sellers/profile` và hiển thị cập nhật ngay tại `/shops/[id]`.
 
+---
+
+## VIII. CẬP NHẬT ĐỢT 2 — CHỌN THÊM SẢN PHẨM TỪ GIAN HÀNG & MINI-LAYOUT KIỂU SHOPEE TRONG SHOP
+
+> **Commit đợt 1:** `4ee1571` (`feat(shop): ap dung cau truc parent-child colocated context state cho trang gian hang`)  
+> **Nguyên tắc giữ vững:** **0 file component mới phát sinh** — tái sử dụng hoàn toàn `FluidChoiceBar`, `Card`, `Badge`, `ButtonLink`, `SectionHeading`, `BackendImage`, `EmptyState`, `ErrorState`, `CardGridSkeleton`, `SellerAuctionStats`, `CatalogScreen`.
+
+### 1. Luồng "Chọn thêm sản phẩm từ gian hàng" khi đang mua sắm (Role Public / Buyer)
+
+| Vị trí / Màn hình | File sửa đổi | Thay đổi chi tiết | Đích điều hướng |
+| --- | --- | --- | --- |
+| **Chi tiết sản phẩm (`/catalog/[id]`)** — Khối nút mua hàng | `src/features/catalog/ProductDetailScreen.tsx` | Thêm nút **"Chọn thêm từ gian hàng"** ngay cạnh nút `Thêm vào giỏ` & `Xem giỏ hàng` | `/shops/[sellerId]?tab=products` |
+| **Chi tiết sản phẩm (`/catalog/[id]`)** — Toast sau khi thêm giỏ | `src/features/catalog/ProductDetailScreen.tsx` | Bổ sung link **"Mua thêm từ gian hàng"** cạnh `Xem giỏ hàng` để người mua gộp đơn ngay sau khi thêm 1 sản phẩm | `/shops/[sellerId]?tab=products` |
+| **Chi tiết sản phẩm (`/catalog/[id]`)** — Thẻ gian hàng bên phải & Khu vực gợi ý | `src/features/catalog/ProductDetailScreen.tsx` | Cập nhật CTA thành **"Chọn thêm sản phẩm của gian hàng"** và bổ sung khối **"Sản phẩm khác của [Tên gian hàng]"** (tối đa 4 sản phẩm đang bán từ cùng `sellerId`, lọc bỏ sản phẩm hiện tại) kèm link **"Xem toàn bộ gian hàng →"** | `/shops/[sellerId]?tab=products` & `/catalog/[productId]` |
+| **Giỏ hàng (`/buyer/cart`)** — Header mỗi nhóm gian hàng | `src/features/commerce/BuyerCommerceScreens.tsx` | Cập nhật link nhóm shop từ `Xem shop` thành **"Mua thêm từ shop"** mở thẳng tab danh sách sản phẩm của gian hàng đó | `/shops/[sellerId]?tab=products` |
+
+### 2. Các trang Layout Mini kiểu Shopee trong `/shops/[id]` (`ShopScreen.tsx`)
+
+Quản lý tập trung qua **State Cha (`shopPageReducer` + `ShopPageStateContext` / `ShopPageDispatchContext`)** với `activeTab` đồng bộ 2 chiều qua URL query `?tab=overview|products|auctions|info` và điều khiển bằng primitive `FluidChoiceBar` (`mode="tabs"`):
+
+1. **Tab `Dạo shop` (`?tab=overview` — mặc định khi vào shop):**
+   - Khối **Danh mục trong gian hàng**: Tự trích xuất các danh mục có mặt trong sản phẩm của shop; bấm vào danh mục nhảy thẳng sang `?tab=products&categoryId=...`.
+   - Khối **Sản phẩm nổi bật của gian hàng**: Hiển thị tối đa 4 sản phẩm đang bán của shop cùng nút **"Xem tất cả sản phẩm →"** chuyển thẳng sang tab `products`.
+2. **Tab `Tất cả sản phẩm` (`?tab=products` — tự động kích hoạt khi có query lọc hoặc khi đi từ nút "Mua thêm từ gian hàng"):**
+   - Render trực tiếp **Child colocated state** `<CatalogScreen sellerId={sellerId} showHeading={false} />` gồm đầy đủ bộ lọc (từ khóa, danh mục, sắp xếp giá, khoảng giá, thương hiệu, đánh giá tối thiểu) và phân trang.
+3. **Tab `Đấu giá & Uy tín` (`?tab=auctions`):**
+   - Hiển thị điểm đánh giá trung bình thực tế từ BE, tái sử dụng `SellerAuctionStats` cho thống kê đấu giá công khai và nút dẫn sang sàn đấu giá `/auctions`.
+4. **Tab `Thông tin gian hàng` (`?tab=info`):**
+   - Layout 2 cột kiểu *Hồ sơ Shop*:
+     - Cột trái: Tên gian hàng, mã người bán, đánh giá, tổng sản phẩm, ngày tham gia Nexus (`createdAt`), Hotline kèm nút **Sao chép** (quản lý bằng action `HOTLINE_COPIED` của reducer cha).
+     - Cột phải: Cam kết giao dịch (Ví Nexus Escrow, vận chuyển GHN, hỗ trợ gộp đơn cùng shop) và lối tắt nhanh sang *Tất cả sản phẩm*, *Giỏ hàng*, *Khám phá gian hàng khác*.
+
+### 3. Bổ sung CSS (`src/styles/globals.css`)
+- Thêm 4 class layout gọn dùng token sẵn có: `.public-shop-tabs`, `.public-shop-mini-layout`, `.public-shop-cat-pills`, `.public-shop-info-grid`.
+
