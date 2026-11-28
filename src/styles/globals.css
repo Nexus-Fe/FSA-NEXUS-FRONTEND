@@ -1,4 +1,4 @@
-﻿@import "./theme.css";
+@import "./theme.css";
 @import "tailwindcss";
 
 
@@ -570,6 +570,158 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
 .seller-orders-pagination { padding: 20px 24px 24px; }
 .seller-inventory-warehouse-bar .action-row { margin-top: 0; }
 @media (max-width: 580px) { .seller-products-search { grid-template-columns: 1fr; } .seller-products-search .button { width: 100%; } }
+
+/* Inventory Alerts & Glowing Threshold Button */
+.threshold-editor-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 175px;
+}
+.threshold-input-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.threshold-input {
+  width: 76px !important;
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 0 8px !important;
+  text-align: center;
+  font-weight: 700;
+  border-radius: 8px;
+  border: 1.5px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  transition: border-color .18s, box-shadow .18s;
+}
+.threshold-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(110, 30, 43, 0.12);
+  outline: none;
+}
+.threshold-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 8px;
+  border: 1.5px solid var(--primary-border, #c49099);
+  background: #ffffff;
+  color: var(--primary, #6e1e2b);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(31, 32, 36, 0.08);
+  transition: all .2s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
+}
+.threshold-save-btn:hover:not(:disabled) {
+  background: var(--primary, #6e1e2b);
+  color: #ffffff;
+  border-color: var(--primary, #6e1e2b);
+  box-shadow: 0 0 14px rgba(110, 30, 43, 0.45), 0 2px 8px rgba(31, 32, 36, 0.15);
+  transform: translateY(-1px);
+}
+.threshold-save-btn:active:not(:disabled) {
+  transform: translateY(0);
+  background: var(--primary-hover, #541520);
+  box-shadow: 0 0 6px rgba(110, 30, 43, 0.3);
+}
+.threshold-save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: #f8fafc;
+  border-color: var(--line, #e2d9cc);
+  color: var(--muted, #5e5a58);
+  box-shadow: none;
+  transform: none;
+}
+.inventory-alert-product-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.inventory-alert-thumb-btn {
+  position: relative;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  max-width: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  padding: 0 !important;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f8fafc;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.inventory-alert-thumb-btn:hover {
+  transform: scale(1.08);
+  border-color: var(--primary);
+  box-shadow: 0 0 8px rgba(110, 30, 43, 0.35);
+}
+.inventory-alert-thumb-img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 36px !important;
+  max-height: 36px !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+.inventory-alert-thumb-zoom-icon {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.42);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+.inventory-alert-thumb-btn:hover .inventory-alert-thumb-zoom-icon {
+  opacity: 1;
+}
+.inventory-alert-product-thumb {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  max-width: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  border-radius: 8px;
+  object-fit: cover !important;
+  border: 1px solid var(--line);
+  background: #f8fafc;
+  flex-shrink: 0;
+}
+.inventory-alert-product-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.inventory-alert-product-title {
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.inventory-alert-variant-name {
+  color: var(--muted);
+  font-size: 12px;
+}
 .field,.select-field,.textarea-field { width: 100%; min-height: 42px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; color: var(--ink); }
 .field::placeholder,.textarea-field::placeholder { color: #94a3b8; }
 .field:disabled,.select-field:disabled,.textarea-field:disabled { background: #f8fafc; color: #94a3b8; }

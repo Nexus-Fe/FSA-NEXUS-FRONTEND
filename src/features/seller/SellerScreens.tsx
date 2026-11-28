@@ -1797,7 +1797,7 @@ export function SellerInventoryScreen() {
         />
       </div>
 
-      {activeTab === "alerts" && <InventoryAlertsPanel />}
+      {activeTab === "alerts" && <InventoryAlertsPanel products={allProductDetails.data} />}
       {activeTab === "ledger" && <InventoryLedgerPanel />}
 
       {/* Full Warehouse Product & SKU Inventory Management */}
