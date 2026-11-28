@@ -568,11 +568,11 @@
   white-space: nowrap;
 }
 
-/* Dual State Inspection Panel */
-.dual-status-card {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+/* Current Shipment Status Card */
+.admin-shipment-status-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   background: var(--surface-soft, rgba(0, 0, 0, 0.02));
   border: 1px solid var(--line, #e5e7eb);
   border-radius: 12px;
@@ -580,133 +580,35 @@
   margin-top: 14px;
 }
 
-@media (max-width: 768px) {
-  .dual-status-card {
-    grid-template-columns: 1fr;
-  }
-}
-
-.dual-status-col {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.dual-status-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--ink);
-}
-
-.dual-status-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.dual-status-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.dual-status-label {
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
-.dual-status-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.dual-status-sync-indicator {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 12px;
-  border-top: 1px solid var(--line, #e5e7eb);
-  font-size: 13px;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.dual-status-sync-copy {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--ink);
-}
-
-/* Update Mode Selector */
-.admin-shipments-mode-toggle {
+.admin-shipment-status-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  padding: 12px;
-  background: var(--surface-soft, #f9fafb);
-  border: 1px solid var(--line, #e5e7eb);
-  border-radius: 10px;
-  margin-top: 10px;
 }
 
-@media (max-width: 640px) {
-  .admin-shipments-mode-toggle {
+@media (max-width: 900px) {
+  .admin-shipment-status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .admin-shipment-status-grid {
     grid-template-columns: 1fr;
   }
 }
 
-.admin-shipments-mode-option {
+.admin-shipment-status-item {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  cursor: pointer;
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  transition: all 0.15s ease;
-  user-select: none;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
 }
 
-.admin-shipments-mode-option:hover {
-  background: var(--surface);
-  border-color: var(--primary-border, #cbd5e1);
-}
-
-.admin-shipments-mode-option.active {
-  background: var(--surface);
-  border-color: var(--primary);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-}
-
-.admin-shipments-mode-option input {
-  margin-top: 3px;
-  accent-color: var(--primary);
-}
-
-.admin-shipments-mode-title {
-  font-weight: 600;
-  font-size: 13.5px;
-  color: var(--ink);
-  display: block;
-}
-
-.admin-shipments-mode-desc {
-  font-size: 12px;
+.admin-shipment-status-label {
   color: var(--muted);
-  display: block;
-  margin-top: 2px;
-  line-height: 1.4;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 

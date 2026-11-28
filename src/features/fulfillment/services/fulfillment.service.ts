@@ -1,17 +1,13 @@
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import type {
-  CarrierLiveStatus,
   OrderShipmentTracking,
   PagedShipments,
   Shipment,
   ShipmentDetail,
   ShipmentFilterQuery,
-  ShipmentStatusOverview,
   ShipmentTimeline,
   SimulateShipperStatusParams,
   SimulateShipperStatusResult,
-  SwitchCarrierStatusParams,
-  SwitchCarrierStatusResult,
 } from "../types";
 
 export const fulfillmentService = {
