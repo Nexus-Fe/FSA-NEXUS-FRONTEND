@@ -1235,6 +1235,7 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
 .seller-shop-facts > div:last-child { border-bottom: 0; padding-bottom: 0; }
 .seller-shop-facts dt { color: var(--muted); font-size: 13px; }
 .seller-shop-facts dd { min-width: 0; margin: 0; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.seller-shop-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .seller-shop-editor .auth-fields { gap: 16px; }
 .seller-shop-editor .field-wrap { color: #475569; font-size: 13px; font-weight: 600; line-height: 1.4; }
 .seller-shop-editor .field,.seller-shop-editor .select-field,.seller-shop-editor .textarea-field { color: var(--ink); font-size: 14px; font-weight: 400; line-height: 1.5; }

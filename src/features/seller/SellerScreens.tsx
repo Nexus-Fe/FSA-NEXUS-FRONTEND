@@ -3,7 +3,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { ROUTES } from "@/constants/routes";
 import { useSession } from "@/components/auth/SessionProvider";
 import { Icon } from "@/components/ui/Icon";
@@ -13,15 +13,15 @@ import { PaginationBar } from "@/components/ui/PaginationBar";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
-import { api, unwrap, type ApiResponse } from "@/lib/api/client";
+import { unwrap } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { describeProductStatus, formatMoney, resolveImageUrl, sellerProductStatusBadge } from "@/lib/presentation";
 import { countFailedAttempts, fulfillmentService, hasShipmentToTrack, OrderProgressStepper, shipmentStatusLabel, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
 import "@/features/fulfillment/components/shipping-tracking.css";
 import { loadSafeRegistrationDraft, sellerService } from "./services/seller.service";
-import { SavedShopArea, SellerShopAddressFields } from "./components/SellerShopAddressFields";
-import { nextShopFormKey, shopFormSavedKey } from "./shop-form-key";
-import { ghnWriteBlock, type GhnCheck } from "@/features/shipping/ghn-address";
+import { SavedShopArea, SellerShopAddressFields, SellerShopDispatchContext, SellerShopStateContext } from "./components/SellerShopAddressFields";
+import { createInitialSellerShopState, resolveSellerShopProfile, sellerShopReducer, shopFormSavedKey } from "./shop-form-key";
+import { ghnWriteBlock } from "@/features/shipping/ghn-address";
 import { ConfirmReturnButton } from "./components/ConfirmReturnButton";
 import { canConfirmReturn } from "./return-rules";
 import { SellerWarehouseGate } from "./components/SellerWarehouseForm";
@@ -3266,35 +3266,55 @@ export function SellerShipmentDetailScreen() {
 
 export function SellerShopScreen() {
   const { user } = useSession();
-  const shop = useApiResource("/api/v1/sellers/profile", async () =>
-    unwrap(await api.get<ApiResponse<Obj>>("/api/v1/sellers/profile")),
+  const shop = useApiResource("/api/v1/sellers/profile", async (signal) =>
+    unwrap(await sellerService.getProfile(signal)),
   );
-  const [error, setError] = useState("");
-  const [saved, setSaved] = useState("");
-  const [busy, setBusy] = useState(false);
-  // Once the seller changes anything, a reload of the profile must not replace the form; a successful save hands the form back to the saved data.
-  const [dirty, setDirty] = useState(false);
-  const [locationCheck, setLocationCheck] = useState<GhnCheck>({ state: "empty" });
+
+  const draft = useMemo(() => loadSafeRegistrationDraft(user?.id), [user?.id]);
+  const profile = useMemo(
+    () => resolveSellerShopProfile((shop.data ?? {}) as Obj, draft, user?.id ?? ""),
+    [shop.data, draft, user?.id],
+  );
+  const savedKey = useMemo(
+    () =>
+      shopFormSavedKey({
+        shopName: profile.shopName,
+        hotline: profile.hotline,
+        provinceId: profile.provinceId,
+        districtId: profile.districtId,
+        wardCode: profile.wardCode,
+        streetAddress: profile.streetAddress,
+      }),
+    [profile.shopName, profile.hotline, profile.provinceId, profile.districtId, profile.wardCode, profile.streetAddress],
+  );
+
+  // Parent reducer state: owns canonical form lifecycle (`dirty`, `busy`, `error`, `saved`, `locationCheck`, `formKey`).
+  const [state, dispatch] = useReducer(sellerShopReducer, savedKey, createInitialSellerShopState);
+
+  // Keep formKey synced with reloaded profile only while seller is not actively editing.
+  useEffect(() => {
+    dispatch({ type: "SYNC_SAVED_KEY", savedKey });
+  }, [savedKey]);
 
   useEffect(() => {
-    if (!saved) return;
-    const timeout = window.setTimeout(() => setSaved(""), 4000);
+    if (!state.saved) return;
+    const timeout = window.setTimeout(() => dispatch({ type: "CLEAR_SAVED" }), 4000);
     return () => window.clearTimeout(timeout);
-  }, [saved]);
+  }, [state.saved]);
+
+  const contextValue = useMemo(() => ({ state, profile }), [state, profile]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
-    setError("");
-    setSaved("");
-    const locationBlock = ghnWriteBlock(locationCheck);
+    const locationBlock = ghnWriteBlock(state.locationCheck);
     if (locationBlock) {
-      setError(locationBlock);
+      dispatch({ type: "SUBMIT_ERROR", message: locationBlock });
       return;
     }
-    setBusy(true);
+    dispatch({ type: "SUBMIT_START" });
     try {
-      await api.patch("/api/v1/sellers/profile", {
+      await sellerService.updateProfile({
         shopName: String(values.get("shopName") ?? ""),
         hotline: String(values.get("hotline") ?? ""),
         pickupAddress: String(values.get("streetAddress") ?? ""),
@@ -3302,105 +3322,115 @@ export function SellerShopScreen() {
         districtId: Number(values.get("districtId")),
         wardCode: String(values.get("wardCode") ?? ""),
       });
-      setSaved("Đã cập nhật hồ sơ gian hàng.");
-      setDirty(false);
+      dispatch({ type: "SUBMIT_SUCCESS", message: "Đã cập nhật hồ sơ gian hàng." });
       shop.reload();
     } catch (reason) {
-      setError(msg(reason as Error));
-    } finally {
-      setBusy(false);
+      dispatch({ type: "SUBMIT_ERROR", message: msg(reason as Error) });
     }
   }
 
-  const draft = loadSafeRegistrationDraft(user?.id);
-  const data = shop.data ?? {};
-  const address =
-    typeof data.pickupAddress === "object" && data.pickupAddress !== null
-      ? (data.pickupAddress as Obj)
-      : typeof data.warehouseAddress === "object" && data.warehouseAddress !== null
-        ? (data.warehouseAddress as Obj)
-        : {};
-
-  const resolvedShopName = String(data.shopName ?? draft?.shopName ?? "");
-  const resolvedHotline = String(data.hotline ?? draft?.hotline ?? "");
-  const resolvedProvinceId = String(address.provinceId ?? data.provinceId ?? draft?.warehouseAddress.provinceId ?? "");
-  const resolvedDistrictId = String(address.districtId ?? data.districtId ?? draft?.warehouseAddress.districtId ?? "");
-  const resolvedWardCode = String(address.wardCode ?? data.wardCode ?? draft?.warehouseAddress.wardCode ?? "");
-
-  const resolvedStreetAddress = String(
-    address.streetAddress ??
-      (typeof data.pickupAddress === "string" ? data.pickupAddress : "") ??
-      draft?.warehouseAddress.streetAddress ??
-      "",
-  );
-
-  // The form keeps its key while the seller edits (see nextShopFormKey): changing it would re-create the form and lose what was just typed.
-  const savedKey = shopFormSavedKey({ shopName: resolvedShopName, hotline: resolvedHotline, provinceId: resolvedProvinceId, districtId: resolvedDistrictId, wardCode: resolvedWardCode, streetAddress: resolvedStreetAddress });
-  const [formKey, setFormKey] = useState(savedKey);
-  const nextKey = nextShopFormKey(formKey, savedKey, dirty);
-  if (nextKey !== formKey) setFormKey(nextKey);
+  const formResetKey = `${state.formKey}:${state.resetVersion}`;
 
   return (
-    <>
-      <PageHeading
-        overline="Kênh người bán"
-        title="Hồ sơ gian hàng"
-      />
-      {shop.error && (
-        <p role="alert" className="notice">
-          {msg(shop.error)}
-        </p>
-      )}
+    <SellerShopDispatchContext.Provider value={dispatch}>
+      <SellerShopStateContext.Provider value={contextValue}>
+        <PageHeading
+          overline="Kênh người bán"
+          title="Hồ sơ gian hàng"
+          description="Quản lý thông tin hiển thị gian hàng và địa chỉ kho lấy hàng GHN."
+          action={
+            <div className="action-row">
+              {profile.sellerId && (
+                <ButtonLink href={ROUTES.catalog.shop(profile.sellerId)} variant="secondary" small>
+                  Xem gian hàng công khai
+                </ButtonLink>
+              )}
+              <ButtonLink href={ROUTES.seller.wallet} variant="primary" small>
+                Ví doanh thu
+              </ButtonLink>
+            </div>
+          }
+        />
+        {shop.error && (
+          <p role="alert" className="notice">
+            {msg(shop.error)}
+          </p>
+        )}
 
-      <div className="seller-shop-columns">
-        <Card className="card-pad seller-shop-summary">
-          <h2>Thông tin đã lưu</h2>
-          <Badge>{String(data.status ?? "Chưa xác nhận")}</Badge>
-          <dl className="seller-shop-facts">
-            <div><dt>Tên gian hàng</dt><dd>{resolvedShopName || "—"}</dd></div>
-            <div><dt>Hotline</dt><dd>{resolvedHotline || "—"}</dd></div>
-            <div><dt>Địa chỉ lấy hàng</dt><dd>{resolvedStreetAddress || "—"}</dd></div>
-            <div><dt>Khu vực lấy hàng</dt><dd>{resolvedProvinceId ? <SavedShopArea provinceId={resolvedProvinceId} districtId={resolvedDistrictId} wardCode={resolvedWardCode} /> : "Chưa khai báo"}</dd></div>
-          </dl>
-          <p className="status-note">Trạng thái hồ sơ UserService không chứng minh kho đã được tạo ở Fulfillment. Chỉ xác nhận đồng bộ khi backend cung cấp mã kho hoặc truy vấn kho theo Seller.</p>
-        </Card>
+        <div className="seller-shop-columns">
+          <Card className="card-pad seller-shop-summary">
+            <h2>Thông tin đã lưu</h2>
+            <Badge>{profile.status}</Badge>
+            <dl className="seller-shop-facts">
+              <div><dt>Tên gian hàng</dt><dd>{profile.shopName || "—"}</dd></div>
+              <div><dt>Hotline</dt><dd>{profile.hotline || "—"}</dd></div>
+              <div><dt>Địa chỉ lấy hàng</dt><dd>{profile.streetAddress || "—"}</dd></div>
+              <div><dt>Khu vực lấy hàng</dt><dd>{profile.provinceId ? <SavedShopArea /> : "Chưa khai báo"}</dd></div>
+              {profile.ghnShopId && <div><dt>Mã kho GHN</dt><dd>{profile.ghnShopId}</dd></div>}
+              {profile.ratingAvg !== null && profile.ratingAvg > 0 && (
+                <div><dt>Đánh giá trung bình</dt><dd>★ {profile.ratingAvg.toFixed(1)}/5</dd></div>
+              )}
+              {profile.totalProducts !== null && (
+                <div><dt>Sản phẩm đang bán</dt><dd>{profile.totalProducts}</dd></div>
+              )}
+            </dl>
+            <div className="seller-shop-shortcuts" aria-label="Lối tắt quản lý gian hàng">
+              <ButtonLink href={ROUTES.seller.products} variant="secondary" small>Sản phẩm</ButtonLink>
+              <ButtonLink href={ROUTES.seller.inventory} variant="secondary" small>Kho hàng</ButtonLink>
+              <ButtonLink href={ROUTES.seller.orders} variant="secondary" small>Đơn bán</ButtonLink>
+              <ButtonLink href={ROUTES.seller.wallet} variant="secondary" small>Ví doanh thu</ButtonLink>
+            </div>
+            <p className="status-note">Trạng thái hồ sơ UserService không chứng minh kho đã được tạo ở Fulfillment. Chỉ xác nhận đồng bộ khi backend cung cấp mã kho hoặc truy vấn kho theo Seller.</p>
+          </Card>
 
-        <Card className="card-pad seller-shop-editor">
-        <h2>Chỉnh sửa gian hàng</h2>
-        <form
-          className="auth-fields"
-          onChange={() => setDirty(true)}
-          key={formKey}
-          onSubmit={(e) => void submit(e)}
-        >
-          <label className="field-wrap">
-            Tên gian hàng
-            <input className="field" name="shopName" required defaultValue={resolvedShopName} />
-          </label>
-          <label className="field-wrap">
-            Hotline
-            <input className="field" name="hotline" required defaultValue={resolvedHotline} />
-          </label>
-          <SellerShopAddressFields provinceId={resolvedProvinceId} districtId={resolvedDistrictId}
-            wardCode={resolvedWardCode} streetAddress={resolvedStreetAddress} onCheck={setLocationCheck} />
-          {error && (
-            <p role="alert" className="notice">
-              {error}
-            </p>
-          )}
-          <button className="button button-primary" disabled={busy || shop.loading}>
-            {busy ? "Đang lưu…" : "Lưu hồ sơ shop"}
-          </button>
-        </form>
-        </Card>
-      </div>
-      {saved && (
-        <div className="app-notification" role="status" aria-live="polite" aria-atomic="true">
-          <span className="app-notification-mark" aria-hidden="true">✓</span>
-          <span className="app-notification-message">{saved}</span>
-          <button type="button" className="app-notification-close" aria-label="Đóng thông báo" onClick={() => setSaved("")}>×</button>
+          <Card className="card-pad seller-shop-editor">
+            <h2>Chỉnh sửa gian hàng</h2>
+            <form
+              className="auth-fields"
+              onChange={() => dispatch({ type: "MARK_DIRTY" })}
+              key={formResetKey}
+              onSubmit={(e) => void submit(e)}
+            >
+              <label className="field-wrap">
+                Tên gian hàng
+                <input className="field" name="shopName" required defaultValue={profile.shopName} />
+              </label>
+              <label className="field-wrap">
+                Hotline
+                <input className="field" name="hotline" required defaultValue={profile.hotline} />
+              </label>
+              <SellerShopAddressFields />
+              {state.error && (
+                <p role="alert" className="notice">
+                  {state.error}
+                </p>
+              )}
+              <div className="action-row">
+                <button className="button button-primary" disabled={state.busy || shop.loading}>
+                  {state.busy ? "Đang lưu…" : "Lưu hồ sơ shop"}
+                </button>
+                {state.dirty && (
+                  <button
+                    type="button"
+                    className="button button-secondary"
+                    disabled={state.busy}
+                    onClick={() => dispatch({ type: "RESET_FORM", savedKey })}
+                  >
+                    Hủy thay đổi
+                  </button>
+                )}
+              </div>
+            </form>
+          </Card>
         </div>
-      )}
-    </>
+        {state.saved && (
+          <div className="app-notification" role="status" aria-live="polite" aria-atomic="true">
+            <span className="app-notification-mark" aria-hidden="true">✓</span>
+            <span className="app-notification-message">{state.saved}</span>
+            <button type="button" className="app-notification-close" aria-label="Đóng thông báo" onClick={() => dispatch({ type: "CLEAR_SAVED" })}>×</button>
+          </div>
+        )}
+      </SellerShopStateContext.Provider>
+    </SellerShopDispatchContext.Provider>
   );
 }

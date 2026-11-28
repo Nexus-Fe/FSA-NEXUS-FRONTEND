@@ -19,6 +19,7 @@ export type NavigationSection =
 export const buyerNavigation: NavigationItem[] = [
   { label: "Trang chủ", href: ROUTES.home, icon: "home" },
   { label: "Sản phẩm", href: ROUTES.catalog.index, icon: "grid" },
+  { label: "Gian hàng", href: ROUTES.catalog.shops, icon: "store" },
   { label: "Đấu giá trực tiếp", href: ROUTES.auction.index, icon: "gavel" },
   { label: "Đấu giá của tôi", href: ROUTES.buyer.auctions, icon: "gavel" },
   { label: "Đơn đấu giá", href: ROUTES.buyer.auctionOrders, icon: "orders" },
