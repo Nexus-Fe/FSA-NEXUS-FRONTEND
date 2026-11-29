@@ -228,6 +228,7 @@ export const adminNavigationSections: NavigationSection[] = [
       items: [
         { label: "Phiên đấu giá", href: ROUTES.admin.auctions, icon: "gavel" },
         { label: "Sản phẩm đấu giá", href: ROUTES.admin.auctionProducts, icon: "package" },
+        { label: "Giám sát đấu giá", href: ROUTES.admin.auctions, icon: "gavel" },
         { label: "Vận hành đấu giá", href: ROUTES.admin.auctionOps, icon: "activity" },
         { label: "Cài đặt đấu giá", href: ROUTES.admin.auctionConfigs, icon: "slidersHorizontal" },
         { label: "Quyết toán đấu giá", href: ROUTES.admin.auctionSettlements, icon: "checkSquare" },
