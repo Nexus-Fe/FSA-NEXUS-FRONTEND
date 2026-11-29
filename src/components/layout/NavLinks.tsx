@@ -204,17 +204,28 @@ export function NavLinks({
             if (event.key === "Escape") closeImmediately();
           }}
         >
-          {link}
-          <button
-            type="button"
-            className="buyer-nav-catalog-toggle"
-            aria-label="Mở danh mục sản phẩm"
+          <Link
+            className={active ? "nav-link active buyer-nav-group-trigger" : "nav-link buyer-nav-group-trigger"}
+            href={item.href}
+            aria-current={current ? "page" : undefined}
             aria-expanded={catalogOpen}
             aria-controls="buyer-catalog-menu"
-            onClick={() => (catalogOpen ? closeImmediately() : openMenu("catalog"))}
+            onClick={(event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+              if (!catalogOpen) {
+                event.preventDefault();
+                openMenu("catalog");
+                return;
+              }
+              closeImmediately();
+              if (!current) setPending({ fromPath: pathname, href: item.href });
+              moveIndicator(event.currentTarget, true);
+            }}
           >
-            <Icon name="chevronDown" size={14} />
-          </button>
+            <Icon name={item.icon} size={18} />
+            <span>{item.label}</span>
+            <Icon name="chevronDown" size={14} className="buyer-nav-group-chevron" />
+          </Link>
           <div
             id="buyer-catalog-menu"
             className="buyer-nav-panel"
@@ -306,6 +317,8 @@ export function NavLinks({
           const hasActiveChild = group.items.some((item) =>
             optimisticHref ? item.href === optimisticHref : item.href === bestMatchHref,
           );
+          const defaultHref = group.href ?? group.items[0]?.href ?? ROUTES.home;
+          const defaultCurrent = bestMatchHref === defaultHref;
           const dropdownId = `${navInstanceId}-top-group-${group.id}`;
 
           return (
@@ -323,17 +336,28 @@ export function NavLinks({
                 if (event.key === "Escape") closeImmediately();
               }}
             >
-              <button
-                type="button"
+              <Link
+                href={defaultHref}
                 className={hasActiveChild ? "nav-link active buyer-nav-group-trigger" : "nav-link buyer-nav-group-trigger"}
+                aria-current={defaultCurrent ? "page" : undefined}
                 aria-expanded={isOpen}
                 aria-controls={dropdownId}
-                onClick={() => (isOpen ? closeImmediately() : openMenu(group.id))}
+                onClick={(event) => {
+                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+                  if (!isOpen) {
+                    event.preventDefault();
+                    openMenu(group.id);
+                    return;
+                  }
+                  closeImmediately();
+                  if (!defaultCurrent) setPending({ fromPath: pathname, href: defaultHref });
+                  moveIndicator(event.currentTarget, true);
+                }}
               >
                 <Icon name={group.icon} size={18} />
                 <span>{group.label}</span>
                 <Icon name="chevronDown" size={14} className="buyer-nav-group-chevron" />
-              </button>
+              </Link>
               <div
                 id={dropdownId}
                 className="buyer-nav-dropdown"
@@ -342,6 +366,16 @@ export function NavLinks({
               >
                 <div className="buyer-nav-dropdown-head">
                   <strong>{group.label}</strong>
+                  <Link
+                    className="buyer-nav-dropdown-all"
+                    href={defaultHref}
+                    onClick={() => {
+                      closeImmediately();
+                      if (!defaultCurrent) setPending({ fromPath: pathname, href: defaultHref });
+                    }}
+                  >
+                    Xem tất cả <Icon name="arrow" size={14} />
+                  </Link>
                 </div>
                 <div className="buyer-nav-dropdown-grid">
                   {group.items.map((subItem) => {

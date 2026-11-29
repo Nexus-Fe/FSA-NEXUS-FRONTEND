@@ -281,9 +281,9 @@ function BuyerCategoryMenu() {
   const categories = useApiResource("/api/v1/categories", loadCategories);
   return (
     <nav aria-label="Danh mục sản phẩm" className="buyer-category-menu">
-      <div className="buyer-category-menu-head">
+      <div className="buyer-nav-dropdown-head">
         <strong>Khám phá danh mục</strong>
-        <Link href={ROUTES.catalog.index}>
+        <Link className="buyer-nav-dropdown-all" href={ROUTES.catalog.index}>
           Tất cả sản phẩm <Icon name="arrow" size={14} />
         </Link>
       </div>
@@ -301,20 +301,35 @@ function BuyerCategoryMenu() {
       ) : categories.data?.length ? (
         <div className="buyer-category-menu-grid">
           {categoryGroups(categories.data).map(({ parent, children }) => (
-            <section className="buyer-category-menu-group" key={parent.id}>
-              <Link className="buyer-category-menu-parent" href={`${ROUTES.catalog.index}?categoryId=${encodeURIComponent(parent.id)}`}>
-                {parent.name}
+            <div className="buyer-category-card" key={parent.id}>
+              <Link
+                className="buyer-category-card-main"
+                href={`${ROUTES.catalog.index}?categoryId=${encodeURIComponent(parent.id)}`}
+              >
+                <span className="buyer-nav-dropdown-icon">
+                  <Icon name="layers" size={17} />
+                </span>
+                <span className="buyer-nav-dropdown-copy">
+                  <span className="buyer-nav-dropdown-label">{parent.name}</span>
+                  {children.length === 0 && (
+                    <span className="buyer-nav-dropdown-desc">Xem tất cả sản phẩm</span>
+                  )}
+                </span>
               </Link>
               {children.length > 0 && (
-                <div className="buyer-category-menu-children">
+                <div className="buyer-category-chips">
                   {children.map((child) => (
-                    <Link key={child.id} href={`${ROUTES.catalog.index}?categoryId=${encodeURIComponent(child.id)}`}>
+                    <Link
+                      key={child.id}
+                      className="buyer-category-chip"
+                      href={`${ROUTES.catalog.index}?categoryId=${encodeURIComponent(child.id)}`}
+                    >
                       {child.name}
                     </Link>
                   ))}
                 </div>
               )}
-            </section>
+            </div>
           ))}
         </div>
       ) : (

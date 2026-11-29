@@ -71,8 +71,6 @@
 .buyer-glass-shell .top-nav .buyer-nav-item { position: relative; z-index: 1; }
 .buyer-glass-shell .top-nav .buyer-nav-group { position: relative; z-index: 2; }
 .buyer-glass-shell .top-nav .buyer-nav-catalog { z-index: 2; }
-.buyer-glass-shell .top-nav .buyer-nav-catalog .nav-link,
-.buyer-glass-shell .top-nav .buyer-nav-catalog-toggle { position: relative; z-index: 1; }
 
 .buyer-glass-shell .buyer-nav-item,
 .buyer-glass-shell .buyer-nav-catalog,
@@ -83,25 +81,20 @@
 
 .buyer-glass-shell .buyer-nav-group-trigger {
   gap: 7px;
-  border: 0;
-  background: transparent;
-  font-family: inherit;
   cursor: pointer;
 }
 
-.buyer-glass-shell .buyer-nav-group-chevron,
-.buyer-glass-shell .buyer-nav-catalog-toggle svg {
+.buyer-glass-shell .buyer-nav-group-chevron {
   transition: transform .2s ease;
 }
 
 .buyer-glass-shell .buyer-nav-group[data-open="true"] .buyer-nav-group-chevron,
-.buyer-glass-shell .buyer-nav-catalog[data-open="true"] .buyer-nav-catalog-toggle svg {
+.buyer-glass-shell .buyer-nav-catalog[data-open="true"] .buyer-nav-group-chevron {
   transform: rotate(180deg);
 }
 
 .buyer-glass-shell .buyer-nav-group[data-open="true"]:not(:has(.nav-link.active)) .buyer-nav-group-trigger,
-.buyer-glass-shell .buyer-nav-catalog[data-open="true"]:not(:has(.nav-link.active)),
-.buyer-glass-shell .buyer-nav-catalog:hover:not(:has(.nav-link.active)) {
+.buyer-glass-shell .buyer-nav-catalog[data-open="true"]:not(:has(.nav-link.active)) .buyer-nav-group-trigger {
   background: rgba(255, 255, 255, .42);
 }
 
@@ -156,13 +149,34 @@
   font-weight: 750;
 }
 
+.buyer-glass-shell .buyer-nav-dropdown-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background .16s ease, color .16s ease;
+}
+
+.buyer-glass-shell .buyer-nav-dropdown-all:hover,
+.buyer-glass-shell .buyer-nav-dropdown-all:focus-visible {
+  background: rgba(255, 255, 255, .75);
+  color: var(--primary-hover);
+  text-decoration: none;
+}
+
 .buyer-glass-shell .buyer-nav-dropdown-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
-.buyer-glass-shell .buyer-nav-dropdown-item {
+.buyer-glass-shell .buyer-nav-dropdown-item,
+.buyer-glass-shell .buyer-category-card {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -174,6 +188,25 @@
   color: var(--ink);
   text-decoration: none;
   transition: background .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.buyer-glass-shell .buyer-category-card {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.buyer-glass-shell .buyer-category-card-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.buyer-glass-shell .buyer-category-card-main:hover {
+  text-decoration: none;
 }
 
 .buyer-glass-shell .buyer-nav-dropdown-icon {
@@ -208,7 +241,9 @@
 }
 
 .buyer-glass-shell .buyer-nav-dropdown-item:hover,
-.buyer-glass-shell .buyer-nav-dropdown-item:focus-visible {
+.buyer-glass-shell .buyer-nav-dropdown-item:focus-visible,
+.buyer-glass-shell .buyer-category-card:hover,
+.buyer-glass-shell .buyer-category-card:has(.buyer-category-card-main:focus-visible) {
   border-color: var(--primary-border);
   background: rgba(255, 255, 255, .94);
   box-shadow: 0 6px 16px rgba(var(--ink-rgb), .08);
@@ -216,13 +251,18 @@
 }
 
 .buyer-glass-shell .buyer-nav-dropdown-item:hover .buyer-nav-dropdown-label,
-.buyer-glass-shell .buyer-nav-dropdown-item:focus-visible .buyer-nav-dropdown-label {
+.buyer-glass-shell .buyer-nav-dropdown-item:focus-visible .buyer-nav-dropdown-label,
+.buyer-glass-shell .buyer-category-card:hover .buyer-nav-dropdown-label,
+.buyer-glass-shell .buyer-category-card-main:focus-visible .buyer-nav-dropdown-label {
   color: var(--primary-hover);
 }
 
-.buyer-glass-shell .buyer-nav-dropdown-item:focus-visible {
+.buyer-glass-shell .buyer-nav-dropdown-item:focus-visible,
+.buyer-glass-shell .buyer-category-card-main:focus-visible,
+.buyer-glass-shell .buyer-category-chip:focus-visible,
+.buyer-glass-shell .buyer-nav-dropdown-all:focus-visible {
   outline: 2px solid var(--primary);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 .buyer-glass-shell .buyer-nav-dropdown-item.active {
@@ -236,54 +276,20 @@
 }
 
 .buyer-glass-shell .buyer-nav-dropdown-item.active .buyer-nav-dropdown-icon,
-.buyer-glass-shell .buyer-nav-dropdown-item:hover .buyer-nav-dropdown-icon {
+.buyer-glass-shell .buyer-nav-dropdown-item:hover .buyer-nav-dropdown-icon,
+.buyer-glass-shell .buyer-category-card:hover .buyer-nav-dropdown-icon {
   background: var(--primary);
   color: #fff;
 }
 
-.buyer-glass-shell .buyer-nav-catalog {
-  padding-right: 5px;
-  border-radius: 999px;
-}
-
-.buyer-glass-shell .top-nav .buyer-nav-catalog .nav-link,
-.buyer-glass-shell .top-nav .buyer-nav-catalog .nav-link:hover,
-.buyer-glass-shell .top-nav .buyer-nav-catalog .nav-link.active {
-  padding-right: 3px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--ink);
-  transform: none;
-}
-
-.buyer-glass-shell .buyer-nav-catalog-toggle {
-  display: grid;
-  width: 22px;
-  height: 30px;
-  padding: 0;
-  place-items: center;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.buyer-glass-shell .buyer-nav-catalog-toggle:hover,
-.buyer-glass-shell .buyer-nav-catalog-toggle:focus-visible {
-  background: transparent;
-  outline-color: var(--primary);
-}
-
 .buyer-glass-shell .buyer-nav-panel {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 50%;
   z-index: 50;
-  width: min(720px, calc(100vw - 32px));
-  max-height: min(60vh, 520px);
-  padding: 20px;
+  width: min(740px, calc(100vw - 32px));
+  max-height: min(62vh, 540px);
+  padding: 18px;
   overflow-y: auto;
   border: 1px solid rgba(255, 255, 255, .86);
   border-radius: 25px;
@@ -294,8 +300,8 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translate(-50%, -8px);
-  transition: opacity .22s ease, transform .22s ease, visibility .22s;
+  transform: translate(-50%, -6px);
+  transition: opacity .2s ease, transform .2s ease, visibility .2s;
 }
 
 /* Invisible hover bridge between the catalog trigger and mega-menu panel */
@@ -315,79 +321,38 @@
   transform: translate(-50%, 0);
 }
 
-.buyer-glass-shell .buyer-category-menu-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 13px;
-}
-
-.buyer-glass-shell .buyer-category-menu-head a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 700;
-}
-
 .buyer-glass-shell .buyer-category-menu-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
-.buyer-glass-shell .buyer-category-menu-group {
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid rgba(255, 255, 255, .7);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, .72);
-}
-
-.buyer-glass-shell .buyer-category-menu-parent {
-  display: inline-flex;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 750;
-}
-
-.buyer-glass-shell .buyer-category-menu-children {
+.buyer-glass-shell .buyer-category-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 8px;
+  gap: 6px;
+  padding-left: 42px;
 }
 
-.buyer-glass-shell .buyer-category-menu-children a {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.buyer-glass-shell .buyer-category-menu a {
+.buyer-glass-shell .buyer-category-chip {
+  display: inline-flex;
   align-items: center;
-  width: fit-content;
-  min-height: 32px;
-  padding: 5px 10px;
-  border: 1px solid transparent;
+  padding: 4px 10px;
+  border: 1px solid var(--primary-border);
   border-radius: 999px;
-  text-decoration: none;
-  transition: background .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease;
-}
-
-.buyer-glass-shell .buyer-category-menu a:hover,
-.buyer-glass-shell .buyer-category-menu a:focus-visible {
-  border-color: rgba(255, 255, 255, .7);
-  background: rgba(255, 255, 255, .86);
-  box-shadow: 0 4px 12px rgba(var(--ink-rgb), .08);
+  background: color-mix(in srgb, var(--primary-soft) 72%, #fff);
   color: var(--primary-hover);
+  font-size: 12px;
+  font-weight: 600;
   text-decoration: none;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
 }
 
-.buyer-glass-shell .buyer-category-menu a:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+.buyer-glass-shell .buyer-category-chip:hover {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+  text-decoration: none;
 }
 
 .buyer-glass-shell .buyer-category-menu-state {
@@ -425,7 +390,8 @@
   border-radius: 999px;
   color: var(--ink);
   font-weight: 650;
-  transition: background .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease;
+  text-decoration: none;
+  transition: background .2s ease, color .2s ease, box-shadow .2s ease;
 }
 
 .buyer-glass-shell .top-nav .nav-link.active {
@@ -441,6 +407,7 @@
   background: rgba(255, 255, 255, .42);
   box-shadow: none;
   color: var(--ink);
+  text-decoration: none;
   transform: none;
 }
 
@@ -449,28 +416,25 @@
   outline-offset: 2px;
 }
 
-.buyer-glass-shell .top-nav.fluid-nav .nav-link.active {
+.buyer-glass-shell .top-nav.fluid-nav .nav-link.active,
+.buyer-glass-shell .top-nav.fluid-nav .nav-link.active:hover {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
   color: #fff;
+  text-decoration: none;
 }
 
 .buyer-glass-shell .top-nav.fluid-nav .nav-link[href="/"] {
   margin-left: 8px;
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: var(--ink);
 }
 
 .buyer-glass-shell .top-nav.fluid-nav .nav-link[href="/"].active,
+.buyer-glass-shell .top-nav.fluid-nav .nav-link[href="/"].active:hover,
 .buyer-glass-shell .top-nav.fluid-nav .buyer-nav-catalog .nav-link.active,
-.buyer-glass-shell .top-nav.fluid-nav .buyer-nav-group .nav-link.active {
-  color: #fff;
-}
-
-.buyer-glass-shell .top-nav.fluid-nav .buyer-nav-catalog:has(.nav-link.active) .buyer-nav-catalog-toggle {
+.buyer-glass-shell .top-nav.fluid-nav .buyer-nav-catalog .nav-link.active:hover,
+.buyer-glass-shell .top-nav.fluid-nav .buyer-nav-group .nav-link.active,
+.buyer-glass-shell .top-nav.fluid-nav .buyer-nav-group .nav-link.active:hover {
   color: #fff;
 }
 
