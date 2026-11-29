@@ -119,7 +119,8 @@ export const staffNavigationSections: NavigationSection[] = [
       icon: "package",
       items: [
         { label: "Duyệt người bán", href: ROUTES.staff.sellers, icon: "store" },
-        { label: "Duyệt sản phẩm", href: ROUTES.staff.productModeration, icon: "packageCheck" },
+        { label: "Quản lý sản phẩm", href: ROUTES.staff.productModeration, icon: "packageCheck" },
+        { label: "Quản lý kho", href: ROUTES.staff.warehouses, icon: "warehouse" },
       ],
     },
   },
@@ -225,6 +226,8 @@ export const adminNavigationSections: NavigationSection[] = [
       label: "Đấu giá & Khuyến mãi",
       icon: "gavel",
       items: [
+        { label: "Phiên đấu giá", href: ROUTES.admin.auctions, icon: "gavel" },
+        { label: "Sản phẩm đấu giá", href: ROUTES.admin.auctionProducts, icon: "package" },
         { label: "Vận hành đấu giá", href: ROUTES.admin.auctionOps, icon: "activity" },
         { label: "Cài đặt đấu giá", href: ROUTES.admin.auctionConfigs, icon: "slidersHorizontal" },
         { label: "Quyết toán đấu giá", href: ROUTES.admin.auctionSettlements, icon: "checkSquare" },
