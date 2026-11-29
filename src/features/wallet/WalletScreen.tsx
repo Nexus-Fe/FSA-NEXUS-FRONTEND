@@ -89,7 +89,6 @@ export function WalletScreen() {
           </div>
           <div className="action-row wallet-actions" style={{ margin: 0, alignSelf: "center" }}>
             <Link className="button button-primary" href={ROUTES.buyer.topUp}>Nạp tiền vào ví</Link>
-            <Link className="button button-secondary" href={ROUTES.buyer.transfer}>Chuyển tiền</Link>
             <Link className="button button-secondary" href={ROUTES.buyer.topUps}>Lịch sử nạp tiền</Link>
           </div>
         </div>
