@@ -9,6 +9,7 @@ export type NavigationGroup = {
   id: string;
   label: string;
   icon: IconName;
+  href?: string;
   items: NavigationItem[];
 };
 
@@ -31,6 +32,7 @@ export const buyerNavigationSections: NavigationSection[] = [
       id: "buyer-auctions",
       label: "Đấu giá",
       icon: "gavel",
+      href: ROUTES.auction.index,
       items: [
         { label: "Đấu giá trực tiếp", href: ROUTES.auction.index, icon: "radio", description: "Phiên đang diễn ra và sắp mở" },
         { label: "Đấu giá của tôi", href: ROUTES.buyer.auctions, icon: "trophy", description: "Phiên đã tham gia và kết quả" },
@@ -45,6 +47,7 @@ export const buyerNavigationSections: NavigationSection[] = [
       id: "buyer-transactions",
       label: "Giao dịch & Uy tín",
       icon: "wallet",
+      href: ROUTES.buyer.deposits,
       items: [
         { label: "Cọc của tôi", href: ROUTES.buyer.deposits, icon: "wallet", description: "Khoản cọc đang giữ và đã hoàn" },
         { label: "Hoàn tiền", href: ROUTES.buyer.refunds, icon: "rotateCcw", feature: "refunds", description: "Yêu cầu và tiến độ hoàn tiền" },
