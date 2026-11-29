@@ -1,14 +1,13 @@
 "use client";
 
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Badge, ButtonLink, Card, NoData, PageHeading } from "@/components/ui/Primitives";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
-import { catalogService, type AuctionProductDetail } from "../catalog/services/catalog.service";
+import { catalogService } from "../catalog/services/catalog.service";
 import { sellerCatalogService } from "./services/catalog.service";
 
 function auctionStatusBadge(status?: string): { label: string; tone: "green" | "amber" | "slate" | "red" } {
@@ -37,7 +36,6 @@ function formatDate(dateStr?: string | null): string {
 }
 
 export function SellerAuctionProductDetailScreen() {
-  const router = useRouter();
   const params = useParams<{ id: string }>();
   const id = params?.id ? String(params.id) : "";
 

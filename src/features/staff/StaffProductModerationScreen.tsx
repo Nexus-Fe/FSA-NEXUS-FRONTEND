@@ -14,7 +14,6 @@ import { TableSkeleton } from "@/components/ui/Skeleton";
 import { ThumbnailBox } from "@/components/ui/BackendImage";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { Icon } from "@/components/ui/Icon";
-import { ROUTES } from "@/constants/routes";
 import { resolveImageUrl } from "@/lib/presentation";
 import { ApiError } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";

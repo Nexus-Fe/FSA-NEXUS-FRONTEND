@@ -10,7 +10,6 @@ import {
   Card,
   NoData,
   PageHeading,
-  SectionHeading,
   TruncatedText,
 } from "@/components/ui/Primitives";
 import { TableSkeleton } from "@/components/ui/Skeleton";
@@ -154,14 +153,15 @@ export function StaffWarehousesScreen() {
     router.push(ROUTES.staff.warehouses);
   };
 
-  const warehouses = resource.data?.items ?? [];
+  const rawItems = resource.data?.items;
   const totalPages = resource.data?.pagination?.totalPages ?? 1;
 
   // Filter warehouses in memory by shop name or seller name if keyword is provided and matched seller
   const displayItems = useMemo(() => {
-    if (!keyword.trim()) return warehouses;
+    const list = rawItems ?? [];
+    if (!keyword.trim()) return list;
     const kw = keyword.trim().toLowerCase();
-    return warehouses.filter((w) => {
+    return list.filter((w) => {
       const matchBasic =
         w.name.toLowerCase().includes(kw) ||
         w.code.toLowerCase().includes(kw) ||
@@ -179,7 +179,7 @@ export function StaffWarehousesScreen() {
       }
       return false;
     });
-  }, [warehouses, keyword, sellerMap]);
+  }, [rawItems, keyword, sellerMap]);
 
   return (
     <>
