@@ -67,15 +67,42 @@ export function StatusFilter({ status, setStatus, options = auctionStatuses }: {
 }
 
 export function AuctionTile({ auction, href }: { auction: AuctionSummary; href: string }) {
-  return <Link href={href} className="auction-tile"><div className="auction-tile-image"><BackendImage src={resolveImageUrl(auction.primaryImageUrl)} alt={auction.productName ?? "Sản phẩm đấu giá"} compact /><Badge tone={auctionStatusTone(auction.status)}>{statusLabel(auction.status)}</Badge></div><div className="auction-tile-body"><h3><TruncatedText text={auction.productName ?? "Sản phẩm chưa có tên"} label="Sản phẩm đấu giá" block /></h3><p>{normalizeAuctionStatus(auction.status) === "RUNNING" ? <>Còn lại: <Countdown end={auction.scheduledEndAt} /></> : `Kết thúc ${dateText(auction.scheduledEndAt)}`}</p><div><span>Giá hiện tại<strong>{formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}</strong></span><span>{auction.bidCount} lượt đặt giá</span></div></div></Link>;
+  const status = normalizeAuctionStatus(auction.status);
+  const title = auction.productName ?? "Sản phẩm chưa có tên";
+  const image = resolveImageUrl(auction.primaryImageUrl);
+  const priceLabel = auction.currentPriceAmount == null ? "Giá khởi điểm" :
+    status === "ENDED" || status === "SETTLED" ? "Giá cuối phiên" : "Giá hiện tại";
+
+  return <Link href={href} className="auction-tile" aria-label={`Xem phiên ${title}`}>
+    <div className="auction-tile-image">
+      {image ? <BackendImage src={image} alt="" compact /> : <div className="auction-tile-placeholder" aria-hidden="true">
+        <Icon name="package" size={32} />
+      </div>}
+      <Badge tone={auctionStatusTone(status)}>{statusLabel(status)}</Badge>
+    </div>
+    <div className="auction-tile-body">
+      <h3 title={title}>{title}</h3>
+      <div className="auction-tile-timing">
+        <Icon name="clock" size={15} />
+        <span>{status === "RUNNING" ? <>Còn <Countdown end={auction.scheduledEndAt} /></> :
+          `${status === "SCHEDULED" ? "Bắt đầu" : "Kết thúc"} · ${dateText(status === "SCHEDULED" ? auction.scheduledStartAt : auction.scheduledEndAt)}`}</span>
+      </div>
+      <div className="auction-tile-footer">
+        <div className="auction-tile-price"><span>{priceLabel}</span>
+          <strong>{formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}</strong></div>
+        <div className="auction-tile-bids"><Icon name="gavel" size={14} />{auction.bidCount} lượt đặt</div>
+        <span className="auction-tile-arrow" aria-hidden="true"><Icon name="arrow" size={17} /></span>
+      </div>
+    </div>
+  </Link>;
 }
 
 export function AuctionListScreen() {
   const [status, setStatus] = useState<AuctionStatus | "ALL">("RUNNING");
   const [page, setPage] = useState(1);
   const auctions = useApiResource(`public-auctions:${status}:${page}`, (signal) => auctionService.list(page, 20, status, signal).then((response) => response.data));
-  return <div className="auction-surface">
-    <PageHeading title="Đấu giá" description="Theo dõi các phiên đang diễn ra và sắp mở bán." />
+  return <div className="auction-surface auction-market-list">
+    <PageHeading title="Đấu giá" description="Khám phá các phiên đang diễn ra và sắp bắt đầu." />
     <StatusFilter status={status} setStatus={(next) => { setStatus(next); setPage(1); }} options={["RUNNING", "SCHEDULED", "ENDED", "SETTLED"]} />
     {auctions.error && <div className="notice" role="alert">{message(auctions.error)} <button type="button" className="button button-secondary button-small" onClick={auctions.reload}>Tải lại</button></div>}
     {auctions.loading && !auctions.data ? <SkeletonCards count={6} /> : auctions.data?.items.length ? <div className="auction-list-grid">{auctions.data.items.map((auction) => <AuctionTile key={auction.auctionId} auction={auction} href={ROUTES.auction.room(auction.auctionId)} />)}</div> : !auctions.error && <NoData title="Chưa có phiên phù hợp" />}
@@ -264,10 +291,14 @@ export function MyAuctionsScreen() {
     <BuyerAuctionOffers />
     {resource.error && <div className="notice" role="alert">{message(resource.error)} <button type="button" className="button button-secondary button-small" onClick={resource.reload}>Tải lại</button></div>}
     {resource.loading && !resource.data ? <LoadingState rows={3} label="Đang tải lượt đặt giá…" /> : resource.data?.items.length ? <div className="auction-list-grid">{resource.data.items.map((item) => <Card className="card-pad auction-my-bid" key={item.bidId}>
-      <h2><TruncatedText text={item.auctionTitle} label="Phiên đấu giá" block /></h2>
-      <Badge tone={item.isInvalidated ? "red" : item.isWinning ? "green" : "slate"}>{item.isInvalidated ? "Lượt không hợp lệ" : item.isWinning ? ["ENDED", "SETTLED"].includes(normalizeAuctionStatus(item.status ?? "")) ? "Lượt thắng phiên" : "Lượt đang dẫn đầu" : item.isOutbid ? "Lượt đã bị vượt giá" : statusLabel(item.status)}</Badge>
-      <div className="info-row"><span>Giá đã đặt</span><strong>{formatMoney(item.amount)}</strong></div>
-      <div className="info-row"><span>Thời điểm</span><strong>{dateText(item.placedAt)}</strong></div>
+      <div className="auction-my-bid-header">
+        <h2><TruncatedText text={item.auctionTitle} label="Phiên đấu giá" block /></h2>
+        <Badge tone={item.isInvalidated ? "red" : item.isWinning ? "green" : "slate"}>{item.isInvalidated ? "Lượt không hợp lệ" : item.isWinning ? ["ENDED", "SETTLED"].includes(normalizeAuctionStatus(item.status ?? "")) ? "Lượt thắng phiên" : "Lượt đang dẫn đầu" : item.isOutbid ? "Lượt đã bị vượt giá" : statusLabel(item.status)}</Badge>
+      </div>
+      <dl className="auction-my-bid-facts">
+        <div><dt>Giá đã đặt</dt><dd className="auction-my-bid-amount">{formatMoney(item.amount)}</dd></div>
+        <div><dt>Thời điểm</dt><dd>{dateText(item.placedAt)}</dd></div>
+      </dl>
       <div className="action-row"><ButtonLink href={ROUTES.auction.room(item.auctionId)} small>Xem phiên</ButtonLink><ButtonLink href={ROUTES.buyer.auctionResult(item.auctionId)} variant="secondary" small>Kết quả</ButtonLink></div>
     </Card>)}</div> : !resource.error && <NoData title="Bạn chưa đặt giá phiên nào" />}
     <PaginationBar pagination={resource.data?.pagination} page={page} setPage={setPage} />

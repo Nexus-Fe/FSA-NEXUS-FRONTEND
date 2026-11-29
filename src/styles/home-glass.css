@@ -649,6 +649,8 @@
   transition: transform .24s cubic-bezier(.22, 1, .36, 1), border-color .24s ease, box-shadow .24s ease, background .24s ease;
 }
 
+.buyer-home-glass .auction-tile { border-radius: 20px; }
+
 .buyer-home-glass .auction-tile:hover,
 .buyer-home-glass .product-card:hover,
 .buyer-home-glass .category-tile:hover {
