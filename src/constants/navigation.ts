@@ -38,6 +38,7 @@ export const sellerNavigationSections: NavigationSection[] = [
       icon: "package",
       items: [
         { label: "Quản lý sản phẩm", href: ROUTES.seller.products, icon: "package" },
+        { label: "Sản phẩm đấu giá", href: ROUTES.seller.auctionProducts, icon: "gavel" },
         { label: "Quản lý kho", href: ROUTES.seller.inventory, icon: "warehouse" },
         { label: "Hồ sơ gian hàng", href: ROUTES.seller.shop, icon: "store" },
       ],
@@ -118,7 +119,8 @@ export const staffNavigationSections: NavigationSection[] = [
       icon: "package",
       items: [
         { label: "Duyệt người bán", href: ROUTES.staff.sellers, icon: "store" },
-        { label: "Duyệt sản phẩm", href: ROUTES.staff.productModeration, icon: "packageCheck" },
+        { label: "Quản lý sản phẩm", href: ROUTES.staff.productModeration, icon: "packageCheck" },
+        { label: "Quản lý kho", href: ROUTES.staff.warehouses, icon: "warehouse" },
       ],
     },
   },
@@ -224,6 +226,8 @@ export const adminNavigationSections: NavigationSection[] = [
       label: "Đấu giá & Khuyến mãi",
       icon: "gavel",
       items: [
+        { label: "Phiên đấu giá", href: ROUTES.admin.auctions, icon: "gavel" },
+        { label: "Sản phẩm đấu giá", href: ROUTES.admin.auctionProducts, icon: "package" },
         { label: "Giám sát đấu giá", href: ROUTES.admin.auctions, icon: "gavel" },
         { label: "Vận hành đấu giá", href: ROUTES.admin.auctionOps, icon: "activity" },
         { label: "Cài đặt đấu giá", href: ROUTES.admin.auctionConfigs, icon: "slidersHorizontal" },
