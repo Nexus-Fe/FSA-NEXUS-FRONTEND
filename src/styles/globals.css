@@ -3651,10 +3651,47 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
 .wallet-row-time { color: var(--muted); font-size: 12px; }
 .catalog-filters .field-wrap { font-size: 13px; font-weight: 600; color: #475569; }
 .buyer-report-item-text { margin: 4px 0; font-size: 13px; overflow-wrap: anywhere; }
-/* Auction room: the side tables fit the rail (they were forced to 580px and cut the status column). */
-.auction-room-rail .data-table,.auction-room-rail .auction-bid-history .data-table { min-width: 0; }
-.auction-room-rail .data-table th,.auction-room-rail .data-table td { padding: 10px 8px; }
-@media (max-width: 640px) { .auction-room-rail .data-table { min-width: 520px; } }
+.auction-room .auction-room-table-card {
+  min-width: 0;
+  overflow: hidden;
+}
+.auction-room-table-heading {
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.auction-room-table-card .auction-room-table-heading h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.auction-room-table-note { color: var(--muted); font-size: 12px; }
+.auction-room .auction-room-table-card > .table-scroll {
+  overflow-x: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.auction-room-table-card > .table-scroll:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.auction-room-table-card .data-table { width: 100%; min-width: 400px; }
+.auction-room-table-card .data-table th,
+.auction-room-table-card .data-table td {
+  padding: 12px clamp(8px, 1vw, 16px);
+  vertical-align: middle;
+}
+.auction-room-table-card .data-table th {
+  background: var(--canvas);
+  color: var(--muted);
+  white-space: normal;
+}
+.auction-room-table-card .data-table tr:last-child td { border-bottom: 0; }
+.auction-room-table-card .auction-room-table-amount { color: var(--primary); white-space: nowrap; }
+.auction-room-table-card .data-table time { font-variant-numeric: tabular-nums; }
+.auction-room-table-card .badge { white-space: nowrap; }
+.auction-room-table-card > :is(.notice, .no-data, .state-error) { margin: 16px; }
+.auction-room-table-footer { padding: 0 12px; border-top: 1px solid var(--line); }
 
 /* State screens: skeleton shapes, empty state, route error and not-found pages. */
 .skeleton-line { height: 14px; }

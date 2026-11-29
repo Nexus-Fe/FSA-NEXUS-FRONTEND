@@ -260,11 +260,31 @@ export function AuctionRoomScreen() {
             {(currentStatus === "FAILED" || currentStatus === "CANCELLED" || currentStatus === "DRAFT") && <p className="auction-action-note">Phiên này hiện không nhận lượt đặt giá.</p>}
             <button className="button button-secondary button-small auction-refresh" type="button" onClick={refreshAuction}>Tải lại thông tin phiên</button>
           </Card>
-          <AuctionBidLeaderboard auctionId={id} recentBids={bidPage === 1 ? bids.data?.items : recentBids.data?.items} />
-          <Card className="card-pad auction-bid-history"><div className="auction-history-heading"><div><h2>Lịch sử từng lượt đặt giá</h2><p>Mỗi dòng là một lượt, nên cùng một người có thể xuất hiện nhiều lần.</p></div><span>Tự cập nhật</span></div>
+          <AuctionBidLeaderboard inRoom auctionId={id} recentBids={bidPage === 1 ? bids.data?.items : recentBids.data?.items} />
+          <Card className="auction-bid-history auction-room-table-card">
+            <div className="toolbar auction-room-table-heading">
+              <h2>Lịch sử đặt giá</h2><span className="auction-room-table-note">Tự cập nhật</span>
+            </div>
             {bids.error && <p className="notice" role="alert">{message(bids.error)}</p>}
-            {bids.loading && !bids.data ? <LoadingState rows={3} label="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Người tham gia</th><th>Mức giá</th><th>Thời điểm</th><th>Trạng thái</th></tr></thead><tbody>{bids.data.items.map((bid) => <tr key={bid.bidId}><td>{bid.bidderDisplayName}</td><td>{formatMoney(bid.amount)}</td><td>{dateText(bid.placedAt)}</td><td><Badge tone={bid.isInvalidated ? "red" : bid.isWinning ? "green" : "slate"}>{bid.isInvalidated ? "Không hợp lệ" : bid.isWinning ? "Dẫn đầu" : bid.isOutbid ? "Đã bị vượt" : "Hợp lệ"}</Badge></td></tr>)}</tbody></table></div> : <NoData title={bids.error ? "Không tải được lịch sử đặt giá" : "Chưa có lượt đặt giá"} />}
-            <PaginationBar pagination={bids.data?.pagination} page={bidPage} setPage={setBidPage} />
+            {bids.loading && !bids.data ? <LoadingState rows={3} label="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? (
+              <div className="table-scroll" role="region" aria-label="Lịch sử đặt giá" tabIndex={0}>
+                <table className="data-table">
+                  <thead><tr><th scope="col">Người tham gia</th><th scope="col" className="text-right">Mức giá</th>
+                    <th scope="col">Thời điểm</th><th scope="col">Trạng thái</th></tr></thead>
+                  <tbody>{bids.data.items.map((bid) => <tr key={bid.bidId}>
+                    <td>{bid.bidderDisplayName}</td>
+                    <td className="text-right auction-room-table-amount"><strong>{formatMoney(bid.amount)}</strong></td>
+                    <td><time dateTime={bid.placedAt}>{dateText(bid.placedAt)}</time></td>
+                    <td><Badge tone={bid.isInvalidated ? "red" : bid.isWinning ? "green" : "slate"}>
+                      {bid.isInvalidated ? "Không hợp lệ" : bid.isWinning ? "Dẫn đầu" : bid.isOutbid ? "Đã bị vượt" : "Hợp lệ"}
+                    </Badge></td>
+                  </tr>)}</tbody>
+                </table>
+              </div>
+            ) : <NoData title={bids.error ? "Không tải được lịch sử đặt giá" : "Chưa có lượt đặt giá"} />}
+            {bids.data && bids.data.pagination.totalPages > 1 && <div className="auction-room-table-footer">
+              <PaginationBar pagination={bids.data.pagination} page={bidPage} setPage={setBidPage} />
+            </div>}
           </Card>
         </aside>
       </div>
