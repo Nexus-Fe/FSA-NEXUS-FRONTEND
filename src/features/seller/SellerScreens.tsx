@@ -1702,6 +1702,10 @@ export function SellerInventoryScreen() {
       setIntakeError("Vui lòng chọn biến thể SKU trong kho riêng của bạn để nhập hàng.");
       return;
     }
+    if (activeRow?.product.status.toUpperCase() !== "ACTIVE") {
+      setIntakeError("Sản phẩm chưa được Staff phê duyệt. Không thể nhập hàng vào kho.");
+      return;
+    }
     if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > MAX_INVENTORY_QUANTITY) {
       setIntakeError(`Nhập số nguyên từ 1 đến ${MAX_INVENTORY_QUANTITY.toLocaleString("vi-VN")}.`);
       return;
@@ -1908,8 +1912,13 @@ export function SellerInventoryScreen() {
                     >
                       <td>
                         <strong><TruncatedText text={product.name} label="Tên sản phẩm" maxWidth={240} /></strong>
-                        <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
-                          Trạng thái SP: {product.status}
+                        <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                          <span>Trạng thái SP: {product.status}</span>
+                          {product.status.toUpperCase() !== "ACTIVE" && (
+                            <span className="badge badge-amber" style={{ fontSize: 11 }}>
+                              Chưa thể nhập hàng (Chờ duyệt)
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td>
@@ -1938,7 +1947,12 @@ export function SellerInventoryScreen() {
                           <button
                             type="button"
                             className="button button-small button-primary"
-                            disabled={!isOwnWarehouse || batchBalances.loading}
+                            disabled={!isOwnWarehouse || batchBalances.loading || product.status.toUpperCase() !== "ACTIVE"}
+                            title={
+                              product.status.toUpperCase() !== "ACTIVE"
+                                ? "Sản phẩm cần được Staff duyệt (Active) trước khi có thể nhập hàng vào kho."
+                                : undefined
+                            }
                             onClick={() => openIntakeModal(variant.variantId)}
                           >
                             + Nhập hàng
@@ -2114,7 +2128,12 @@ export function SellerInventoryScreen() {
               <button
                 type="button"
                 className="button button-primary"
-                disabled={!isOwnWarehouse || !activeSkuId || intakeBusy}
+                disabled={!isOwnWarehouse || !activeSkuId || intakeBusy || activeRow?.product.status.toUpperCase() !== "ACTIVE"}
+                title={
+                  activeRow?.product.status.toUpperCase() !== "ACTIVE"
+                    ? "Sản phẩm chưa được duyệt. Không thể nhập hàng."
+                    : undefined
+                }
                 onClick={() => void submitIntake()}
               >
                 {intakeBusy ? "Đang nhập…" : "+ Xác nhận nhập kho"}

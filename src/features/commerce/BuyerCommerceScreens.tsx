@@ -551,8 +551,11 @@ export function CheckoutScreen() {
   const [submitError, setSubmitError] = useState("");
   const [quoteError, setQuoteError] = useState("");
   const [voucherCodes, setVoucherCodes] = useState<string[]>([]);
+  const [voucherModalOpen, setVoucherModalOpen] = useState(false);
   const [selectedVoucherDetails, setSelectedVoucherDetails] = useState<VoucherCalcInput[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<"Wallet" | "Cod">("Wallet");
+  const [carrierCode, setCarrierCode] = useState<"GHN" | "SIMULATOR">("GHN");
+  const carrierLabel = carrierCode === "SIMULATOR" ? "Vận chuyển Mô phỏng (Simulator)" : "Giao Hàng Nhanh (GHN)";
   // The result of the last order attempt is unknown: ordering stays locked (kept per browser tab) until the buyer has checked.
   const [unknownOutcome, setUnknownOutcome] = useState(() =>
     typeof window === "undefined" ? false : readUnknownOrderMarker(window.sessionStorage) !== null);
@@ -564,6 +567,7 @@ export function CheckoutScreen() {
     orderNo: string;
     totalAmount: number;
     shippingFee: number | null;
+    carrierLabel: string;
     receiverName: string;
     phone: string;
     fullAddress: string;
@@ -577,11 +581,11 @@ export function CheckoutScreen() {
   const subtotal = items.reduce((sum, item) => sum + item.unitPriceSnapshot * item.quantity, 0);
   const availableBalance = wallet.data?.availableBalance ?? wallet.data?.balance ?? 0;
   // What the price depends on besides the address. When only the address changed, the open quote is recalculated instead of replaced.
-  const baseKey = JSON.stringify({ items: items.map((item) => [item.id, item.quantity, item.unitPriceSnapshot]), vouchers: [...voucherCodes].sort(), paymentMethod });
+  const baseKey = JSON.stringify({ items: items.map((item) => [item.id, item.quantity, item.unitPriceSnapshot]), vouchers: [...voucherCodes].sort(), paymentMethod, carrierCode });
   const quoteKey = JSON.stringify({
     items: items.map((item) => [item.id, item.quantity, item.unitPriceSnapshot]),
     receiverName: form.receiverName.trim(), phone: form.phone.trim(), address: form.address.trim(),
-    province: ghn.provinceId, district: ghn.districtId, ward: ghn.wardCode, vouchers: [...voucherCodes].sort(), paymentMethod,
+    province: ghn.provinceId, district: ghn.districtId, ward: ghn.wardCode, vouchers: [...voucherCodes].sort(), paymentMethod, carrierCode,
   });
   const activeQuote = quoteState?.key === quoteKey ? quoteState.data : null;
   const displayQuote = activeQuote ?? (quoting ? quoteState?.data ?? null : null);
@@ -602,7 +606,7 @@ export function CheckoutScreen() {
     () => estimateCheckoutDiscounts(items, selectedVoucherDetails),
     [items, selectedVoucherDetails],
   );
-  const hasVoucherBlock = Boolean(quoteError) || Boolean(activeQuote?.rejectedVouchers?.length) || voucherEstimate.warnings.length > 0;
+  const hasVoucherBlock = Boolean(activeQuote?.rejectedVouchers?.length) || voucherEstimate.warnings.length > 0;
   const shippingForEstimate = shippingReferenceQuote ? quotedShippingFee : 0;
   const effectiveProductDiscount = activeQuote ? quotedProductTotal : voucherEstimate.productDiscount;
   const effectiveShopDiscount = activeQuote ? quotedShopTotal : voucherEstimate.shopDiscount;
@@ -632,13 +636,31 @@ export function CheckoutScreen() {
 
   const lastAutoQuotedRef = useRef<string>("");
   useEffect(() => {
-    if (!shippingConfirmed || editingShipping || quoteReady || quoting || quoteLock.current) return;
-    if (!items.length || !isShippingComplete || ghnWriteBlock(ghnCheck)) return;
+    const canAutoQuote =
+      carrierCode === "SIMULATOR"
+        ? isShippingComplete && items.length > 0
+        : shippingConfirmed && !editingShipping && isShippingComplete && items.length > 0 && !ghnWriteBlock(ghnCheck);
+    if (!canAutoQuote || quoteReady || quoting || quoteLock.current) return;
     if (lastAutoQuotedRef.current === quoteKey) return;
     lastAutoQuotedRef.current = quoteKey;
     void fetchQuote(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shippingConfirmed, editingShipping, quoteKey, quoteReady, isShippingComplete, ghnCheck.state, items.length]);
+  }, [shippingConfirmed, editingShipping, quoteKey, quoteReady, isShippingComplete, ghnCheck.state, items.length, carrierCode]);
+
+  function selectCarrier(nextCarrier: "GHN" | "SIMULATOR") {
+    setCarrierCode(nextCarrier);
+    setQuoteError("");
+    setSubmitError("");
+    lastAutoQuotedRef.current = "";
+    if (nextCarrier === "SIMULATOR") {
+      setGhn((current) => ({
+        ...current,
+        provinceId: current.provinceId ?? (current.provinceName.trim() ? 202 : null),
+        districtId: current.districtId ?? (current.districtName.trim() ? 1442 : null),
+        wardCode: current.wardCode || (current.wardName.trim() ? "20101" : ""),
+      }));
+    }
+  }
 
   const checkoutProductIds = [...new Set(items.map((item) => item.productId).filter(Boolean))];
   const checkoutProducts = useApiResource(checkoutProductIds.length ? `checkout-products:${checkoutProductIds.join(",")}` : null, async (signal) => {
@@ -707,6 +729,7 @@ export function CheckoutScreen() {
             cartItemIds: items.map((item) => item.id),
             voucherCodes,
             paymentMethod,
+            carrierCode,
             shippingAddress,
             contactPhone: form.phone.trim(),
           }),
@@ -738,7 +761,8 @@ export function CheckoutScreen() {
     const found = validateShipping(form, ghn);
     setErrors(found);
     // A quote is a write: it needs the current codes confirmed by a trusted GHN list ("valid"), not only present.
-    const locationBlock = Object.keys(found).length === 0 ? ghnWriteBlock(ghnCheck) : undefined;
+    // For SIMULATOR, skip GHN strict write block so users are never stuck if GHN API is unreachable.
+    const locationBlock = Object.keys(found).length === 0 && carrierCode !== "SIMULATOR" ? ghnWriteBlock(ghnCheck) : undefined;
     if (locationBlock) {
       setQuoteError(locationBlock);
       return;
@@ -807,6 +831,7 @@ export function CheckoutScreen() {
         orderNo: created.orderNo,
         totalAmount: created.totalAmount,
         shippingFee: activeQuote.shops.reduce((sum, shop) => sum + shop.shippingFeeAmount, 0),
+        carrierLabel,
         receiverName: form.receiverName.trim(),
         phone: form.phone.trim(),
         fullAddress,
@@ -859,6 +884,10 @@ export function CheckoutScreen() {
               <strong>Ví trên nền tảng (Ví Nexus)</strong>
             </div>
             <div className="info-row">
+              <span>Đơn vị vận chuyển</span>
+              <strong>{completedOrder.carrierLabel}</strong>
+            </div>
+            <div className="info-row">
               <span>Phí giao hàng</span>
               <strong>{completedOrder.shippingFee === null ? "Đã gồm trong tổng" : formatMoney(completedOrder.shippingFee)}</strong>
             </div>
@@ -903,6 +932,36 @@ export function CheckoutScreen() {
       <section className="checkout-panel" aria-labelledby="checkout-address-heading"><div className="checkout-panel-heading"><div><h1 id="checkout-address-heading">Địa chỉ nhận hàng</h1><p>Điền thông tin để xem tổng thanh toán trước khi đặt hàng.</p></div></div>
         {shippingConfirmed && !editingShipping && <div className="checkout-address-review"><div><span>Liên hệ</span><strong>{form.receiverName} · {form.phone}</strong>{extra.email && <small>{extra.email}</small>}</div><div><span>Giao tới</span><strong>{formatAddressLine(form.address, ghn)}</strong></div>{!submitting && !unknownOutcome && <button className="button button-secondary" type="button" onClick={() => { setEditingShipping(true); setSubmitError(""); setQuoteError(""); }}>Sửa thông tin</button>}</div>}
         <form className="checkout-form" onSubmit={(e) => void handleCheckoutSubmit(e)} noValidate>
+          <fieldset className="checkout-payment-methods" disabled={unknownOutcome || quoting || submitting} style={{ marginBottom: 16 }}>
+            <legend>Đơn vị vận chuyển</legend>
+            <label className={"checkout-payment-choice" + (carrierCode === "GHN" ? " is-selected" : "")}>
+              <input
+                type="radio"
+                name="carrierCode"
+                value="GHN"
+                checked={carrierCode === "GHN"}
+                onChange={() => selectCarrier("GHN")}
+              />
+              <span>
+                <strong>Giao Hàng Nhanh (GHN)</strong>
+                <small>Tính cước động theo khoảng cách &amp; khối lượng kiện hàng.</small>
+              </span>
+            </label>
+            <label className={"checkout-payment-choice" + (carrierCode === "SIMULATOR" ? " is-selected" : "")}>
+              <input
+                type="radio"
+                name="carrierCode"
+                value="SIMULATOR"
+                checked={carrierCode === "SIMULATOR"}
+                onChange={() => selectCarrier("SIMULATOR")}
+              />
+              <span>
+                <strong>Vận chuyển Mô phỏng (Simulator)</strong>
+                <small>Cước cố định 25.000đ · Hỗ trợ nhập địa chỉ thủ công khi GHN gián đoạn.</small>
+              </span>
+            </label>
+          </fieldset>
+
           {(!shippingConfirmed || editingShipping) && <>
           <SavedAddressPicker onPick={(saved) => { setForm({ receiverName: saved.recipientName, phone: saved.phone, address: saved.addressLine }); setGhn(toGhnSelection(saved)); setErrors({}); setSubmitError(""); setQuoteError(""); }} />
           <label className="field-wrap"><span>Họ tên người nhận <abbr className="checkout-required" title="Bắt buộc">*</abbr></span><input className="field" name="receiverName" required autoComplete="name" value={form.receiverName} onChange={(event) => setField("receiverName", event.target.value)} onBlur={() => blurField("receiverName")} aria-invalid={Boolean(errors.receiverName)} placeholder="Ví dụ: Nguyễn Văn A" />{errors.receiverName && <small className="checkout-field-error" role="alert">{errors.receiverName}</small>}</label>
@@ -910,7 +969,13 @@ export function CheckoutScreen() {
           <label className="field-wrap"><span>Số điện thoại <abbr className="checkout-required" title="Bắt buộc">*</abbr></span><input className="field" name="phone" type="tel" required autoComplete="tel" inputMode="tel" value={form.phone} onChange={(event) => setField("phone", event.target.value)} onBlur={() => blurField("phone")} aria-invalid={Boolean(errors.phone)} placeholder="Ví dụ: 0901234567" />{errors.phone && <small className="checkout-field-error" role="alert">{errors.phone}</small>}</label></div>
           <label className="field-wrap"><span>Địa chỉ cụ thể <abbr className="checkout-required" title="Bắt buộc">*</abbr></span><input className="field" name="address" required autoComplete="street-address" value={form.address} onChange={(event) => setField("address", event.target.value)} onBlur={() => blurField("address")} aria-invalid={Boolean(errors.address)} placeholder="Số nhà, tên đường" />{errors.address && <small className="checkout-field-error" role="alert">{errors.address}</small>}</label>
           <label className="field-wrap">Quốc gia<input className="field checkout-country" value="Việt Nam" readOnly aria-readonly="true" /></label>
-          <GhnLocationSelect value={ghn} errors={errors} onCheck={setGhnCheck} onChange={(next) => { setGhn(next); setErrors((current) => ({ ...current, province: undefined, district: undefined, ward: undefined })); setSubmitError(""); }} />
+          <GhnLocationSelect
+            value={ghn}
+            errors={errors}
+            allowManualFallback={carrierCode === "SIMULATOR"}
+            onCheck={setGhnCheck}
+            onChange={(next) => { setGhn(next); setErrors((current) => ({ ...current, province: undefined, district: undefined, ward: undefined })); setSubmitError(""); }}
+          />
           <label className="field-wrap">Ghi chú giao hàng<textarea className="field" rows={3} value={extra.note} onChange={(event) => setExtra((current) => ({ ...current, note: event.target.value }))} placeholder="Ví dụ: Giao hàng ngoài giờ hành chính" /></label>
           </>}
 
@@ -938,17 +1003,20 @@ export function CheckoutScreen() {
       return <div className="checkout-item" key={item.id}><span className="checkout-item-image"><ThumbnailBox src={resolveImageUrl(image)} alt="" size={48} /><span className="checkout-item-count">{item.quantity}</span></span><div style={{ minWidth: 0 }}><strong><TruncatedText text={item.productName} label="Tên sản phẩm" block /></strong><span>{variant?.name ?? `Số lượng: ${item.quantity}`}</span></div><strong>{formatMoney(item.unitPriceSnapshot * item.quantity)}</strong></div>;
     })}</div> : cart.loading ? <LoadingState rows={2} label="Đang tải giỏ hàng…" /> : <EmptyState compact title="Chưa có sản phẩm được chọn" actionLabel="Về giỏ hàng" actionHref={ROUTES.buyer.cart} />}
       <div className="checkout-summary-line"><span>Tiền hàng</span><strong>{items.length ? formatMoney(quotedItemsAmount) : "—"}</strong></div>
+      <div className="checkout-summary-line"><span>Đơn vị vận chuyển</span><strong>{carrierLabel}</strong></div>
       <div className="checkout-summary-line"><span>Phí giao hàng</span><strong>{shippingReferenceQuote ? formatMoney(quotedShippingFee) : items.length ? "Theo báo giá" : "—"}</strong></div>
       {items.length > 0 && (
-        <CheckoutVoucherPanel
-          cartItemIds={items.map((item) => item.id)}
-          items={items}
-          selectedCodes={voucherCodes}
-          cashOnDelivery={paymentMethod === "Cod"}
-          disabled={unknownOutcome || quoting || submitting}
-          onChange={(next) => { setQuoteError(""); setVoucherCodes(next); }}
-          onVouchersChange={setSelectedVoucherDetails}
-        />
+        <div className="checkout-summary-line">
+          <span>Voucher / Mã giảm giá</span>
+          <button
+            type="button"
+            className="button button-secondary button-small"
+            disabled={unknownOutcome || quoting || submitting}
+            onClick={() => setVoucherModalOpen(true)}
+          >
+            {voucherCodes.length > 0 ? `Đang dùng: ${voucherCodes.join(", ")}` : "Chọn voucher Shop & Sàn"}
+          </button>
+        </div>
       )}
       {effectiveProductDiscount > 0 && (
         <div className="checkout-summary-line checkout-summary-discount-line">
@@ -992,9 +1060,32 @@ export function CheckoutScreen() {
           <span>{items.length ? formatMoney(effectiveGrandTotal) : "—"}</span>
         </strong>
       </div>
-      {unknownOutcome ? <div className="notice state-error" role="alert"><strong>Chưa xác định được kết quả đặt đơn</strong><p>Yêu cầu đặt hàng gần nhất có thể đã được xử lý. Để tránh đặt trùng, nút đặt hàng đang bị khóa.</p><p>Hãy kiểm tra <Link href={ROUTES.buyer.orders}>Đơn mua</Link> và <Link href={ROUTES.buyer.wallet}>Ví của bạn</Link>. Nếu đã có đơn hoặc ví đã bị trừ tiền, bạn không cần đặt lại. Nếu vẫn không chắc chắn, hãy liên hệ hỗ trợ để được đối soát trước khi đặt lại.</p></div> : quoteReady && activeQuote ? <><p>Báo giá có hiệu lực đến {new Date(activeQuote.expiredAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}. {paymentMethod === "Wallet" ? `Số dư ví theo thời điểm báo giá: ${formatMoney(activeQuote.walletBalance)}.` : "Bạn sẽ trả tiền mặt khi nhận hàng."}</p><button className="button checkout-place-order" type="button" disabled={submitting || hasVoucherBlock || (paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal)} onClick={() => void handlePlaceOrder()}>{submitting ? "Đang đặt hàng…" : hasVoucherBlock ? "Vui lòng chọn lại mã giảm giá hợp lệ" : paymentMethod === "Wallet" ? `Đặt hàng bằng Ví Nexus · ${formatMoney(activeQuote.grandTotal)}` : `Đặt hàng (thanh toán khi nhận) · ${formatMoney(activeQuote.grandTotal)}`}</button>{paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal && <div style={{ display: "grid", gap: 8, marginTop: 8 }}><p className="checkout-field-error" style={{ margin: 0 }}>Số dư Ví Nexus không đủ. Vui lòng nạp thêm trước khi đặt hàng.</p><Link className="button button-secondary button-small" href={ROUTES.buyer.topUp}>Nạp tiền vào Ví Nexus</Link></div>}</> : quoteExpired ? <div style={{ display: "grid", gap: 8 }}><p style={{ margin: 0 }}>Báo giá đã hết hạn. Vui lòng lấy báo giá mới.</p><button className="button button-secondary" type="button" disabled={quoting} onClick={() => { lastAutoQuotedRef.current = ""; void fetchQuote(true); }}>{quoting ? "Đang lấy báo giá…" : "Lấy báo giá mới"}</button></div> : quoteError ? <p className="checkout-field-error" role="alert">Không thể đặt hàng khi mã giảm giá chưa hợp lệ. Hãy bỏ hoặc chọn mã khác.</p> : null}
+      {unknownOutcome ? <div className="notice state-error" role="alert"><strong>Chưa xác định được kết quả đặt đơn</strong><p>Yêu cầu đặt hàng gần nhất có thể đã được xử lý. Để tránh đặt trùng, nút đặt hàng đang bị khóa.</p><p>Hãy kiểm tra <Link href={ROUTES.buyer.orders}>Đơn mua</Link> và <Link href={ROUTES.buyer.wallet}>Ví của bạn</Link>. Nếu đã có đơn hoặc ví đã bị trừ tiền, bạn không cần đặt lại. Nếu vẫn không chắc chắn, hãy liên hệ hỗ trợ để được đối soát trước khi đặt lại.</p></div> : quoteReady && activeQuote ? <><p>Báo giá có hiệu lực đến {new Date(activeQuote.expiredAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}. {paymentMethod === "Wallet" ? `Số dư ví theo thời điểm báo giá: ${formatMoney(activeQuote.walletBalance)}.` : "Bạn sẽ trả tiền mặt khi nhận hàng."}</p><button className="button checkout-place-order" type="button" disabled={submitting || hasVoucherBlock || (paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal)} onClick={() => void handlePlaceOrder()}>{submitting ? "Đang đặt hàng…" : hasVoucherBlock ? "Vui lòng chọn lại mã giảm giá hợp lệ" : paymentMethod === "Wallet" ? `Đặt hàng bằng Ví Nexus · ${formatMoney(activeQuote.grandTotal)}` : `Đặt hàng (thanh toán khi nhận) · ${formatMoney(activeQuote.grandTotal)}`}</button>{paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal && <div style={{ display: "grid", gap: 8, marginTop: 8 }}><p className="checkout-field-error" style={{ margin: 0 }}>Số dư Ví Nexus không đủ. Vui lòng nạp thêm trước khi đặt hàng.</p><Link className="button button-secondary button-small" href={ROUTES.buyer.topUp}>Nạp tiền vào Ví Nexus</Link></div>}</> : quoteExpired ? <div style={{ display: "grid", gap: 8 }}><p style={{ margin: 0 }}>Báo giá đã hết hạn. Vui lòng lấy báo giá mới.</p><button className="button button-secondary" type="button" disabled={quoting} onClick={() => { lastAutoQuotedRef.current = ""; void fetchQuote(true); }}>{quoting ? "Đang lấy báo giá…" : "Lấy báo giá mới"}</button></div> : quoteError ? <p className="checkout-field-error" role="alert">{quoteError}</p> : null}
       {submitError && !unknownOutcome && <><p className="checkout-field-error" role="alert">{submitError}</p><Link href={ROUTES.buyer.cart}>Quay lại giỏ hàng</Link></>}
     </aside></div>
+    <Modal
+      open={voucherModalOpen}
+      title="Chọn Voucher của Shop & Toàn sàn"
+      onClose={() => setVoucherModalOpen(false)}
+      footer={
+        <button type="button" className="button button-primary" onClick={() => setVoucherModalOpen(false)}>
+          Xong ({voucherCodes.length} mã)
+        </button>
+      }
+    >
+      {items.length > 0 && (
+        <CheckoutVoucherPanel
+          alwaysShow
+          cartItemIds={items.map((item) => item.id)}
+          items={items}
+          selectedCodes={voucherCodes}
+          cashOnDelivery={paymentMethod === "Cod"}
+          disabled={unknownOutcome || quoting || submitting}
+          onChange={(next) => { setQuoteError(""); setVoucherCodes(next); }}
+          onVouchersChange={setSelectedVoucherDetails}
+        />
+      )}
+    </Modal>
   </>;
 }
 

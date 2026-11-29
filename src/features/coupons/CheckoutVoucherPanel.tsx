@@ -15,14 +15,15 @@ type PanelProps = {
   selectedCodes: string[];
   disabled?: boolean;
   cashOnDelivery?: boolean;
+  alwaysShow?: boolean;
   onChange: (codes: string[]) => void;
   onVouchersChange?: (vouchers: VoucherCalcInput[]) => void;
 };
 
-/** Real vouchers for the checkout. Shown only while the `vouchers` feature is on; the back end decides what is valid. */
+/** Real vouchers for the checkout. Shown when the `vouchers` feature is on or `alwaysShow` is set; the back end decides what is valid. */
 export function CheckoutVoucherPanel(props: PanelProps) {
   const enabled = useFeature("vouchers");
-  if (!enabled || !props.cartItemIds.length) return null;
+  if ((!enabled && !props.alwaysShow) || !props.cartItemIds.length) return null;
   return <PanelContent {...props} />;
 }
 
