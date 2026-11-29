@@ -13,9 +13,17 @@ import "./NotificationBell.css";
 
 const POLL_INTERVAL_MS = 30_000;
 
-export function NotificationBell({ href, portal = false }: { href: string; portal?: boolean }) {
+export function NotificationBell({
+  href,
+  portal = false,
+  showActions = true,
+}: {
+  href?: string;
+  portal?: boolean;
+  showActions?: boolean;
+}) {
   // The seller portal links to the seller's pages; every other bell is the buyer's.
-  const viewer = href.startsWith("/seller") ? "seller" : "buyer";
+  const viewer = href?.startsWith("/seller") ? "seller" : "buyer";
   const { user } = useSession();
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
@@ -211,7 +219,7 @@ export function NotificationBell({ href, portal = false }: { href: string; porta
                     <p>{item.body || "Bạn có thông báo mới."}</p>
                   </div>
                   <div className="u074-meta">
-                    <NotificationAction item={item} viewer={viewer} onRead={resource.reload} />
+                    {showActions && <NotificationAction item={item} viewer={viewer} onRead={resource.reload} />}
                     {!item.isRead && (
                       <button
                         type="button"
@@ -231,11 +239,13 @@ export function NotificationBell({ href, portal = false }: { href: string; porta
           </ul>
         )}
 
-        <div className="u074-foot">
-          <Link href={href} tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}>
-            Xem tất cả
-          </Link>
-        </div>
+        {href && (
+          <div className="u074-foot">
+            <Link href={href} tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}>
+              Xem tất cả
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );

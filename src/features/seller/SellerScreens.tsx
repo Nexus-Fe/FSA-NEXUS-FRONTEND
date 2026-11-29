@@ -2442,7 +2442,30 @@ type SellerSubOrderSummary = Pick<
   "subOrderId" | "subOrderNo" | "orderId" | "buyerId" | "sellerId" | "status" | "paymentMethod" |
   "itemsAmount" | "shippingFeeAmount" | "totalAmount" | "createdAt" |
   "carrierCode" | "trackingCode" | "labelPrintUrl" | "shipmentPendingCreation"
-> & { itemCount: number; items?: SellerSubOrderItem[] | null };
+> & {
+  itemCount: number;
+  items?: SellerSubOrderItem[] | null;
+  sellerReceiveAmount?: number;
+  platformFeeAmount?: number;
+  platformFeePercent?: number | null;
+};
+
+function resolvePlatformFeePercentLabel(
+  feeAmount: number | undefined,
+  feePercent: number | null | undefined,
+  netBaseAmount: number,
+): string | null {
+  if (typeof feePercent === "number" && Number.isFinite(feePercent)) {
+    return `${Number(feePercent.toFixed(2))}%`;
+  }
+  if (typeof feeAmount === "number" && feeAmount === 0) {
+    return "0%";
+  }
+  if (typeof feeAmount === "number" && feeAmount > 0 && netBaseAmount > 0) {
+    return `${Number(((feeAmount * 100) / netBaseAmount).toFixed(2))}%`;
+  }
+  return null;
+}
 
 type SellerPaged<T> = {
   items: T[];
@@ -2586,6 +2609,19 @@ export function SellerOrdersScreen() {
                         <div style={{ fontSize: 11, color: "var(--muted)" }}>
                           Ship: {formatMoney(sub.shippingFeeAmount)}
                         </div>
+                        {typeof sub.platformFeeAmount === "number" && (() => {
+                          const feePercentLabel = resolvePlatformFeePercentLabel(
+                            sub.platformFeeAmount,
+                            sub.platformFeePercent,
+                            Math.max(0, sub.itemsAmount),
+                          );
+                          return (
+                            <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 1 }}>
+                              Phí sàn: {sub.platformFeeAmount > 0 ? `−${formatMoney(sub.platformFeeAmount)}` : formatMoney(0)}
+                              {feePercentLabel && <span style={{ opacity: 0.7 }}> ({feePercentLabel})</span>}
+                            </div>
+                          );
+                        })()}
                         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
                           <Badge tone={isCodPayment(sub.paymentMethod) ? "amber" : "slate"}>{paymentMethodLabel(sub.paymentMethod)}</Badge>
                           {isCodPayment(sub.paymentMethod) && (
@@ -2883,10 +2919,27 @@ export function SellerOrderDetailScreen() {
               <span>Tổng tiền đơn hàng</span>
               <strong style={{ color: "var(--sky-dark)" }}>{formatMoney(sub.totalAmount)}</strong>
             </div>
-            {financial.data && (
+            {financial.data && (() => {
+              const netSellerBase = Math.max(
+                0,
+                financial.data.itemsAmount - financial.data.productDiscountAmount - financial.data.shopDiscountAmount,
+              );
+              const detailFeePercent = resolvePlatformFeePercentLabel(
+                financial.data.platformFeeAmount,
+                financial.data.platformFeePercent,
+                netSellerBase,
+              );
+              return (
               <>
                 <div className="info-row">
-                  <span>Phí nền tảng</span>
+                  <span>
+                    Phí nền tảng
+                    {detailFeePercent && (
+                      <span style={{ color: "var(--muted)", opacity: 0.7, fontSize: 12, marginLeft: 5 }}>
+                        ({detailFeePercent})
+                      </span>
+                    )}
+                  </span>
                   <strong>−{formatMoney(financial.data.platformFeeAmount)}</strong>
                 </div>
                 <div className="info-row">
@@ -2902,7 +2955,8 @@ export function SellerOrderDetailScreen() {
                   </Badge>
                 </div>
               </>
-            )}
+              );
+            })()}
             {acceptBlock && canAccept && (
               <p role="alert" className="notice" style={{ marginTop: 12 }}>
                 {acceptBlock.message} <Link href={ROUTES.seller.inventory}>Mở Quản lý kho</Link>
