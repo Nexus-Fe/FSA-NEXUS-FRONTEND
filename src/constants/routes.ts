@@ -65,6 +65,7 @@ export const ROUTES = {
     shipment: (id: string) => "/seller/shipments/" + encodeURIComponent(id),
     auctions: "/seller/auctions",
     auctionOrders: "/seller/auction-orders",
+    auctionOrder: (id: string) => "/seller/auction-orders/" + encodeURIComponent(id),
     newAuction: "/seller/auctions/new",
   },
   staff: {

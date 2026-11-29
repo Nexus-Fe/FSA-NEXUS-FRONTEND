@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { TimeControlsPanel } from "./TimeControlsPanel";
 import { AuctionOpsActions } from "./AuctionOpsActions";
 import { describeAuctionPriceFailure, parseOptionalAmount, reserveRestrictionText, validateAuctionPrices } from "./auction-prices";
@@ -7,7 +8,7 @@ import { SellerReserveApprovalPanel } from "./SellerReserveApprovalPanel";
 import { mayAnswerBelowReserve } from "./reserve-approval";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
-import { Badge, ButtonLink, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
+import { Badge, ButtonLink, Card, clickableRowProps, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { BackendImage, ThumbnailBox } from "@/components/ui/BackendImage";
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
 import { ROUTES } from "@/constants/routes";
@@ -114,14 +115,17 @@ export function OperationsListScreen({ role }: { role: Role }) {
             <table className="data-table auction-operations-table">
               <thead>
                 <tr>
-                  <th style={{ width: 64 }}>Ảnh</th><th>Sản phẩm</th><th>Trạng thái</th><th>Giá hiện tại</th><th>Lượt đặt giá</th><th>Kết thúc</th><th>Thao tác</th>
+                  <th style={{ width: 64 }}>Ảnh</th><th>Sản phẩm</th><th>Trạng thái</th>
+                  {role === "seller" && <><th>Bắt đầu</th><th>Giá khởi điểm</th></>}
+                  <th>{role === "seller" ? "Giá cao nhất hiện tại" : "Giá hiện tại"}</th><th>Lượt đặt giá</th><th>Kết thúc</th>
+                  {role !== "seller" && <th>Thao tác</th>}
                 </tr>
               </thead>
               <tbody>
                 {resource.data.items.map((auction: AuctionSummary) => {
                   const end = formatTimeAndDate(auction.scheduledEndAt);
                   return (
-                    <tr key={auction.auctionId}>
+                    <tr key={auction.auctionId} {...(role === "seller" ? clickableRowProps(() => router.push(detailHref(role, auction.auctionId)), "Xem chi tiết phiên") : {})}>
                       <td>
                         <ThumbnailBox
                           src={resolveImageUrl(auction.primaryImageUrl)}
@@ -130,7 +134,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
                       </td>
                       <td style={{ wordBreak: "break-word", whiteSpace: "normal", lineHeight: 1.45 }}>
                         <strong style={{ display: "block", color: "var(--text)" }}>
-                          <TruncatedText text={auction.productName ?? "Sản phẩm chưa có tên"} label="Sản phẩm đấu giá" maxWidth={240} />
+                          {role === "seller" ? <Link href={detailHref(role, auction.auctionId)}>{auction.productName ?? "Sản phẩm chưa có tên"}</Link> : <TruncatedText text={auction.productName ?? "Sản phẩm chưa có tên"} label="Sản phẩm đấu giá" maxWidth={240} />}
                         </strong>
                       </td>
                       <td>
@@ -138,8 +142,10 @@ export function OperationsListScreen({ role }: { role: Role }) {
                           {statusLabel(auction.status)}
                         </Badge>
                       </td>
+                      {role === "seller" && <><td>{dateText(auction.scheduledStartAt)}</td><td>{formatMoney(auction.startPriceAmount)}</td></>}
                       <td style={{ fontWeight: 600 }}>
-                        {formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}
+                        {role === "seller" && (!auction.bidCount || auction.currentPriceAmount == null)
+                          ? "—" : formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}
                       </td>
                       <td style={{ textAlign: "center" }}>{auction.bidCount}</td>
                       <td>
@@ -148,7 +154,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
                           <span style={{ fontSize: "12px", color: "var(--muted)" }}>{end.date}</span>
                         </div>
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      {role !== "seller" && <td style={{ textAlign: "right" }}>
                         <ButtonLink
                           href={detailHref(role, auction.auctionId)}
                           small
@@ -156,7 +162,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
                         >
                           Mở phiên
                         </ButtonLink>
-                      </td>
+                      </td>}
                     </tr>
                   );
                 })}

@@ -8,37 +8,65 @@ import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney } from "@/lib/presentation";
 import { AUCTION_ORDER_STATUS, statusLabel } from "@/lib/status-labels";
+import { dateText } from "./AuctionPages";
 import { auctionOrderService } from "./services/auction-order.service";
 
-function auctionOrderStatusLabel(status: string): string {
-  return statusLabel(AUCTION_ORDER_STATUS, status);
-}
+const statuses = [
+  { value: "", label: "Tất cả" },
+  { value: "PendingPayment", label: "Chờ thanh toán" },
+  { value: "Paid", label: "Đã thanh toán, chờ xác nhận" },
+  { value: "Confirmed", label: "Chờ lấy hàng" },
+  { value: "Shipping", label: "Đang giao hàng" },
+  { value: "Delivered", label: "Đã giao hàng" },
+  { value: "Completed", label: "Hoàn tất" },
+  { value: "Cancelled", label: "Đã hủy" },
+  { value: "Returning", label: "Đang hoàn hàng" },
+  { value: "Refunded", label: "Đã hoàn tiền" },
+];
 
 export function SellerAuctionOrders() {
   const router = useRouter();
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState("");
-  const orders = useApiResource(`seller-auction-orders:${page}`, (signal) => auctionOrderService.sellerList(page, signal));
-  const items = (orders.data?.items ?? []).filter((order) => !statusFilter || order.status.toUpperCase() === statusFilter.toUpperCase());
+  const orders = useApiResource(`seller-auction-orders:${page}:${statusFilter}`,
+    (signal) => auctionOrderService.sellerList(page, signal, { status: statusFilter }));
+  const data = orders.data;
+
   return <div className="auction-surface">
     <PageHeading title="Đơn hàng đấu giá" description="Theo dõi thanh toán và phản hồi đơn của người thắng." />
     <div className="auction-settlement-filters">
       <label className="field-wrap auction-settlement-filter">Trạng thái đơn
-        <select className="select-field" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-          <option value="">Tất cả</option>
-          <option value="PendingPayment">Chờ thanh toán</option>
-          <option value="Paid">Đã thanh toán, chờ xác nhận</option>
-          <option value="Confirmed">Chờ lấy hàng</option>
-          <option value="Shipped">Đang giao hàng</option>
-          <option value="Delivered">Đã giao hàng</option>
-          <option value="Completed">Hoàn tất</option>
-          <option value="Cancelled">Đã hủy</option>
-          <option value="Expired">Hết hạn thanh toán</option>
-          <option value="Refunded">Đã hoàn tiền</option>
+        <select className="select-field" value={statusFilter}
+          onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}>
+          {statuses.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
     </div>
-    {orders.error && <div className="notice" role="alert">{orders.error.message} <button type="button" className="button button-secondary button-small" onClick={orders.reload}>Tải lại</button></div>}
-    {orders.loading && !orders.data ? <NoData title="Đang tải đơn đấu giá…" /> : items.length ? <Card><div className="table-scroll"><table className="data-table auction-operations-table"><thead><tr><th>Mã đơn</th><th>Sản phẩm</th><th>Mã vận đơn GHN</th><th>Giá trúng</th><th>Trạng thái</th></tr></thead><tbody>{items.map((order) => { const detailHref = ROUTES.seller.auctionResult(order.auctionId); return <tr key={order.id} {...clickableRowProps(() => router.push(detailHref), "Nhấn để xem đơn đấu giá")}><td><Link href={detailHref}><strong>{order.orderNo}</strong></Link></td><td><TruncatedText text={order.productName} label="Tên sản phẩm" maxWidth={240} /></td><td>{order.trackingCode ? <strong className="mono">{order.trackingCode}</strong> : <span style={{ color: "var(--muted)", fontSize: 12 }}>—</span>}</td><td className="tabular-nums">{formatMoney(order.winningAmount)}</td><td><Badge tone={order.status.toUpperCase() === "PAID" ? "sky" : order.status.toUpperCase() === "COMPLETED" ? "green" : order.status.toUpperCase().includes("CANCEL") ? "red" : "slate"}>{auctionOrderStatusLabel(order.status)}</Badge></td></tr>; })}</tbody></table></div>{orders.data && orders.data.totalPages > 1 && <AdminPagination page={page} pageSize={orders.data.pageSize} totalItems={orders.data.totalCount} totalPages={orders.data.totalPages} onPageChange={setPage} itemLabel="đơn đấu giá" />}</Card> : !orders.error && <NoData title="Chưa có đơn đấu giá" />}
+    {orders.error && <div className="notice" role="alert">{orders.error.message}{" "}
+      <button type="button" className="button button-secondary button-small" onClick={orders.reload}>Tải lại</button>
+    </div>}
+    {orders.loading && !data ? <NoData title="Đang tải đơn đấu giá…" /> : data?.items.length ? <Card>
+      <div className="table-scroll"><table className="data-table auction-operations-table">
+        <thead><tr><th>Mã đơn</th><th>Sản phẩm</th><th>Mã vận đơn GHN</th><th>Giá trúng</th>
+          <th>Ngày tạo</th><th>Trạng thái</th><th>Vận chuyển</th></tr></thead>
+        <tbody>{data.items.map((order) => {
+          const detailHref = ROUTES.seller.auctionOrder(order.id);
+          const status = order.status.toLowerCase();
+          const tone = order.paymentFailed || status === "cancelled" ? "red" : status === "paid" ? "sky" :
+            status === "completed" ? "green" : "slate";
+          return <tr key={order.id} {...clickableRowProps(() => router.push(detailHref), "Xem đơn đấu giá")}>
+            <td><Link href={detailHref}><strong>{order.orderNo}</strong></Link></td>
+            <td><TruncatedText text={order.productName} label="Tên sản phẩm" maxWidth={240} /></td>
+            <td>{order.trackingCode ? <strong className="mono">{order.trackingCode}</strong> : "—"}</td>
+            <td className="tabular-nums">{formatMoney(order.winningAmount)}</td>
+            <td>{dateText(order.createdAt)}</td>
+            <td><Badge tone={tone}>{order.paymentFailed ? "Thanh toán thất bại" : statusLabel(AUCTION_ORDER_STATUS, order.status)}</Badge></td>
+            <td>{order.trackingCode ? <Link href={`${detailHref}?shipping=1#auction-shipping`}>Xem vận chuyển</Link> : "—"}</td>
+          </tr>;
+        })}</tbody>
+      </table></div>
+      {data.totalPages > 1 && <AdminPagination page={page} pageSize={data.pageSize} totalItems={data.totalCount}
+        totalPages={data.totalPages} onPageChange={setPage} itemLabel="đơn đấu giá" />}
+    </Card> : !orders.error && <NoData title="Chưa có đơn đấu giá" />}
   </div>;
 }
