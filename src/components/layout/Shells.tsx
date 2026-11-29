@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { memo, Suspense, useEffect, useState, type ReactNode } from "react";
 import { AccountMenu, type AccountMenuItem } from "./AccountMenu";
 import type { NavigationItem, NavigationSection } from "@/constants/navigation";
-import { buyerNavigation } from "@/constants/navigation";
+import { buyerNavigationSections } from "@/constants/navigation";
 import { ROUTES } from "@/constants/routes";
 import { Icon } from "@/components/ui/Icon";
 import { BackToTop } from "@/components/ui/BackToTop";
@@ -15,7 +15,7 @@ import { authService } from "@/features/auth";
 import { NotificationBell } from "@/features/notification";
 import { notificationService, notificationsChangedEvent } from "@/features/notification/services/notification.service";
 import { NexusBrandHeader } from "@/components/ui/NexusLogo";
-import { useEnabledNavigation } from "@/lib/features/use-enabled-navigation";
+import { useEnabledNavigationSections } from "@/lib/features/use-enabled-navigation";
 import { NavLinks } from "./NavLinks";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -325,14 +325,16 @@ function BuyerCategoryMenu() {
 }
 
 function BuyerHeaderNav({ isSeller }: { isSeller: boolean }) {
-  const enabledBuyerNav = useEnabledNavigation(buyerNavigation);
-  const dynamicBuyerNav = enabledBuyerNav.filter((item) => !(item.href === ROUTES.buyer.becomeSeller && isSeller));
+  const enabledBuyerSections = useEnabledNavigationSections(buyerNavigationSections);
+  const dynamicBuyerSections = enabledBuyerSections.filter(
+    (section) => !(section.kind === "item" && section.item.href === ROUTES.buyer.becomeSeller && isSeller),
+  );
 
   return (
     <div className="buyer-nav-wrap">
       <Suspense fallback={null}>
         <NavLinks
-          items={dynamicBuyerNav}
+          sections={dynamicBuyerSections}
           variant="top"
           ariaLabel="Điều hướng mua sắm"
           catalogMenu={<BuyerCategoryMenu />}

@@ -1175,7 +1175,7 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
 .seller-wallet-balances strong,.seller-withdrawal-balance > strong { display:block; margin-top:16px; text-align:right; color:var(--sky-dark); font-size:21px; font-variant-numeric:tabular-nums; }
 .seller-wallet-balances strong { width:fit-content; max-width:100%; margin-left:auto; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:#f8fafc; box-shadow:inset 0 2px 6px #64748b33; white-space:nowrap; }
 @media (max-width:760px) { .grid-3.seller-wallet-balances { grid-template-columns:1fr; } .seller-wallet-balances strong { font-size:16px; } }
-.seller-money-cell { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.data-table th.seller-money-cell, .seller-money-cell { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .seller-money-amount { display:inline-flex; align-items:center; justify-content:flex-end; padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface-soft,#f8fafc); color:var(--ink); font-weight:700; font-variant-numeric:tabular-nums; }
 .seller-money-credit { color:#166534; background:#f0fdf4; border-color:#bbf7d0; }
 .seller-money-debit { color:#b91c1c; background:#fef2f2; border-color:#fecaca; }
