@@ -16,18 +16,52 @@ export type NavigationSection =
   | { kind: "item"; item: NavigationItem }
   | { kind: "group"; group: NavigationGroup };
 
-export const buyerNavigation: NavigationItem[] = [
-  { label: "Trang chủ", href: ROUTES.home, icon: "home" },
-  { label: "Sản phẩm", href: ROUTES.catalog.index, icon: "grid" },
-  { label: "Đấu giá trực tiếp", href: ROUTES.auction.index, icon: "gavel" },
-  { label: "Đấu giá của tôi", href: ROUTES.buyer.auctions, icon: "gavel" },
-  { label: "Đơn đấu giá", href: ROUTES.buyer.auctionOrders, icon: "orders" },
-  { label: "Cọc của tôi", href: ROUTES.buyer.deposits, icon: "wallet" },
-  { label: "Hoàn tiền", href: ROUTES.buyer.refunds, icon: "orders", feature: "refunds" },
-  { label: "Theo dõi phiên", href: ROUTES.buyer.watchlist, icon: "gavel" },
-  { label: "Uy tín của tôi", href: ROUTES.buyer.reputation, icon: "users" },
-  { label: "Đăng ký bán hàng", href: ROUTES.buyer.becomeSeller, icon: "warehouse" },
+export const buyerNavigationSections: NavigationSection[] = [
+  {
+    kind: "item",
+    item: { label: "Trang chủ", href: ROUTES.home, icon: "home" },
+  },
+  {
+    kind: "item",
+    item: { label: "Sản phẩm", href: ROUTES.catalog.index, icon: "grid" },
+  },
+  {
+    kind: "group",
+    group: {
+      id: "buyer-auctions",
+      label: "Đấu giá",
+      icon: "gavel",
+      items: [
+        { label: "Đấu giá trực tiếp", href: ROUTES.auction.index, icon: "gavel" },
+        { label: "Đấu giá của tôi", href: ROUTES.buyer.auctions, icon: "gavel" },
+        { label: "Theo dõi phiên", href: ROUTES.buyer.watchlist, icon: "gavel" },
+        { label: "Đơn đấu giá", href: ROUTES.buyer.auctionOrders, icon: "orders" },
+      ],
+    },
+  },
+  {
+    kind: "group",
+    group: {
+      id: "buyer-transactions",
+      label: "Giao dịch & Uy tín",
+      icon: "wallet",
+      items: [
+        { label: "Cọc của tôi", href: ROUTES.buyer.deposits, icon: "wallet" },
+        { label: "Hoàn tiền", href: ROUTES.buyer.refunds, icon: "orders", feature: "refunds" },
+        { label: "Uy tín của tôi", href: ROUTES.buyer.reputation, icon: "users" },
+        { label: "Báo cáo", href: ROUTES.buyer.reports, icon: "flag" },
+      ],
+    },
+  },
+  {
+    kind: "item",
+    item: { label: "Đăng ký bán hàng", href: ROUTES.buyer.becomeSeller, icon: "warehouse" },
+  },
 ];
+
+export const buyerNavigation: NavigationItem[] = buyerNavigationSections.flatMap((section) =>
+  section.kind === "item" ? [section.item] : section.group.items,
+);
 
 export const sellerNavigationSections: NavigationSection[] = [
   {

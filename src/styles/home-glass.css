@@ -4,6 +4,7 @@
 }
 
 .buyer-glass-shell .buyer-header {
+  z-index: 30;
   background: var(--page-bg);
   border-color: rgba(var(--primary-rgb), .12);
   box-shadow: 0 4px 16px rgba(var(--ink-rgb), .06);
@@ -68,13 +69,131 @@
 
 .buyer-glass-shell .top-nav .fluid-nav-indicator[data-visible="true"] { opacity: 1; }
 .buyer-glass-shell .top-nav .buyer-nav-item { position: relative; z-index: 1; }
+.buyer-glass-shell .top-nav .buyer-nav-group { position: relative; z-index: 2; }
 .buyer-glass-shell .top-nav .buyer-nav-catalog .nav-link,
 .buyer-glass-shell .top-nav .buyer-nav-catalog-toggle { position: relative; z-index: 1; }
 
 .buyer-glass-shell .buyer-nav-item,
-.buyer-glass-shell .buyer-nav-catalog {
+.buyer-glass-shell .buyer-nav-catalog,
+.buyer-glass-shell .buyer-nav-group {
   display: flex;
   align-items: center;
+}
+
+.buyer-glass-shell .buyer-nav-group-trigger {
+  gap: 7px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.buyer-glass-shell .buyer-nav-group-chevron {
+  transition: transform .2s ease;
+}
+
+.buyer-glass-shell .buyer-nav-group[data-open="true"] .buyer-nav-group-chevron {
+  transform: rotate(180deg);
+}
+
+.buyer-glass-shell .buyer-nav-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  z-index: 50;
+  min-width: 248px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid rgba(255, 255, 255, .86);
+  border-radius: 20px;
+  background: linear-gradient(140deg, rgba(253, 250, 245, .98), color-mix(in srgb, var(--primary-soft) 92%, #e8d8db));
+  box-shadow: 0 22px 48px rgba(var(--ink-rgb), .18), inset 0 2px rgba(255, 255, 255, .95), inset 0 -4px 12px rgba(255, 255, 255, .4);
+  -webkit-backdrop-filter: blur(36px) saturate(185%);
+  backdrop-filter: blur(36px) saturate(185%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, -6px);
+  transition: opacity .18s ease, transform .18s ease, visibility .18s;
+}
+
+/* Invisible hover bridge between the trigger pill and the dropdown card */
+.buyer-glass-shell .buyer-nav-dropdown::before {
+  position: absolute;
+  top: -14px;
+  left: -12px;
+  right: -12px;
+  height: 16px;
+  content: "";
+}
+
+.buyer-glass-shell .buyer-nav-dropdown[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
+.buyer-glass-shell .buyer-nav-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.buyer-glass-shell .buyer-nav-dropdown-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .78);
+  color: var(--primary);
+  flex-shrink: 0;
+  transition: background .16s ease, color .16s ease;
+}
+
+.buyer-glass-shell .buyer-nav-dropdown-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.buyer-glass-shell .buyer-nav-dropdown-item:hover,
+.buyer-glass-shell .buyer-nav-dropdown-item:focus-visible {
+  border-color: rgba(255, 255, 255, .85);
+  background: rgba(255, 255, 255, .88);
+  box-shadow: 0 6px 16px rgba(var(--ink-rgb), .1);
+  color: var(--primary-hover);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.buyer-glass-shell .buyer-nav-dropdown-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.buyer-glass-shell .buyer-nav-dropdown-item.active {
+  border-color: var(--primary-border);
+  background: rgba(255, 255, 255, .94);
+  color: var(--primary-hover);
+  font-weight: 700;
+}
+
+.buyer-glass-shell .buyer-nav-dropdown-item.active .buyer-nav-dropdown-icon,
+.buyer-glass-shell .buyer-nav-dropdown-item:hover .buyer-nav-dropdown-icon {
+  background: var(--primary);
+  color: #fff;
 }
 
 .buyer-glass-shell .buyer-nav-catalog {
@@ -114,9 +233,9 @@
 
 .buyer-glass-shell .buyer-nav-panel {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 4px);
   left: 50%;
-  z-index: 2;
+  z-index: 50;
   width: min(720px, calc(100vw - 32px));
   max-height: min(60vh, 520px);
   padding: 20px;
@@ -132,6 +251,16 @@
   pointer-events: none;
   transform: translate(-50%, -8px);
   transition: opacity .22s ease, transform .22s ease, visibility .22s;
+}
+
+/* Invisible hover bridge between the catalog trigger and mega-menu panel */
+.buyer-glass-shell .buyer-nav-panel::before {
+  position: absolute;
+  top: -16px;
+  left: 0;
+  right: 0;
+  height: 16px;
+  content: "";
 }
 
 .buyer-glass-shell .buyer-nav-panel[data-open="true"] {
@@ -292,7 +421,8 @@
 }
 
 .buyer-glass-shell .top-nav.fluid-nav .nav-link[href="/"].active,
-.buyer-glass-shell .top-nav.fluid-nav .buyer-nav-catalog .nav-link.active {
+.buyer-glass-shell .top-nav.fluid-nav .buyer-nav-catalog .nav-link.active,
+.buyer-glass-shell .top-nav.fluid-nav .buyer-nav-group .nav-link.active {
   color: #fff;
 }
 
@@ -587,6 +717,8 @@
   .buyer-glass-shell .top-nav .nav-link { min-height: 34px; padding: 0 9px; font-size: 12px; }
   .buyer-glass-shell .top-nav .nav-link[href="/"] { margin-left: 2px; }
   .buyer-glass-shell .buyer-nav-panel { padding: 13px; }
+  .buyer-glass-shell .buyer-nav-dropdown { min-width: 210px; max-width: calc(100vw - 32px); padding: 6px; border-radius: 16px; }
+  .buyer-glass-shell .buyer-nav-dropdown-item { padding: 8px 10px; font-size: 12.5px; }
   .buyer-glass-shell .buyer-category-menu-grid { grid-template-columns: 1fr; }
   .buyer-home-glass .hero { padding: 26px; border-radius: 22px; }
   .buyer-home-glass .hero h1 { font-size: clamp(31px, 9vw, 42px); }
@@ -608,6 +740,9 @@
 @media (prefers-reduced-motion: reduce) {
   .buyer-glass-shell .top-nav .fluid-nav-indicator { transition: none; }
   .buyer-glass-shell .buyer-nav-panel,
+  .buyer-glass-shell .buyer-nav-dropdown,
+  .buyer-glass-shell .buyer-nav-dropdown-item,
+  .buyer-glass-shell .buyer-nav-group-chevron,
   .buyer-glass-shell .top-nav .nav-link { transition: none; }
   .buyer-glass-shell .top-nav .nav-link:hover,
   .buyer-glass-shell .top-nav .nav-link.active { transform: none; }
