@@ -144,6 +144,14 @@ export const SellerAuctionsScreenClient = dynamic(
   () => import("@/features/auction").then((module) => module.OperationsListScreen),
   { ssr: false, loading: ScreenLoading },
 );
+export const SellerAuctionProductsScreenClient = dynamic(
+  () => import("@/features/seller/SellerAuctionProductsScreen").then((module) => module.SellerAuctionProductsScreen),
+  { ssr: false, loading: ScreenLoading },
+);
+export const SellerAuctionProductDetailScreenClient = dynamic(
+  () => import("@/features/seller/SellerAuctionProductDetailScreen").then((module) => module.SellerAuctionProductDetailScreen),
+  { ssr: false, loading: ScreenLoading },
+);
 export const SellerAuctionEditorScreenClient = dynamic(
   () => import("@/features/auction").then((module) => module.SellerAuctionEditorScreen),
   { ssr: false, loading: ScreenLoading },

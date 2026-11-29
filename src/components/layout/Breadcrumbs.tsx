@@ -11,7 +11,7 @@ const labels: Record<string, string> = {
   "/buyer/orders": "Đơn mua", "/buyer/refunds": "Hoàn tiền", "/buyer/wallet/top-ups": "Lịch sử nạp tiền", "/buyer/notifications": "Thông báo", "/buyer/auctions": "Đấu giá của tôi", "/buyer/auction-orders": "Đơn hàng đấu giá", "/buyer/deposits": "Cọc của tôi", "/buyer/watchlist": "Theo dõi phiên", "/buyer/wallet": "Ví của tôi",
   "/buyer/wallet/top-up": "Nạp tiền", "/buyer/reputation": "Uy tín của tôi", "/buyer/reports": "Báo cáo", "/buyer/become-seller": "Đăng ký bán hàng",
   "/buyer/payment": "Thanh toán", "/buyer/payment/result": "Kết quả thanh toán",
-  "/seller": "Kênh người bán", "/seller/products": "Quản lý sản phẩm", "/seller/products/new": "Tạo sản phẩm", "/seller/products/auction/new": "Tạo sản phẩm đấu giá",
+  "/seller": "Kênh người bán", "/seller/products": "Quản lý sản phẩm", "/seller/products/new": "Tạo sản phẩm", "/seller/products/auction/new": "Tạo sản phẩm đấu giá", "/seller/products/auctions": "Sản phẩm đấu giá",
   "/seller/shop": "Hồ sơ gian hàng", "/seller/notifications": "Thông báo", "/seller/inventory": "Quản lý kho", "/seller/orders": "Đơn bán",
   "/seller/shipments": "Vận chuyển", "/seller/refunds": "Hoàn tiền", "/seller/auctions": "Phiên đấu giá", "/seller/auctions/new": "Tạo phiên đấu giá", "/seller/auction-orders": "Đơn đấu giá",
   "/seller/wallet": "Doanh thu & ví", "/seller/withdrawals": "Yêu cầu rút tiền", "/seller/reviews": "Đánh giá & uy tín", "/seller/coupons": "Mã giảm giá",

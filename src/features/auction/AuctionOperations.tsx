@@ -5,8 +5,8 @@ import { AuctionOpsActions } from "./AuctionOpsActions";
 import { describeAuctionPriceFailure, parseOptionalAmount, reserveRestrictionText, validateAuctionPrices } from "./auction-prices";
 import { SellerReserveApprovalPanel } from "./SellerReserveApprovalPanel";
 import { mayAnswerBelowReserve } from "./reserve-approval";
-import { useParams, useRouter } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Badge, ButtonLink, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { BackendImage, ThumbnailBox } from "@/components/ui/BackendImage";
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
@@ -56,7 +56,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
       <PageHeading
         title={role === "seller" ? "Quản lý phiên đấu giá" : role === "staff" ? "Giám sát đấu giá" : "Quản lý đấu giá"}
         description={role === "seller" ? "Quản lý và tạo mới các phiên đấu giá cho sản phẩm của gian hàng bạn." : "Theo dõi danh sách và trạng thái các phiên đấu giá toàn sàn."}
-        action={role === "seller" ? <div className="action-row"><ButtonLink href={ROUTES.seller.newAuctionProduct} variant="secondary">Tạo sản phẩm đấu giá</ButtonLink><ButtonLink href={ROUTES.seller.newAuction}>+ Tạo phiên đấu giá</ButtonLink></div> : undefined}
+        action={role === "seller" ? <div className="action-row"><ButtonLink href={ROUTES.seller.auctionProducts} variant="secondary">Sản phẩm đấu giá</ButtonLink><ButtonLink href={ROUTES.seller.newAuctionProduct} variant="secondary">+ Tạo SP đấu giá</ButtonLink><ButtonLink href={ROUTES.seller.newAuction}>+ Tạo phiên đấu giá</ButtonLink></div> : undefined}
       />
       {role === "seller" && user?.id && (
         <Card className="card-pad">
@@ -575,6 +575,8 @@ function defaultAuctionWindow(): { start: string; end: string } {
 const emptySubscribe = () => () => {};
 export function SellerAuctionEditorScreen({ edit = false, recreate = false }: { edit?: boolean; recreate?: boolean }) {
   const id = String(useParams<{ id?: string }>().id ?? ""); const router = useRouter(); const { user } = useSession();
+  const searchParams = useSearchParams();
+  const preselectedProductId = searchParams.get("productId") ?? "";
   const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const detail = useApiResource((edit || recreate) && isAuctionId(id) ? `edit-auction:${id}` : null, (signal) => auctionService.detail(id, signal).then((response) => response.data.data));
   const products = useApiResource(!edit && !recreate ? "seller-auction-products" : null, (signal) => catalogService.listSellerAuctionProducts("", signal).then((response) => response.data.items.filter((product) => product.status.toUpperCase() === "ACTIVE")));
@@ -588,7 +590,7 @@ export function SellerAuctionEditorScreen({ edit = false, recreate = false }: { 
     scheduledEndAt?: string;
     reservePriceAmount: string;
     buyNowPriceAmount: string;
-  }>({ productId: "", skuId: "", startPriceAmount: "", bidStepAmount: "", reservePriceAmount: "", buyNowPriceAmount: "" });
+  }>({ productId: preselectedProductId, skuId: "", startPriceAmount: "", bidStepAmount: "", reservePriceAmount: "", buyNowPriceAmount: "" });
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
   const defaultWindow = useMemo(() => (isClient && !edit && !recreate ? defaultAuctionWindow() : null), [isClient, edit, recreate]);
   // The reserve price may be locked after three declines in a row; the seller sees why instead of a refusal after sending.
@@ -604,6 +606,23 @@ export function SellerAuctionEditorScreen({ edit = false, recreate = false }: { 
     scheduledEndAt: baseFields.scheduledEndAt ?? defaultWindow?.end ?? "",
   };
   const selectedProduct = useApiResource(!edit && !recreate && fields.productId ? `auction-product:${fields.productId}` : null, (signal) => catalogService.getAuctionProduct(fields.productId, signal).then((response) => response.data));
+
+  useEffect(() => {
+    if (preselectedProductId && !form.productId && !edit && !recreate) {
+      setForm((previous) => ({ ...previous, productId: preselectedProductId }));
+    }
+  }, [preselectedProductId, form.productId, edit, recreate]);
+
+  useEffect(() => {
+    if (fields.productId && !fields.skuId && selectedProduct.data?.variants?.length) {
+      const activeVariant = selectedProduct.data.variants.find((v) => v.status?.toUpperCase() === "ACTIVE")
+        ?? selectedProduct.data.variants[0];
+      if (activeVariant) {
+        setForm((previous) => ({ ...previous, skuId: activeVariant.variantId }));
+      }
+    }
+  }, [fields.productId, fields.skuId, selectedProduct.data]);
+
   const productIsOwned = Boolean(selectedProduct.data && user && [user.id, sellerProfile.data?.shopId].includes(selectedProduct.data.sellerId) && selectedProduct.data.saleType.toUpperCase() === "AUCTION" && selectedProduct.data.status.toUpperCase() === "ACTIVE");
   const set = (key: keyof typeof form, value: string) => setForm((previous) => ({ ...(initial && !previous.productId ? initial : previous), [key]: value }));
   async function submit(event: FormEvent) { event.preventDefault(); if (!edit && !recreate && user?.reputationScore !== undefined && user.reputationScore < 50) { setError("Điểm uy tín Seller phải đạt tối thiểu 50."); return; } if (!edit && !recreate && (!productIsOwned || !selectedProduct.data?.variants.some((variant) => variant.variantId === fields.skuId && variant.status.toUpperCase() === "ACTIVE"))) { setError("Sản phẩm/SKU phải thuộc gian hàng của bạn và đang hoạt động."); return; } const start = new Date(fields.scheduledStartAt); const end = new Date(fields.scheduledEndAt); if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) { setError("Thời gian bắt đầu/kết thúc không hợp lệ (kết thúc phải sau bắt đầu)."); return; } if (Number(fields.startPriceAmount) < 0 || Number(fields.bidStepAmount) <= 0) { setError("Giá khởi điểm và bước giá không hợp lệ."); return; } const reserve = reserveLocked ? null : parseOptionalAmount(fields.reservePriceAmount); const buyNow = parseOptionalAmount(fields.buyNowPriceAmount); const priceProblem = validateAuctionPrices({ start: Number(fields.startPriceAmount), reserve: reserve ?? storedPricing.data?.reservePriceAmount ?? null, buyNow: buyNow ?? storedPricing.data?.buyNowPriceAmount ?? null }); if (priceProblem) { setError(priceProblem); return; } setBusy(true); setError(""); try { const body = { startPriceAmount: Number(fields.startPriceAmount), bidStepAmount: Number(fields.bidStepAmount), scheduledStartAt: start.toISOString(), scheduledEndAt: end.toISOString(), ...(reserve != null ? { reservePriceAmount: reserve } : {}), ...(buyNow != null ? { buyNowPriceAmount: buyNow } : {}) }; if (edit) { await auctionService.update(id, body); router.push(ROUTES.seller.auction(id)); } else if (recreate) { const response = await auctionService.recreate(id, body); router.push(ROUTES.seller.auction(response.data.auctionId)); } else { const response = await auctionService.create({ skuId: fields.skuId, ...body }); router.push(ROUTES.seller.auction(response.data.auctionId)); } } catch (cause) { setError(describeAuctionPriceFailure(cause) ?? message(cause as Error)); } finally { setBusy(false); } }

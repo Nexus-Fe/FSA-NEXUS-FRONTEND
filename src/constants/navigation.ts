@@ -38,6 +38,7 @@ export const sellerNavigationSections: NavigationSection[] = [
       icon: "package",
       items: [
         { label: "Quản lý sản phẩm", href: ROUTES.seller.products, icon: "package" },
+        { label: "Sản phẩm đấu giá", href: ROUTES.seller.auctionProducts, icon: "gavel" },
         { label: "Quản lý kho", href: ROUTES.seller.inventory, icon: "warehouse" },
         { label: "Hồ sơ gian hàng", href: ROUTES.seller.shop, icon: "store" },
       ],

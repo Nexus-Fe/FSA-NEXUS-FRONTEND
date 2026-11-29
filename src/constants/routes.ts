@@ -52,6 +52,8 @@ export const ROUTES = {
     notifications: "/seller/notifications",
     newProduct: "/seller/products/new",
     newAuctionProduct: "/seller/products/auction/new",
+    auctionProducts: "/seller/products/auctions",
+    auctionProduct: (id: string) => "/seller/products/auctions/" + encodeURIComponent(id),
     inventory: "/seller/inventory",
     orders: "/seller/orders",
     order: (id: string) => "/seller/orders/" + encodeURIComponent(id),
