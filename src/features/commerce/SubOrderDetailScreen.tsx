@@ -15,7 +15,7 @@ import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { normalizeStatus } from "@/lib/status-labels";
 import { canReportSubOrder, orderReportHref } from "@/features/commerce/order-report";
-import { canCancelSubOrder, describeBuyerOrderStatus, isCodPaymentMethod } from "@/features/commerce/order-rules";
+import { canCancelSubOrder, describeBuyerOrderStatus, isCodPaymentMethod, isStripePaymentMethod, paymentMethodDisplayLabel } from "@/features/commerce/order-rules";
 import { describeCartFailure } from "@/features/commerce/checkout-outcome";
 import { ProductQuickPreviewModal, type OrderItemPreviewSnapshot } from "@/features/commerce/ProductQuickPreviewModal";
 import { fulfillmentService } from "@/features/fulfillment/services/fulfillment.service";
@@ -737,7 +737,7 @@ export function SubOrderDetailScreen({
             </div>
             <div className="info-row">
               <span>Phương thức thanh toán</span>
-              <strong>{isCodPaymentMethod(sub.paymentMethod) ? "Thanh toán khi nhận hàng (COD)" : "Ví Nexus"}</strong>
+              <strong>{paymentMethodDisplayLabel(sub.paymentMethod)}</strong>
             </div>
           </div>
         )}
@@ -782,7 +782,7 @@ export function SubOrderDetailScreen({
             {!isCodPaymentMethod(sub.paymentMethod) && normalizeStatus(sub.status) !== "PENDINGPAYMENT" ? (
               <p>
                 Đơn hàng <strong>{sub.subOrderNo}</strong> của <strong>{resolvedShopName}</strong> đã được thanh toán qua{" "}
-                <strong>Ví Nexus</strong>. Khi hủy trước khi người bán xác nhận, số tiền{" "}
+                <strong>{isStripePaymentMethod(sub.paymentMethod) ? "Stripe" : "Ví Nexus"}</strong>. Khi hủy trước khi người bán xác nhận, số tiền{" "}
                 <strong>{formatMoney(sub.totalAmount)}</strong> (đúng bằng số tiền thực tế sau giảm giá bạn đã thanh
                 toán) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã giảm giá (nếu
                 có).

@@ -37,7 +37,7 @@ import {
 import { canContinueToCheckout, describeCartIssue, type CartValidation } from "@/features/commerce/cart-rules";
 import { CompleteOrderButton, RepayButton } from "@/features/commerce/OrderActions";
 import { ProductQuickPreviewModal, type OrderItemPreviewSnapshot } from "@/features/commerce/ProductQuickPreviewModal";
-import { canCancelSubOrder, canCompleteOrder, canRepay, describeBuyerOrderStatus, isCodPaymentMethod } from "@/features/commerce/order-rules";
+import { canCancelSubOrder, canCompleteOrder, canRepay, describeBuyerOrderStatus, isCodPaymentMethod, isStripePaymentMethod, paymentMethodDisplayLabel } from "@/features/commerce/order-rules";
 import { normalizeStatus } from "@/lib/status-labels";
 import { clearUnknownOrderMarker, describeCartFailure, describePlaceOrderFailure, describeQuoteFailure, readUnknownOrderMarker, writeUnknownOrderMarker } from "@/features/commerce/checkout-outcome";
 import { GhnLocationSelect } from "@/features/shipping/GhnLocationSelect";
@@ -124,6 +124,7 @@ type CreateOrderResponse = {
   totalAmount: number;
   status: string;
   paymentDeadlineAt: string;
+  paymentUrl?: string | null;
   subOrderIds: string[];
   createdAt: string;
 };
@@ -552,7 +553,7 @@ export function CheckoutScreen() {
   const [quoteError, setQuoteError] = useState("");
   const [voucherCodes, setVoucherCodes] = useState<string[]>([]);
   const [selectedVoucherDetails, setSelectedVoucherDetails] = useState<VoucherCalcInput[]>([]);
-  const [paymentMethod, setPaymentMethod] = useState<"Wallet" | "Cod">("Wallet");
+  const [paymentMethod, setPaymentMethod] = useState<"Wallet" | "Cod" | "Stripe">("Wallet");
   // The result of the last order attempt is unknown: ordering stays locked (kept per browser tab) until the buyer has checked.
   const [unknownOutcome, setUnknownOutcome] = useState(() =>
     typeof window === "undefined" ? false : readUnknownOrderMarker(window.sessionStorage) !== null);
@@ -796,6 +797,12 @@ export function CheckoutScreen() {
         // Browser storage may be disabled.
       }
 
+      if (created.paymentUrl && new URL(created.paymentUrl).protocol === "https:") {
+        clearUnknownOrderMarker(window.sessionStorage);
+        window.location.assign(created.paymentUrl);
+        return;
+      }
+
       if (created.status.replace(/[^a-z]/gi, "").toUpperCase() !== "PAID") {
         clearUnknownOrderMarker(window.sessionStorage);
         router.push(ROUTES.buyer.order(created.orderId));
@@ -914,7 +921,7 @@ export function CheckoutScreen() {
           <label className="field-wrap">Ghi chú giao hàng<textarea className="field" rows={3} value={extra.note} onChange={(event) => setExtra((current) => ({ ...current, note: event.target.value }))} placeholder="Ví dụ: Giao hàng ngoài giờ hành chính" /></label>
           </>}
 
-          <fieldset className="checkout-payment-methods" disabled={unknownOutcome || quoting || submitting}><legend>Phương thức thanh toán</legend><label className={"checkout-payment-choice" + (paymentMethod === "Wallet" ? " is-selected" : "")}><input type="radio" name="paymentMethod" value="Wallet" checked={paymentMethod === "Wallet"} onChange={() => setPaymentMethod("Wallet")} /><span><strong>Ví Nexus</strong><small>Số dư khả dụng: {activeQuote ? formatMoney(activeQuote.walletBalance) : wallet.loading ? "Đang kiểm tra…" : wallet.data ? formatMoney(availableBalance) : "Không xác định"}</small></span></label><label className={"checkout-payment-choice" + (paymentMethod === "Cod" ? " is-selected" : "")}><input type="radio" name="paymentMethod" value="Cod" checked={paymentMethod === "Cod"} onChange={() => setPaymentMethod("Cod")} /><span><strong>Thanh toán khi nhận hàng (COD)</strong><small>Trả tiền mặt cho đơn vị giao hàng. Không dùng được mã giảm giá của sàn.</small></span></label><label className="checkout-payment-choice is-disabled"><input type="radio" name="paymentMethod" value="Stripe" disabled /><span><strong>Stripe <small>Chưa khả dụng</small></strong><small>Thanh toán trực tiếp qua Stripe đang hoàn thiện.</small></span></label></fieldset>
+          <fieldset className="checkout-payment-methods" disabled={unknownOutcome || quoting || submitting}><legend>Phương thức thanh toán</legend><label className={"checkout-payment-choice" + (paymentMethod === "Wallet" ? " is-selected" : "")}><input type="radio" name="paymentMethod" value="Wallet" checked={paymentMethod === "Wallet"} onChange={() => setPaymentMethod("Wallet")} /><span><strong>Ví Nexus</strong><small>Số dư khả dụng: {activeQuote ? formatMoney(activeQuote.walletBalance) : wallet.loading ? "Đang kiểm tra…" : wallet.data ? formatMoney(availableBalance) : "Không xác định"}</small></span></label><label className="checkout-payment-choice is-disabled"><input type="radio" name="paymentMethod" value="Cod" disabled /><span><strong>Thanh toán khi nhận hàng (COD) <small>Tạm khóa</small></strong><small>Phương thức thanh toán khi nhận hàng tạm thời chưa khả dụng.</small></span></label><label className={"checkout-payment-choice" + (paymentMethod === "Stripe" ? " is-selected" : "")}><input type="radio" name="paymentMethod" value="Stripe" checked={paymentMethod === "Stripe"} onChange={() => setPaymentMethod("Stripe")} /><span><strong>Stripe (Thẻ quốc tế)</strong><small>Thanh toán trực tuyến bằng thẻ qua cổng thanh toán Stripe.</small></span></label></fieldset>
 
           {(!shippingConfirmed || editingShipping) && <div className="checkout-form-footer">
             <Link href={ROUTES.buyer.cart}>← Quay lại giỏ hàng</Link>
@@ -992,7 +999,7 @@ export function CheckoutScreen() {
           <span>{items.length ? formatMoney(effectiveGrandTotal) : "—"}</span>
         </strong>
       </div>
-      {unknownOutcome ? <div className="notice state-error" role="alert"><strong>Chưa xác định được kết quả đặt đơn</strong><p>Yêu cầu đặt hàng gần nhất có thể đã được xử lý. Để tránh đặt trùng, nút đặt hàng đang bị khóa.</p><p>Hãy kiểm tra <Link href={ROUTES.buyer.orders}>Đơn mua</Link> và <Link href={ROUTES.buyer.wallet}>Ví của bạn</Link>. Nếu đã có đơn hoặc ví đã bị trừ tiền, bạn không cần đặt lại. Nếu vẫn không chắc chắn, hãy liên hệ hỗ trợ để được đối soát trước khi đặt lại.</p></div> : quoteReady && activeQuote ? <><p>Báo giá có hiệu lực đến {new Date(activeQuote.expiredAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}. {paymentMethod === "Wallet" ? `Số dư ví theo thời điểm báo giá: ${formatMoney(activeQuote.walletBalance)}.` : "Bạn sẽ trả tiền mặt khi nhận hàng."}</p><button className="button checkout-place-order" type="button" disabled={submitting || hasVoucherBlock || (paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal)} onClick={() => void handlePlaceOrder()}>{submitting ? "Đang đặt hàng…" : hasVoucherBlock ? "Vui lòng chọn lại mã giảm giá hợp lệ" : paymentMethod === "Wallet" ? `Đặt hàng bằng Ví Nexus · ${formatMoney(activeQuote.grandTotal)}` : `Đặt hàng (thanh toán khi nhận) · ${formatMoney(activeQuote.grandTotal)}`}</button>{paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal && <div style={{ display: "grid", gap: 8, marginTop: 8 }}><p className="checkout-field-error" style={{ margin: 0 }}>Số dư Ví Nexus không đủ. Vui lòng nạp thêm trước khi đặt hàng.</p><Link className="button button-secondary button-small" href={ROUTES.buyer.topUp}>Nạp tiền vào Ví Nexus</Link></div>}</> : quoteExpired ? <div style={{ display: "grid", gap: 8 }}><p style={{ margin: 0 }}>Báo giá đã hết hạn. Vui lòng lấy báo giá mới.</p><button className="button button-secondary" type="button" disabled={quoting} onClick={() => { lastAutoQuotedRef.current = ""; void fetchQuote(true); }}>{quoting ? "Đang lấy báo giá…" : "Lấy báo giá mới"}</button></div> : quoteError ? <p className="checkout-field-error" role="alert">Không thể đặt hàng khi mã giảm giá chưa hợp lệ. Hãy bỏ hoặc chọn mã khác.</p> : null}
+      {unknownOutcome ? <div className="notice state-error" role="alert"><strong>Chưa xác định được kết quả đặt đơn</strong><p>Yêu cầu đặt hàng gần nhất có thể đã được xử lý. Để tránh đặt trùng, nút đặt hàng đang bị khóa.</p><p>Hãy kiểm tra <Link href={ROUTES.buyer.orders}>Đơn mua</Link> và <Link href={ROUTES.buyer.wallet}>Ví của bạn</Link>. Nếu đã có đơn hoặc ví đã bị trừ tiền, bạn không cần đặt lại. Nếu vẫn không chắc chắn, hãy liên hệ hỗ trợ để được đối soát trước khi đặt lại.</p></div> : quoteReady && activeQuote ? <><p>Báo giá có hiệu lực đến {new Date(activeQuote.expiredAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}. {paymentMethod === "Wallet" ? `Số dư ví theo thời điểm báo giá: ${formatMoney(activeQuote.walletBalance)}.` : paymentMethod === "Stripe" ? "Bạn sẽ được chuyển sang cổng Stripe để thanh toán an toàn bằng thẻ." : "Bạn sẽ trả tiền mặt khi nhận hàng."}</p><button className="button checkout-place-order" type="button" disabled={submitting || hasVoucherBlock || (paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal)} onClick={() => void handlePlaceOrder()}>{submitting ? "Đang đặt hàng…" : hasVoucherBlock ? "Vui lòng chọn lại mã giảm giá hợp lệ" : paymentMethod === "Wallet" ? `Đặt hàng bằng Ví Nexus · ${formatMoney(activeQuote.grandTotal)}` : paymentMethod === "Stripe" ? `Thanh toán qua Stripe · ${formatMoney(activeQuote.grandTotal)}` : `Đặt hàng (thanh toán khi nhận) · ${formatMoney(activeQuote.grandTotal)}`}</button>{paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal && <div style={{ display: "grid", gap: 8, marginTop: 8 }}><p className="checkout-field-error" style={{ margin: 0 }}>Số dư Ví Nexus không đủ. Vui lòng nạp thêm trước khi đặt hàng.</p><Link className="button button-secondary button-small" href={ROUTES.buyer.topUp}>Nạp tiền vào Ví Nexus</Link></div>}</> : quoteExpired ? <div style={{ display: "grid", gap: 8 }}><p style={{ margin: 0 }}>Báo giá đã hết hạn. Vui lòng lấy báo giá mới.</p><button className="button button-secondary" type="button" disabled={quoting} onClick={() => { lastAutoQuotedRef.current = ""; void fetchQuote(true); }}>{quoting ? "Đang lấy báo giá…" : "Lấy báo giá mới"}</button></div> : quoteError ? <p className="checkout-field-error" role="alert">Không thể đặt hàng khi mã giảm giá chưa hợp lệ. Hãy bỏ hoặc chọn mã khác.</p> : null}
       {submitError && !unknownOutcome && <><p className="checkout-field-error" role="alert">{submitError}</p><Link href={ROUTES.buyer.cart}>Quay lại giỏ hàng</Link></>}
     </aside></div>
   </>;
@@ -1535,7 +1542,7 @@ export function OrderDetailScreen() {
               </div>
               <div className="info-row">
                 <span>Phương thức thanh toán</span>
-                <strong>{isCodPaymentMethod(firstSub?.paymentMethod) ? "Thanh toán khi nhận hàng (COD)" : "Ví Nexus"}</strong>
+                <strong>{paymentMethodDisplayLabel(firstSub?.paymentMethod)}</strong>
               </div>
               <div className="info-row">
                 <span>Người nhận</span>
@@ -1590,7 +1597,8 @@ export function OrderDetailScreen() {
             normalizeStatus(cancelTarget.sub.status) !== "PENDINGPAYMENT" ? (
               <p>
                 Đơn hàng <strong>{cancelTarget.sub.subOrderNo}</strong> của{" "}
-                <strong>{cancelTarget.shopTitle}</strong> đã được thanh toán qua <strong>Ví Nexus</strong>. Khi hủy
+                <strong>{cancelTarget.shopTitle}</strong> đã được thanh toán qua{" "}
+                <strong>{isStripePaymentMethod(cancelTarget.sub.paymentMethod) ? "Stripe" : "Ví Nexus"}</strong>. Khi hủy
                 trước khi người bán xác nhận, số tiền{" "}
                 <strong>{formatMoney(cancelTarget.sub.totalAmount)}</strong> (đúng bằng số tiền thực tế sau giảm giá
                 bạn đã thanh toán) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã

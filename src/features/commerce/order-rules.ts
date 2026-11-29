@@ -14,6 +14,16 @@ export function isCodPaymentMethod(method: string | null | undefined): boolean {
   return (method ?? "").trim().toUpperCase() === "COD";
 }
 
+export function isStripePaymentMethod(method: string | null | undefined): boolean {
+  return (method ?? "").trim().toUpperCase() === "STRIPE";
+}
+
+export function paymentMethodDisplayLabel(method: string | null | undefined): string {
+  if (isCodPaymentMethod(method)) return "Thanh toán khi nhận hàng (COD)";
+  if (isStripePaymentMethod(method)) return "Stripe (Thẻ quốc tế)";
+  return "Ví Nexus";
+}
+
 export function describeBuyerOrderStatus(status: string, paymentMethod?: string | null): string {
   const k = status.replace(/[^a-z]/gi, "").toUpperCase();
   if (k === "PENDINGPAYMENT" && isCodPaymentMethod(paymentMethod)) return "Chờ người bán xác nhận (COD)";

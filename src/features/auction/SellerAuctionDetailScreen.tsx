@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Badge, ButtonLink, Card, NoData, PageHeading } from "@/components/ui/Primitives";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -7,6 +8,7 @@ import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
 import { BackendImage } from "@/components/ui/BackendImage";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
@@ -18,6 +20,7 @@ import { auctionService } from "./services/auction.service";
 import { auctionOrderService, type AuctionOrderSummary } from "./services/auction-order.service";
 import { sellerAuctionService, type SellerAuctionWorkspace } from "./services/seller-auction.service";
 import type { AuctionResult } from "./types";
+import "../fulfillment/components/shipping-tracking.css";
 import "./seller-auction.css";
 
 const tabs = [
@@ -27,7 +30,13 @@ const tabs = [
   { value: "winner", label: "Người thắng cuộc" },
 ];
 
-const milestones = ["Chờ staff duyệt", "Đang diễn ra", "Đã kết thúc", "Chờ thanh toán", "Đã thanh toán"];
+const milestones: { label: string; icon: IconName }[] = [
+  { label: "Chờ staff duyệt", icon: "clock" },
+  { label: "Đang diễn ra", icon: "gavel" },
+  { label: "Đã kết thúc", icon: "flag" },
+  { label: "Chờ thanh toán", icon: "wallet" },
+  { label: "Đã thanh toán", icon: "receiptText" },
+];
 
 function AuctionMilestones({ workspace, orders, result }: {
   workspace: SellerAuctionWorkspace; orders?: AuctionOrderSummary[]; result?: AuctionResult | null;
@@ -38,7 +47,7 @@ function AuctionMilestones({ workspace, orders, result }: {
     || ["AWAITING_WINNER_PAYMENT", "AWAITING_RUNNER_UP_PAYMENT"].includes(result?.phase ?? "");
   const settledEnd = status === "ENDED" || status === "FAILED" || status === "SETTLED";
   const stage = paid ? 4 : settledEnd ? (waiting ? 3 : 2) : status === "RUNNING" ? 1 : 0;
-  let label = milestones[stage];
+  let label = milestones[stage].label;
   if (status === "SCHEDULED") label = "Đã duyệt, chờ bắt đầu";
   if (status === "CANCELLED") label = workspace.rejected ? "Bị staff từ chối" : "Đã hủy";
   if (status === "DRAFT") label = "Bản nháp";
@@ -47,13 +56,19 @@ function AuctionMilestones({ workspace, orders, result }: {
     !workspace.approvedAt && !workspace.detail.startedAt ? "Không được duyệt" : "Phiên không thành công";
   const interrupted = status === "CANCELLED" || status === "DRAFT" || status === "FAILED";
   const scheduled = status === "SCHEDULED";
-  return <Card className="card-pad seller-auction-progress">
-    <div className="info-row"><span>Trạng thái hiện tại</span><Badge tone={auctionStatusTone(status)}>{label}</Badge></div>
-    <ol aria-label="Tiến trình phiên đấu giá">{milestones.map((step, index) => {
+  return <Card className="card-pad">
+    <div className="shipment-stepper-head">
+      <span className="shipment-stepper-title"><Icon name="gavel" size={18} />Tiến trình phiên đấu giá</span>
+      <Badge tone={auctionStatusTone(status)}>{label}</Badge>
+    </div>
+    <ol className="shipment-stepper" aria-label="Các mốc của phiên đấu giá">{milestones.map((step, index) => {
       const current = index === stage && !interrupted && !scheduled;
-      const complete = index < stage || (index === 0 && (scheduled || Boolean(workspace.detail.startedAt)));
-      return <li key={step} aria-current={current ? "step" : undefined}
-        className={current ? "is-current" : complete ? "is-complete" : undefined}>{step}</li>;
+      const complete = !current && (index < stage || (index === 0 && (scheduled || Boolean(workspace.detail.startedAt))));
+      return <li key={step.label} aria-current={current ? "step" : undefined}
+        className={`shipment-step${current ? " is-current" : complete ? " is-done" : ""}`}>
+        <span className="shipment-step-icon"><Icon name={complete ? "check" : step.icon} size={18} /></span>
+        <span className="shipment-step-label">{step.label}</span>
+      </li>;
     })}</ol>
   </Card>;
 }
@@ -204,11 +219,13 @@ function SellerAuctionGeneral({ workspace, onEdit, onCancel, onBidder }: {
     </div>
     <Card className="card-pad seller-auction-product">
       <h2>Sản phẩm đấu giá</h2>
-      {detail.primaryImageUrl ? <div className="auction-ops-detail-image">
-        <BackendImage src={resolveImageUrl(detail.primaryImageUrl)} alt={detail.productName ?? "Sản phẩm đấu giá"} />
-      </div> : <NoData title="Chưa có ảnh sản phẩm" />}
+      <Link className="seller-auction-product-link" href={ROUTES.seller.auctionProduct(detail.productId)}>
+        {detail.primaryImageUrl ? <div className="auction-ops-detail-image">
+          <BackendImage src={resolveImageUrl(detail.primaryImageUrl)} alt="" />
+        </div> : <NoData title="Chưa có ảnh sản phẩm" />}
+        <h3>{detail.productName ?? "Xem sản phẩm đấu giá"}</h3>
+      </Link>
       {images.length > 1 && <EvidenceThumbnailGrid urls={images.map((url) => resolveImageUrl(url) ?? url)} title="Ảnh sản phẩm" />}
-      <h3>{detail.productName ?? "Chưa có tên sản phẩm"}</h3>
       <div className="info-row"><span>Mã SKU</span><strong className="mono">{detail.skuId ?? "—"}</strong></div>
       {detail.description && <p>{detail.description}</p>}
       {specs.filter((item) => ["string", "number", "boolean"].includes(typeof item.value)).map(({ name, value }) =>

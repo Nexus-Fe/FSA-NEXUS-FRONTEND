@@ -88,12 +88,12 @@ export function SellerAuctionWinners({ workspace, result, orders, onChanged }: {
     {view === "winner" && result && mayAnswerBelowReserve(result) &&
       <SellerReserveApprovalPanel auctionId={workspace.detail.auctionId} deadline={result.settlement?.sellerApprovalDeadlineAt} onAnswered={onChanged} />}
     {entries.length ? entries.map((entry) => <ResultCard key={entry.key} auctionId={workspace.detail.auctionId}
-      entry={entry} failed={view === "failed"} />)
+      entry={entry} />)
       : <NoData title={view === "failed" ? "Chưa có lần thanh toán thất bại" : "Chưa có người thắng"} />}
   </div>;
 }
 
-function ResultCard({ auctionId, entry, failed }: { auctionId: string; entry: ResultEntry; failed: boolean }) {
+function ResultCard({ auctionId, entry }: { auctionId: string; entry: ResultEntry }) {
   const [showBids, setShowBids] = useState(false);
   const participant = useApiResource(entry.bidKey ? `seller-auction-person:${auctionId}:${entry.bidKey}` : null,
     (signal) => sellerAuctionService.participants(auctionId, 1, signal, entry.bidKey ?? undefined));
@@ -102,9 +102,9 @@ function ResultCard({ auctionId, entry, failed }: { auctionId: string; entry: Re
   const bidder = participant.data?.items[0];
   const name = bidder?.displayName ?? entry.name ?? "Ẩn danh";
   return <>
-    <Card className={`card-pad seller-auction-result-card ${failed ? "is-failed" : "is-winner"}`}>
-      <div className="action-row"><h2>{name}</h2><Badge tone={failed ? "red" : "sky"}>{entry.label}</Badge>
-        {bidder && <Badge>Hạng {bidder.rank}</Badge>}</div>
+    <Card className="card-pad seller-auction-result-card">
+      <div className="action-row"><h2>{name}</h2><Badge tone="slate">{entry.label}</Badge>
+        {bidder && <Badge tone="slate">Hạng {bidder.rank}</Badge>}</div>
       <div className="info-row"><span>Giá đặt</span><strong>{formatMoney(entry.amount)}</strong></div>
       <div className="info-row"><span>Uy tín hiện tại</span><strong>{bidder?.reputation ?? "—"}</strong></div>
       <div className="info-row"><span>Cọc của phiên</span><strong><DepositLabel bidder={bidder} /></strong></div>
