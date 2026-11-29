@@ -68,7 +68,7 @@
 .auction-bids li { display:flex; justify-content:space-between; gap:14px; padding:13px 0; border-bottom:1px solid #e2e8f0; }
 .auction-bids small { display:block; color:#64748b; margin-top:3px; }
 .auction-room { --auction-accent:var(--primary); }
-.auction-deposit-panel { margin-bottom:18px; }
+.auction-deposit-panel { margin-bottom:18px; position:relative; z-index:15; overflow:visible !important; }
 .auction-deposit-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; }
 .auction-deposit-heading h2 { margin:0 0 5px; }
 .auction-deposit-heading p { margin:0; color:var(--muted); }
@@ -470,7 +470,7 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
   .order-lookup { width: 100%; }
 }
 .card { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 8px #0f172a08; }
-.card:not(:has(.u431)) { overflow: hidden; }
+.card:not(:has(.u431, .auction-deposit-tiers-popover)) { overflow: hidden; }
 .card > .table-scroll:first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
 .card > .table-scroll:last-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
 .card > .table-scroll:last-child .data-table tbody tr:last-child td { border-bottom: 0; }

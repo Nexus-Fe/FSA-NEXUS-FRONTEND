@@ -340,31 +340,41 @@ export function NavLinks({
                 data-open={isOpen}
                 onMouseEnter={() => openMenu(group.id)}
               >
-                {group.items.map((subItem) => {
-                  const subCurrent = bestMatchHref === subItem.href;
-                  const subActive = optimisticHref ? subItem.href === optimisticHref : subCurrent;
-                  return (
-                    <Link
-                      key={subItem.href}
-                      href={subItem.href}
-                      className={subActive ? "buyer-nav-dropdown-item active" : "buyer-nav-dropdown-item"}
-                      aria-current={subCurrent ? "page" : undefined}
-                      onClick={(event) => {
-                        closeImmediately();
-                        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
-                        if (!subCurrent) setPending({ fromPath: pathname, href: subItem.href });
-                        const groupEl = event.currentTarget.closest<HTMLElement>(".buyer-nav-group");
-                        const triggerEl = groupEl?.querySelector<HTMLElement>(".buyer-nav-group-trigger");
-                        if (triggerEl) moveIndicator(triggerEl, true);
-                      }}
-                    >
-                      <span className="buyer-nav-dropdown-icon">
-                        <Icon name={subItem.icon} size={16} />
-                      </span>
-                      <span className="buyer-nav-dropdown-label">{subItem.label}</span>
-                    </Link>
-                  );
-                })}
+                <div className="buyer-nav-dropdown-head">
+                  <strong>{group.label}</strong>
+                </div>
+                <div className="buyer-nav-dropdown-grid">
+                  {group.items.map((subItem) => {
+                    const subCurrent = bestMatchHref === subItem.href;
+                    const subActive = optimisticHref ? subItem.href === optimisticHref : subCurrent;
+                    return (
+                      <Link
+                        key={subItem.href}
+                        href={subItem.href}
+                        className={subActive ? "buyer-nav-dropdown-item active" : "buyer-nav-dropdown-item"}
+                        aria-current={subCurrent ? "page" : undefined}
+                        onClick={(event) => {
+                          closeImmediately();
+                          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+                          if (!subCurrent) setPending({ fromPath: pathname, href: subItem.href });
+                          const groupEl = event.currentTarget.closest<HTMLElement>(".buyer-nav-group");
+                          const triggerEl = groupEl?.querySelector<HTMLElement>(".buyer-nav-group-trigger");
+                          if (triggerEl) moveIndicator(triggerEl, true);
+                        }}
+                      >
+                        <span className="buyer-nav-dropdown-icon">
+                          <Icon name={subItem.icon} size={17} />
+                        </span>
+                        <span className="buyer-nav-dropdown-copy">
+                          <span className="buyer-nav-dropdown-label">{subItem.label}</span>
+                          {subItem.description && (
+                            <span className="buyer-nav-dropdown-desc">{subItem.description}</span>
+                          )}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           );

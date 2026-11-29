@@ -3,7 +3,7 @@ import type { IconName } from "@/components/ui/Icon";
 import type { FeatureKey } from "@/lib/features/feature-flags";
 
 /** `feature`: the entry is shown only while that flag is on, so a menu never points at a screen that is not switched on. */
-export type NavigationItem = { label: string; href: string; icon: IconName; feature?: FeatureKey };
+export type NavigationItem = { label: string; href: string; icon: IconName; feature?: FeatureKey; description?: string };
 
 export type NavigationGroup = {
   id: string;
@@ -32,10 +32,10 @@ export const buyerNavigationSections: NavigationSection[] = [
       label: "Đấu giá",
       icon: "gavel",
       items: [
-        { label: "Đấu giá trực tiếp", href: ROUTES.auction.index, icon: "gavel" },
-        { label: "Đấu giá của tôi", href: ROUTES.buyer.auctions, icon: "gavel" },
-        { label: "Theo dõi phiên", href: ROUTES.buyer.watchlist, icon: "gavel" },
-        { label: "Đơn đấu giá", href: ROUTES.buyer.auctionOrders, icon: "orders" },
+        { label: "Đấu giá trực tiếp", href: ROUTES.auction.index, icon: "radio", description: "Phiên đang diễn ra và sắp mở" },
+        { label: "Đấu giá của tôi", href: ROUTES.buyer.auctions, icon: "trophy", description: "Phiên đã tham gia và kết quả" },
+        { label: "Theo dõi phiên", href: ROUTES.buyer.watchlist, icon: "eye", description: "Danh sách phiên đang lưu" },
+        { label: "Đơn đấu giá", href: ROUTES.buyer.auctionOrders, icon: "receiptText", description: "Thanh toán và nhận hàng thắng" },
       ],
     },
   },
@@ -46,16 +46,16 @@ export const buyerNavigationSections: NavigationSection[] = [
       label: "Giao dịch & Uy tín",
       icon: "wallet",
       items: [
-        { label: "Cọc của tôi", href: ROUTES.buyer.deposits, icon: "wallet" },
-        { label: "Hoàn tiền", href: ROUTES.buyer.refunds, icon: "orders", feature: "refunds" },
-        { label: "Uy tín của tôi", href: ROUTES.buyer.reputation, icon: "users" },
-        { label: "Báo cáo", href: ROUTES.buyer.reports, icon: "flag" },
+        { label: "Cọc của tôi", href: ROUTES.buyer.deposits, icon: "wallet", description: "Khoản cọc đang giữ và đã hoàn" },
+        { label: "Hoàn tiền", href: ROUTES.buyer.refunds, icon: "rotateCcw", feature: "refunds", description: "Yêu cầu và tiến độ hoàn tiền" },
+        { label: "Uy tín của tôi", href: ROUTES.buyer.reputation, icon: "award", description: "Điểm uy tín và mức cọc áp dụng" },
+        { label: "Báo cáo", href: ROUTES.buyer.reports, icon: "flag", description: "Lịch sử khiếu nại và báo cáo" },
       ],
     },
   },
   {
     kind: "item",
-    item: { label: "Đăng ký bán hàng", href: ROUTES.buyer.becomeSeller, icon: "warehouse" },
+    item: { label: "Đăng ký bán hàng", href: ROUTES.buyer.becomeSeller, icon: "store" },
   },
 ];
 
