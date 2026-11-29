@@ -19,6 +19,7 @@ export type NavigationSection =
 export const buyerNavigation: NavigationItem[] = [
   { label: "Trang chủ", href: ROUTES.home, icon: "home" },
   { label: "Sản phẩm", href: ROUTES.catalog.index, icon: "grid" },
+  { label: "Gian hàng", href: ROUTES.catalog.shops, icon: "store" },
   { label: "Đấu giá trực tiếp", href: ROUTES.auction.index, icon: "gavel" },
   { label: "Đấu giá của tôi", href: ROUTES.buyer.auctions, icon: "gavel" },
   { label: "Đơn đấu giá", href: ROUTES.buyer.auctionOrders, icon: "orders" },
@@ -40,6 +41,7 @@ export const sellerNavigationSections: NavigationSection[] = [
         { label: "Quản lý sản phẩm", href: ROUTES.seller.products, icon: "package" },
         { label: "Quản lý kho", href: ROUTES.seller.inventory, icon: "warehouse" },
         { label: "Hồ sơ gian hàng", href: ROUTES.seller.shop, icon: "store" },
+        { label: "Quản lý gian hàng", href: ROUTES.seller.shopManagement, icon: "sliders" },
       ],
     },
   },
@@ -224,6 +226,7 @@ export const adminNavigationSections: NavigationSection[] = [
       label: "Đấu giá & Khuyến mãi",
       icon: "gavel",
       items: [
+        { label: "Giám sát đấu giá", href: ROUTES.admin.auctions, icon: "gavel" },
         { label: "Vận hành đấu giá", href: ROUTES.admin.auctionOps, icon: "activity" },
         { label: "Cài đặt đấu giá", href: ROUTES.admin.auctionConfigs, icon: "slidersHorizontal" },
         { label: "Quyết toán đấu giá", href: ROUTES.admin.auctionSettlements, icon: "checkSquare" },

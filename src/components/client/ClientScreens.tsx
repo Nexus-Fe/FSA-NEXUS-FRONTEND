@@ -88,6 +88,10 @@ export const OrderDetailScreenClient = dynamic(
   () => import("@/features/commerce/BuyerCommerceScreens").then((module) => module.OrderDetailScreen),
   { ssr: false, loading: ScreenLoading },
 );
+export const SubOrderDetailScreenClient = dynamic(
+  () => import("@/features/commerce/SubOrderDetailScreen").then((module) => module.SubOrderDetailScreen),
+  { ssr: false, loading: ScreenLoading },
+);
 export const OrderBySubOrderScreenClient = dynamic(
   () => import("@/features/commerce/OrderBySubOrderScreen").then((module) => module.OrderBySubOrderScreen),
   { ssr: false, loading: ScreenLoading },
@@ -136,6 +140,7 @@ export const SellerShipmentsScreenClient = dynamic(() => import("@/features/sell
 export const SellerOrderDetailScreenClient = dynamic(() => import("@/features/seller/SellerScreens").then((module) => module.SellerOrderDetailScreen), { ssr: false, loading: ScreenLoading });
 export const SellerShipmentDetailScreenClient = dynamic(() => import("@/features/seller/SellerScreens").then((module) => module.SellerShipmentDetailScreen), { ssr: false, loading: ScreenLoading });
 export const SellerShopScreenClient = dynamic(() => import("@/features/seller/SellerScreens").then((module) => module.SellerShopScreen), { ssr: false, loading: ScreenLoading });
+export const SellerShopManagementScreenClient = dynamic(() => import("@/features/seller/SellerScreens").then((module) => module.SellerShopManagementScreen), { ssr: false, loading: ScreenLoading });
 export const SellerAuctionsScreenClient = dynamic(
   () => import("@/features/auction").then((module) => module.OperationsListScreen),
   { ssr: false, loading: ScreenLoading },

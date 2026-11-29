@@ -122,3 +122,36 @@ test("a warehouse is ready only with its province, district and ward; one made b
   assert.equal(warehouseReadiness({ provinceId: 202, districtId: 1442, wardCode: " " }), "incomplete");
   assert.equal(warehouseReadiness(null), "none");
 });
+
+import {
+  createInitialShopShowcaseState,
+  MAX_PINNED_PRODUCTS,
+  shopShowcaseReducer,
+} from "../src/features/seller/shop-showcase-state.ts";
+
+test("shopShowcaseReducer enforces max 6 pinned products, supports reordering, badges, product vouchers and reset", () => {
+  let state = createInitialShopShowcaseState();
+  for (let i = 1; i <= MAX_PINNED_PRODUCTS; i += 1) {
+    state = shopShowcaseReducer(state, { type: "TOGGLE_PIN_PRODUCT", productId: `p-${i}`, defaultVoucherCode: i === 1 ? "SALE20K" : null });
+  }
+  assert.equal(state.config.featuredSection.pinnedProducts.length, MAX_PINNED_PRODUCTS);
+  assert.equal(state.config.featuredSection.pinnedProducts[0].voucherCode, "SALE20K");
+
+  // 7th product is rejected with a clear message
+  const overflow = shopShowcaseReducer(state, { type: "TOGGLE_PIN_PRODUCT", productId: "p-7" });
+  assert.equal(overflow.config.featuredSection.pinnedProducts.length, MAX_PINNED_PRODUCTS);
+  assert.ok(overflow.error.includes("6"));
+
+  // Move 2nd product up and update badge + voucher
+  state = shopShowcaseReducer(state, { type: "MOVE_PRODUCT", index: 1, direction: "up" });
+  assert.equal(state.config.featuredSection.pinnedProducts[0].productId, "p-2");
+  state = shopShowcaseReducer(state, { type: "SET_PRODUCT_BADGE", productId: "p-2", badge: "BESTSELLER" });
+  state = shopShowcaseReducer(state, { type: "SET_PRODUCT_VOUCHER", productId: "p-2", voucherCode: "TOP10" });
+  assert.equal(state.config.featuredSection.pinnedProducts[0].badge, "BESTSELLER");
+  assert.equal(state.config.featuredSection.pinnedProducts[0].voucherCode, "TOP10");
+
+  // Reset restores baseline cleanly
+  state = shopShowcaseReducer(state, { type: "RESET_DRAFT" });
+  assert.equal(state.dirty, false);
+  assert.equal(state.config.featuredSection.pinnedProducts.length, 0);
+});

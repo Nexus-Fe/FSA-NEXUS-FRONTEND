@@ -1,15 +1,23 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { useFeature } from "@/lib/features/FeatureProvider";
 import { formatMoney } from "@/lib/presentation";
 import { LoadingState } from "@/components/ui/States";
 import { discountService, type AvailableVoucher } from "./services/discount.service";
-import { canSelectVoucher } from "./voucher-rules";
+import { validateVoucherCombination, type VoucherCalcInput, type VoucherCartItemInput } from "./voucher-calculator";
 import { describeVoucherFailure, ineligibleText } from "./voucher-outcome";
 
-type PanelProps = { cartItemIds: string[]; selectedCodes: string[]; disabled?: boolean; cashOnDelivery?: boolean; onChange: (codes: string[]) => void };
+type PanelProps = {
+  cartItemIds: string[];
+  items?: VoucherCartItemInput[];
+  selectedCodes: string[];
+  disabled?: boolean;
+  cashOnDelivery?: boolean;
+  onChange: (codes: string[]) => void;
+  onVouchersChange?: (vouchers: VoucherCalcInput[]) => void;
+};
 
 /** Real vouchers for the checkout. Shown only while the `vouchers` feature is on; the back end decides what is valid. */
 export function CheckoutVoucherPanel(props: PanelProps) {
@@ -18,32 +26,76 @@ export function CheckoutVoucherPanel(props: PanelProps) {
   return <PanelContent {...props} />;
 }
 
-function PanelContent({ cartItemIds, selectedCodes, disabled = false, cashOnDelivery = false, onChange }: PanelProps) {
+function PanelContent({
+  cartItemIds,
+  items = [],
+  selectedCodes,
+  disabled = false,
+  cashOnDelivery = false,
+  onChange,
+  onVouchersChange,
+}: PanelProps) {
   const [manualCode, setManualCode] = useState("");
+  const [manualVouchers, setManualVouchers] = useState<Record<string, VoucherCalcInput>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const available = useApiResource(`checkout-vouchers:${cartItemIds.join(",")}`, (signal) => discountService.available(cartItemIds, signal));
-  const vouchers = available.data?.items ?? [];
+  const vouchers = useMemo(() => available.data?.items ?? [], [available.data?.items]);
   const locked = busy || disabled;
-  // Platform vouchers cannot be used with cash on delivery (the back end refuses them), so they are not offered then.
-  const systemCodes = vouchers.filter((voucher) => voucher.scopeType === "System").map((voucher) => voucher.code);
-  const heldSystemCodes = cashOnDelivery ? selectedCodes.filter((code) => systemCodes.includes(code)) : [];
+
+  const selectedVouchers = useMemo<VoucherCalcInput[]>(() => {
+    const resolved: VoucherCalcInput[] = [];
+    for (const code of selectedCodes) {
+      const upper = code.toUpperCase();
+      const found = vouchers.find((v) => v.code.toUpperCase() === upper);
+      if (found) {
+        resolved.push(found);
+      } else if (manualVouchers[upper]) {
+        resolved.push(manualVouchers[upper]);
+      }
+    }
+    return resolved;
+  }, [selectedCodes, vouchers, manualVouchers]);
+
+  const lastSyncedRef = useRef("");
+  const onVouchersChangeRef = useRef(onVouchersChange);
   useEffect(() => {
-    if (heldSystemCodes.length > 0) onChange(selectedCodes.filter((code) => !heldSystemCodes.includes(code)));
+    onVouchersChangeRef.current = onVouchersChange;
+  }, [onVouchersChange]);
+
+  useEffect(() => {
+    const signature = JSON.stringify(selectedVouchers);
+    if (lastSyncedRef.current === signature) return;
+    lastSyncedRef.current = signature;
+    onVouchersChangeRef.current?.(selectedVouchers);
+  }, [selectedVouchers]);
+
+  // Platform vouchers cannot be used with cash on delivery (the back end refuses them), so they are not offered then.
+  const systemCodes = vouchers
+    .filter((voucher) => voucher.scopeType === "System")
+    .map((voucher) => voucher.code.toUpperCase());
+  const heldSystemCodes = cashOnDelivery
+    ? selectedCodes.filter((code) => {
+        const upper = code.toUpperCase();
+        return systemCodes.includes(upper) || manualVouchers[upper]?.scopeType === "System";
+      })
+    : [];
+  useEffect(() => {
+    if (heldSystemCodes.length > 0) {
+      onChange(selectedCodes.filter((code) => !heldSystemCodes.includes(code)));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heldSystemCodes.join(",")]);
 
   function toggle(item: AvailableVoucher) {
     setError("");
-    if (cashOnDelivery && item.scopeType === "System") {
-      setError("Mã của sàn không dùng được khi thanh toán khi nhận hàng (COD).");
+    const normalized = item.code.toUpperCase();
+    const isSelected = selectedCodes.some((c) => c.toUpperCase() === normalized);
+    if (isSelected) {
+      onChange(selectedCodes.filter((code) => code.toUpperCase() !== normalized));
       return;
     }
-    if (selectedCodes.includes(item.code)) {
-      onChange(selectedCodes.filter((code) => code !== item.code));
-      return;
-    }
-    const issue = canSelectVoucher(vouchers.filter((voucher) => selectedCodes.includes(voucher.code)), item);
+    const issue = validateVoucherCombination(items, selectedVouchers, item, cashOnDelivery);
     if (issue) {
       setError(issue);
       return;
@@ -60,15 +112,34 @@ function PanelContent({ cartItemIds, selectedCodes, disabled = false, cashOnDeli
     try {
       const result = await discountService.validate(code, cartItemIds);
       if (!result.isValid) {
-        setError(ineligibleText(result.ineligibleReason));
+        setError(ineligibleText(result.ineligibleReason ?? result.message));
         return;
       }
       const item = vouchers.find((voucher) => voucher.code.toUpperCase() === code);
-      if (item) toggle(item);
-      else if (cashOnDelivery && result.scopeType === "System") {
-        setError("Mã của sàn không dùng được khi thanh toán khi nhận hàng (COD).");
-        return;
-      } else if (!selectedCodes.includes(code)) onChange([...selectedCodes, code]);
+      if (item) {
+        toggle(item);
+      } else {
+        const scopeType = result.scopeType ?? "System";
+        const candidate: VoucherCalcInput = {
+          code,
+          scopeType,
+          ownerSellerId: result.ownerSellerId ?? null,
+          discountType: result.discountType ?? undefined,
+          discountValue: result.discountValue ?? undefined,
+          minOrderAmount: result.minOrderAmount ?? undefined,
+          maxDiscountAmount: result.maxDiscountAmount ?? undefined,
+          estimatedDiscountAmount: result.estimatedDiscountAmount ?? 0,
+        };
+        const issue = validateVoucherCombination(items, selectedVouchers, candidate, cashOnDelivery);
+        if (issue) {
+          setError(issue);
+          return;
+        }
+        setManualVouchers((prev) => ({ ...prev, [code]: candidate }));
+        if (!selectedCodes.some((c) => c.toUpperCase() === code)) {
+          onChange([...selectedCodes, code]);
+        }
+      }
       setManualCode("");
     } catch (cause) {
       setError(describeVoucherFailure(cause));
@@ -81,8 +152,14 @@ function PanelContent({ cartItemIds, selectedCodes, disabled = false, cashOnDeli
     setBusy(true);
     setError("");
     try {
-      const result = await discountService.recommend(cartItemIds);
-      onChange([...result.recommendedVoucherCodes]);
+      const result = await discountService.recommend(cartItemIds, cashOnDelivery ? "Cod" : "Wallet");
+      const nextCodes = cashOnDelivery
+        ? result.recommendedVoucherCodes.filter((code) => {
+            const matched = vouchers.find((v) => v.code.toUpperCase() === code.toUpperCase());
+            return matched ? matched.scopeType !== "System" : true;
+          })
+        : result.recommendedVoucherCodes;
+      onChange([...nextCodes]);
     } catch (cause) {
       setError(describeVoucherFailure(cause));
     } finally {
@@ -106,26 +183,58 @@ function PanelContent({ cartItemIds, selectedCodes, disabled = false, cashOnDeli
         <p>Chưa có mã dành cho giỏ hàng này.</p>
       ) : (
         <div className="checkout-voucher-list">
-          {vouchers.map((voucher) => (
-            <label key={voucher.id} className="checkout-voucher-option">
-              <input
-                type="checkbox"
-                checked={selectedCodes.includes(voucher.code)}
-                disabled={locked || (!voucher.isEligible && !selectedCodes.includes(voucher.code)) || (cashOnDelivery && voucher.scopeType === "System")}
-                onChange={() => toggle(voucher)}
-              />
-              <span>
-                <strong>{voucher.code}</strong>
-                <small>
-                  {voucher.name} · {voucher.discountType === "Percentage" ? `${voucher.discountValue}%` : formatMoney(voucher.discountValue)}
-                  {voucher.minOrderAmount > 0 ? ` · Đơn từ ${formatMoney(voucher.minOrderAmount)}` : ""}
-                </small>
-                {!voucher.isEligible && <small className="form-error">{ineligibleText(voucher.ineligibleReason)}</small>}
-                {cashOnDelivery && voucher.scopeType === "System" && <small className="form-error">Không dùng được khi thanh toán khi nhận hàng.</small>}
-              </span>
-              <b>{voucher.estimatedDiscountAmount > 0 ? `−${formatMoney(voucher.estimatedDiscountAmount)}` : ""}</b>
-            </label>
-          ))}
+          {([
+            { scope: "Product" as const, title: "Voucher sản phẩm" },
+            { scope: "Shop" as const, title: "Voucher của shop" },
+            { scope: "System" as const, title: "Voucher toàn sàn" },
+          ]).map((group) => {
+            const groupItems = vouchers.filter((voucher) => voucher.scopeType === group.scope);
+            if (groupItems.length === 0) return null;
+            return (
+              <div key={group.scope} className="checkout-voucher-group">
+                <div className="checkout-voucher-group-title">
+                  <strong>{group.title}</strong>
+                </div>
+                {groupItems.map((voucher) => {
+                  const isSelected = selectedCodes.some((c) => c.toUpperCase() === voucher.code.toUpperCase());
+                  const codBlocked = cashOnDelivery && voucher.scopeType === "System";
+                  const conflictReason =
+                    !isSelected && !codBlocked && voucher.isEligible
+                      ? validateVoucherCombination(items, selectedVouchers, voucher, cashOnDelivery)
+                      : null;
+                  const optionDisabled =
+                    locked ||
+                    (!voucher.isEligible && !isSelected) ||
+                    codBlocked ||
+                    Boolean(conflictReason);
+                  return (
+                    <label
+                      key={voucher.id}
+                      className={`checkout-voucher-option${isSelected ? " is-selected" : ""}${optionDisabled ? " is-disabled" : ""}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        disabled={optionDisabled}
+                        onChange={() => toggle(voucher)}
+                      />
+                      <span>
+                        <strong>{voucher.code}</strong>
+                        <small>
+                          {voucher.name} · {voucher.discountType === "Percentage" ? `${voucher.discountValue}%` : formatMoney(voucher.discountValue)}
+                          {voucher.minOrderAmount > 0 ? ` · Đơn từ ${formatMoney(voucher.minOrderAmount)}` : ""}
+                        </small>
+                        {!voucher.isEligible && <small className="form-error">{ineligibleText(voucher.ineligibleReason)}</small>}
+                        {codBlocked && <small className="form-error">Không dùng được khi thanh toán khi nhận hàng.</small>}
+                        {conflictReason && <small className="checkout-voucher-blocked">{conflictReason}</small>}
+                      </span>
+                      <b>{voucher.estimatedDiscountAmount > 0 ? `−${formatMoney(voucher.estimatedDiscountAmount)}` : ""}</b>
+                    </label>
+                  );
+                })}
+              </div>
+            );
+          })}
         </div>
       )}
       <form className="checkout-voucher-manual" onSubmit={(event) => void addManual(event)}>
