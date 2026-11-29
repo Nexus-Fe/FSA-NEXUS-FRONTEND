@@ -158,10 +158,11 @@ export const sellerCatalogService = {
     }
     return categories;
   },
-  async list(page: number, keyword: string, signal?: AbortSignal, pageSize = 20, status?: string) {
-    const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize), saleType: "REGULAR" });
+  async list(page: number, keyword: string, signal?: AbortSignal, pageSize = 20, status?: string, saleType?: string) {
+    const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
     if (keyword) query.set("keyword", keyword);
     if (status) query.set("status", status);
+    if (saleType) query.set("saleType", saleType);
     return unwrap(
       await api.get<ApiResponse<Paged<SellerProduct>> | Paged<SellerProduct>>(
         `/api/v1/seller/products?${query}`,

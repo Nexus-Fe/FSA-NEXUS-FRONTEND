@@ -12,7 +12,7 @@ const labels: Record<string, string> = {
   "/buyer/wallet/top-up": "Nạp tiền", "/buyer/reputation": "Uy tín của tôi", "/buyer/reports": "Báo cáo", "/buyer/become-seller": "Đăng ký bán hàng",
   "/buyer/payment": "Thanh toán", "/buyer/payment/result": "Kết quả thanh toán",
   "/seller": "Kênh người bán", "/seller/products": "Quản lý sản phẩm", "/seller/products/new": "Tạo sản phẩm", "/seller/products/auction/new": "Tạo sản phẩm đấu giá", "/seller/products/auctions": "Sản phẩm đấu giá",
-  "/seller/shop": "Hồ sơ gian hàng", "/seller/notifications": "Thông báo", "/seller/inventory": "Quản lý kho", "/seller/orders": "Đơn bán",
+  "/seller/shop": "Hồ sơ gian hàng", "/seller/shop-management": "Quản lý gian hàng", "/seller/notifications": "Thông báo", "/seller/inventory": "Quản lý kho", "/seller/orders": "Đơn bán",
   "/seller/shipments": "Vận chuyển", "/seller/refunds": "Hoàn tiền", "/seller/auctions": "Phiên đấu giá", "/seller/auctions/new": "Tạo phiên đấu giá", "/seller/auction-orders": "Đơn đấu giá",
   "/seller/wallet": "Doanh thu & ví", "/seller/withdrawals": "Yêu cầu rút tiền", "/seller/reviews": "Đánh giá & uy tín", "/seller/coupons": "Mã giảm giá",
   "/staff": "Vận hành sàn", "/staff/auctions": "Giám sát đấu giá", "/staff/auction-ops": "Vận hành đấu giá", "/staff/sellers": "Duyệt người bán",

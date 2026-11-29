@@ -103,12 +103,6 @@ export function ShopsDirectoryScreen() {
 
   return (
     <div className="shop-directory-page">
-      <nav className="public-shop-breadcrumb" aria-label="Đường dẫn">
-        <Link href={ROUTES.home}>Trang chủ</Link><span aria-hidden="true">/</span>
-        <Link href={ROUTES.catalog.index}>Sản phẩm</Link><span aria-hidden="true">/</span>
-        <span aria-current="page">Gian hàng</span>
-      </nav>
-
       <PageHeading
         title="Gian hàng trên Nexus"
         description="Tìm kiếm và khám phá các gian hàng đang hoạt động trên sàn."

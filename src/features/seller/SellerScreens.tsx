@@ -3,7 +3,24 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type Dispatch } from "react";
+import { BackendImage } from "@/components/ui/BackendImage";
+import { discountService, type DiscountSummary } from "@/features/coupons/services/discount.service";
+import {
+  createInitialShopShowcaseState,
+  MAX_PINNED_PRODUCTS,
+  MAX_PINNED_VOUCHERS,
+  normalizeShowcaseConfig,
+  SHOWCASE_PRODUCT_BADGE_LABELS,
+  SHOWCASE_PRODUCT_BADGE_TONES,
+  SHOWCASE_VOUCHER_BADGE_LABELS,
+  shopShowcaseReducer,
+  type SellerShowcasePinnedVoucher,
+  type ShopShowcaseAction,
+  type ShopShowcaseState,
+  type ShowcaseProductBadge,
+  type ShowcaseVoucherBadge,
+} from "./shop-showcase-state";
 import { ROUTES } from "@/constants/routes";
 import { useSession } from "@/components/auth/SessionProvider";
 import { Icon } from "@/components/ui/Icon";
@@ -13,15 +30,15 @@ import { PaginationBar } from "@/components/ui/PaginationBar";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
-import { api, unwrap, type ApiResponse } from "@/lib/api/client";
+import { ApiError, unwrap } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { describeProductStatus, formatMoney, resolveImageUrl, sellerProductStatusBadge } from "@/lib/presentation";
 import { countFailedAttempts, fulfillmentService, hasShipmentToTrack, OrderProgressStepper, shipmentStatusLabel, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
 import "@/features/fulfillment/components/shipping-tracking.css";
 import { loadSafeRegistrationDraft, sellerService } from "./services/seller.service";
-import { SavedShopArea, SellerShopAddressFields } from "./components/SellerShopAddressFields";
-import { nextShopFormKey, shopFormSavedKey } from "./shop-form-key";
-import { ghnWriteBlock, type GhnCheck } from "@/features/shipping/ghn-address";
+import { SavedShopArea, SellerShopAddressFields, SellerShopDispatchContext, SellerShopStateContext } from "./components/SellerShopAddressFields";
+import { createInitialSellerShopState, resolveSellerShopProfile, sellerShopReducer, shopFormSavedKey } from "./shop-form-key";
+import { ghnWriteBlock } from "@/features/shipping/ghn-address";
 import { ConfirmReturnButton } from "./components/ConfirmReturnButton";
 import { canConfirmReturn } from "./return-rules";
 import { SellerWarehouseGate } from "./components/SellerWarehouseForm";
@@ -1797,7 +1814,7 @@ export function SellerInventoryScreen() {
         />
       </div>
 
-      {activeTab === "alerts" && <InventoryAlertsPanel />}
+      {activeTab === "alerts" && <InventoryAlertsPanel products={allProductDetails.data} />}
       {activeTab === "ledger" && <InventoryLedgerPanel />}
 
       {/* Full Warehouse Product & SKU Inventory Management */}
@@ -3268,35 +3285,55 @@ export function SellerShipmentDetailScreen() {
 
 export function SellerShopScreen() {
   const { user } = useSession();
-  const shop = useApiResource("/api/v1/sellers/profile", async () =>
-    unwrap(await api.get<ApiResponse<Obj>>("/api/v1/sellers/profile")),
+  const shop = useApiResource("/api/v1/sellers/profile", async (signal) =>
+    unwrap(await sellerService.getProfile(signal)),
   );
-  const [error, setError] = useState("");
-  const [saved, setSaved] = useState("");
-  const [busy, setBusy] = useState(false);
-  // Once the seller changes anything, a reload of the profile must not replace the form; a successful save hands the form back to the saved data.
-  const [dirty, setDirty] = useState(false);
-  const [locationCheck, setLocationCheck] = useState<GhnCheck>({ state: "empty" });
+
+  const draft = useMemo(() => loadSafeRegistrationDraft(user?.id), [user?.id]);
+  const profile = useMemo(
+    () => resolveSellerShopProfile((shop.data ?? {}) as Obj, draft, user?.id ?? ""),
+    [shop.data, draft, user?.id],
+  );
+  const savedKey = useMemo(
+    () =>
+      shopFormSavedKey({
+        shopName: profile.shopName,
+        hotline: profile.hotline,
+        provinceId: profile.provinceId,
+        districtId: profile.districtId,
+        wardCode: profile.wardCode,
+        streetAddress: profile.streetAddress,
+      }),
+    [profile.shopName, profile.hotline, profile.provinceId, profile.districtId, profile.wardCode, profile.streetAddress],
+  );
+
+  // Parent reducer state: owns canonical form lifecycle (`dirty`, `busy`, `error`, `saved`, `locationCheck`, `formKey`).
+  const [state, dispatch] = useReducer(sellerShopReducer, savedKey, createInitialSellerShopState);
+
+  // Keep formKey synced with reloaded profile only while seller is not actively editing.
+  useEffect(() => {
+    dispatch({ type: "SYNC_SAVED_KEY", savedKey });
+  }, [savedKey]);
 
   useEffect(() => {
-    if (!saved) return;
-    const timeout = window.setTimeout(() => setSaved(""), 4000);
+    if (!state.saved) return;
+    const timeout = window.setTimeout(() => dispatch({ type: "CLEAR_SAVED" }), 4000);
     return () => window.clearTimeout(timeout);
-  }, [saved]);
+  }, [state.saved]);
+
+  const contextValue = useMemo(() => ({ state, profile }), [state, profile]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
-    setError("");
-    setSaved("");
-    const locationBlock = ghnWriteBlock(locationCheck);
+    const locationBlock = ghnWriteBlock(state.locationCheck);
     if (locationBlock) {
-      setError(locationBlock);
+      dispatch({ type: "SUBMIT_ERROR", message: locationBlock });
       return;
     }
-    setBusy(true);
+    dispatch({ type: "SUBMIT_START" });
     try {
-      await api.patch("/api/v1/sellers/profile", {
+      await sellerService.updateProfile({
         shopName: String(values.get("shopName") ?? ""),
         hotline: String(values.get("hotline") ?? ""),
         pickupAddress: String(values.get("streetAddress") ?? ""),
@@ -3304,105 +3341,750 @@ export function SellerShopScreen() {
         districtId: Number(values.get("districtId")),
         wardCode: String(values.get("wardCode") ?? ""),
       });
-      setSaved("Đã cập nhật hồ sơ gian hàng.");
-      setDirty(false);
+      dispatch({ type: "SUBMIT_SUCCESS", message: "Đã cập nhật hồ sơ gian hàng." });
       shop.reload();
     } catch (reason) {
-      setError(msg(reason as Error));
-    } finally {
-      setBusy(false);
+      dispatch({ type: "SUBMIT_ERROR", message: msg(reason as Error) });
     }
   }
 
-  const draft = loadSafeRegistrationDraft(user?.id);
-  const data = shop.data ?? {};
-  const address =
-    typeof data.pickupAddress === "object" && data.pickupAddress !== null
-      ? (data.pickupAddress as Obj)
-      : typeof data.warehouseAddress === "object" && data.warehouseAddress !== null
-        ? (data.warehouseAddress as Obj)
-        : {};
-
-  const resolvedShopName = String(data.shopName ?? draft?.shopName ?? "");
-  const resolvedHotline = String(data.hotline ?? draft?.hotline ?? "");
-  const resolvedProvinceId = String(address.provinceId ?? data.provinceId ?? draft?.warehouseAddress.provinceId ?? "");
-  const resolvedDistrictId = String(address.districtId ?? data.districtId ?? draft?.warehouseAddress.districtId ?? "");
-  const resolvedWardCode = String(address.wardCode ?? data.wardCode ?? draft?.warehouseAddress.wardCode ?? "");
-
-  const resolvedStreetAddress = String(
-    address.streetAddress ??
-      (typeof data.pickupAddress === "string" ? data.pickupAddress : "") ??
-      draft?.warehouseAddress.streetAddress ??
-      "",
-  );
-
-  // The form keeps its key while the seller edits (see nextShopFormKey): changing it would re-create the form and lose what was just typed.
-  const savedKey = shopFormSavedKey({ shopName: resolvedShopName, hotline: resolvedHotline, provinceId: resolvedProvinceId, districtId: resolvedDistrictId, wardCode: resolvedWardCode, streetAddress: resolvedStreetAddress });
-  const [formKey, setFormKey] = useState(savedKey);
-  const nextKey = nextShopFormKey(formKey, savedKey, dirty);
-  if (nextKey !== formKey) setFormKey(nextKey);
+  const formResetKey = `${state.formKey}:${state.resetVersion}`;
 
   return (
-    <>
-      <PageHeading
-        overline="Kênh người bán"
-        title="Hồ sơ gian hàng"
+    <SellerShopDispatchContext.Provider value={dispatch}>
+      <SellerShopStateContext.Provider value={contextValue}>
+        <PageHeading
+          overline="Kênh người bán"
+          title="Hồ sơ gian hàng"
+          description="Quản lý thông tin hiển thị gian hàng và địa chỉ kho lấy hàng GHN."
+          action={
+            <div className="action-row">
+              {profile.sellerId && (
+                <ButtonLink href={ROUTES.catalog.shop(profile.sellerId)} variant="secondary" small>
+                  Xem gian hàng công khai
+                </ButtonLink>
+              )}
+              <ButtonLink href={ROUTES.seller.wallet} variant="primary" small>
+                Ví doanh thu
+              </ButtonLink>
+            </div>
+          }
+        />
+        {shop.error && (
+          <p role="alert" className="notice">
+            {msg(shop.error)}
+          </p>
+        )}
+
+        <div className="seller-shop-columns">
+          <Card className="card-pad seller-shop-summary">
+            <h2>Thông tin đã lưu</h2>
+            <Badge>{profile.status}</Badge>
+            <dl className="seller-shop-facts">
+              <div><dt>Tên gian hàng</dt><dd>{profile.shopName || "—"}</dd></div>
+              <div><dt>Hotline</dt><dd>{profile.hotline || "—"}</dd></div>
+              <div><dt>Địa chỉ lấy hàng</dt><dd>{profile.streetAddress || "—"}</dd></div>
+              <div><dt>Khu vực lấy hàng</dt><dd>{profile.provinceId ? <SavedShopArea /> : "Chưa khai báo"}</dd></div>
+              {profile.ghnShopId && <div><dt>Mã kho GHN</dt><dd>{profile.ghnShopId}</dd></div>}
+              {profile.ratingAvg !== null && profile.ratingAvg > 0 && (
+                <div><dt>Đánh giá trung bình</dt><dd>★ {profile.ratingAvg.toFixed(1)}/5</dd></div>
+              )}
+              {profile.totalProducts !== null && (
+                <div><dt>Sản phẩm đang bán</dt><dd>{profile.totalProducts}</dd></div>
+              )}
+            </dl>
+            <div className="seller-shop-shortcuts" aria-label="Lối tắt quản lý gian hàng">
+              <ButtonLink href={ROUTES.seller.shopManagement} variant="primary" small>Quản lý gian hàng</ButtonLink>
+              <ButtonLink href={ROUTES.seller.products} variant="secondary" small>Sản phẩm</ButtonLink>
+              <ButtonLink href={ROUTES.seller.inventory} variant="secondary" small>Kho hàng</ButtonLink>
+              <ButtonLink href={ROUTES.seller.orders} variant="secondary" small>Đơn bán</ButtonLink>
+              <ButtonLink href={ROUTES.seller.wallet} variant="secondary" small>Ví doanh thu</ButtonLink>
+            </div>
+            <p className="status-note">Trạng thái hồ sơ UserService không chứng minh kho đã được tạo ở Fulfillment. Chỉ xác nhận đồng bộ khi backend cung cấp mã kho hoặc truy vấn kho theo Seller.</p>
+          </Card>
+
+          <Card className="card-pad seller-shop-editor">
+            <h2>Chỉnh sửa gian hàng</h2>
+            <form
+              className="auth-fields"
+              onChange={() => dispatch({ type: "MARK_DIRTY" })}
+              key={formResetKey}
+              onSubmit={(e) => void submit(e)}
+            >
+              <label className="field-wrap">
+                Tên gian hàng
+                <input className="field" name="shopName" required defaultValue={profile.shopName} />
+              </label>
+              <label className="field-wrap">
+                Hotline
+                <input className="field" name="hotline" required defaultValue={profile.hotline} />
+              </label>
+              <SellerShopAddressFields />
+              {state.error && (
+                <p role="alert" className="notice">
+                  {state.error}
+                </p>
+              )}
+              <div className="action-row">
+                <button className="button button-primary" disabled={state.busy || shop.loading}>
+                  {state.busy ? "Đang lưu…" : "Lưu hồ sơ shop"}
+                </button>
+                {state.dirty && (
+                  <button
+                    type="button"
+                    className="button button-secondary"
+                    disabled={state.busy}
+                    onClick={() => dispatch({ type: "RESET_FORM", savedKey })}
+                  >
+                    Hủy thay đổi
+                  </button>
+                )}
+              </div>
+            </form>
+          </Card>
+        </div>
+        {state.saved && (
+          <div className="app-notification" role="status" aria-live="polite" aria-atomic="true">
+            <span className="app-notification-mark" aria-hidden="true">✓</span>
+            <span className="app-notification-message">{state.saved}</span>
+            <button type="button" className="app-notification-close" aria-label="Đóng thông báo" onClick={() => dispatch({ type: "CLEAR_SAVED" })}>×</button>
+          </div>
+        )}
+      </SellerShopStateContext.Provider>
+    </SellerShopDispatchContext.Provider>
+  );
+}
+
+type SellerShowcaseProductRow = {
+  id: string;
+  name: string;
+  price: number;
+  imageUrl?: string | null;
+  status?: string;
+};
+
+type ShopShowcaseContextValue = {
+  state: ShopShowcaseState;
+  products: SellerShowcaseProductRow[];
+  vouchers: DiscountSummary[];
+  loading: boolean;
+};
+
+const ShopShowcaseStateContext = createContext<ShopShowcaseContextValue | null>(null);
+const ShopShowcaseDispatchContext = createContext<Dispatch<ShopShowcaseAction> | null>(null);
+
+function formatVoucherBenefit(discountType: string, discountValue: number, maxDiscountAmount?: number | null): string {
+  if (discountType === "Percentage") {
+    return `Giảm ${discountValue}%${maxDiscountAmount ? ` (tối đa ${formatMoney(maxDiscountAmount)})` : ""}`;
+  }
+  return `Giảm ${formatMoney(discountValue)}`;
+}
+
+function describeShowcaseError(reason: unknown, action: "load" | "save"): string {
+  const verb = action === "load" ? "tải cấu hình gian hàng" : "lưu cấu hình gian hàng";
+  if (reason instanceof ApiError) {
+    const codePart = reason.errorCode ? ` · ${reason.errorCode}` : "";
+    const tracePart = reason.traceId ? ` (Mã tra cứu: ${reason.traceId})` : "";
+    if (reason.status === 404 || reason.status === 405) {
+      return `Không thể ${verb}: Backend UserService đang chạy chưa có endpoint /api/v1/sellers/showcase (HTTP ${reason.status}${codePart}). Vui lòng build/khởi động lại UserService để áp dụng API mới.${tracePart}`;
+    }
+    if (reason.status === 401) {
+      return `Không thể ${verb}: Phiên đăng nhập đã hết hạn (HTTP 401${codePart}). Vui lòng đăng nhập lại bằng tài khoản Seller.${tracePart}`;
+    }
+    if (reason.status === 403) {
+      return `Không thể ${verb}: Tài khoản hiện tại không có quyền Seller (HTTP 403${codePart}).${tracePart}`;
+    }
+    if (reason.status === 400 || reason.status === 422) {
+      return `Dữ liệu cấu hình không hợp lệ: ${reason.message || "Vui lòng kiểm tra lại thông tin đã nhập."} (HTTP ${reason.status}${codePart})${tracePart}`;
+    }
+    if (reason.status >= 500 || reason.status === 0) {
+      return `Không thể ${verb}: Không kết nối được tới UserService qua API Gateway (HTTP ${reason.status}${codePart}). Kiểm tra trạng thái dịch vụ rồi thử lại.${tracePart}`;
+    }
+    return `Không thể ${verb}: ${reason.message || "Lỗi không xác định"} (HTTP ${reason.status}${codePart})${tracePart}`;
+  }
+  return `Không thể ${verb}: ${reason instanceof Error ? reason.message : "Lỗi kết nối mạng không xác định."}`;
+}
+
+function toPinnedVoucher(item: DiscountSummary): SellerShowcasePinnedVoucher {
+  return {
+    voucherId: item.id,
+    code: item.code,
+    name: item.name,
+    scopeType: item.scopeType,
+    discountType: item.discountType,
+    discountValue: item.discountValue,
+    minOrderAmount: item.minOrderAmount,
+    maxDiscountAmount: item.maxDiscountAmount ?? null,
+    endsAt: item.endsAt ?? null,
+    badge: "NEW",
+  };
+}
+
+function ShopShowcaseVoucherEditor() {
+  const ctx = useContext(ShopShowcaseStateContext);
+  const dispatch = useContext(ShopShowcaseDispatchContext);
+  // Colocated child filter state: typing here only re-renders the voucher picker subtree.
+  const [voucherQuery, setVoucherQuery] = useState("");
+  const [scopeFilter, setScopeFilter] = useState<"ALL" | "Shop" | "Product">("ALL");
+
+  if (!ctx || !dispatch) return null;
+  const { config } = ctx.state;
+  const pinnedIds = new Set(config.voucherSection.pinnedVouchers.map((v) => v.voucherId));
+  const filteredVouchers = ctx.vouchers.filter((item) => {
+    if (scopeFilter !== "ALL" && item.scopeType !== scopeFilter) return false;
+    const q = voucherQuery.trim().toLowerCase();
+    if (!q) return true;
+    return item.code.toLowerCase().includes(q) || item.name.toLowerCase().includes(q);
+  });
+
+  return (
+    <div className="seller-showcase-sections">
+      <Card className="card-pad seller-showcase-section-card">
+        <SectionHeading
+          title="1. Nội dung Ô lớn Voucher"
+          hint="Tiêu đề và mô tả khuyến mãi hiển thị nổi bật ngay đầu tab Dạo shop."
+        />
+        <div className="seller-showcase-form-stack">
+          <div className="field-wrap">
+            <label htmlFor="showcase-voucher-title">Tiêu đề ô lớn Voucher</label>
+            <input
+              id="showcase-voucher-title"
+              className="field"
+              maxLength={120}
+              value={config.voucherSection.title}
+              onChange={(e) => dispatch({ type: "SET_VOUCHER_TITLE", title: e.target.value })}
+              placeholder="Ví dụ: Ưu đãi & Voucher độc quyền của gian hàng"
+            />
+          </div>
+          <div className="field-wrap">
+            <label htmlFor="showcase-voucher-desc">Nội dung khuyến mãi nổi bật</label>
+            <textarea
+              id="showcase-voucher-desc"
+              className="textarea-field"
+              rows={3}
+              maxLength={500}
+              value={config.voucherSection.description}
+              onChange={(e) => dispatch({ type: "SET_VOUCHER_DESCRIPTION", description: e.target.value })}
+              placeholder="Nhập thông điệp khuyến mãi, thời gian áp dụng hoặc hướng dẫn săn mã…"
+            />
+          </div>
+        </div>
+      </Card>
+
+      <Card className="card-pad seller-showcase-section-card">
+        <SectionHeading
+          title={`2. Voucher đang ghim (${config.voucherSection.pinnedVouchers.length}/${MAX_PINNED_VOUCHERS})`}
+          hint="Thứ tự từ trên xuống sẽ là thứ tự hiển thị trong Ô lớn Voucher."
+        />
+        {config.voucherSection.pinnedVouchers.length === 0 ? (
+          <NoData title="Chưa ghim voucher nào. Chọn voucher từ mục 3 bên dưới." />
+        ) : (
+          <div className="seller-showcase-pinned-list">
+            {config.voucherSection.pinnedVouchers.map((v, index) => (
+              <div className="seller-showcase-pinned-row" key={v.voucherId}>
+                <div className="seller-showcase-pinned-meta">
+                  <div className="seller-showcase-title-line">
+                    <span className="seller-showcase-order-num">#{index + 1}</span>
+                    <strong>{v.code}</strong>
+                    <Badge tone={v.scopeType === "Product" ? "indigo" : "sky"}>
+                      {v.scopeType === "Product" ? "Theo sản phẩm" : "Toàn shop"}
+                    </Badge>
+                  </div>
+                  <p className="seller-showcase-subtext">
+                    {v.name} · {formatVoucherBenefit(v.discountType, v.discountValue, v.maxDiscountAmount)} · Đơn từ {formatMoney(v.minOrderAmount)}
+                  </p>
+                </div>
+                <div className="seller-showcase-pinned-controls">
+                  <select
+                    aria-label={`Nhãn cho voucher ${v.code}`}
+                    className="select-field seller-showcase-select"
+                    value={v.badge ?? ""}
+                    onChange={(e) =>
+                      dispatch({
+                        type: "SET_VOUCHER_BADGE",
+                        voucherId: v.voucherId,
+                        badge: (e.target.value || null) as ShowcaseVoucherBadge | null,
+                      })
+                    }
+                  >
+                    <option value="">Không nhãn</option>
+                    <option value="NEW">Nhãn: Mới</option>
+                    <option value="HOT">Nhãn: Hot</option>
+                    <option value="LIMITED">Nhãn: Có hạn</option>
+                  </select>
+                  <button type="button" className="button button-secondary button-small" title="Đưa lên" disabled={index === 0} onClick={() => dispatch({ type: "MOVE_VOUCHER", index, direction: "up" })}>↑</button>
+                  <button type="button" className="button button-secondary button-small" title="Đưa xuống" disabled={index === config.voucherSection.pinnedVouchers.length - 1} onClick={() => dispatch({ type: "MOVE_VOUCHER", index, direction: "down" })}>↓</button>
+                  <button type="button" className="button button-secondary button-small" onClick={() => dispatch({ type: "TOGGLE_PIN_VOUCHER", voucher: v })}>Gỡ</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card className="card-pad seller-showcase-section-card">
+        <SectionHeading
+          title="3. Kho Voucher đang hoạt động"
+          hint="Chọn voucher thật của gian hàng để ghim vào Ô lớn Voucher."
+        />
+        <div className="seller-showcase-filter-bar">
+          <input
+            type="search"
+            className="field"
+            value={voucherQuery}
+            onChange={(e) => setVoucherQuery(e.target.value)}
+            placeholder="Tìm theo mã hoặc tên voucher…"
+          />
+          <select
+            aria-label="Lọc phạm vi voucher"
+            className="select-field"
+            value={scopeFilter}
+            onChange={(e) => setScopeFilter(e.target.value as "ALL" | "Shop" | "Product")}
+          >
+            <option value="ALL">Tất cả (Shop & Sản phẩm)</option>
+            <option value="Shop">Voucher toàn Shop</option>
+            <option value="Product">Voucher theo Sản phẩm</option>
+          </select>
+        </div>
+        {filteredVouchers.length === 0 ? (
+          <NoData title="Không tìm thấy voucher đang hoạt động." />
+        ) : (
+          <div className="seller-showcase-picker-list">
+            {filteredVouchers.map((item) => {
+              const pinned = pinnedIds.has(item.id);
+              return (
+                <div className="seller-showcase-picker-row" key={item.id}>
+                  <div className="seller-showcase-pinned-meta">
+                    <div className="seller-showcase-title-line">
+                      <strong>{item.code}</strong>
+                      <Badge tone={item.scopeType === "Product" ? "indigo" : "sky"}>
+                        {item.scopeType === "Product" ? "Theo sản phẩm" : "Toàn shop"}
+                      </Badge>
+                    </div>
+                    <p className="seller-showcase-subtext">
+                      {item.name} · {formatVoucherBenefit(item.discountType, item.discountValue, item.maxDiscountAmount)} · Đơn từ {formatMoney(item.minOrderAmount)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className={`button button-small ${pinned ? "button-secondary" : "button-primary"}`}
+                    onClick={() => dispatch({ type: "TOGGLE_PIN_VOUCHER", voucher: toPinnedVoucher(item) })}
+                  >
+                    {pinned ? "Đã ghim · Bỏ" : "Ghim lên đầu"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function ShopShowcaseProductsEditor() {
+  const ctx = useContext(ShopShowcaseStateContext);
+  const dispatch = useContext(ShopShowcaseDispatchContext);
+  // Colocated child search state: isolates product search filtering to this tab.
+  const [productQuery, setProductQuery] = useState("");
+
+  if (!ctx || !dispatch) return null;
+  const { config } = ctx.state;
+  const productMap = new Map(ctx.products.map((p) => [p.id, p]));
+  const pinnedIds = new Set(config.featuredSection.pinnedProducts.map((p) => p.productId));
+  const productVouchers = ctx.vouchers.filter((v) => v.scopeType === "Product" || v.scopeType === "Shop");
+
+  const defaultVoucherForProduct = (productId: string): string | null => {
+    const matched = ctx.vouchers.find(
+      (v) => v.scopeType === "Product" && v.scopes?.some((scope) => scope.scopeRefId === productId),
+    );
+    return matched?.code ?? null;
+  };
+
+  const filteredProducts = ctx.products.filter((item) => {
+    const q = productQuery.trim().toLowerCase();
+    return !q || item.name.toLowerCase().includes(q);
+  });
+
+  return (
+    <div className="seller-showcase-sections">
+      <Card className="card-pad seller-showcase-section-card">
+        <SectionHeading
+          title="1. Tiêu đề khu vực sản phẩm"
+          hint="Hiển thị ngay bên dưới Ô lớn Voucher trên trang gian hàng."
+        />
+        <div className="field-wrap">
+          <label htmlFor="showcase-featured-title">Tiêu đề khu vực sản phẩm nổi bật</label>
+          <input
+            id="showcase-featured-title"
+            className="field"
+            maxLength={120}
+            value={config.featuredSection.title}
+            onChange={(e) => dispatch({ type: "SET_FEATURED_TITLE", title: e.target.value })}
+            placeholder="Ví dụ: Sản phẩm Sale & Bán chạy nhất"
+          />
+        </div>
+      </Card>
+
+      <Card className="card-pad seller-showcase-section-card">
+        <SectionHeading
+          title={`2. Sản phẩm đang ghim (${config.featuredSection.pinnedProducts.length}/${MAX_PINNED_PRODUCTS})`}
+          hint="Gắn nhãn Sale / Khuyến mãi / Bán chạy, chọn mã voucher đi kèm và sắp thứ tự hiển thị."
+        />
+        {config.featuredSection.pinnedProducts.length === 0 ? (
+          <NoData title={`Chưa ghim sản phẩm nào. Chọn tối đa ${MAX_PINNED_PRODUCTS} sản phẩm từ mục 3 bên dưới.`} />
+        ) : (
+          <div className="seller-showcase-pinned-list">
+            {config.featuredSection.pinnedProducts.map((pinned, index) => {
+              const info = productMap.get(pinned.productId);
+              return (
+                <div className="seller-showcase-pinned-row" key={pinned.productId}>
+                  <div className="seller-showcase-picker-product">
+                    <span className="seller-showcase-order-num">#{index + 1}</span>
+                    <div className="seller-showcase-thumb">
+                      <BackendImage src={resolveImageUrl(info?.imageUrl ?? null)} alt="" compact />
+                    </div>
+                    <div className="seller-showcase-pinned-meta">
+                      <strong><TruncatedText text={info?.name ?? `Sản phẩm #${pinned.productId.slice(0, 8)}`} label="Sản phẩm ghim" block /></strong>
+                      <p className="seller-showcase-subtext">{info ? formatMoney(info.price) : "Chưa có giá"}</p>
+                    </div>
+                  </div>
+                  <div className="seller-showcase-pinned-controls">
+                    <select
+                      aria-label={`Nhãn cho sản phẩm ${info?.name ?? pinned.productId}`}
+                      className="select-field seller-showcase-select"
+                      value={pinned.badge}
+                      onChange={(e) =>
+                        dispatch({
+                          type: "SET_PRODUCT_BADGE",
+                          productId: pinned.productId,
+                          badge: e.target.value as ShowcaseProductBadge,
+                        })
+                      }
+                    >
+                      {(Object.keys(SHOWCASE_PRODUCT_BADGE_LABELS) as ShowcaseProductBadge[]).map((key) => (
+                        <option key={key} value={key}>{SHOWCASE_PRODUCT_BADGE_LABELS[key]}</option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label={`Mã voucher gắn cho sản phẩm ${info?.name ?? pinned.productId}`}
+                      className="select-field seller-showcase-select"
+                      value={pinned.voucherCode ?? ""}
+                      onChange={(e) =>
+                        dispatch({
+                          type: "SET_PRODUCT_VOUCHER",
+                          productId: pinned.productId,
+                          voucherCode: e.target.value || null,
+                        })
+                      }
+                    >
+                      <option value="">Không gắn mã</option>
+                      {productVouchers.map((v) => (
+                        <option key={v.id} value={v.code}>Mã {v.code}</option>
+                      ))}
+                    </select>
+                    <button type="button" className="button button-secondary button-small" title="Đưa lên" disabled={index === 0} onClick={() => dispatch({ type: "MOVE_PRODUCT", index, direction: "up" })}>↑</button>
+                    <button type="button" className="button button-secondary button-small" title="Đưa xuống" disabled={index === config.featuredSection.pinnedProducts.length - 1} onClick={() => dispatch({ type: "MOVE_PRODUCT", index, direction: "down" })}>↓</button>
+                    <button type="button" className="button button-secondary button-small" onClick={() => dispatch({ type: "TOGGLE_PIN_PRODUCT", productId: pinned.productId })}>Gỡ</button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+
+      <Card className="card-pad seller-showcase-section-card">
+        <SectionHeading
+          title="3. Kho sản phẩm đang bán của gian hàng"
+          hint="Chọn tối đa 6 sản phẩm để đưa lên đầu tab Dạo shop."
+        />
+        <input
+          type="search"
+          className="field"
+          value={productQuery}
+          onChange={(e) => setProductQuery(e.target.value)}
+          placeholder="Tìm sản phẩm theo tên…"
+        />
+        {filteredProducts.length === 0 ? (
+          <NoData title="Không tìm thấy sản phẩm đang bán phù hợp." />
+        ) : (
+          <div className="seller-showcase-picker-list">
+            {filteredProducts.map((item) => {
+              const pinned = pinnedIds.has(item.id);
+              const autoCode = defaultVoucherForProduct(item.id);
+              return (
+                <div className="seller-showcase-picker-row" key={item.id}>
+                  <div className="seller-showcase-picker-product">
+                    <div className="seller-showcase-thumb">
+                      <BackendImage src={resolveImageUrl(item.imageUrl ?? null)} alt="" compact />
+                    </div>
+                    <div className="seller-showcase-pinned-meta">
+                      <strong><TruncatedText text={item.name} label="Tên sản phẩm" block /></strong>
+                      <p className="seller-showcase-subtext">
+                        {formatMoney(item.price)}
+                        {autoCode ? ` · Có sẵn mã ${autoCode}` : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className={`button button-small ${pinned ? "button-secondary" : "button-primary"}`}
+                    onClick={() => dispatch({ type: "TOGGLE_PIN_PRODUCT", productId: item.id, defaultVoucherCode: autoCode })}
+                  >
+                    {pinned ? "Đã ghim · Bỏ" : "Ghim lên đầu"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function ShopShowcaseLivePreview() {
+  const ctx = useContext(ShopShowcaseStateContext);
+  if (!ctx) return null;
+  const { config } = ctx.state;
+  const productMap = new Map(ctx.products.map((p) => [p.id, p]));
+  const hasVoucherBox = Boolean(config.voucherSection.description.trim() || config.voucherSection.pinnedVouchers.length > 0);
+
+  return (
+    <Card className="card-pad seller-showcase-preview">
+      <SectionHeading
+        title="Xem trước đầu tab Dạo shop"
+        hint={config.enabled ? "Khung xem trước trực tiếp bố cục người mua thấy tại /shops/[id]." : "Đang tắt hiển thị khu vực nổi bật trên gian hàng."}
       />
-      {shop.error && (
-        <p role="alert" className="notice">
-          {msg(shop.error)}
-        </p>
-      )}
-
-      <div className="seller-shop-columns">
-        <Card className="card-pad seller-shop-summary">
-          <h2>Thông tin đã lưu</h2>
-          <Badge>{String(data.status ?? "Chưa xác nhận")}</Badge>
-          <dl className="seller-shop-facts">
-            <div><dt>Tên gian hàng</dt><dd>{resolvedShopName || "—"}</dd></div>
-            <div><dt>Hotline</dt><dd>{resolvedHotline || "—"}</dd></div>
-            <div><dt>Địa chỉ lấy hàng</dt><dd>{resolvedStreetAddress || "—"}</dd></div>
-            <div><dt>Khu vực lấy hàng</dt><dd>{resolvedProvinceId ? <SavedShopArea provinceId={resolvedProvinceId} districtId={resolvedDistrictId} wardCode={resolvedWardCode} /> : "Chưa khai báo"}</dd></div>
-          </dl>
-          <p className="status-note">Trạng thái hồ sơ UserService không chứng minh kho đã được tạo ở Fulfillment. Chỉ xác nhận đồng bộ khi backend cung cấp mã kho hoặc truy vấn kho theo Seller.</p>
-        </Card>
-
-        <Card className="card-pad seller-shop-editor">
-        <h2>Chỉnh sửa gian hàng</h2>
-        <form
-          className="auth-fields"
-          onChange={() => setDirty(true)}
-          key={formKey}
-          onSubmit={(e) => void submit(e)}
-        >
-          <label className="field-wrap">
-            Tên gian hàng
-            <input className="field" name="shopName" required defaultValue={resolvedShopName} />
-          </label>
-          <label className="field-wrap">
-            Hotline
-            <input className="field" name="hotline" required defaultValue={resolvedHotline} />
-          </label>
-          <SellerShopAddressFields provinceId={resolvedProvinceId} districtId={resolvedDistrictId}
-            wardCode={resolvedWardCode} streetAddress={resolvedStreetAddress} onCheck={setLocationCheck} />
-          {error && (
-            <p role="alert" className="notice">
-              {error}
-            </p>
+      {!config.enabled ? (
+        <NoData title="Khu vực nổi bật đang tạm tắt" />
+      ) : (
+        <div className="seller-showcase-preview-body">
+          {hasVoucherBox ? (
+            <div className="shop-voucher-hero">
+              <p className="overline">Ưu đãi gian hàng</p>
+              <h3>{config.voucherSection.title || "Ưu đãi & Voucher của gian hàng"}</h3>
+              {config.voucherSection.description && <p className="shop-voucher-hero-desc">{config.voucherSection.description}</p>}
+              {config.voucherSection.pinnedVouchers.length > 0 && (
+                <div className="shop-voucher-grid">
+                  {config.voucherSection.pinnedVouchers.map((v) => (
+                    <div className="shop-voucher-ticket" key={v.voucherId}>
+                      <div className="shop-voucher-ticket-head">
+                        <strong>{v.code}</strong>
+                        {v.badge && <Badge tone={v.badge === "HOT" ? "red" : "sky"}>{SHOWCASE_VOUCHER_BADGE_LABELS[v.badge]}</Badge>}
+                      </div>
+                      <p>{formatVoucherBenefit(v.discountType, v.discountValue, v.maxDiscountAmount)}</p>
+                      <small>Đơn từ {formatMoney(v.minOrderAmount)}</small>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="status-note">Nhập nội dung khuyến mãi hoặc ghim voucher để xem trước Ô lớn Voucher.</p>
           )}
-          <button className="button button-primary" disabled={busy || shop.loading}>
-            {busy ? "Đang lưu…" : "Lưu hồ sơ shop"}
-          </button>
-        </form>
-        </Card>
-      </div>
-      {saved && (
-        <div className="app-notification" role="status" aria-live="polite" aria-atomic="true">
-          <span className="app-notification-mark" aria-hidden="true">✓</span>
-          <span className="app-notification-message">{saved}</span>
-          <button type="button" className="app-notification-close" aria-label="Đóng thông báo" onClick={() => setSaved("")}>×</button>
+
+          {config.featuredSection.pinnedProducts.length > 0 ? (
+            <div className="seller-showcase-preview-products">
+              <h4>{config.featuredSection.title || "Sản phẩm Sale & Bán chạy nhất"}</h4>
+              <div className="seller-showcase-preview-grid">
+                {config.featuredSection.pinnedProducts.map((pinned) => {
+                  const info = productMap.get(pinned.productId);
+                  return (
+                    <article className="product-card seller-showcase-preview-card" key={pinned.productId}>
+                      <div className="product-media seller-showcase-preview-media">
+                        <BackendImage src={resolveImageUrl(info?.imageUrl ?? null)} alt="" compact />
+                      </div>
+                      <div className="product-body">
+                        <div className="shop-featured-badges">
+                          <Badge tone={SHOWCASE_PRODUCT_BADGE_TONES[pinned.badge]}>
+                            {SHOWCASE_PRODUCT_BADGE_LABELS[pinned.badge]}
+                          </Badge>
+                          {pinned.voucherCode && <Badge tone="indigo">Mã {pinned.voucherCode}</Badge>}
+                        </div>
+                        <h3><TruncatedText text={info?.name ?? "Sản phẩm đang bán"} label="Sản phẩm xem trước" block /></h3>
+                        <strong>{formatMoney(info?.price ?? Number.NaN)}</strong>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <p className="status-note">Ghim tối đa {MAX_PINNED_PRODUCTS} sản phẩm để xem trước khu vực Sản phẩm Sale & Bán chạy.</p>
+          )}
         </div>
       )}
-    </>
+    </Card>
+  );
+}
+
+export function SellerShopManagementScreen() {
+  const { user } = useSession();
+  const [editorTab, setEditorTab] = useState<"vouchers" | "products">("vouchers");
+  const [state, dispatch] = useReducer(shopShowcaseReducer, undefined, createInitialShopShowcaseState);
+
+  const showcaseResource = useApiResource("seller-own-showcase", async (signal) =>
+    normalizeShowcaseConfig(unwrap(await sellerService.getMyShowcase(signal))),
+  );
+  const productsResource = useApiResource("seller-showcase-active-products", async (signal) => {
+    const res = await sellerCatalogService.list(1, "", signal, 50, "ACTIVE");
+    const items = Array.isArray(res?.items) ? res.items : [];
+    return items.map((item: Obj): SellerShowcaseProductRow => ({
+      id: String(item.id ?? item.productId ?? ""),
+      name: String(item.name ?? "Sản phẩm"),
+      price: Number(item.minPrice ?? item.price ?? Number.NaN),
+      imageUrl: item.primaryImageUrl ?? item.imageUrl ?? null,
+      status: item.status,
+    })).filter((row) => Boolean(row.id));
+  });
+  const vouchersResource = useApiResource("seller-showcase-active-vouchers", async (signal) => {
+    const res = await discountService.list({ page: 1, pageSize: 50, status: "Active" }, signal);
+    return (res.items ?? []).filter((item) => item.scopeType === "Shop" || item.scopeType === "Product");
+  });
+
+  useEffect(() => {
+    if (showcaseResource.data) {
+      dispatch({ type: "HYDRATE", config: showcaseResource.data });
+    }
+  }, [showcaseResource.data]);
+
+  useEffect(() => {
+    if (!state.saved) return;
+    const timeout = window.setTimeout(() => dispatch({ type: "CLEAR_SAVED" }), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [state.saved]);
+
+  const contextValue = useMemo<ShopShowcaseContextValue>(
+    () => ({
+      state,
+      products: productsResource.data ?? [],
+      vouchers: vouchersResource.data ?? [],
+      loading: showcaseResource.loading || productsResource.loading || vouchersResource.loading,
+    }),
+    [state, productsResource.data, vouchersResource.data, showcaseResource.loading, productsResource.loading, vouchersResource.loading],
+  );
+
+  async function saveShowcase() {
+    dispatch({ type: "SAVE_START" });
+    try {
+      const saved = unwrap(
+        await sellerService.updateMyShowcase({
+          enabled: state.config.enabled,
+          voucherSection: state.config.voucherSection,
+          featuredSection: state.config.featuredSection,
+        }),
+      );
+      dispatch({ type: "SAVE_SUCCESS", config: saved, message: "Đã lưu cấu hình hiển thị đầu gian hàng." });
+    } catch (reason) {
+      dispatch({ type: "SAVE_ERROR", message: describeShowcaseError(reason, "save") });
+    }
+  }
+
+  return (
+    <ShopShowcaseDispatchContext.Provider value={dispatch}>
+      <ShopShowcaseStateContext.Provider value={contextValue}>
+        <PageHeading
+          overline="Gian hàng & Sản phẩm"
+          title="Quản lý gian hàng"
+          description="Tùy biến Ô lớn Voucher và ghim tối đa 6 sản phẩm Sale / Khuyến mãi / Bán chạy lên đầu tab Dạo shop."
+          action={
+            <div className="action-row">
+              {user?.id && (
+                <ButtonLink href={ROUTES.catalog.shop(user.id)} variant="secondary" small>
+                  Xem gian hàng công khai
+                </ButtonLink>
+              )}
+              <ButtonLink href={ROUTES.seller.shop} variant="secondary" small>
+                Hồ sơ gian hàng
+              </ButtonLink>
+            </div>
+          }
+        />
+
+        {showcaseResource.error && (
+          <div role="alert" className="notice seller-showcase-alert">
+            <div>
+              <strong>Không tải được cấu hình gian hàng</strong>
+              <p>{describeShowcaseError(showcaseResource.error, "load")}</p>
+            </div>
+            <button type="button" className="button button-secondary button-small" onClick={showcaseResource.reload}>
+              Thử tải lại
+            </button>
+          </div>
+        )}
+        {state.error && (
+          <div role="alert" className="notice seller-showcase-alert">
+            <div>
+              <strong>Thao tác chưa thành công</strong>
+              <p>{state.error}</p>
+            </div>
+          </div>
+        )}
+
+        <div className="seller-showcase-layout">
+          <div className="seller-showcase-editor-col">
+            <Card className="card-pad seller-showcase-control-card">
+              <div className="seller-showcase-toolbar">
+                <label className="seller-showcase-toggle">
+                  <input
+                    type="checkbox"
+                    checked={state.config.enabled}
+                    onChange={(e) => dispatch({ type: "TOGGLE_ENABLED", enabled: e.target.checked })}
+                  />
+                  <span>Hiển thị khu vực Voucher & Sản phẩm nổi bật ở đầu tab Dạo shop</span>
+                </label>
+                <div className="seller-showcase-bar-row">
+                  <FluidChoiceBar
+                    options={[
+                      { value: "vouchers" as const, label: `Ô lớn Voucher (${state.config.voucherSection.pinnedVouchers.length})` },
+                      { value: "products" as const, label: `Sản phẩm nổi bật (${state.config.featuredSection.pinnedProducts.length}/${MAX_PINNED_PRODUCTS})` },
+                    ]}
+                    value={editorTab}
+                    onChange={setEditorTab}
+                    ariaLabel="Chọn khu vực tùy biến gian hàng"
+                    mode="tabs"
+                    compact
+                  />
+                  <div className="action-row">
+                    {state.dirty && (
+                      <button
+                        type="button"
+                        className="button button-secondary button-small"
+                        disabled={state.saving}
+                        onClick={() => dispatch({ type: "RESET_DRAFT" })}
+                      >
+                        Hủy thay đổi
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="button button-primary button-small"
+                      disabled={state.saving || showcaseResource.loading}
+                      onClick={() => void saveShowcase()}
+                    >
+                      {state.saving ? "Đang lưu…" : "Lưu cấu hình"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </Card>
+
+            {editorTab === "vouchers" ? <ShopShowcaseVoucherEditor /> : <ShopShowcaseProductsEditor />}
+          </div>
+
+          <ShopShowcaseLivePreview />
+        </div>
+
+        {state.saved && (
+          <div className="app-notification" role="status" aria-live="polite" aria-atomic="true">
+            <span className="app-notification-mark" aria-hidden="true">✓</span>
+            <span className="app-notification-message">{state.saved}</span>
+            <button type="button" className="app-notification-close" aria-label="Đóng thông báo" onClick={() => dispatch({ type: "CLEAR_SAVED" })}>×</button>
+          </div>
+        )}
+      </ShopShowcaseStateContext.Provider>
+    </ShopShowcaseDispatchContext.Provider>
   );
 }
