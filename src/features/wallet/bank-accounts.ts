@@ -51,6 +51,12 @@ export const bankAccountService = {
   async create(input: BankAccountInput): Promise<BankAccount> {
     return unwrap(await api.post<ApiResponse<BankAccount> | BankAccount>("/api/v1/wallets/bank-accounts", toBankAccountRequest(input)));
   },
+  async update(id: string, input: BankAccountInput): Promise<BankAccount> {
+    const { bankName, accountNumber, accountHolderName } = toBankAccountRequest(input);
+    return unwrap(await api.patch<ApiResponse<BankAccount> | BankAccount>(
+      `/api/v1/wallets/bank-accounts/${encodeURIComponent(id)}`, { bankName, accountNumber, accountHolderName },
+    ));
+  },
   async setDefault(id: string): Promise<void> {
     await api.patch(`/api/v1/wallets/bank-accounts/${encodeURIComponent(id)}/default`, {});
   },

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { Badge, Card, NoData, PageHeading, SectionHeading } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
@@ -11,6 +12,9 @@ import { WalletHistoryCells, WalletHistoryHeaders } from "./WalletHistoryCells";
 import { walletHistoryDisplay } from "./wallet-history-display";
 import { WalletTopUpForm } from "./WalletTopUpFlow";
 import { SellerWithdrawalForm } from "./SellerWithdrawalForm";
+import { SellerWithdrawalList } from "./SellerWithdrawalList";
+import { BankAccountsPanel } from "./BankAccountsPanel";
+import { bankAccountService } from "./bank-accounts";
 
 function sellerTransactionStatus(status: string): string {
   return ({ PENDING: "Đang xử lý", SUCCESS: "Thành công", COMPLETED: "Hoàn tất", FAILED: "Thất bại",
@@ -29,6 +33,10 @@ export function BuyerTopUpScreen() {
 }
 
 export function SellerWalletScreen() {
+  const [manageAccounts, setManageAccounts] = useState(false);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [created, setCreated] = useState(false);
+  const accounts = useApiResource(manageAccounts || withdrawOpen ? "seller-bank-accounts" : null, bankAccountService.list);
   const balance = useApiResource("seller-wallet-balance", (signal) => walletService.getBalance(signal));
   const transactions = useApiResource("seller-wallet-transactions", (signal) =>
     walletService.getTransactions(signal).then((response) => response.items));
@@ -40,6 +48,23 @@ export function SellerWalletScreen() {
       <Card className="card-pad"><h2>Tổng số dư</h2>{balance.data ? <strong>{formatMoney(balance.data.balance)}</strong> : <NoData title={balance.loading ? "Đang tải số dư…" : "Chưa có dữ liệu"} />}</Card>
     </div>
     {balance.data && <p className="status-note">Trạng thái ví: <Badge>{balance.data.status?.toUpperCase() === "ACTIVE" ? "Đang hoạt động" : balance.data.status}</Badge></p>}
+    <div className="action-row">
+      <button className="button button-primary" type="button" aria-expanded={withdrawOpen} onClick={() => { setCreated(false); setWithdrawOpen(true); }}>Rút tiền</button>
+      <button className="button button-secondary" type="button" aria-expanded={manageAccounts}
+        onClick={() => setManageAccounts(!manageAccounts)}>Quản lý tài khoản</button>
+    </div>
+    {created && <p className="form-success" role="status">Đã gửi lệnh rút. <Link href={ROUTES.seller.withdrawals}>Xem lệnh rút tiền</Link></p>}
+    {manageAccounts && <BankAccountsPanel accounts={accounts} />}
+    <div hidden={!withdrawOpen}><SellerWithdrawalForm balance={balance.data} accounts={accounts}
+      onManageAccounts={() => setManageAccounts(true)}
+      onBalanceStale={balance.reload}
+      onClose={() => setWithdrawOpen(false)}
+      onCreated={() => {
+        setWithdrawOpen(false);
+        setCreated(true);
+        balance.reload();
+        transactions.reload();
+      }} /></div>
     <SectionHeading title="Lịch sử doanh thu & giao dịch ví" />
     {transactions.error && <ErrorState title="Không tải được giao dịch" cause={transactions.error} onRetry={transactions.reload} />}
     {transactions.data?.length ? (
@@ -66,5 +91,5 @@ export function SellerWalletScreen() {
 }
 
 export function SellerWithdrawalsScreen() {
-  return <SellerWithdrawalForm />;
+  return <SellerWithdrawalList />;
 }
