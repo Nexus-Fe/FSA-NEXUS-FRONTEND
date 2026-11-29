@@ -783,8 +783,7 @@ export function SubOrderDetailScreen({
               <p>
                 Đơn hàng <strong>{sub.subOrderNo}</strong> của <strong>{resolvedShopName}</strong> đã được thanh toán qua{" "}
                 <strong>{isStripePaymentMethod(sub.paymentMethod) ? "Stripe" : "Ví Nexus"}</strong>. Khi hủy trước khi người bán xác nhận, số tiền{" "}
-                <strong>{formatMoney(sub.totalAmount)}</strong> (đúng bằng số tiền thực tế sau giảm giá bạn đã thanh
-                toán) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã giảm giá (nếu
+                <strong>{formatMoney(Math.max(0, sub.totalAmount - (sub.shippingFeeAmount ?? 0)))}</strong> (tiền hàng thực tế sau giảm giá, không bao gồm phí vận chuyển) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã giảm giá (nếu
                 có).
               </p>
             ) : (

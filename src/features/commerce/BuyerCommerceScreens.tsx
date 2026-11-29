@@ -1600,8 +1600,8 @@ export function OrderDetailScreen() {
                 <strong>{cancelTarget.shopTitle}</strong> đã được thanh toán qua{" "}
                 <strong>{isStripePaymentMethod(cancelTarget.sub.paymentMethod) ? "Stripe" : "Ví Nexus"}</strong>. Khi hủy
                 trước khi người bán xác nhận, số tiền{" "}
-                <strong>{formatMoney(cancelTarget.sub.totalAmount)}</strong> (đúng bằng số tiền thực tế sau giảm giá
-                bạn đã thanh toán) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã
+                <strong>{formatMoney(Math.max(0, cancelTarget.sub.totalAmount - (cancelTarget.sub.shippingFeeAmount ?? 0)))}</strong> (tiền
+                hàng thực tế sau giảm giá, không bao gồm phí vận chuyển) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã
                 giảm giá (nếu có).
               </p>
             ) : (

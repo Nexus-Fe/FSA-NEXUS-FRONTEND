@@ -24,6 +24,19 @@ export const walletService = {
   },
   resumeTopup: async (id: string): Promise<ResumeTopupResponse> =>
     unwrap(await api.post<ApiResponse<ResumeTopupResponse> | ResumeTopupResponse>(`/api/v1/wallets/topups/${encodeURIComponent(id)}/resume`, {})),
+  directPaymentStatus: async (orderId: string, signal?: AbortSignal): Promise<{
+    transactionId: string;
+    orderId: string;
+    amount: number;
+    currency: string;
+    status: string;
+    gatewayTransactionNo?: string | null;
+    createdAt?: string;
+    updatedAt?: string;
+  }> =>
+    unwrap(await api.get(`/api/v1/wallets/checkout/direct/${encodeURIComponent(orderId)}`, { signal })),
+  resumeDirectCheckout: async (orderId: string): Promise<ResumeTopupResponse> =>
+    unwrap(await api.post<ApiResponse<ResumeTopupResponse> | ResumeTopupResponse>(`/api/v1/wallets/checkout/direct/${encodeURIComponent(orderId)}/resume`, {})),
   createDirectCheckout: (input: { orderId: string; amount: number; gateway: "VNPAY"; bankCode?: string; returnUrl: string }) =>
     api.post<ApiResponse<{ transactionId: string; orderId: string; amount: number; paymentUrl: string; status: string }>>("/api/v1/wallets/checkout/direct", input),
 };
