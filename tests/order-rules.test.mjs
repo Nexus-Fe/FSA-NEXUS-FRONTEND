@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canChangeAddress, canCompleteOrder, canRepay, describeBuyerOrderStatus, describeFeeChange, isCodPaymentMethod } from "../src/features/commerce/order-rules.ts";
+import { canCancelSubOrder, canChangeAddress, canCompleteOrder, canRepay, describeBuyerOrderStatus, describeFeeChange, isCodPaymentMethod } from "../src/features/commerce/order-rules.ts";
 
 const NOW = Date.parse("2026-11-23T10:00:00Z");
 const future = "2026-11-23T10:10:00Z";
@@ -45,4 +45,17 @@ test("buyer order status labels distinguish COD from Wallet", () => {
   assert.equal(describeBuyerOrderStatus("PendingPayment", "Wallet"), "Chờ thanh toán");
   assert.equal(describeBuyerOrderStatus("SellerRejected", "Cod"), "Đã bị từ chối");
   assert.equal(describeBuyerOrderStatus("SellerRejected", "Wallet"), "Đã bị từ chối · Đã hoàn tiền");
+});
+
+test("sub-order cancellation is allowed only before seller confirmation and shipment creation", () => {
+  for (const status of ["PendingPayment", "Paid", "PendingConfirmation"]) {
+    assert.equal(canCancelSubOrder({ status }), true, status);
+    assert.equal(canCancelSubOrder({ status, sellerAcceptedAt: null, trackingCode: null }), true, `${status} null`);
+  }
+  for (const status of ["Confirmed", "SellerAccepted", "Shipping", "Shipped", "Delivered", "Completed", "Cancelled", "Refunded"]) {
+    assert.equal(canCancelSubOrder({ status }), false, status);
+  }
+  assert.equal(canCancelSubOrder({ status: "Paid", sellerAcceptedAt: "2026-11-28T07:00:00Z" }), false);
+  assert.equal(canCancelSubOrder({ status: "Paid", trackingCode: "GHN123456" }), false);
+  assert.equal(canCancelSubOrder({ status: "PendingConfirmation", sellerAcceptedAt: "2026-11-28T07:00:00Z", trackingCode: "GHN123456" }), false);
 });

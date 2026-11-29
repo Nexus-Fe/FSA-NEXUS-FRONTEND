@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { memo, Suspense, useEffect, useState, type ReactNode } from "react";
 import { AccountMenu, type AccountMenuItem } from "./AccountMenu";
 import type { NavigationItem, NavigationSection } from "@/constants/navigation";
-import { buyerNavigation } from "@/constants/navigation";
+import { buyerNavigationSections } from "@/constants/navigation";
 import { ROUTES } from "@/constants/routes";
 import { Icon } from "@/components/ui/Icon";
 import { BackToTop } from "@/components/ui/BackToTop";
@@ -15,7 +15,7 @@ import { authService } from "@/features/auth";
 import { NotificationBell } from "@/features/notification";
 import { notificationService, notificationsChangedEvent } from "@/features/notification/services/notification.service";
 import { NexusBrandHeader } from "@/components/ui/NexusLogo";
-import { useEnabledNavigation } from "@/lib/features/use-enabled-navigation";
+import { useEnabledNavigationSections } from "@/lib/features/use-enabled-navigation";
 import { NavLinks } from "./NavLinks";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -281,9 +281,9 @@ function BuyerCategoryMenu() {
   const categories = useApiResource("/api/v1/categories", loadCategories);
   return (
     <nav aria-label="Danh mục sản phẩm" className="buyer-category-menu">
-      <div className="buyer-category-menu-head">
+      <div className="buyer-nav-dropdown-head">
         <strong>Khám phá danh mục</strong>
-        <Link href={ROUTES.catalog.index}>
+        <Link className="buyer-nav-dropdown-all" href={ROUTES.catalog.index}>
           Tất cả sản phẩm <Icon name="arrow" size={14} />
         </Link>
       </div>
@@ -301,20 +301,35 @@ function BuyerCategoryMenu() {
       ) : categories.data?.length ? (
         <div className="buyer-category-menu-grid">
           {categoryGroups(categories.data).map(({ parent, children }) => (
-            <section className="buyer-category-menu-group" key={parent.id}>
-              <Link className="buyer-category-menu-parent" href={`${ROUTES.catalog.index}?categoryId=${encodeURIComponent(parent.id)}`}>
-                {parent.name}
+            <div className="buyer-category-card" key={parent.id}>
+              <Link
+                className="buyer-category-card-main"
+                href={`${ROUTES.catalog.index}?categoryId=${encodeURIComponent(parent.id)}`}
+              >
+                <span className="buyer-nav-dropdown-icon">
+                  <Icon name="layers" size={17} />
+                </span>
+                <span className="buyer-nav-dropdown-copy">
+                  <span className="buyer-nav-dropdown-label">{parent.name}</span>
+                  {children.length === 0 && (
+                    <span className="buyer-nav-dropdown-desc">Xem tất cả sản phẩm</span>
+                  )}
+                </span>
               </Link>
               {children.length > 0 && (
-                <div className="buyer-category-menu-children">
+                <div className="buyer-category-chips">
                   {children.map((child) => (
-                    <Link key={child.id} href={`${ROUTES.catalog.index}?categoryId=${encodeURIComponent(child.id)}`}>
+                    <Link
+                      key={child.id}
+                      className="buyer-category-chip"
+                      href={`${ROUTES.catalog.index}?categoryId=${encodeURIComponent(child.id)}`}
+                    >
                       {child.name}
                     </Link>
                   ))}
                 </div>
               )}
-            </section>
+            </div>
           ))}
         </div>
       ) : (
@@ -325,14 +340,16 @@ function BuyerCategoryMenu() {
 }
 
 function BuyerHeaderNav({ isSeller }: { isSeller: boolean }) {
-  const enabledBuyerNav = useEnabledNavigation(buyerNavigation);
-  const dynamicBuyerNav = enabledBuyerNav.filter((item) => !(item.href === ROUTES.buyer.becomeSeller && isSeller));
+  const enabledBuyerSections = useEnabledNavigationSections(buyerNavigationSections);
+  const dynamicBuyerSections = enabledBuyerSections.filter(
+    (section) => !(section.kind === "item" && section.item.href === ROUTES.buyer.becomeSeller && isSeller),
+  );
 
   return (
     <div className="buyer-nav-wrap">
       <Suspense fallback={null}>
         <NavLinks
-          items={dynamicBuyerNav}
+          sections={dynamicBuyerSections}
           variant="top"
           ariaLabel="Điều hướng mua sắm"
           catalogMenu={<BuyerCategoryMenu />}

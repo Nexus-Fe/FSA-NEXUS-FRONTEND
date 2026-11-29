@@ -64,6 +64,21 @@ export function canChangeAddress(sub: RulesSubOrder): boolean {
   return ["PENDINGPAYMENT", "PAID", "CONFIRMED", "SELLERACCEPTED"].includes(key(sub.status));
 }
 
+/**
+ * Buyer may cancel an individual sub-order only before the seller confirms it and before a shipment/tracking code is created.
+ */
+export function canCancelSubOrder(sub: {
+  status: string;
+  sellerAcceptedAt?: string | null;
+  trackingCode?: string | null;
+}): boolean {
+  return (
+    ["PENDINGPAYMENT", "PAID", "PENDINGCONFIRMATION"].includes(key(sub.status)) &&
+    !sub.sellerAcceptedAt &&
+    !sub.trackingCode
+  );
+}
+
 /** Money text for the dialog that asks to confirm a changed shipping fee. */
 export function describeFeeChange(oldFee: number, newFee: number): "same" | "up" | "down" {
   if (newFee > oldFee) return "up";

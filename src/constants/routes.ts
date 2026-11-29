@@ -52,6 +52,8 @@ export const ROUTES = {
     notifications: "/seller/notifications",
     newProduct: "/seller/products/new",
     newAuctionProduct: "/seller/products/auction/new",
+    auctionProducts: "/seller/products/auctions",
+    auctionProduct: (id: string) => "/seller/products/auctions/" + encodeURIComponent(id),
     inventory: "/seller/inventory",
     orders: "/seller/orders",
     order: (id: string) => "/seller/orders/" + encodeURIComponent(id),
@@ -68,6 +70,7 @@ export const ROUTES = {
   staff: {
     withdrawals: "/staff/withdrawals",
     productModeration: "/staff/product-moderation",
+    warehouses: "/staff/warehouses",
     productReviews: "/staff/product-reviews",
     productReports: "/staff/product-reports",
     discrepancies: "/staff/transactions/discrepancies",
@@ -84,6 +87,8 @@ export const ROUTES = {
   admin: {
     overview: "/admin/overview",
     auctions: "/admin/auctions",
+    auctionProducts: "/admin/auction-products",
+    auctionProduct: (id: string) => "/admin/auction-products/" + encodeURIComponent(id),
     auctionOps: "/admin/auction-ops",
     auction: (id: string) => "/admin/auctions/" + encodeURIComponent(id),
     auctionConfigs: "/admin/auction-configs",

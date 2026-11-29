@@ -12,6 +12,10 @@ export type WalletBalance = {
 export type WalletTransaction = {
   id: string;
   amount: number;
+  balanceBefore?: number | null;
+  balanceAfter?: number | null;
+  balanceDelta?: number | null;
+  paymentMethod?: string | null;
   type: "DEPOSIT" | "PAYMENT" | "REFUND" | string;
   status: string;
   createdAt: string;

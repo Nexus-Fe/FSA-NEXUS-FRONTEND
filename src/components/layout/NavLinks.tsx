@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { NavigationItem, NavigationSection } from "@/constants/navigation";
 import { ROUTES } from "@/constants/routes";
 import { Icon } from "@/components/ui/Icon";
@@ -38,12 +38,67 @@ export function NavLinks({
 }) {
   const pathname = usePathname();
   const navInstanceId = useId();
-  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [openDropdownState, setOpenDropdownState] = useState<{ path: string; id: string } | null>(null);
+  const openDropdown = openDropdownState?.path === pathname ? openDropdownState.id : null;
   const [pending, setPending] = useState<{ fromPath: string; href: string } | null>(null);
   const optimisticHref = variant === "top" && pending?.fromPath === pathname ? pending.href : null;
   const navRef = useRef<HTMLElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const initializedRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const openMenu = useCallback(
+    (id: string) => {
+      clearCloseTimer();
+      setOpenDropdownState({ path: pathname, id });
+    },
+    [clearCloseTimer, pathname],
+  );
+
+  const scheduleClose = useCallback(
+    (id: string) => {
+      clearCloseTimer();
+      closeTimerRef.current = window.setTimeout(() => {
+        setOpenDropdownState((current) =>
+          current && current.path === pathname && current.id === id ? null : current,
+        );
+        closeTimerRef.current = null;
+      }, 160);
+    },
+    [clearCloseTimer, pathname],
+  );
+
+  const closeImmediately = useCallback(() => {
+    clearCloseTimer();
+    setOpenDropdownState(null);
+  }, [clearCloseTimer]);
+
+  useEffect(() => () => clearCloseTimer(), [clearCloseTimer]);
+
+  useEffect(() => {
+    if (variant !== "top" || !openDropdown) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (navRef.current && !navRef.current.contains(event.target as Node)) {
+        closeImmediately();
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeImmediately();
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [variant, openDropdown, closeImmediately]);
 
   const flatItems = useMemo(() => {
     if (!sections) return items;
@@ -74,7 +129,7 @@ export function NavLinks({
     const nav = navRef.current;
     const indicator = indicatorRef.current;
     if (!nav || !indicator) return;
-    const target = link.closest<HTMLElement>(".buyer-nav-catalog") ?? link;
+    const target = link.closest<HTMLElement>(".buyer-nav-catalog, .buyer-nav-group") ?? link;
     const navBounds = nav.getBoundingClientRect();
     const bounds = target.getBoundingClientRect();
     indicator.style.transitionDuration = animate ? "" : "0ms";
@@ -94,7 +149,7 @@ export function NavLinks({
     }
     moveIndicator(activeLink, initializedRef.current);
     initializedRef.current = true;
-  }, [pathname, variant, items, optimisticHref]);
+  }, [pathname, variant, items, sections, optimisticHref]);
 
   useEffect(() => {
     if (variant !== "top" || !navRef.current) return;
@@ -108,9 +163,9 @@ export function NavLinks({
       }
     });
     observer.observe(nav);
-    nav.querySelectorAll<HTMLElement>(".nav-link").forEach((link) => observer.observe(link.closest<HTMLElement>(".buyer-nav-catalog") ?? link));
+    nav.querySelectorAll<HTMLElement>(".nav-link").forEach((link) => observer.observe(link.closest<HTMLElement>(".buyer-nav-catalog, .buyer-nav-group") ?? link));
     return () => observer.disconnect();
-  }, [items, variant]);
+  }, [items, sections, variant]);
 
   const renderFlatItem = (item: NavigationItem, extraClassName?: string) => {
     const current = bestMatchHref === item.href;
@@ -133,37 +188,51 @@ export function NavLinks({
     );
 
     if (variant === "top" && catalogMenu && item.href === ROUTES.catalog.index) {
+      const catalogOpen = openDropdown === "catalog";
       return (
         <div
           key={item.href}
           className="buyer-nav-catalog"
-          onMouseEnter={() => setCatalogOpen(true)}
-          onMouseLeave={() => setCatalogOpen(false)}
-          onFocusCapture={() => setCatalogOpen(true)}
+          data-open={catalogOpen}
+          onMouseEnter={() => openMenu("catalog")}
+          onMouseLeave={() => scheduleClose("catalog")}
+          onFocusCapture={() => openMenu("catalog")}
           onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setCatalogOpen(false);
+            if (!event.currentTarget.contains(event.relatedTarget)) scheduleClose("catalog");
           }}
           onKeyDown={(event) => {
-            if (event.key === "Escape") setCatalogOpen(false);
+            if (event.key === "Escape") closeImmediately();
           }}
         >
-          {link}
-          <button
-            type="button"
-            className="buyer-nav-catalog-toggle"
-            aria-label="Mở danh mục sản phẩm"
+          <Link
+            className={active ? "nav-link active buyer-nav-group-trigger" : "nav-link buyer-nav-group-trigger"}
+            href={item.href}
+            aria-current={current ? "page" : undefined}
             aria-expanded={catalogOpen}
             aria-controls="buyer-catalog-menu"
-            onClick={() => setCatalogOpen(true)}
+            onClick={(event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+              if (!catalogOpen) {
+                event.preventDefault();
+                openMenu("catalog");
+                return;
+              }
+              closeImmediately();
+              if (!current) setPending({ fromPath: pathname, href: item.href });
+              moveIndicator(event.currentTarget, true);
+            }}
           >
-            <Icon name="chevronDown" size={14} />
-          </button>
+            <Icon name={item.icon} size={18} />
+            <span>{item.label}</span>
+            <Icon name="chevronDown" size={14} className="buyer-nav-group-chevron" />
+          </Link>
           <div
             id="buyer-catalog-menu"
             className="buyer-nav-panel"
             data-open={catalogOpen}
+            onMouseEnter={() => openMenu("catalog")}
             onClickCapture={(event) => {
-              if ((event.target as HTMLElement).closest("a")) setCatalogOpen(false);
+              if ((event.target as HTMLElement).closest("a")) closeImmediately();
             }}
           >
             {catalogMenu}
@@ -226,6 +295,120 @@ export function NavLinks({
                 hidden={!isOpen}
               >
                 {group.items.map((item) => renderFlatItem(item, "side-nav-sublink"))}
+              </div>
+            </div>
+          );
+        })}
+      </nav>
+    );
+  }
+
+  if (variant === "top" && sections) {
+    return (
+      <nav ref={navRef} aria-label={ariaLabel} className="top-nav fluid-nav">
+        <span ref={indicatorRef} className="fluid-nav-indicator" aria-hidden="true" />
+        {sections.map((section) => {
+          if (section.kind === "item") {
+            return renderFlatItem(section.item);
+          }
+
+          const { group } = section;
+          const isOpen = openDropdown === group.id;
+          const hasActiveChild = group.items.some((item) =>
+            optimisticHref ? item.href === optimisticHref : item.href === bestMatchHref,
+          );
+          const defaultHref = group.href ?? group.items[0]?.href ?? ROUTES.home;
+          const defaultCurrent = bestMatchHref === defaultHref;
+          const dropdownId = `${navInstanceId}-top-group-${group.id}`;
+
+          return (
+            <div
+              key={group.id}
+              className="buyer-nav-group"
+              data-open={isOpen}
+              onMouseEnter={() => openMenu(group.id)}
+              onMouseLeave={() => scheduleClose(group.id)}
+              onFocusCapture={() => openMenu(group.id)}
+              onBlurCapture={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) scheduleClose(group.id);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") closeImmediately();
+              }}
+            >
+              <Link
+                href={defaultHref}
+                className={hasActiveChild ? "nav-link active buyer-nav-group-trigger" : "nav-link buyer-nav-group-trigger"}
+                aria-current={defaultCurrent ? "page" : undefined}
+                aria-expanded={isOpen}
+                aria-controls={dropdownId}
+                onClick={(event) => {
+                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+                  if (!isOpen) {
+                    event.preventDefault();
+                    openMenu(group.id);
+                    return;
+                  }
+                  closeImmediately();
+                  if (!defaultCurrent) setPending({ fromPath: pathname, href: defaultHref });
+                  moveIndicator(event.currentTarget, true);
+                }}
+              >
+                <Icon name={group.icon} size={18} />
+                <span>{group.label}</span>
+                <Icon name="chevronDown" size={14} className="buyer-nav-group-chevron" />
+              </Link>
+              <div
+                id={dropdownId}
+                className="buyer-nav-dropdown"
+                data-open={isOpen}
+                onMouseEnter={() => openMenu(group.id)}
+              >
+                <div className="buyer-nav-dropdown-head">
+                  <strong>{group.label}</strong>
+                  <Link
+                    className="buyer-nav-dropdown-all"
+                    href={defaultHref}
+                    onClick={() => {
+                      closeImmediately();
+                      if (!defaultCurrent) setPending({ fromPath: pathname, href: defaultHref });
+                    }}
+                  >
+                    Xem tất cả <Icon name="arrow" size={14} />
+                  </Link>
+                </div>
+                <div className="buyer-nav-dropdown-grid">
+                  {group.items.map((subItem) => {
+                    const subCurrent = bestMatchHref === subItem.href;
+                    const subActive = optimisticHref ? subItem.href === optimisticHref : subCurrent;
+                    return (
+                      <Link
+                        key={subItem.href}
+                        href={subItem.href}
+                        className={subActive ? "buyer-nav-dropdown-item active" : "buyer-nav-dropdown-item"}
+                        aria-current={subCurrent ? "page" : undefined}
+                        onClick={(event) => {
+                          closeImmediately();
+                          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+                          if (!subCurrent) setPending({ fromPath: pathname, href: subItem.href });
+                          const groupEl = event.currentTarget.closest<HTMLElement>(".buyer-nav-group");
+                          const triggerEl = groupEl?.querySelector<HTMLElement>(".buyer-nav-group-trigger");
+                          if (triggerEl) moveIndicator(triggerEl, true);
+                        }}
+                      >
+                        <span className="buyer-nav-dropdown-icon">
+                          <Icon name={subItem.icon} size={17} />
+                        </span>
+                        <span className="buyer-nav-dropdown-copy">
+                          <span className="buyer-nav-dropdown-label">{subItem.label}</span>
+                          {subItem.description && (
+                            <span className="buyer-nav-dropdown-desc">{subItem.description}</span>
+                          )}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           );

@@ -37,7 +37,8 @@ import {
 import { canContinueToCheckout, describeCartIssue, type CartValidation } from "@/features/commerce/cart-rules";
 import { CompleteOrderButton, RepayButton } from "@/features/commerce/OrderActions";
 import { ProductQuickPreviewModal, type OrderItemPreviewSnapshot } from "@/features/commerce/ProductQuickPreviewModal";
-import { canCompleteOrder, canRepay, describeBuyerOrderStatus, isCodPaymentMethod } from "@/features/commerce/order-rules";
+import { canCancelSubOrder, canCompleteOrder, canRepay, describeBuyerOrderStatus, isCodPaymentMethod } from "@/features/commerce/order-rules";
+import { normalizeStatus } from "@/lib/status-labels";
 import { clearUnknownOrderMarker, describeCartFailure, describePlaceOrderFailure, describeQuoteFailure, readUnknownOrderMarker, writeUnknownOrderMarker } from "@/features/commerce/checkout-outcome";
 import { GhnLocationSelect } from "@/features/shipping/GhnLocationSelect";
 import { SavedAddressPicker } from "@/features/profile/SavedAddressPicker";
@@ -71,8 +72,18 @@ type SubOrderDetail = {
   shippingFeeAmount: number;
   totalAmount: number;
   createdAt: string;
+  sellerAcceptedAt?: string | null;
+  trackingCode?: string | null;
   items: SubOrderItem[];
   appliedVouchers?: AppliedVoucherDetail[] | null;
+};
+type CancelSubOrderResponse = {
+  subOrderId: string;
+  status: string;
+  cancelledAt: string;
+  refundAmount: number;
+  inventoryReleased: boolean;
+  carrierShipmentCancelled: boolean;
 };
 type Order = {
   id?: string;
@@ -120,25 +131,6 @@ type Paged<T> = { items: T[]; pagination: { pageIndex: number; pageSize: number;
 
 export function describeOrderStatus(status: string, paymentMethod?: string | null): string {
   return describeBuyerOrderStatus(status, paymentMethod);
-}
-
-function canBuyerCancelOrder(orderStatus: string, subOrders: SubOrderDetail[]): boolean {
-  const orderKey = orderStatus.replace(/[^a-z]/gi, "").toUpperCase();
-  if (["CANCELLED", "REFUNDED", "COMPLETED", "DELIVERED", "SHIPPING", "SHIPPED"].includes(orderKey)) {
-    return false;
-  }
-  if (subOrders.length === 0) {
-    return ["PENDINGPAYMENT", "PAID", "PENDINGCONFIRMATION", "CONFIRMED"].includes(orderKey);
-  }
-  const hasBlockedSubOrder = subOrders.some((sub) => {
-    const key = sub.status.replace(/[^a-z]/gi, "").toUpperCase();
-    return ["SHIPPING", "SHIPPED", "DELIVERED", "COMPLETED"].includes(key);
-  });
-  const allCancelledOrRejected = subOrders.every((sub) => {
-    const key = sub.status.replace(/[^a-z]/gi, "").toUpperCase();
-    return ["CANCELLED", "SELLERREJECTED", "REFUNDED"].includes(key);
-  });
-  return !hasBlockedSubOrder && !allCancelledOrRejected;
 }
 
 function useCart() {
@@ -1155,13 +1147,16 @@ function isFallbackShopLabel(name: string | null | undefined, sellerId: string):
 export function OrderDetailScreen() {
   const { id } = useParams<{ id: string }>();
   const orderId = String(id ?? "");
+  const { showToast } = useToast();
   const order = useApiResource(
     orderId ? `buyer-order:${orderId}` : null,
     (signal) => api.get<ApiResponse<Order> | Order>(`/api/v1/orders/${encodeURIComponent(orderId)}`, { signal }).then(unwrap),
   );
   const [activeSubTab, setActiveSubTab] = useState<SubOrderProgressTabKey>("all");
   const [previewItem, setPreviewItem] = useState<OrderItemPreviewSnapshot | null>(null);
-  const [cancellingOrder, setCancellingOrder] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<{ sub: SubOrderDetail; shopTitle: string } | null>(null);
+  const [cancellingSubId, setCancellingSubId] = useState<string | null>(null);
+  const [cancelModalError, setCancelModalError] = useState("");
   const [confirmMessage, setConfirmMessage] = useState("");
   const [confirmError, setConfirmError] = useState("");
   const [mountedAt] = useState(() => Date.now());
@@ -1238,32 +1233,40 @@ export function OrderDetailScreen() {
     order.reload();
   }
 
-  async function handleCancelOrder() {
-    if (!orderId || cancellingOrder) return;
-    setCancellingOrder(true);
+  async function handleConfirmCancelSubOrder() {
+    if (!cancelTarget || cancellingSubId) return;
+    const { sub, shopTitle } = cancelTarget;
+    setCancellingSubId(sub.subOrderId);
+    setCancelModalError("");
     setConfirmMessage("");
     setConfirmError("");
-    const payload = {
-      reasonCode: "BuyerChangedMind",
-      reasonText: "Người mua chủ động hủy đơn hàng trước khi giao",
-    };
     try {
-      try {
-        await api.put(`/api/v1/orders/${encodeURIComponent(orderId)}/cancel`, payload);
-      } catch {
-        await api.post(`/api/v1/orders/${encodeURIComponent(orderId)}/cancel`, payload);
-      }
-      setConfirmMessage("Đã hủy đơn hàng. Nếu bạn đã thanh toán qua Ví Nexus, tiền sẽ được hoàn lại.");
+      const result = unwrap(
+        await api.post<ApiResponse<CancelSubOrderResponse> | CancelSubOrderResponse>(
+          `/api/v1/sub-orders/${encodeURIComponent(sub.subOrderId)}/cancel`,
+          {
+            reasonCode: "BuyerChangedMind",
+            reasonNote: "Người mua chủ động hủy đơn hàng shop trước khi người bán xác nhận",
+          },
+        ),
+      );
+      const refundAmount = typeof result?.refundAmount === "number" ? result.refundAmount : 0;
+      const feedback =
+        refundAmount > 0
+          ? `Đã hủy đơn hàng của ${shopTitle}. Số tiền ${formatMoney(refundAmount)} đã được hoàn vào Ví Nexus.`
+          : `Đã hủy đơn hàng của ${shopTitle}. Tồn kho và mã giảm giá (nếu có) đã được giải phóng.`;
+      setCancelTarget(null);
+      setConfirmMessage(feedback);
+      showToast(feedback, "success");
       order.reload();
     } catch (reason) {
-      setConfirmError(describeCartFailure(reason));
+      setCancelModalError(describeCartFailure(reason));
     } finally {
-      setCancellingOrder(false);
+      setCancellingSubId(null);
     }
   }
 
   const primaryStatus = subOrders[0]?.status ?? order.data?.status ?? "—";
-  const canCancel = Boolean(order.data && canBuyerCancelOrder(order.data.status, subOrders));
   const canPayAgain = Boolean(order.data && canRepay(order.data, subOrders, mountedAt));
   const canComplete = Boolean(order.data && canCompleteOrder(order.data, subOrders));
   const visibleSubOrders = subOrders.filter((sub) => matchesSubOrderProgressTab(sub.status, activeSubTab));
@@ -1292,21 +1295,10 @@ export function OrderDetailScreen() {
       <PageHeading
         title={order.data?.orderNo ? `Chi tiết đơn mua · ${order.data.orderNo}` : "Chi tiết đơn mua"}
         action={
-          canCancel || canPayAgain || canComplete ? (
+          canPayAgain || canComplete ? (
             <div className="action-row">
               {canPayAgain && order.data && <RepayButton orderId={orderId} total={order.data.totalAmount} onDone={afterAction} />}
               {canComplete && <CompleteOrderButton orderId={orderId} onDone={afterAction} />}
-              {canCancel && (
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  style={{ borderColor: "var(--danger, #dc2626)", color: "var(--danger, #dc2626)" }}
-                  disabled={cancellingOrder}
-                  onClick={() => void handleCancelOrder()}
-                >
-                  {cancellingOrder ? "Đang hủy đơn…" : "Hủy đơn hàng"}
-                </button>
-              )}
             </div>
           ) : undefined
         }
@@ -1446,12 +1438,28 @@ export function OrderDetailScreen() {
                       <span>{formatMoney(sub.totalAmount)}</span>
                     </strong>
                   </div>
-                  <Link
-                    className="button button-primary button-small"
-                    href={ROUTES.buyer.subOrder(orderId, sub.subOrderId)}
-                  >
-                    Xem chi tiết đơn hàng shop
-                  </Link>
+                  <div className="action-row" style={{ marginTop: 0 }}>
+                    {canCancelSubOrder(sub) && (
+                      <button
+                        type="button"
+                        className="button button-secondary button-small"
+                        style={{ borderColor: "var(--danger, #dc2626)", color: "var(--danger, #dc2626)" }}
+                        disabled={cancellingSubId !== null}
+                        onClick={() => {
+                          setCancelModalError("");
+                          setCancelTarget({ sub, shopTitle });
+                        }}
+                      >
+                        Hủy đơn shop
+                      </button>
+                    )}
+                    <Link
+                      className="button button-primary button-small"
+                      href={ROUTES.buyer.subOrder(orderId, sub.subOrderId)}
+                    >
+                      Xem chi tiết đơn hàng shop
+                    </Link>
+                  </div>
                 </div>
               </Card>
             );
@@ -1541,6 +1549,64 @@ export function OrderDetailScreen() {
           </div>
         )}
       </div>
+
+      <Modal
+        open={Boolean(cancelTarget)}
+        title={cancelTarget ? `Hủy đơn hàng của ${cancelTarget.shopTitle}?` : "Hủy đơn hàng shop"}
+        busy={cancellingSubId !== null}
+        onClose={() => {
+          if (!cancellingSubId) {
+            setCancelTarget(null);
+            setCancelModalError("");
+          }
+        }}
+        footer={
+          <>
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={cancellingSubId !== null}
+              onClick={() => {
+                setCancelTarget(null);
+                setCancelModalError("");
+              }}
+            >
+              Giữ lại đơn
+            </button>
+            <button
+              type="button"
+              className="button button-danger"
+              disabled={cancellingSubId !== null}
+              onClick={() => void handleConfirmCancelSubOrder()}
+            >
+              {cancellingSubId ? "Đang hủy…" : "Xác nhận hủy đơn shop"}
+            </button>
+          </>
+        }
+      >
+        {cancelTarget && (
+          <div>
+            {!isCodPaymentMethod(cancelTarget.sub.paymentMethod) &&
+            normalizeStatus(cancelTarget.sub.status) !== "PENDINGPAYMENT" ? (
+              <p>
+                Đơn hàng <strong>{cancelTarget.sub.subOrderNo}</strong> của{" "}
+                <strong>{cancelTarget.shopTitle}</strong> đã được thanh toán qua <strong>Ví Nexus</strong>. Khi hủy
+                trước khi người bán xác nhận, số tiền{" "}
+                <strong>{formatMoney(cancelTarget.sub.totalAmount)}</strong> (đúng bằng số tiền thực tế sau giảm giá
+                bạn đã thanh toán) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã
+                giảm giá (nếu có).
+              </p>
+            ) : (
+              <p>
+                Đơn hàng <strong>{cancelTarget.sub.subOrderNo}</strong> của{" "}
+                <strong>{cancelTarget.shopTitle}</strong> sẽ bị hủy. Tồn kho giữ chỗ và mã giảm giá (nếu có) sẽ được
+                giải phóng.
+              </p>
+            )}
+            {cancelModalError && <p className="notice" role="alert">{cancelModalError}</p>}
+          </div>
+        )}
+      </Modal>
 
       <ProductQuickPreviewModal item={previewItem} onClose={() => setPreviewItem(null)} />
     </div>

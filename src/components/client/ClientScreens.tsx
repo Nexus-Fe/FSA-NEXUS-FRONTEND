@@ -144,6 +144,14 @@ export const SellerAuctionsScreenClient = dynamic(
   () => import("@/features/auction").then((module) => module.OperationsListScreen),
   { ssr: false, loading: ScreenLoading },
 );
+export const SellerAuctionProductsScreenClient = dynamic(
+  () => import("@/features/seller/SellerAuctionProductsScreen").then((module) => module.SellerAuctionProductsScreen),
+  { ssr: false, loading: ScreenLoading },
+);
+export const SellerAuctionProductDetailScreenClient = dynamic(
+  () => import("@/features/seller/SellerAuctionProductDetailScreen").then((module) => module.SellerAuctionProductDetailScreen),
+  { ssr: false, loading: ScreenLoading },
+);
 export const SellerAuctionEditorScreenClient = dynamic(
   () => import("@/features/auction").then((module) => module.SellerAuctionEditorScreen),
   { ssr: false, loading: ScreenLoading },
@@ -163,6 +171,10 @@ export const StaffReportsScreenClient = dynamic(
 );
 export const StaffProductModerationScreenClient = dynamic(
   () => import("@/features/staff/StaffProductModerationScreen").then((module) => module.StaffProductModerationScreen),
+  { ssr: false, loading: ScreenLoading },
+);
+export const StaffWarehousesScreenClient = dynamic(
+  () => import("@/features/staff/StaffWarehousesScreen").then((module) => module.StaffWarehousesScreen),
   { ssr: false, loading: ScreenLoading },
 );
 export const StaffProductReviewsScreenClient = dynamic(
@@ -189,6 +201,10 @@ export const AdminRolesScreenClient = dynamic(
 export const AdminOverviewScreenClient = dynamic(() => import("@/features/admin").then((module) => module.AdminOverviewScreen), { ssr: false, loading: ScreenLoading });
 export const AdminContractScreenClient = dynamic(() => import("@/features/admin").then((module) => module.AdminContractScreen), { ssr: false, loading: ScreenLoading });
 export const AuctionOpsScreenClient = dynamic(() => import("@/features/auction/AuctionOpsScreen").then((module) => module.AuctionOpsScreen), { ssr: false, loading: ScreenLoading });
+export const AdminAuctionProductsScreenClient = dynamic(
+  () => import("@/features/admin/AdminAuctionProductsScreen").then((module) => module.AdminAuctionProductsScreen),
+  { ssr: false, loading: ScreenLoading },
+);
 export const WalletToolsScreenClient = dynamic(() => import("@/features/admin/finance/WalletToolsScreen").then((module) => module.WalletToolsScreen), { ssr: false, loading: ScreenLoading });
 export const PlatformFeeScreenClient = dynamic(() => import("@/features/admin/finance/PlatformFeeScreen").then((module) => module.PlatformFeeScreen), { ssr: false, loading: ScreenLoading });
 export const SubsidyBudgetsScreenClient = dynamic(() => import("@/features/admin/finance/SubsidyBudgetsScreen").then((module) => module.SubsidyBudgetsScreen), { ssr: false, loading: ScreenLoading });

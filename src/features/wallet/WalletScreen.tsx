@@ -8,7 +8,9 @@ import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney } from "@/lib/presentation";
 import { semanticStatusTone } from "@/lib/status-labels";
 import { walletService } from "./services/wallet.service";
-import { transactionDirection, transactionTypeLabel } from "./transaction-display";
+import { transactionTypeLabel } from "./transaction-display";
+import { WalletHistoryCells, WalletHistoryHeaders } from "./WalletHistoryCells";
+import { walletHistoryDisplay } from "./wallet-history-display";
 
 function formatTransactionNote(note?: string | null): string {
   if (!note) return "—";
@@ -89,7 +91,6 @@ export function WalletScreen() {
           </div>
           <div className="action-row wallet-actions" style={{ margin: 0, alignSelf: "center" }}>
             <Link className="button button-primary" href={ROUTES.buyer.topUp}>Nạp tiền vào ví</Link>
-            <Link className="button button-secondary" href={ROUTES.buyer.transfer}>Chuyển tiền</Link>
             <Link className="button button-secondary" href={ROUTES.buyer.topUps}>Lịch sử nạp tiền</Link>
           </div>
         </div>
@@ -119,33 +120,20 @@ export function WalletScreen() {
                   <th>Thời gian</th>
                   <th>Loại giao dịch</th>
                   <th>Nội dung</th>
-                  <th style={{ textAlign: "right" }}>Số tiền</th>
+                  <WalletHistoryHeaders />
                   <th>Trạng thái</th>
                 </tr>
               </thead>
               <tbody>
                 {transactions.data.map((transaction) => {
-                  const direction = transactionDirection(
-                    transaction.type,
-                    transaction.status,
-                    transaction.amount,
-                  );
+                  const entry = walletHistoryDisplay(transaction);
 
                   return (
                     <tr key={transaction.id}>
                       <td>{transactionDate(transaction.createdAt)}</td>
-                      <td>{transactionType(transaction.type)}</td>
+                      <td>{entry.purpose}</td>
                       <td>{formatTransactionNote(transaction.note)}</td>
-                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                        {direction ? (
-                          <span className={`wallet-amount-badge wallet-amount-${direction}`}>
-                            {direction === "credit" ? "+" : "−"}
-                            {formatMoney(Math.abs(transaction.amount))}
-                          </span>
-                        ) : (
-                          formatMoney(Math.abs(transaction.amount))
-                        )}
-                      </td>
+                      <WalletHistoryCells entry={entry} />
                       <td>
                         <Badge tone={semanticStatusTone(transaction.status)}>
                           {transactionStatus(transaction.status)}
