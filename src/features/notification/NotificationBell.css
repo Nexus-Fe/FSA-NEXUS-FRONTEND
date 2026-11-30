@@ -52,8 +52,8 @@
 .u074-foot a:hover{text-decoration:underline}
 .notification-bell-portal .u074-bell{background:transparent;border:0;box-shadow:none}
 .notification-bell-portal .u074-bell:hover{background:#f1f5f9}
-.notification-bell-portal .u074-pan{top:auto;bottom:0;left:calc(100% + 14px);right:auto;transform-origin:-10px calc(100% - 18px)}
-.notification-bell-portal .u074-pan::before{left:-6px;right:auto;top:auto;bottom:13px;box-shadow:-1px 1px 0 0 var(--ux-line)}
+.notification-bell-portal .u074-pan{top:auto;bottom:calc(100% + 12px);left:auto;right:0;width:min(236px,calc(100vw - 24px));transform-origin:calc(100% - 18px) calc(100% + 10px)}
+.notification-bell-portal .u074-pan::before{left:auto;right:12px;top:auto;bottom:-6px;box-shadow:1px 1px 0 0 var(--ux-line)}
 @media (max-width:780px){
   .mobile-menu .notification-bell-portal .u074-pan{top:calc(100% + 10px);bottom:auto;left:auto;right:0;transform-origin:calc(100% - 22px) -10px}
   .mobile-menu .notification-bell-portal .u074-pan::before{left:auto;right:15px;top:-6px;bottom:auto;box-shadow:-1px -1px 0 0 var(--ux-line)}

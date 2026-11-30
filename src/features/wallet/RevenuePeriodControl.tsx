@@ -91,7 +91,11 @@ export function RevenuePeriodControl({ period, onChange, rows, now }: {
       circle?.setAttribute("cx", String(last[0]));
       circle?.setAttribute("cy", String(last[1]));
     }
-    if (numberRef.current) numberRef.current.textContent = formatMoney(Math.round(state.value));
+    if (numberRef.current) {
+      const value = Math.round(state.value);
+      numberRef.current.textContent = `${value > 0 ? "+" : value < 0 ? "−" : ""}${formatMoney(Math.abs(value))}`;
+      numberRef.current.dataset.flow = value > 0 ? "credit" : value < 0 ? "debit" : "neutral";
+    }
     if (percentRef.current) percentRef.current.textContent = `${Math.abs(state.change).toFixed(1)}%`;
   }, []);
 

@@ -40,6 +40,8 @@
 .u047-lab { margin: 18px 4px 0; font-size: 13px; font-weight: 650; color: var(--ux-ink-3); }
 .u047-row { display: flex; align-items: center; gap: 10px; margin: 2px 4px 0; min-width: 0; }
 .u047-num { font-size: clamp(26px, 3vw, 40px); font-weight: 800; letter-spacing: -.055em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.u047-num[data-flow="credit"] { color: #166534; }
+.u047-num[data-flow="debit"] { color: #b91c1c; }
 .u047-chg { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px; border-radius: 999px; font-size: 12.5px; font-weight: 750; background: color-mix(in srgb,var(--ux-mint) 15%,transparent); color: var(--ux-mint); font-variant-numeric: tabular-nums; white-space: nowrap; transition: background-color .4s,color .4s; }
 .u047-chg.down { background: color-mix(in srgb,var(--ux-danger) 13%,transparent); color: var(--ux-danger); }
 .u047-chg svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .45s var(--ux-spring); }
