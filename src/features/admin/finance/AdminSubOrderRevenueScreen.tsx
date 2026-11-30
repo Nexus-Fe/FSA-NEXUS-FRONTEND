@@ -91,7 +91,11 @@ export function AdminSubOrderRevenueScreen() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
-  const [selectedSubOrderId, setSelectedSubOrderId] = useState<string | null>(null);
+  const [selectedSubOrderId, setSelectedSubOrderId] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const value = new URLSearchParams(window.location.search).get("subOrderId");
+    return value && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ? value : null;
+  });
   const [selectedSummary, setSelectedSummary] = useState<AdminSubOrderSummary | null>(null);
 
   const filter: SubOrderRevenueFilter = useMemo(

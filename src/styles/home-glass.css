@@ -1280,7 +1280,7 @@ body {
 }
 
 .portal-shell-operations .portal-main .card:not(:has(.u431)),
-.buyer-glass-shell .buyer-main .card:not(:has(.u431)) {
+.buyer-glass-shell .buyer-main .card:not(:has(.u431)):not(.catalog-filters) {
   overflow: hidden;
 }
 
@@ -1292,7 +1292,15 @@ body {
 }
 
 /* Catalog cards sit over a very light botanical image. Keep its shapes visible. */
-.buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .catalog-layout .catalog-filters,
+.buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .catalog-layout .catalog-filters {
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
+  backdrop-filter: blur(12px) saturate(125%);
+  overflow-y: auto;
+}
+
 .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .catalog-products .product-card {
   background: radial-gradient(ellipse at 8% 0%, rgba(255, 255, 255, .38), transparent 52%),
     linear-gradient(145deg, rgba(255, 255, 255, .23), rgba(255, 255, 255, .1) 62%, rgba(255, 255, 255, .18));

@@ -250,7 +250,142 @@ function CatalogFilters({ initialFilters, pageSize, categories, categoriesError,
     ),
   ];
 
-  return <Card className="card-pad catalog-filters"><h2 className="catalog-filters-heading" style={{fontSize:16}}>Bộ lọc tìm kiếm</h2><button type="button" className="catalog-filters-toggle" aria-expanded={mobileExpanded} aria-controls="catalog-filters-form" onClick={() => setMobileExpanded((prev) => !prev)}><span className="catalog-filters-toggle-label"><span>Bộ lọc tìm kiếm</span>{activeFilterCount > 0 && <span className="catalog-filters-badge">{activeFilterCount}</span>}</span><span className={`catalog-filters-chevron${mobileExpanded ? " is-open" : ""}`} aria-hidden="true"><Icon name="chevronDown" size={16} /></span></button><form id="catalog-filters-form" className={`catalog-filters-form${mobileExpanded ? " is-open" : ""}`} onSubmit={(e) => { e.preventDefault(); applyFilters(); }}><div className="field-wrap"><label htmlFor="catalog-search">Tìm kiếm</label><input id="catalog-search" value={search} onChange={(e) => setSearch(e.target.value)} type="search" className="field" placeholder={basePath === ROUTES.catalog.index ? "Tên sản phẩm hoặc gian hàng" : "Tên sản phẩm trong gian hàng"} maxLength={100} /></div><div className="field-wrap" style={{marginTop:18}}><label htmlFor="catalog-category">Danh mục sản phẩm</label><SelectBox id="catalog-category" ariaLabel="Danh mục sản phẩm" value={categoryId} options={categoryOptions} onChange={setCategoryId} placeholder="Tất cả danh mục" />{categoriesError && <small role="alert">{problem(categoriesError)}</small>}</div><div className="field-wrap" style={{marginTop:18}}><label htmlFor="catalog-sort">Sắp xếp giá</label><SelectBox id="catalog-sort" ariaLabel="Sắp xếp giá" value={sortBy} options={[{ value: "", label: "Mặc định" }, { value: "price_asc", label: "Giá thấp đến cao" }, { value: "price_desc", label: "Giá cao đến thấp" }]} onChange={setSortBy} /></div><div className="catalog-price-fields"><label className="field-wrap" htmlFor="catalog-min-price">Giá từ<input id="catalog-min-price" className="field" type="number" min="0" step="1" inputMode="numeric" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="₫" /></label><label className="field-wrap" htmlFor="catalog-max-price">Giá đến<input id="catalog-max-price" className="field" type="number" min="0" step="1" inputMode="numeric" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="₫" /></label></div><div className="field-wrap" style={{marginTop:18}}><label htmlFor="catalog-brand">Thương hiệu</label><input id="catalog-brand" className="field" value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={80} placeholder="Tên thương hiệu" /></div><div className="field-wrap" style={{marginTop:18, marginBottom:18}}><label htmlFor="catalog-rating">Đánh giá tối thiểu</label><SelectBox id="catalog-rating" ariaLabel="Đánh giá tối thiểu" value={minRating} options={[{ value: "", label: "Tất cả đánh giá" }, { value: "3", label: "Từ 3 sao" }, { value: "4", label: "Từ 4 sao" }, { value: "5", label: "5 sao" }]} onChange={setMinRating} /></div>{filterError && <p className="notice" role="alert">{filterError}</p>}<div className="action-row"><button className="button button-primary" type="submit">Tìm kiếm</button><button className="button button-secondary" type="button" onClick={clearFilters}>Xóa lọc</button></div></form></Card>;
+  return (
+    <Card className="card-pad catalog-filters">
+      <div className="catalog-filters-heading-row">
+        <h2 className="catalog-filters-heading">Bộ lọc sản phẩm</h2>
+        {activeFilterCount > 0 && <span className="catalog-filters-badge">{activeFilterCount}</span>}
+      </div>
+      <button
+        type="button"
+        className="catalog-filters-toggle"
+        aria-expanded={mobileExpanded}
+        aria-controls="catalog-filters-form"
+        onClick={() => setMobileExpanded((prev) => !prev)}
+      >
+        <span className="catalog-filters-toggle-label">
+          <span>Bộ lọc sản phẩm</span>
+          {activeFilterCount > 0 && <span className="catalog-filters-badge">{activeFilterCount}</span>}
+        </span>
+        <span className={`catalog-filters-chevron${mobileExpanded ? " is-open" : ""}`} aria-hidden="true">
+          <Icon name="chevronDown" size={16} />
+        </span>
+      </button>
+      <form
+        id="catalog-filters-form"
+        className={`catalog-filters-form${mobileExpanded ? " is-open" : ""}`}
+        onSubmit={(e) => {
+          e.preventDefault();
+          applyFilters();
+        }}
+      >
+        <div className="field-wrap">
+          <label htmlFor="catalog-search">Từ khóa tìm kiếm</label>
+          <input
+            id="catalog-search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            type="search"
+            className="field"
+            placeholder={basePath === ROUTES.catalog.index ? "Tên sản phẩm hoặc gian hàng" : "Tên sản phẩm trong gian hàng"}
+            maxLength={100}
+          />
+        </div>
+        <div className="field-wrap">
+          <label htmlFor="catalog-category">Danh mục sản phẩm</label>
+          <SelectBox
+            id="catalog-category"
+            ariaLabel="Danh mục sản phẩm"
+            value={categoryId}
+            options={categoryOptions}
+            onChange={setCategoryId}
+            placeholder="Tất cả danh mục"
+          />
+          {categoriesError && <small role="alert">{problem(categoriesError)}</small>}
+        </div>
+        <div className="field-wrap">
+          <label htmlFor="catalog-sort">Sắp xếp giá</label>
+          <SelectBox
+            id="catalog-sort"
+            ariaLabel="Sắp xếp giá"
+            value={sortBy}
+            options={[
+              { value: "", label: "Mặc định" },
+              { value: "price_asc", label: "Giá thấp đến cao" },
+              { value: "price_desc", label: "Giá cao đến thấp" },
+            ]}
+            onChange={setSortBy}
+          />
+        </div>
+        <div className="catalog-price-fields">
+          <label className="field-wrap" htmlFor="catalog-min-price">
+            Giá từ
+            <input
+              id="catalog-min-price"
+              className="field"
+              type="number"
+              min="0"
+              step="1"
+              inputMode="numeric"
+              value={minPrice}
+              onChange={(e) => setMinPrice(e.target.value)}
+              placeholder="₫"
+            />
+          </label>
+          <label className="field-wrap" htmlFor="catalog-max-price">
+            Giá đến
+            <input
+              id="catalog-max-price"
+              className="field"
+              type="number"
+              min="0"
+              step="1"
+              inputMode="numeric"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value)}
+              placeholder="₫"
+            />
+          </label>
+        </div>
+        <div className="field-wrap">
+          <label htmlFor="catalog-brand">Thương hiệu</label>
+          <input
+            id="catalog-brand"
+            className="field"
+            value={brand}
+            onChange={(e) => setBrand(e.target.value)}
+            maxLength={80}
+            placeholder="Tên thương hiệu"
+          />
+        </div>
+        <div className="field-wrap">
+          <label htmlFor="catalog-rating">Đánh giá tối thiểu</label>
+          <SelectBox
+            id="catalog-rating"
+            ariaLabel="Đánh giá tối thiểu"
+            value={minRating}
+            options={[
+              { value: "", label: "Tất cả đánh giá" },
+              { value: "3", label: "Từ 3 sao" },
+              { value: "4", label: "Từ 4 sao" },
+              { value: "5", label: "5 sao" },
+            ]}
+            onChange={setMinRating}
+          />
+        </div>
+        {filterError && <p className="notice" role="alert">{filterError}</p>}
+        <div className="catalog-filters-actions">
+          <button className="button button-primary" type="submit">
+            <Icon name="search" size={15} />
+            Áp dụng lọc
+          </button>
+          <button className="button button-secondary" type="button" onClick={clearFilters}>
+            Xóa lọc
+          </button>
+        </div>
+      </form>
+    </Card>
+  );
 }
 
 export function CatalogScreen({ sellerId = "", title = "Danh sách sản phẩm", description = "Khám phá các sản phẩm đang được bán trên sàn.", showHeading = true }: { sellerId?: string; title?: string; description?: string; showHeading?: boolean } = {}) {
@@ -288,6 +423,38 @@ export function CatalogScreen({ sellerId = "", title = "Danh sách sản phẩm"
   const lastItem = productRows.length ? firstItem + productRows.length - 1 : 0;
   const basePath = sellerId ? ROUTES.catalog.shop(sellerId) : ROUTES.catalog.index;
   const goToPage = (target: number) => router.push(`${catalogHref(filters, target, pageSize, basePath)}#catalog-results`);
+  const removeFilter = (patch: Partial<CatalogFilterValues>) =>
+    router.push(catalogHref({ ...filters, ...patch }, 1, pageSize, basePath), { scroll: false });
+
+  const activeChips: Array<{ key: string; label: string; onClear: () => void }> = [];
+  if (filters.keyword.trim()) {
+    activeChips.push({ key: "keyword", label: `Từ khóa: "${filters.keyword.trim()}"`, onClear: () => removeFilter({ keyword: "" }) });
+  }
+  if (categoryName) {
+    activeChips.push({ key: "category", label: `Danh mục: ${categoryName}`, onClear: () => removeFilter({ categoryId: "" }) });
+  }
+  if (filters.sortBy) {
+    activeChips.push({
+      key: "sort",
+      label: filters.sortBy === "price_asc" ? "Giá thấp đến cao" : "Giá cao đến thấp",
+      onClear: () => removeFilter({ sortBy: "" }),
+    });
+  }
+  if (filters.minPrice || filters.maxPrice) {
+    const priceLabel = filters.minPrice && filters.maxPrice
+      ? `${formatMoney(Number(filters.minPrice))} – ${formatMoney(Number(filters.maxPrice))}`
+      : filters.minPrice
+        ? `Từ ${formatMoney(Number(filters.minPrice))}`
+        : `Đến ${formatMoney(Number(filters.maxPrice))}`;
+    activeChips.push({ key: "price", label: `Giá: ${priceLabel}`, onClear: () => removeFilter({ minPrice: "", maxPrice: "" }) });
+  }
+  if (filters.brand.trim()) {
+    activeChips.push({ key: "brand", label: `Thương hiệu: ${filters.brand.trim()}`, onClear: () => removeFilter({ brand: "" }) });
+  }
+  if (filters.minRating) {
+    activeChips.push({ key: "rating", label: `Từ ${filters.minRating} sao`, onClear: () => removeFilter({ minRating: "" }) });
+  }
+
   const heading = <PageHeading title={title} description={description} />;
 
   return <>
@@ -295,6 +462,25 @@ export function CatalogScreen({ sellerId = "", title = "Danh sách sản phẩm"
     <div className="split catalog-layout">
       <CatalogFilters key={JSON.stringify(filters)} initialFilters={filters} pageSize={pageSize} categories={categoryRows} categoriesError={categories.error} basePath={basePath} />
       <div id="catalog-results" className="catalog-results">
+        {activeChips.length > 0 && (
+          <div className="catalog-active-filters" aria-label="Bộ lọc đang áp dụng">
+            {activeChips.map((chip) => (
+              <button key={chip.key} type="button" className="catalog-active-chip" onClick={chip.onClear} title="Nhấn để bỏ điều kiện lọc này">
+                <span>{chip.label}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            ))}
+            {activeChips.length > 1 && (
+              <button
+                type="button"
+                className="catalog-active-clear"
+                onClick={() => router.push(catalogHref(emptyCatalogFilters, 1, pageSize, basePath), { scroll: false })}
+              >
+                Xóa tất cả
+              </button>
+            )}
+          </div>
+        )}
         {!sellerId && filters.keyword.trim() && shopRows.length > 0 && (
           <section className="matching-shops-section" aria-label="Gian hàng phù hợp">
             <div className="section-heading matching-shops-heading">
@@ -342,11 +528,17 @@ export function CatalogScreen({ sellerId = "", title = "Danh sách sản phẩm"
           <>
             <div className="section-heading catalog-results-heading">
               <div><h2>{sellerId && !showHeading ? "Sản phẩm của gian hàng" : "Sản phẩm đang bán"}</h2><p aria-live="polite">{products.loading ? "Đang tải…" : `Hiển thị ${firstItem}–${lastItem} / ${pagination?.totalCount ?? 0} sản phẩm${categoryName ? ` · ${categoryName}` : ""}`}</p></div>
-              <label className="catalog-page-size" htmlFor="catalog-page-size">Sản phẩm / trang
-                <select id="catalog-page-size" className="select-field" value={pageSize} onChange={(event) => router.push(catalogHref(filters, 1, Number(event.target.value), basePath), { scroll: false })}>
-                  {pageSizes.map((size) => <option key={size} value={size}>{size}</option>)}
-                </select>
-              </label>
+              <div className="catalog-page-size">
+                <span>Hiển thị</span>
+                <SelectBox
+                  id="catalog-page-size"
+                  ariaLabel="Số sản phẩm trên mỗi trang"
+                  className="catalog-page-size-select"
+                  value={String(pageSize)}
+                  options={pageSizes.map((size) => ({ value: String(size), label: `${size} / trang` }))}
+                  onChange={(value) => router.push(catalogHref(filters, 1, Number(value), basePath), { scroll: false })}
+                />
+              </div>
             </div>
             {products.error && <ErrorState cause={products.error} onRetry={products.reload} />}
             {products.loading && !productRows.length ? <CardGridSkeleton count={8} label="Đang tải sản phẩm…" /> : <div className="product-grid catalog-products">{productRows.length ? productRows.map((product) => <ProductCard key={product.id} product={product} />) : products.error ? null : <EmptyState className="empty-grid" title="Không tìm thấy sản phẩm" description="Thử bỏ bớt bộ lọc hoặc dùng từ khoá khác." actionLabel="Xoá bộ lọc" actionHref={basePath} />}</div>}

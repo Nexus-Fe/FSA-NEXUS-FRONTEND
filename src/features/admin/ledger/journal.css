@@ -9,49 +9,11 @@
   border: 1px solid var(--glass-border);
   border-radius: 12px;
 }
-.journal-metrics dd,
-.journal-chart-total {
+.journal-metrics dd {
   margin: 4px 0 0;
   font-size: 1.25rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-.journal-chart {
-  display: grid;
-  gap: 14px;
-  padding: 0;
-  list-style: none;
-}
-.journal-chart-label {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.journal-chart-track {
-  height: 10px;
-  margin-top: 5px;
-  border-radius: 999px;
-  background: var(--glass-border);
-}
-.journal-chart-track > div {
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--forest-mid), var(--hero-bg-deep));
-}
-
-.journal-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.journal-period {
-  padding: 6px 12px;
-  border: 1px solid var(--glass-border);
-  border-radius: 99px;
-  font-size: .875rem;
 }
 .journal-nav .fluid-choice-bar { margin: 0; }
 .journal-overview {
@@ -79,10 +41,6 @@
 }
 .journal-kpi-hint { min-height: 2.7em; font-size: .9rem; }
 .journal-kpi a { justify-self: start; text-decoration: underline; text-underline-offset: 3px; }
-[data-metric="seller"] { --journal-accent: #28775c; }
-[data-metric="fee"] { --journal-accent: #3766a1; }
-[data-metric="voucher"] { --journal-accent: #9a6419; }
-.journal-activity .journal-chart-track > div { background: var(--journal-accent); }
 .journal-details {
   padding: 14px 16px;
   border: 1px solid var(--glass-border);
@@ -90,3 +48,15 @@
 }
 .journal-details > summary { cursor: pointer; font-weight: 650; }
 .journal-details[open] > summary { margin-bottom: 16px; }
+
+.cash-flow-filters { margin: 0; }
+.cash-flow-chart svg { width: 100%; height: auto; display: block; }
+.cash-flow-chart label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cash-flow-dot { width: .65em; height: .65em; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.cash-flow-breakdown { display: grid; gap: 4px; font-size: .82rem; margin: 6px 0 0; }
+.cash-flow-breakdown div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; }
+.cash-flow-breakdown dd { margin: 0; }
+.cash-flow-balances { display: block; margin-top: 4px; }
+.journal-kpi > div { --journal-accent: #28775c; }
+
+.cash-flow-chart-range { display: flex; justify-content: space-between; margin-bottom: 16px; font-size: .875rem; }
