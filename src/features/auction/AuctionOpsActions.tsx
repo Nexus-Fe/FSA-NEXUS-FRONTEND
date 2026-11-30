@@ -130,7 +130,7 @@ export function AuctionOpsActions({ auctionId, status, refreshSignal, onChanged 
       {notice && <p className="form-success" role="status">{notice}</p>}
       {failure != null && <ErrorState cause={failure} operation="write" />}
       {isPendingApproval && (
-        <div className="notice" role="status" style={{ marginBottom: 12 }}>
+        <div className="auction-pending-info" role="status" style={{ marginBottom: 12 }}>
           <strong>Phiên đang chờ duyệt:</strong> Kiểm tra thông tin sản phẩm, giá khởi điểm, bước giá và thời gian trước khi phê duyệt.
           <div className="action-row" style={{ marginTop: 10 }}>
             <button type="button" className="button button-primary button-small" disabled={busy !== null} onClick={() => { setReviewFailure(null); setConfirmApprove(true); }}>

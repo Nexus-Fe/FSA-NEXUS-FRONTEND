@@ -172,7 +172,7 @@ function SellerAuctionGeneral({ workspace, refreshSignal, onEdit, onCancel, onBi
   const { detail, approvedAt, reservePriceAmount } = workspace;
   const auctionId = detail.auctionId;
   const [page, setPage] = useState(1);
-  const history = useApiResource(`seller-auction-changes:${auctionId}:${page}`,
+  const history = useApiResource(`seller-auction-changes:${auctionId}:${page}:${detail.rowVersion}`,
     (signal) => auctionService.history(auctionId, page, signal).then((response) => response.data));
   const reloadHistory = history.reload;
   useEffect(() => {

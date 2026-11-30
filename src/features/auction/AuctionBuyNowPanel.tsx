@@ -61,8 +61,9 @@ export function AuctionBuyNowPanel({ auctionId, price, version, reload, availabl
       <h2>Mua ngay</h2>
       <p>Giá mua ngay: <strong>{formatMoney(price)}</strong></p>
       {depositCredit > 0 && (
-        <p className="status-note">Đã giữ cọc: <strong>{formatMoney(depositCredit)}</strong> · Cần khóa thêm: <strong>{formatMoney(requiredAvailable)}</strong></p>
+        <p className="status-note">Tổng tiền hàng được giữ: <strong>{formatMoney(price)}</strong> (cọc đã giữ {formatMoney(depositCredit)} + khóa thêm {formatMoney(requiredAvailable)}). Phí giao hàng được tính và thanh toán riêng sau khi nhập địa chỉ.</p>
       )}
+      {depositCredit === 0 && <p className="status-note">Hệ thống sẽ giữ {formatMoney(price)} tiền hàng trong ví. Phí giao hàng được tính và thanh toán riêng sau khi nhập địa chỉ.</p>}
       {availableBalance !== undefined && (
         <p className="status-note">
           Số dư khả dụng: <strong>{formatMoney(availableBalance)}</strong>
