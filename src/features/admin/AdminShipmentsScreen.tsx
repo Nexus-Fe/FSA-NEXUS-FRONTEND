@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AdminPagination, Badge, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
+import { Notice } from "@/components/ui/Notice";
+import { ErrorState } from "@/components/ui/States";
 import { CopyableId } from "@/components/ui/CopyableId";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { SelectBox, type SelectBoxOption } from "@/components/ui/SelectBox";
@@ -785,14 +787,14 @@ export function AdminShipmentsScreen() {
       />
 
       {successMessage && (
-        <p className="form-success" role="status">
+        <Notice tone="success" role="status">
           {successMessage}
-        </p>
+        </Notice>
       )}
       {errorMessage && (
-        <p className="notice" role="alert">
+        <Notice tone="danger" role="alert">
           {errorMessage}
-        </p>
+        </Notice>
       )}
 
       {/* KHỐI 1: TRA CỨU & GIẢ LẬP VÒNG ĐỜI GHN */}
@@ -877,9 +879,9 @@ export function AdminShipmentsScreen() {
                   <span>{formatDateTime(activeShipment.updatedAt)}</span>
                 </div>
               </div>
-              <p className="admin-shipments-env-note">
-                ℹ️ <strong>Cơ chế giả lập</strong>: Đơn hàng đã được tạo trên cổng GHN và có mã vận đơn thực tế. Tiến trình giao nhận (lấy hàng, đang giao, đã giao, giao lỗi, hoàn hàng) do quản trị viên giả lập trực tiếp trong hệ thống như webhook từ GHN, phục vụ kiểm thử luồng nội bộ mà không tác động ngược trạng thái lên GHN.
-              </p>
+              <Notice tone="info">
+                <strong>Cơ chế giả lập</strong>: Đơn hàng đã được tạo trên cổng GHN và có mã vận đơn thực tế. Tiến trình giao nhận (lấy hàng, đang giao, đã giao, giao lỗi, hoàn hàng) do quản trị viên giả lập trực tiếp trong hệ thống như webhook từ GHN, phục vụ kiểm thử luồng nội bộ mà không tác động ngược trạng thái lên GHN.
+              </Notice>
             </div>
           )}
 
@@ -952,12 +954,9 @@ export function AdminShipmentsScreen() {
                   </ol>
 
                   {milestoneState.isException && milestoneState.exceptionText && (
-                    <div className="ghn-stepper-exception-bar" role="status">
-                      <div className="ghn-stepper-exception-copy">
-                        <Icon name="rotateCcw" size={16} />
-                        <span>{milestoneState.exceptionText}</span>
-                      </div>
-                    </div>
+                    <Notice as="div" tone="danger" role="status">
+                      {milestoneState.exceptionText}
+                    </Notice>
                   )}
                 </div>
               )}
@@ -1431,9 +1430,7 @@ export function AdminShipmentsScreen() {
           </div>
         ) : shipmentsResource.error ? (
           <div className="admin-shipments-table-state">
-            <p className="notice" role="alert">
-              {formatError(describeError(shipmentsResource.error, { operation: "read" }))}
-            </p>
+            <ErrorState cause={shipmentsResource.error} operation="read" />
           </div>
         ) : !pagedData?.items.length ? (
           <div className="admin-shipments-table-state">

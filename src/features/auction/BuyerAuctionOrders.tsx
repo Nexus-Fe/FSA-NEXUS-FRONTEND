@@ -11,6 +11,7 @@ import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { AUCTION_ORDER_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
 import { auctionOrderService } from "./services/auction-order.service";
+import "./auction-portal.css";
 
 const STATUS_OPTIONS = [
   { value: "", label: "Tất cả" },
@@ -106,7 +107,7 @@ export function BuyerAuctionOrders() {
                           <strong>{order.orderNo}</strong>
                         </Link>
                         {order.trackingCode && (
-                          <div style={{ fontSize: 12, color: "var(--primary)", marginTop: 2 }}>
+                          <div className="ap-tracking">
                             GHN: <strong className="mono">{order.trackingCode}</strong>
                           </div>
                         )}

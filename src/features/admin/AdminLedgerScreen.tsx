@@ -3,11 +3,13 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Badge, Card, NoData, PageHeading, SectionHeading } from "@/components/ui/Primitives";
+import { Notice } from "@/components/ui/Notice";
 import { ROUTES } from "@/constants/routes";
 import { ApiError } from "@/lib/api/client";
 import { formatMoney } from "@/lib/presentation";
 import { adminLedgerService, type BalanceAdjustmentResponse } from "./services/admin-ledger.service";
 import { isWalletId } from "./wallet-id";
+import "./admin-ops.css";
 
 
 export function AdminLedgerScreen() {
@@ -39,12 +41,12 @@ export function AdminLedgerScreen() {
     } finally { setBusy(false); }
   }
 
-  return <>
+  return <div className="page-stack">
     <PageHeading overline="Quản trị hệ thống" title="Điều chỉnh số dư ví" description="Ghi nhận bút toán tăng hoặc giảm số dư kèm lý do đối soát." action={<Link className="button button-secondary" href={ROUTES.admin.withdrawals}>Duyệt rút tiền</Link>} />
-    <Card className="card-pad">
+    <Card className="card-pad admin-ops-stack">
       <SectionHeading title="Bút toán điều chỉnh" hint="Thay đổi số dư sẽ được ghi nhận vào sổ cái." />
-      {error && <p className="notice" role="alert">{error}</p>}
-      {success && <p className="form-success" role="status">{success}</p>}
+      {error && <Notice tone="danger" role="alert">{error}</Notice>}
+      {success && <Notice tone="success" role="status">{success}</Notice>}
       <form className="auth-fields" onSubmit={(event) => void handleAdjustBalance(event)}>
         <label className="field-wrap">Mã người dùng (User ID)<input className="field" required value={walletId} onChange={(event) => setWalletId(event.target.value)} placeholder="UUID của tài khoản người dùng sở hữu ví" /></label>
         <div className="split">
@@ -52,10 +54,10 @@ export function AdminLedgerScreen() {
           <label className="field-wrap">Số tiền (₫)<input className="field" type="number" min="1" step="1" required value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
         </div>
         <label className="field-wrap">Lý do đối soát<textarea className="textarea-field" required rows={3} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
-        <button className="button button-primary" type="submit" disabled={busy}>{busy ? "Đang ghi sổ cái…" : "Thực thi bút toán điều chỉnh"}</button>
+        <button className="button button-primary admin-ops-submit" type="submit" disabled={busy}>{busy ? "Đang ghi sổ cái…" : "Thực thi bút toán điều chỉnh"}</button>
       </form>
     </Card>
     <SectionHeading title="Bút toán vừa thực hiện" hint="Danh sách trong phiên làm việc hiện tại." />
     <Card>{history.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Loại</th><th>Mã bút toán</th><th>Mã ví</th><th>Số dư sau điều chỉnh</th><th>Thời điểm</th></tr></thead><tbody>{history.map((item) => <tr key={item.adjustmentId}><td><Badge tone={item.adjustmentType === "Credit" ? "green" : "amber"}>{item.adjustmentType === "Credit" ? "Cộng tiền" : "Trừ tiền"}</Badge></td><td><code>{item.adjustmentId}</code></td><td><code>{item.walletId}</code></td><td>{formatMoney(item.balanceAfter)}</td><td>{new Date(item.createdAt).toLocaleString("vi-VN")}</td></tr>)}</tbody></table></div> : <NoData title="Chưa có bút toán nào trong phiên này" />}</Card>
-  </>;
+  </div>;
 }

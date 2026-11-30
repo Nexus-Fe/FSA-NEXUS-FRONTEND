@@ -5,16 +5,18 @@
 .admin-suborders-stat-value {
   color: var(--ink);
   font-size: 20px;
-  font-weight: 760;
+  font-weight: 700;
   line-height: 1.25;
 }
 
-.admin-suborders-stat-value.is-primary {
-  color: var(--primary);
-}
 
 .admin-suborders-stat-value.is-green {
-  color: var(--green);
+  color: var(--success);
+}
+
+/* Long figures wrap inside their summary card. */
+.admin-suborders-page .stat-card small.tabular-nums {
+  white-space: normal;
 }
 
 .admin-suborders-filter-actions {
@@ -34,16 +36,15 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--primary);
+  color: var(--info);
   font-family: inherit;
   font-weight: 700;
-  font-size: 13.5px;
+  font-size: 13px;
   cursor: pointer;
   text-align: left;
 }
 
 .admin-suborders-code-btn:hover {
-  color: var(--primary-hover);
   text-decoration: underline;
 }
 
@@ -55,7 +56,7 @@
 }
 
 .admin-suborders-fee-amount {
-  color: var(--primary);
+  color: var(--ink);
   font-weight: 700;
 }
 
@@ -82,9 +83,14 @@
   color: var(--ink);
 }
 
-.admin-suborders-modal-panel.modal-panel {
-  width: min(100%, 920px);
-  border-radius: 16px;
+
+.admin-suborders-state {
+  padding: 24px;
+}
+
+.admin-suborders-time-cell {
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .admin-suborders-modal-stack {
@@ -124,7 +130,7 @@
 
 .admin-suborders-modal-block h3 {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -133,13 +139,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--primary);
+  color: var(--info);
   font-weight: 600;
   text-decoration: none;
 }
 
 .admin-suborders-product-link:hover {
-  color: var(--primary-hover);
   text-decoration: underline;
 }
 
@@ -161,7 +166,7 @@
 
 .admin-suborders-breakdown-card {
   padding: 16px 18px;
-  border-radius: 14px;
+  border-radius: var(--radius-surface);
   border: 1px solid var(--line);
   background: var(--canvas);
   display: grid;
@@ -170,7 +175,7 @@
 
 .admin-suborders-breakdown-card h3 {
   margin: 0 0 6px;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -180,17 +185,38 @@
 }
 
 .admin-suborders-highlight-row strong {
-  color: var(--primary);
+  color: var(--ink);
   font-size: 15px;
 }
 
 .admin-suborders-green-row strong {
-  color: var(--green);
+  color: var(--success);
 }
 
 @media (max-width: 900px) {
   .admin-suborders-modal-grid,
   .admin-suborders-kv-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-suborders-modal-stack,
+  .admin-suborders-modal-block,
+  .admin-suborders-modal-grid,
+  .admin-suborders-kv-grid {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  .admin-suborders-kv-grid .info-row > :last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* The shared ID chip keeps one line by default. */
+  .admin-suborders-kv-grid .info-row button {
+    max-width: 100%;
+    white-space: normal !important;
+    word-break: break-all;
+    text-align: left;
   }
 }

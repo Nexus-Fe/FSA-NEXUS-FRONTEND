@@ -8,10 +8,12 @@ import { ThumbnailBox } from "@/components/ui/BackendImage";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DataState } from "@/components/ui/States";
+import { Notice } from "@/components/ui/Notice";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { auctionStatusTone, statusLabel } from "./contract";
 import { attentionReasons, auctionOpsService, checkOpsReason, type AuctionReport } from "./ops.service";
+import "./auction-portal.css";
 
 type Tab = "attention" | "reports";
 
@@ -22,7 +24,7 @@ export function AuctionOpsScreen({ role }: { role: "admin" | "staff" }) {
     <>
       <PageHeading title="Vận hành đấu giá" description="Phiên cần chú ý và báo cáo từ người dùng." />
       <FluidChoiceBar compact ariaLabel="Vận hành đấu giá" options={[{ value: "attention", label: "Cần chú ý" }, { value: "reports", label: "Báo cáo đấu giá" }]} value={tab} onChange={setTab} />
-      {tab === "attention" ? <AttentionTab role={role} /> : <ReportsTab />}
+      <div className="ap-tab-panel">{tab === "attention" ? <AttentionTab role={role} /> : <ReportsTab />}</div>
     </>
   );
 }
@@ -31,10 +33,10 @@ function AttentionTab({ role }: { role: "admin" | "staff" }) {
   const [page, setPage] = useState(1);
   const list = useApiResource(`ops-attention:${page}`, (signal) => auctionOpsService.attention(page, signal));
   return (
-    <Card>
+    <Card className="ap-table-card">
       <DataState loading={list.loading} error={list.error} empty={!list.data?.items.length} emptyTitle="Không có phiên nào cần chú ý" onRetry={list.reload}>
         <div className="table-scroll">
-          <table className="data-table">
+          <table className="data-table ap-wide-table">
             <thead><tr><th style={{ width: 64 }}>Ảnh</th><th>Phiên</th><th>Trạng thái</th><th>Giá hiện tại</th><th>Vấn đề</th><th>Mở</th></tr></thead>
             <tbody>
               {list.data?.items.map((item) => (
@@ -47,11 +49,11 @@ function AttentionTab({ role }: { role: "admin" | "staff" }) {
                   </td>
                   <td>
                     <strong><TruncatedText text={item.productName ?? "Sản phẩm chưa có tên"} label="Sản phẩm đấu giá" maxWidth={240} /></strong>
-                    <div style={{ marginTop: 4 }}><CopyableId id={item.auctionId} /></div>
+                    <div className="ap-id-row"><CopyableId id={item.auctionId} /></div>
                   </td>
                   <td><Badge tone={auctionStatusTone(item.status)}>{statusLabel(item.status)}</Badge></td>
                   <td className="tabular-nums">{formatMoney(item.currentPriceAmount ?? item.startPriceAmount)}</td>
-                  <td>{attentionReasons(item).map((reason) => <Badge key={reason} tone="amber">{reason}</Badge>)}</td>
+                  <td><div className="ap-badges">{attentionReasons(item).map((reason) => <Badge key={reason} tone="amber">{reason}</Badge>)}</div></td>
                   <td><Link className="button button-secondary button-small" href={`/${role}/auctions/${encodeURIComponent(item.auctionId)}`}>Xử lý</Link></td>
                 </tr>
               ))}
@@ -97,16 +99,16 @@ function ReportsTab() {
 
   return (
     <>
-      {notice && <p className="form-success" role="status">{notice}</p>}
-      <Card className="card-pad" style={{ marginBottom: 16 }}>
-        <div className="ops-filters" style={{ margin: 0 }}>
-          <label>Trạng thái<input className="field" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} placeholder="Ví dụ: Pending" /></label>
+      {notice && <Notice tone="success" role="status">{notice}</Notice>}
+      <Card className="card-pad ap-filter-card">
+        <div className="ops-filters ap-single-filter">
+          <label className="field-wrap">Trạng thái<input className="field" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} placeholder="Ví dụ: Pending" /></label>
         </div>
       </Card>
-      <Card>
+      <Card className="ap-table-card">
         <DataState loading={list.loading} error={list.error} empty={!list.data?.items.length} emptyTitle="Không có báo cáo nào" onRetry={list.reload}>
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="data-table ap-wide-table">
               <thead><tr><th>Phiên</th><th>Lý do</th><th>Mô tả</th><th>Trạng thái</th><th>Gửi lúc</th><th>Thao tác</th></tr></thead>
               <tbody>
                 {list.data?.items.map((report) => (
@@ -126,8 +128,8 @@ function ReportsTab() {
         {list.data && list.data.pagination.totalPages > 1 && <AdminPagination page={page} pageSize={list.data.pagination.pageSize} totalItems={list.data.pagination.totalCount} totalPages={list.data.pagination.totalPages} onPageChange={setPage} itemLabel="báo cáo" />}
         <ConfirmDialog open={target !== null} title="Bác các báo cáo của phiên này?" confirmLabel="Bác báo cáo" busy={busy} error={failure} onConfirm={() => void dismiss()} onClose={() => setTarget(null)}>
           <p>Mọi báo cáo đang chờ của phiên này bị bác và người gửi được thông báo. Chỉ làm khi không thấy vi phạm.</p>
-          <label>Ghi chú gửi người báo cáo (bắt buộc)<textarea className="field" rows={3} value={note} disabled={busy} aria-invalid={Boolean(problem)} onChange={(event) => setNote(event.target.value)} /></label>
-          {problem && <p className="form-error" role="alert">{problem}</p>}
+          <label className="field-wrap ap-dialog-field">Ghi chú gửi người báo cáo (bắt buộc)<textarea className="field" rows={3} value={note} disabled={busy} aria-invalid={Boolean(problem)} onChange={(event) => setNote(event.target.value)} /></label>
+          {problem && <Notice tone="danger" role="alert">{problem}</Notice>}
         </ConfirmDialog>
       </Card>
     </>

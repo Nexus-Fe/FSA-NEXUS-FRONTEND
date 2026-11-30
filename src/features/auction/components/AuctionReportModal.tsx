@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api/client";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { auctionService } from "../services/auction.service";
 import type { AuctionReportReason } from "../types";
+import "../auction-portal.css";
 
 const REASON_OPTIONS: Array<{ value: AuctionReportReason; label: string }> = [
   { value: "SuspectedShillBidding", label: "Nghi vấn kích giá ảo / thông đồng đẩy giá" },
@@ -113,8 +114,8 @@ export function AuctionReportModal({
     >
       <form id="auction-report-form" onSubmit={(e) => void submit(e)}>
         {auctionTitle && (
-          <p style={{ margin: "0 0 14px", fontSize: 13.5, color: "var(--muted)" }}>
-            Phiên đấu giá: <strong style={{ color: "var(--ink)" }}>{auctionTitle}</strong>
+          <p className="ap-report-target">
+            Phiên đấu giá: <strong>{auctionTitle}</strong>
           </p>
         )}
 
@@ -150,7 +151,7 @@ export function AuctionReportModal({
               if (error) setError("");
             }}
           />
-          <small style={{ color: "var(--muted)", fontSize: "var(--text-min)", marginTop: 2 }}>
+          <small className="ap-report-count">
             {description.trim().length}/1000 ký tự (tối thiểu 10 ký tự)
           </small>
         </label>

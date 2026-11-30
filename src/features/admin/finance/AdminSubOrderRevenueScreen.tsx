@@ -10,11 +10,10 @@ import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { SelectBox, type SelectBoxOption } from "@/components/ui/SelectBox";
 import { TableSkeleton } from "@/components/ui/Skeleton";
-import { DataState } from "@/components/ui/States";
+import { DataState, ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { OrderProgressStepper, ShipmentTimelineList } from "@/features/fulfillment";
 import { useApiResource } from "@/lib/api/use-api-resource";
-import { describeError, formatError } from "@/lib/errors/error-messages";
 import { formatMoney } from "@/lib/presentation";
 import { SUB_ORDER_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
 import {
@@ -385,17 +384,15 @@ export function AdminSubOrderRevenueScreen() {
           )}
 
           {subOrdersRes.loading && !subOrdersRes.data ? (
-            <div style={{ padding: 24 }}>
+            <div className="admin-suborders-state">
               <TableSkeleton rows={6} cols={9} label="Đang tải danh sách SubOrder…" />
             </div>
           ) : subOrdersRes.error ? (
-            <div style={{ padding: 24 }}>
-              <p className="notice" role="alert">
-                {formatError(describeError(subOrdersRes.error, { operation: "read" }))}
-              </p>
+            <div className="admin-suborders-state">
+              <ErrorState cause={subOrdersRes.error} operation="read" />
             </div>
           ) : subOrderItems.length === 0 ? (
-            <div style={{ padding: 24 }}>
+            <div className="admin-suborders-state">
               <NoData title="Không có SubOrder nào phù hợp bộ lọc" />
             </div>
           ) : (
@@ -484,7 +481,7 @@ export function AdminSubOrderRevenueScreen() {
                         <td>
                           <Badge tone={settle.tone}>{settle.label}</Badge>
                         </td>
-                        <td className="tabular-nums" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+                        <td className="tabular-nums admin-suborders-time-cell">
                           {formatDateTime(item.createdAt)}
                         </td>
                       </tr>
@@ -554,7 +551,7 @@ export function AdminSubOrderRevenueScreen() {
                 <tbody>
                   {walletItems.map((tx) => (
                     <tr key={tx.transactionId}>
-                      <td className="tabular-nums" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+                      <td className="tabular-nums admin-suborders-time-cell">
                         {formatDateTime(tx.createdAt)}
                       </td>
                       <td>
@@ -654,7 +651,7 @@ function AdminSubOrderTrackingModal({
       open={open}
       title={`Theo dõi SubOrder${displayNo ? `: ${displayNo}` : ""}`}
       onClose={onClose}
-      panelClassName="admin-suborders-modal-panel"
+      size="lg"
       footer={
         <div className="admin-suborders-modal-footer">
           {detail?.trackingCode && (
@@ -666,7 +663,7 @@ function AdminSubOrderTrackingModal({
               Mở trong Giả lập GHN
             </Link>
           )}
-          <button type="button" className="button button-primary button-small" onClick={onClose}>
+          <button type="button" className="button button-secondary button-small" onClick={onClose}>
             Đóng
           </button>
         </div>
@@ -837,9 +834,7 @@ function AdminSubOrderTrackingModal({
                   </div>
                 </>
               ) : breakdownRes.error ? (
-                <p className="notice" role="alert">
-                  {formatError(describeError(breakdownRes.error, { operation: "read" }))}
-                </p>
+                <ErrorState cause={breakdownRes.error} operation="read" />
               ) : (
                 <p className="admin-suborders-subtext">Đang tải phân rã tài chính…</p>
               )}

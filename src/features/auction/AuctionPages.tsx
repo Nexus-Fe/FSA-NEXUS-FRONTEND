@@ -38,6 +38,7 @@ import { auctionService } from "./services/auction.service";
 import { normalizeAuctionStatus, statusLabel, auctionStatusTone } from "./contract";
 import type { AuctionStatus, AuctionSummary, Pagination, PlaceBidResponse } from "./types";
 import { isAuctionId } from "./validation";
+import "./auction-portal.css";
 
 export { normalizeAuctionStatus, statusLabel, auctionStatusTone } from "./contract";
 
@@ -238,22 +239,22 @@ export function AuctionRoomScreen() {
             {(useLatestBid ? latestBid!.extensionCount : auction.extensionCount) > 0 && <p className="auction-extension-note">Đã gia hạn {auction.antiSnipingExtensionMinutes} phút · lần {useLatestBid ? latestBid!.extensionCount : auction.extensionCount}/{auction.maxExtensionCount}</p>}<div className="auction-schedule-facts"><div><span>Bắt đầu</span><strong>{dateText(auction.scheduledStartAt)}</strong></div><div><span>Kết thúc</span><strong>{dateText(scheduledEndAt)}</strong></div></div>
             {active && <>
               {user && canBid && auction.sellerId !== user.id && (
-                <div className="auction-wallet-summary" style={{ padding: "10px 12px", borderRadius: "var(--radius-control)", background: "var(--surface-2, var(--canvas))", border: "1px solid var(--border)", marginBottom: 12 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                    <span style={{ fontSize: 12, color: "var(--muted)" }}>Số dư khả dụng</span>
-                    <strong style={{ fontSize: 15 }}>
+                <div className="auction-wallet-summary">
+                  <div className="ap-wallet-row">
+                    <span>Số dư khả dụng</span>
+                    <strong>
                       {wallet.loading && !wallet.data ? "Đang tải…" : wallet.data ? formatMoney(wallet.data.availableBalance) : "Không xác định"}
                     </strong>
                   </div>
                   {wallet.data && wallet.data.lockedBalance > 0 && (
-                    <small style={{ display: "block", marginTop: 4, fontSize: 12, color: "var(--muted)" }}>
+                    <small className="ap-wallet-note">
                       Đang giữ cọc: {formatMoney(wallet.data.lockedBalance)}
                     </small>
                   )}
                   {wallet.data && wallet.data.availableBalance < minimumBid && (
-                    <small style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 6, fontSize: 12 }}>
-                      <span style={{ color: "var(--muted)" }}>Số dư khả dụng đang thấp hơn mức đặt tối thiểu.</span>
-                      <Link href={ROUTES.buyer.topUp} style={{ fontWeight: 600, whiteSpace: "nowrap" }}>Nạp thêm</Link>
+                    <small className="ap-wallet-low">
+                      <span>Số dư khả dụng đang thấp hơn mức đặt tối thiểu.</span>
+                      <Link href={ROUTES.buyer.topUp}>Nạp thêm</Link>
                     </small>
                   )}
                 </div>

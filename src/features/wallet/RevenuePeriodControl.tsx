@@ -1,7 +1,7 @@
 // Lucian UX/UI Prompt #047 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#047
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { formatMoney } from "@/lib/presentation";
 import type { RevenueRow } from "./services/seller-revenue.service";
 import "./revenue-period-control.css";
@@ -64,7 +64,6 @@ export function RevenuePeriodControl({ period, onChange, rows, now }: {
   rows: RevenueRow[];
   now: number;
 }) {
-  const gradientId = useId().replace(/:/g, "");
   const activeIndex = periods.findIndex(option => option.value === period);
   const target = useMemo(() => periodData(rows, period, now), [rows, period, now]);
   const segmentRef = useRef<HTMLDivElement>(null);
@@ -178,9 +177,8 @@ export function RevenuePeriodControl({ period, onChange, rows, now }: {
     <div className="u047-row" aria-live="polite"><span className="u047-num" ref={numberRef}>{formatMoney(0)}</span>{target.change !== null && <span className={`u047-chg${target.change < 0 ? " down" : ""}`} aria-label={`${target.change < 0 ? "Giảm" : "Tăng"} ${Math.abs(target.change).toFixed(1)}% so với kỳ trước`}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 7.5L6 4l3.5 3.5" /></svg><span ref={percentRef}>0.0%</span></span>}</div>
     <div className="u047-chart" ref={chartRef} role="img" aria-label={`Đường doanh thu thực nhận ${periods[activeIndex].description.toLowerCase()}`}>
       <svg ref={svgRef} viewBox="0 0 350 150" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--ux-accent)" stopOpacity=".28" /><stop offset="1" stopColor="var(--ux-accent)" stopOpacity="0" /></linearGradient></defs>
         <g className="u047-grid"><line x1="0" x2="350" y1="40" y2="40" /><line x1="0" x2="350" y1="85" y2="85" /></g>
-        <path className="u047-area" ref={areaRef} fill={`url(#${gradientId})`} />
+        <path className="u047-area" ref={areaRef} />
         <path className="u047-line" ref={lineRef} />
         <circle className="u047-halo" ref={haloRef} r="9" />
         <circle className="u047-dot" ref={dotRef} r="5.5" />
