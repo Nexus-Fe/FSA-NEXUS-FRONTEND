@@ -143,6 +143,7 @@ export function AdminSubOrderRevenueScreen() {
 
   function applySearch(event: FormEvent) {
     event.preventDefault();
+    if (activeTab !== "suborders") return;
     setAppliedSearch(searchInput.trim());
     setSubOrderPage(1);
   }
@@ -196,126 +197,146 @@ export function AdminSubOrderRevenueScreen() {
         }
       />
 
-      {/* System Revenue Summary Cards */}
-      <div className="grid-4">
-        <Card className="stat-card">
-          <div className="stat-top">
-            <span>Ví doanh thu sàn</span>
-            <span className="stat-icon">
-              <Icon name="wallet" size={16} />
-            </span>
+      <Card className="admin-revenue-wallet">
+        <div className="admin-revenue-wallet-heading">
+          <span className="admin-revenue-wallet-icon"><Icon name="wallet" size={22} /></span>
+          <div>
+            <h2>Ví doanh thu sàn</h2>
+            {wallet?.systemWalletId && <span className="admin-revenue-wallet-id">Mã ví <CopyableId id={wallet.systemWalletId} /></span>}
           </div>
-          <strong className="tabular-nums admin-suborders-stat-value is-primary">
-            {platformRevenueRes.error ? "Không tải được" : wallet?.systemWalletId ? formatMoney(wallet.currentBalance)
-              : platformRevenueRes.loading ? "Đang tải…" : wallet ? "Chưa có ví" : "—"}
-          </strong>
-          <small className="tabular-nums">
-            {platformRevenueRes.error ? "Bấm Làm mới để thử lại."
-              : wallet?.systemWalletId ? `Phí từng ghi có: ${formatMoney(wallet.allTimeCreditedAmount)}`
-              : "Số dư của ví nhận phí sàn."}
-          </small>
-        </Card>
-
-        <Card className="stat-card">
-          <div className="stat-top">
-            <span>Phí sàn theo đơn</span>
-            <span className="stat-icon">
-              <Icon name="percent" size={16} />
-            </span>
+          <Link href={ROUTES.admin.ledgerJournal} className="button button-secondary button-small">
+            <Icon name="bookOpen" size={15} /> Mở sổ cái
+          </Link>
+        </div>
+        {platformRevenueRes.loading && !wallet ? <p role="status">Đang tải thông tin ví…</p>
+          : platformRevenueRes.error ? <div className="admin-revenue-wallet-message">
+            <p role="alert">Không tải được thông tin ví.</p>
+            <button type="button" className="button button-secondary button-small" onClick={platformRevenueRes.reload}>Thử lại</button>
           </div>
-          <strong className="tabular-nums admin-suborders-stat-value">
-            {summary ? formatMoney(summary.totalPlatformFeeAmount) : revenueSummaryRes.loading ? "Đang tải…" : "—"}
-          </strong>
-          <small className="tabular-nums">
-            {summary
-              ? `${summary.settledSubOrders} đơn đã quyết toán · ${summary.pendingSettlementSubOrders} đơn chờ hoàn tất`
-              : "Theo bộ lọc SubOrder hiện tại"}
-          </small>
-        </Card>
+          : wallet?.systemWalletId ? <dl className="admin-revenue-wallet-metrics tabular-nums">
+            <div><dt>Số dư hiện tại</dt><dd>{formatMoney(wallet.currentBalance)}</dd></div>
+            <div><dt>Phí đã ghi có từ trước đến nay</dt><dd>{formatMoney(wallet.allTimeCreditedAmount)}</dd></div>
+          </dl>
+          : <p>Ví doanh thu chưa được khởi tạo.</p>}
+      </Card>
 
-        <Card className="stat-card">
-          <div className="stat-top">
-            <span>Phí theo đơn sau voucher</span>
-            <span className="stat-icon">
-              <Icon name="coins" size={16} />
-            </span>
-          </div>
-          <strong className="tabular-nums admin-suborders-stat-value is-green">
-            {summary ? formatMoney(summary.netPlatformRevenueAmount) : revenueSummaryRes.loading ? "Đang tải…" : "—"}
-          </strong>
-          <small className="tabular-nums">
-            {summary
-              ? `Sau trợ giá voucher sàn (-${formatMoney(summary.totalSystemDiscountAmount)})`
-              : "Phí tính trên đơn trừ trợ giá voucher sàn"}
-          </small>
-        </Card>
+      {activeTab === "suborders" && (
+        <div className="admin-suborders-order-metrics">
+          <Card className="stat-card">
+            <div className="stat-top">
+              <span>Phí sàn theo đơn</span>
+              <span className="stat-icon">
+                <Icon name="percent" size={16} />
+              </span>
+            </div>
+            <strong className="tabular-nums admin-suborders-stat-value">
+              {summary ? formatMoney(summary.totalPlatformFeeAmount) : revenueSummaryRes.loading ? "Đang tải…" : "—"}
+            </strong>
+            <small className="tabular-nums">
+              {summary
+                ? `${summary.settledSubOrders} đơn đã quyết toán · ${summary.pendingSettlementSubOrders} đơn chờ hoàn tất`
+                : "Theo bộ lọc SubOrder hiện tại"}
+            </small>
+          </Card>
 
-        <Card className="stat-card">
-          <div className="stat-top">
-            <span>Tiền seller theo đơn</span>
-            <span className="stat-icon">
-              <Icon name="store" size={16} />
-            </span>
-          </div>
-          <strong className="tabular-nums admin-suborders-stat-value">
-            {summary ? formatMoney(summary.totalSellerReceiveAmount) : revenueSummaryRes.loading ? "Đang tải…" : "—"}
-          </strong>
-          <small className="tabular-nums">
-            {summary
-              ? `Tiền hàng ${formatMoney(summary.totalItemsAmount)} · Ship ${formatMoney(summary.totalShippingFeeAmount)}`
-              : "Tiền seller và phí ship theo đơn"}
-          </small>
-        </Card>
-      </div>
+          <Card className="stat-card">
+            <div className="stat-top">
+              <span>Phí theo đơn sau voucher</span>
+              <span className="stat-icon">
+                <Icon name="coins" size={16} />
+              </span>
+            </div>
+            <strong className="tabular-nums admin-suborders-stat-value is-green">
+              {summary ? formatMoney(summary.netPlatformRevenueAmount) : revenueSummaryRes.loading ? "Đang tải…" : "—"}
+            </strong>
+            <small className="tabular-nums">
+              {summary
+                ? `Sau trợ giá voucher sàn (-${formatMoney(summary.totalSystemDiscountAmount)})`
+                : "Phí tính trên đơn trừ trợ giá voucher sàn"}
+            </small>
+          </Card>
 
-      {/* Filters Card */}
+          <Card className="stat-card">
+            <div className="stat-top">
+              <span>Tiền seller theo đơn</span>
+              <span className="stat-icon">
+                <Icon name="store" size={16} />
+              </span>
+            </div>
+            <strong className="tabular-nums admin-suborders-stat-value">
+              {summary ? formatMoney(summary.totalSellerReceiveAmount) : revenueSummaryRes.loading ? "Đang tải…" : "—"}
+            </strong>
+            <small className="tabular-nums">
+              {summary
+                ? `Tiền hàng ${formatMoney(summary.totalItemsAmount)} · Ship ${formatMoney(summary.totalShippingFeeAmount)}`
+                : "Tiền seller và phí ship theo đơn"}
+            </small>
+          </Card>
+        </div>
+      )}
+
+      <FluidChoiceBar
+        ariaLabel="Đơn con và giao dịch ví"
+        mode="tabs"
+        value={activeTab}
+        onChange={setActiveTab}
+        options={[
+          { value: "suborders", label: `Đơn con (${summary?.totalSubOrders ?? subOrderPaging?.totalCount ?? 0})` },
+          { value: "wallet-credits", label: `Giao dịch ví (${wallet?.totalTransactions ?? 0})` },
+        ]}
+      />
+
       <Card className="card-pad">
         <form className="ops-filters" style={{ margin: 0 }} onSubmit={applySearch}>
-          <label>
-            Tìm mã SubOrder / Vận đơn
-            <input
-              className="field"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Ví dụ: SUB-2026... hoặc mã GHN"
-            />
-          </label>
-          <label>
-            Trạng thái SubOrder
-            <SelectBox
-              ariaLabel="Trạng thái SubOrder"
-              value={status}
-              options={STATUS_OPTIONS}
-              onChange={(v) => {
-                setStatus(v);
-                setSubOrderPage(1);
-              }}
-            />
-          </label>
-          <label>
-            Thanh toán
-            <SelectBox
-              ariaLabel="Phương thức thanh toán"
-              value={paymentMethod}
-              options={PAYMENT_OPTIONS}
-              onChange={(v) => {
-                setPaymentMethod(v);
-                setSubOrderPage(1);
-              }}
-            />
-          </label>
-          <label>
-            Quyết toán hệ thống
-            <SelectBox
-              ariaLabel="Trạng thái cộng hệ thống"
-              value={isEscrowSettled}
-              options={SETTLED_OPTIONS}
-              onChange={(v) => {
-                setIsEscrowSettled(v as "" | "true" | "false");
-                setSubOrderPage(1);
-              }}
-            />
-          </label>
+          {activeTab === "suborders" && (
+            <>
+              <label>
+                Tìm mã đơn con hoặc vận đơn
+                <input
+                  className="field"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Ví dụ: SUB-2026... hoặc mã GHN"
+                />
+              </label>
+              <label>
+                Trạng thái đơn con
+                <SelectBox
+                  ariaLabel="Trạng thái đơn con"
+                  value={status}
+                  options={STATUS_OPTIONS}
+                  onChange={(v) => {
+                    setStatus(v);
+                    setSubOrderPage(1);
+                  }}
+                />
+              </label>
+              <label>
+                Thanh toán
+                <SelectBox
+                  ariaLabel="Phương thức thanh toán"
+                  value={paymentMethod}
+                  options={PAYMENT_OPTIONS}
+                  onChange={(v) => {
+                    setPaymentMethod(v);
+                    setSubOrderPage(1);
+                  }}
+                />
+              </label>
+              <label>
+                Quyết toán hệ thống
+                <SelectBox
+                  ariaLabel="Trạng thái quyết toán"
+                  value={isEscrowSettled}
+                  options={SETTLED_OPTIONS}
+                  onChange={(v) => {
+                    setIsEscrowSettled(v as "" | "true" | "false");
+                    setSubOrderPage(1);
+                  }}
+                />
+              </label>
+            </>
+          )}
           <label>
             Từ ngày
             <DatePicker
@@ -343,27 +364,21 @@ export function AdminSubOrderRevenueScreen() {
             />
           </label>
           <div className="admin-suborders-filter-actions">
-            <button type="submit" className="button button-primary">
+            {activeTab === "suborders" && <button type="submit" className="button button-primary">
               <Icon name="search" size={15} />
               Tìm kiếm
-            </button>
-            <button type="button" className="button button-secondary" onClick={resetFilters}>
-              Đặt lại
+            </button>}
+            <button type="button" className="button button-secondary" onClick={activeTab === "suborders" ? resetFilters : () => {
+              setFromDate("");
+              setToDate("");
+              setWalletPage(1);
+              setSubOrderPage(1);
+            }}>
+              {activeTab === "suborders" ? "Đặt lại" : "Xóa lọc ngày"}
             </button>
           </div>
         </form>
       </Card>
-
-      <FluidChoiceBar
-        ariaLabel="Chế độ xem SubOrder và Ví Hệ Thống"
-        mode="tabs"
-        value={activeTab}
-        onChange={setActiveTab}
-        options={[
-          { value: "suborders", label: `Danh sách SubOrder (${summary?.totalSubOrders ?? subOrderPaging?.totalCount ?? 0})` },
-          { value: "wallet-credits", label: `Lịch sử cộng tiền Ví Hệ Thống (${wallet?.totalTransactions ?? 0})` },
-        ]}
-      />
 
       {activeTab === "suborders" ? (
         <Card>
@@ -377,17 +392,12 @@ export function AdminSubOrderRevenueScreen() {
                   Hoàn tất: <strong>{summary.completedSubOrders}</strong>
                 </span>
                 <span>
-                  Đã cộng ví hệ thống: <strong>{summary.settledSubOrders}</strong>
+                  Đã quyết toán: <strong>{summary.settledSubOrders}</strong>
                 </span>
                 <span>
                   Tổng chiết khấu: <strong className="admin-suborders-fee-amount">{formatMoney(summary.totalPlatformFeeAmount)}</strong>
                 </span>
               </div>
-              {wallet?.systemWalletId && (
-                <div className="admin-suborders-subtext">
-                  ID Ví hệ thống: <CopyableId id={wallet.systemWalletId} />
-                </div>
-              )}
             </div>
           )}
 
@@ -516,27 +526,13 @@ export function AdminSubOrderRevenueScreen() {
         </Card>
       ) : (
         <Card>
-          <div className="admin-suborders-summary-strip">
-            <div className="admin-suborders-summary-strip-metrics tabular-nums">
-              <span>
-                Số dư hiện tại:{" "}
-                <strong className="admin-suborders-fee-amount">
-                  {wallet?.systemWalletId ? formatMoney(wallet.currentBalance) : wallet ? "Chưa có ví" : "—"}
-                </strong>
-              </span>
-              <span>
-                Tổng cộng theo bộ lọc ngày:{" "}
-                <strong>{wallet ? formatMoney(wallet.filteredCreditedAmount) : "—"}</strong>
-              </span>
-              <span>
-                Tổng cộng mọi thời điểm:{" "}
-                <strong>{wallet ? formatMoney(wallet.allTimeCreditedAmount) : "—"}</strong>
-              </span>
+          <div className="admin-revenue-wallet-history">
+            <div>
+              <h2>Lịch sử ghi có phí sàn</h2>
+              <p>{fromDate || toDate ? "Các giao dịch theo ngày đã chọn" : "Tất cả giao dịch ghi có"}</p>
             </div>
-            {wallet?.systemWalletId && (
-              <div className="admin-suborders-subtext">
-                Ví doanh thu sàn: <CopyableId id={wallet.systemWalletId} />
-              </div>
+            {wallet?.systemWalletId && !platformRevenueRes.error && (
+              <div><span>Tổng ghi có trong kỳ</span><strong>{formatMoney(wallet.filteredCreditedAmount)}</strong></div>
             )}
           </div>
 
@@ -544,17 +540,17 @@ export function AdminSubOrderRevenueScreen() {
             loading={platformRevenueRes.loading && !platformRevenueRes.data}
             error={platformRevenueRes.error}
             empty={walletItems.length === 0}
-            emptyTitle="Chưa có giao dịch ghi có phí sàn theo bộ lọc"
+            emptyTitle={wallet?.systemWalletId ? "Chưa có giao dịch ghi có trong kỳ" : "Ví doanh thu chưa được khởi tạo"}
             onRetry={platformRevenueRes.reload}
           >
             <div className="table-scroll">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Thời điểm cộng</th>
+                    <th>Ngày ghi có</th>
                     <th>Mã giao dịch</th>
-                    <th>SubOrder đối chiếu</th>
-                    <th className="text-right">Tiền cộng hệ thống</th>
+                    <th>Đơn con</th>
+                    <th className="text-right">Tiền ghi có</th>
                     <th className="text-right">Số dư trước → sau</th>
                     <th>Ghi chú</th>
                   </tr>
@@ -589,7 +585,7 @@ export function AdminSubOrderRevenueScreen() {
                         {formatMoney(tx.balanceBefore)} → <strong>{formatMoney(tx.balanceAfter)}</strong>
                       </td>
                       <td>
-                        <TruncatedText text={tx.note ?? "PlatformFeeCredit"} label="Ghi chú" maxWidth={260} />
+                        <TruncatedText text={tx.note ?? "Ghi có phí sàn"} label="Ghi chú" maxWidth={260} />
                       </td>
                     </tr>
                   ))}

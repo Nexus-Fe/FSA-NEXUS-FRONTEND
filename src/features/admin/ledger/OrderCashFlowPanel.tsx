@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CopyableId } from "@/components/ui/CopyableId";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
+import { Icon } from "@/components/ui/Icon";
 import { AdminPagination, Card, NoData } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
@@ -182,8 +183,6 @@ export function OrderCashFlowPanel() {
     ["Thực nhận của sàn", totals?.netPlatformRevenue,
       "Chiết khấu thực ghi vào ví sàn, trừ voucher sàn đã tài trợ."],
     ["Seller đã nhận", totals?.sellerCredits, "Tiền quyết toán và trợ giá đã vào ví seller trong kỳ."],
-    ["Ví doanh thu hiện tại", wallet.data?.platformWalletBalance,
-      wallet.data && wallet.data.platformWalletBalance == null ? "Chưa có ví doanh thu sàn." : "Số dư hiện tại của ví nhận phí sàn."],
     ["Phí phải trả GHN", totals && otherShipping != null ? totals.simulatedShipping + otherShipping : null, "Tính theo phí ship của các đơn con đã quyết toán."],
     ["Phí sàn đã ghi có", totals?.platformFees, "Tổng giao dịch ghi có thành công."],
     ["Voucher sàn · toàn thời gian", vouchers.data?.platformVoucherDiscountAmount,
@@ -192,14 +191,35 @@ export function OrderCashFlowPanel() {
   ] as const;
 
   const heldMetrics = [
-    ["Ví giữ hộ hiện tại", wallet.data?.orderEscrowBalance, "Số dư giữ cho đơn hàng, gồm tiền hàng và ship chưa phân bổ."],
     ["Phí ship buyer đã trả, đang giữ", shipping.data?.heldShipping, "Phí giao hàng của đơn trả trước đang chờ quyết toán."],
     ["Chiết khấu chờ ghi có", shipping.data?.heldPlatformFees, "Phần của sàn khi các đơn đang giữ được quyết toán."],
     ["Voucher chờ quyết toán", shipping.data?.heldVoucherFunding, "Phần sàn tài trợ cho các đơn đang giữ."],
     ["Dự kiến trả seller", shipping.data?.heldForSellers, "Phần seller của đơn đã thanh toán, đang chờ quyết toán."],
   ] as const;
 
+  const wallets = [
+    { title: "Ví doanh thu sàn", balance: wallet.data?.platformWalletBalance,
+      hint: "Số dư nhận phí sàn đã ghi có.", missing: "Ví doanh thu chưa được khởi tạo." },
+    { title: "Ví giữ hộ đơn hàng", balance: wallet.data?.orderEscrowBalance,
+      hint: "Tiền buyer đã trả đang chờ phân bổ.", missing: "Chưa có dữ liệu giữ hộ." },
+  ];
+
   return <div className="page-stack">
+    <section className="journal-wallets" aria-label="Số dư ví hiện tại">
+      {wallets.map(({ title, balance, hint, missing }, index) => <Card key={title}
+        className={index === 0 ? "journal-wallet is-revenue" : "journal-wallet"}>
+        <div className="journal-wallet-heading">
+          <span className="journal-wallet-icon"><Icon name="wallet" size={22} /></span>
+          <h2>{title}</h2>
+        </div>
+        {balance != null ? <>
+          <p className="journal-wallet-balance">{formatMoney(balance)}</p>
+          <p className="journal-wallet-caption">{hint}</p>
+        </> : <p className="journal-wallet-caption" role="status">
+          {wallet.loading ? "Đang tải số dư…" : wallet.error ? "Không tải được số dư." : missing}
+        </p>}
+      </Card>)}
+    </section>
     <Card className="card-pad">
       <form className="ops-filters cash-flow-filters" onSubmit={(event) => {
         event.preventDefault();
@@ -223,13 +243,13 @@ export function OrderCashFlowPanel() {
         <button type="button" className="button button-secondary" onClick={() => { wallet.reload(); shipping.reload(); vouchers.reload(); }}>Làm mới</button>
       </form>
       {rangeError && <p role="alert">{rangeError}</p>}
-      <p>Số dư ví và phần dự kiến trả seller tính tại thời điểm hiện tại. Các khoản thu, chi tính theo kỳ đã chọn.</p>
+      <p>Bộ lọc áp dụng cho giao dịch và biểu đồ. Số dư ví và tiền chờ phân bổ được hiển thị tại thời điểm hiện tại.</p>
     </Card>
     <div className="journal-nav"><FluidChoiceBar options={tabs} value={tab} onChange={setTab} ariaLabel="Sổ dòng tiền" compact /></div>
     {wallet.error && <ErrorState cause={wallet.error} operation="read" onRetry={wallet.reload} />}
     {shipping.error && <ErrorState cause={shipping.error} operation="read" onRetry={shipping.reload} />}
     {tab === "overview" && <div role="tabpanel" aria-label="Tổng quan" className="page-stack">
-      {([{ title: "Tiền đã ghi nhận", items: metrics }, { title: "Tiền đang giữ và chờ phân bổ", items: heldMetrics }]).map(({ title, items }) =>
+      {([{ title: "Thu và phân bổ", items: metrics }, { title: "Tiền giữ hộ chờ phân bổ", items: heldMetrics }]).map(({ title, items }) =>
         <section key={title}><h2>{title}</h2><div className="journal-overview">
           {items.map(([label, amount, hint]) => <Card key={label} className="journal-kpi">
             <div><h3>{label}</h3><p className="journal-kpi-amount">{amount == null ? "—" : formatMoney(amount)}</p>
