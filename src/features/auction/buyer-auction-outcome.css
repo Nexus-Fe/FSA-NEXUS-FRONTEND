@@ -1,0 +1,37 @@
+.buyer-auction-outcome {
+  display: grid;
+  gap: 14px;
+}
+.buyer-auction-outcome-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.buyer-auction-outcome h2,
+.buyer-auction-outcome p,
+.buyer-auction-outcome dl { margin: 0; }
+.buyer-auction-outcome-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+.buyer-auction-outcome[data-winner="true"] .buyer-auction-outcome-icon {
+  background: #fff1cc;
+  color: #81510a;
+}
+.buyer-auction-outcome-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 10px;
+}
+.buyer-auction-outcome-facts div,
+.buyer-auction-outcome-confirm {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.buyer-auction-outcome-facts dd { margin: 3px 0 0; font-weight: 700; }
+.buyer-auction-outcome-confirm { display: grid; gap: 10px; }

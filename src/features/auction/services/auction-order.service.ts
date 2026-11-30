@@ -65,5 +65,6 @@ export const auctionOrderService = {
   pay: async (id: string) => unwrap(await api.post<ApiResponse<{ status: string }> | { status: string }>(`${path(id)}/pay`)),
   accept: (id: string) => api.post(`${path(id)}/accept`, { note: null }),
   reject: (id: string, reasonNote: string) => api.post(`${path(id)}/reject`, { reasonNote, reasonCode: "SellerRejected" }),
+  cancel: (id: string, reason: string) => api.post(`${path(id)}/cancel`, { reason }),
   confirmReceipt: (id: string) => api.post(`${path(id)}/confirm-receipt`),
 };

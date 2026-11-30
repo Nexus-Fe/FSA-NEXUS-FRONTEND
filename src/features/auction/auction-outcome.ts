@@ -62,7 +62,7 @@ function depositNote(result: AuctionResult, won: boolean, userId: string | null 
     case "PENDING": return " Khoản cọc của bạn đang được xác nhận.";
     case "RELEASED": return " Khoản cọc của bạn đã được hoàn lại vào Ví Nexus.";
     // A buyer who still holds the right pays with the deposit; anyone else lost it for not paying in time.
-    case "CAPTURED": return won ? " Khoản cọc đã được trừ vào đơn hàng." : " Khoản cọc đã bị khấu trừ theo chính sách vì quá hạn thanh toán.";
+    case "CAPTURED": return won ? " Khoản cọc đã được trừ vào đơn hàng." : " Khoản cọc đã bị khấu trừ theo quy định của phiên.";
     default: return "";
   }
 }
@@ -89,7 +89,7 @@ export function describeOutcome(result: AuctionResult, userId: string | null | u
   if (won) return outcome(result.orderId ? "Bạn đã thắng phiên này" : "Bạn đang giữ quyền mua, chờ xác nhận", result.orderId ? "" : "Đơn hàng hoặc quyết định bán dưới giá sàn đang được xử lý.");
   if (lostRight) return outcome(
     phase === "SECOND_CHANCE_OFFERED" ? "Quyền mua đã chuyển cho người về nhì" : "Bạn đã mất quyền mua sản phẩm này",
-    "Đơn thắng đấu giá đã quá hạn thanh toán, nên hệ thống đã mời người đặt giá kế tiếp hoặc đóng phiên.");
+    "Quyền mua đã kết thúc. Hệ thống có thể chuyển lời mời cho người xếp sau đủ điều kiện.");
   if (hasOffer) return outcome("Bạn được mời mua sản phẩm này", "Người thắng trước không hoàn tất. Hãy phản hồi lời mời trước hạn trong mục lời mời.");
 
   switch (phase) {
