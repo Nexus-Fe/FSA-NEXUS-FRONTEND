@@ -2718,7 +2718,7 @@ export function SellerOrdersScreen() {
       showToast(okMsg, "success");
       resource.reload();
     } catch (reason) {
-      setActionError(msg(reason as Error));
+      setActionError(describeShipmentRetryFailure(reason).message);
       resource.reload();
     } finally {
       setBusyId(null);
@@ -2955,7 +2955,7 @@ export function SellerOrderDetailScreen() {
       resource.reload();
       shipmentInfo.reload();
     } catch (reason) {
-      setActionError(msg(reason as Error));
+      setActionError(describeShipmentRetryFailure(reason).message);
       resource.reload();
       shipmentInfo.reload();
     } finally {
@@ -3578,6 +3578,37 @@ export function SellerShopScreen() {
   }
 
   const formResetKey = `${state.formKey}:${state.resetVersion}`;
+  const [identityBusy, setIdentityBusy] = useState(false);
+  const [identityError, setIdentityError] = useState("");
+  const [identitySaved, setIdentitySaved] = useState(false);
+
+  async function saveIdentity(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (identityBusy) return;
+    const form = event.currentTarget;
+    const identityCardNumber = String(new FormData(form).get("identityCardNumber") ?? "").trim();
+    setIdentitySaved(false);
+    if (!/^(?:[0-9]{9}|[0-9]{12})$/.test(identityCardNumber)) {
+      setIdentityError("Số CCCD/CMND cần có 9 hoặc 12 chữ số.");
+      return;
+    }
+    setIdentityBusy(true);
+    setIdentityError("");
+    try {
+      await sellerService.updateProfile({ identityCardNumber });
+      form.reset();
+      setIdentitySaved(true);
+    } catch (reason) {
+      const code = reason instanceof ApiError ? reason.errorCode : undefined;
+      setIdentityError(code === "IDENTITY_CARD_ALREADY_USED"
+        ? "Số CCCD/CMND này đã được dùng cho gian hàng khác."
+        : code === "VAL_INVALID_IDENTITY_CARD"
+          ? "Số CCCD/CMND cần có 9 hoặc 12 chữ số."
+          : "Chưa thể cập nhật số CCCD/CMND. Vui lòng thử lại.");
+    } finally {
+      setIdentityBusy(false);
+    }
+  }
 
   return (
     <SellerShopDispatchContext.Provider value={dispatch}>
@@ -3672,6 +3703,23 @@ export function SellerShopScreen() {
             </form>
           </Card>
         </div>
+        {shop.data && <Card className="card-pad seller-shop-editor">
+          <h2>Thông tin định danh</h2>
+          <form className="auth-fields" onSubmit={(event) => void saveIdentity(event)}>
+            <label className="field-wrap">Số CCCD/CMND mới
+              <input className="field" name="identityCardNumber" type="password" inputMode="numeric"
+                autoComplete="off" maxLength={12} required disabled={identityBusy}
+                onChange={() => { setIdentityError(""); setIdentitySaved(false); }} />
+            </label>
+            {identityError && <p className="form-error" role="alert">{identityError}</p>}
+            {identitySaved && <p className="form-success" role="status">Đã cập nhật số CCCD/CMND.</p>}
+            <div className="action-row">
+              <button type="submit" className="button button-primary" disabled={identityBusy}>
+                {identityBusy ? "Đang lưu…" : "Lưu số định danh"}
+              </button>
+            </div>
+          </form>
+        </Card>}
         {state.saved && (
           <div className="app-notification" role="status" aria-live="polite" aria-atomic="true">
             <span className="app-notification-mark" aria-hidden="true">✓</span>

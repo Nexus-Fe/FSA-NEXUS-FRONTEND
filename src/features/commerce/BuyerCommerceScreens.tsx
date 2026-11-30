@@ -584,8 +584,8 @@ export function CheckoutScreen() {
   const [voucherModalOpen, setVoucherModalOpen] = useState(false);
   const [selectedVoucherDetails, setSelectedVoucherDetails] = useState<VoucherCalcInput[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<"Wallet" | "Cod" | "Stripe">("Wallet");
-  const [carrierCode, setCarrierCode] = useState<"GHN" | "SIMULATOR">("GHN");
-  const carrierLabel = carrierCode === "SIMULATOR" ? "Vận chuyển Mô phỏng (Simulator)" : "Giao Hàng Nhanh (GHN)";
+  const carrierCode = ghnCheck.state === "unverifiable" ? "SIMULATOR" : "GHN";
+  const carrierLabel = "Giao hàng tiêu chuẩn";
   // The result of the last order attempt is unknown: ordering stays locked (kept per browser tab) until the buyer has checked.
   const [unknownOutcome, setUnknownOutcome] = useState(() =>
     typeof window === "undefined" ? false : readUnknownOrderMarker(window.sessionStorage) !== null);
@@ -666,31 +666,14 @@ export function CheckoutScreen() {
 
   const lastAutoQuotedRef = useRef<string>("");
   useEffect(() => {
-    const canAutoQuote =
-      carrierCode === "SIMULATOR"
-        ? isShippingComplete && items.length > 0
-        : shippingConfirmed && !editingShipping && isShippingComplete && items.length > 0 && !ghnWriteBlock(ghnCheck);
+    const canAutoQuote = shippingConfirmed && !editingShipping && isShippingComplete &&
+      items.length > 0 && (carrierCode === "SIMULATOR" || !ghnWriteBlock(ghnCheck));
     if (!canAutoQuote || quoteReady || quoting || quoteLock.current) return;
     if (lastAutoQuotedRef.current === quoteKey) return;
     lastAutoQuotedRef.current = quoteKey;
     void fetchQuote(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shippingConfirmed, editingShipping, quoteKey, quoteReady, isShippingComplete, ghnCheck.state, items.length, carrierCode]);
-
-  function selectCarrier(nextCarrier: "GHN" | "SIMULATOR") {
-    setCarrierCode(nextCarrier);
-    setQuoteError("");
-    setSubmitError("");
-    lastAutoQuotedRef.current = "";
-    if (nextCarrier === "SIMULATOR") {
-      setGhn((current) => ({
-        ...current,
-        provinceId: current.provinceId ?? (current.provinceName.trim() ? 202 : null),
-        districtId: current.districtId ?? (current.districtName.trim() ? 1442 : null),
-        wardCode: current.wardCode || (current.wardName.trim() ? "20101" : ""),
-      }));
-    }
-  }
 
   const checkoutProductIds = [...new Set(items.map((item) => item.productId).filter(Boolean))];
   const checkoutProducts = useApiResource(checkoutProductIds.length ? `checkout-products:${checkoutProductIds.join(",")}` : null, async (signal) => {
@@ -970,35 +953,12 @@ export function CheckoutScreen() {
       <section className="checkout-panel" aria-labelledby="checkout-address-heading"><div className="checkout-panel-heading"><div><h1 id="checkout-address-heading">Địa chỉ nhận hàng</h1><p>Điền thông tin để xem tổng thanh toán trước khi đặt hàng.</p></div></div>
         {shippingConfirmed && !editingShipping && <div className="checkout-address-review"><div><span>Liên hệ</span><strong>{form.receiverName} · {form.phone}</strong>{extra.email && <small>{extra.email}</small>}</div><div><span>Giao tới</span><strong>{formatAddressLine(form.address, ghn)}</strong></div>{!submitting && !unknownOutcome && <button className="button button-secondary" type="button" onClick={() => { setEditingShipping(true); setSubmitError(""); setQuoteError(""); }}>Sửa thông tin</button>}</div>}
         <form className="checkout-form" onSubmit={(e) => void handleCheckoutSubmit(e)} noValidate>
-          <fieldset className="checkout-payment-methods" disabled={unknownOutcome || quoting || submitting} style={{ marginBottom: 16 }}>
-            <legend>Đơn vị vận chuyển</legend>
-            <label className={"checkout-payment-choice" + (carrierCode === "GHN" ? " is-selected" : "")}>
-              <input
-                type="radio"
-                name="carrierCode"
-                value="GHN"
-                checked={carrierCode === "GHN"}
-                onChange={() => selectCarrier("GHN")}
-              />
-              <span>
-                <strong>Giao Hàng Nhanh (GHN)</strong>
-                <small>Tính cước động theo khoảng cách &amp; khối lượng kiện hàng.</small>
-              </span>
-            </label>
-            <label className={"checkout-payment-choice" + (carrierCode === "SIMULATOR" ? " is-selected" : "")}>
-              <input
-                type="radio"
-                name="carrierCode"
-                value="SIMULATOR"
-                checked={carrierCode === "SIMULATOR"}
-                onChange={() => selectCarrier("SIMULATOR")}
-              />
-              <span>
-                <strong>Vận chuyển Mô phỏng (Simulator)</strong>
-                <small>Cước cố định 25.000đ · Hỗ trợ nhập địa chỉ thủ công khi GHN gián đoạn.</small>
-              </span>
-            </label>
-          </fieldset>
+          <div className="checkout-payment-choice is-selected">
+            <span>
+              <strong>{carrierLabel}</strong>
+              <small>Phí giao hàng sẽ hiển thị sau khi xác nhận địa chỉ.</small>
+            </span>
+          </div>
 
           {(!shippingConfirmed || editingShipping) && <>
           <SavedAddressPicker onPick={(saved) => { setForm({ receiverName: saved.recipientName, phone: saved.phone, address: saved.addressLine }); setGhn(toGhnSelection(saved)); setErrors({}); setSubmitError(""); setQuoteError(""); }} />
@@ -1010,7 +970,7 @@ export function CheckoutScreen() {
           <GhnLocationSelect
             value={ghn}
             errors={errors}
-            allowManualFallback={carrierCode === "SIMULATOR"}
+            allowManualFallback
             onCheck={setGhnCheck}
             onChange={(next) => { setGhn(next); setErrors((current) => ({ ...current, province: undefined, district: undefined, ward: undefined })); setSubmitError(""); }}
           />
