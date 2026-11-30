@@ -50,6 +50,7 @@ export const ROUTES = {
     product: (id: string) => "/seller/products/" + encodeURIComponent(id),
     editProduct: (id: string) => "/seller/products/" + encodeURIComponent(id) + "/edit",
     shop: "/seller/shop",
+    shopManagement: "/seller/shop-management",
     notifications: "/seller/notifications",
     newProduct: "/seller/products/new",
     newAuctionProduct: "/seller/products/auction/new",

@@ -1,4 +1,5 @@
 import { ApiError, api, type ApiResponse } from "@/lib/api/client";
+import type { SellerShowcaseConfig } from "../shop-showcase-state";
 
 export type SellerRegistrationStatus = "PENDING" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED";
 
@@ -372,4 +373,16 @@ export const sellerService = {
 
   resendOtp: (businessEmail: string) =>
     api.post<ApiResponse<unknown>>("/api/v1/sellers/otp/resend", { businessEmail }),
+
+  getMyShowcase: (signal?: AbortSignal) =>
+    api.get<ApiResponse<SellerShowcaseConfig> | SellerShowcaseConfig>("/api/v1/sellers/showcase", { signal }),
+
+  updateMyShowcase: (payload: Omit<SellerShowcaseConfig, "updatedAt">) =>
+    api.put<ApiResponse<SellerShowcaseConfig> | SellerShowcaseConfig>("/api/v1/sellers/showcase", payload),
+
+  getPublicShowcase: (sellerId: string, signal?: AbortSignal) =>
+    api.get<ApiResponse<SellerShowcaseConfig> | SellerShowcaseConfig>(
+      `/api/v1/sellers/${encodeURIComponent(sellerId)}/showcase`,
+      { signal },
+    ),
 };

@@ -122,3 +122,100 @@ test("a warehouse is ready only with its province, district and ward; one made b
   assert.equal(warehouseReadiness({ provinceId: 202, districtId: 1442, wardCode: " " }), "incomplete");
   assert.equal(warehouseReadiness(null), "none");
 });
+
+import {
+  createInitialShopShowcaseState,
+  MAX_PINNED_AUCTIONS,
+  MAX_PINNED_PRODUCTS,
+  resolveShowcaseAuctions,
+  shopShowcaseReducer,
+} from "../src/features/seller/shop-showcase-state.ts";
+
+test("shopShowcaseReducer enforces max 6 pinned products, supports reordering, badges, product vouchers and reset", () => {
+  let state = createInitialShopShowcaseState();
+  for (let i = 1; i <= MAX_PINNED_PRODUCTS; i += 1) {
+    state = shopShowcaseReducer(state, { type: "TOGGLE_PIN_PRODUCT", productId: `p-${i}`, defaultVoucherCode: i === 1 ? "SALE20K" : null });
+  }
+  assert.equal(state.config.featuredSection.pinnedProducts.length, MAX_PINNED_PRODUCTS);
+  assert.equal(state.config.featuredSection.pinnedProducts[0].voucherCode, "SALE20K");
+
+  // 7th product is rejected with a clear message
+  const overflow = shopShowcaseReducer(state, { type: "TOGGLE_PIN_PRODUCT", productId: "p-7" });
+  assert.equal(overflow.config.featuredSection.pinnedProducts.length, MAX_PINNED_PRODUCTS);
+  assert.ok(overflow.error.includes("6"));
+
+  // Move 2nd product up and update badge + voucher
+  state = shopShowcaseReducer(state, { type: "MOVE_PRODUCT", index: 1, direction: "up" });
+  assert.equal(state.config.featuredSection.pinnedProducts[0].productId, "p-2");
+  state = shopShowcaseReducer(state, { type: "SET_PRODUCT_BADGE", productId: "p-2", badge: "BESTSELLER" });
+  state = shopShowcaseReducer(state, { type: "SET_PRODUCT_VOUCHER", productId: "p-2", voucherCode: "TOP10" });
+  assert.equal(state.config.featuredSection.pinnedProducts[0].badge, "BESTSELLER");
+  assert.equal(state.config.featuredSection.pinnedProducts[0].voucherCode, "TOP10");
+
+  // Reset restores baseline cleanly
+  state = shopShowcaseReducer(state, { type: "RESET_DRAFT" });
+  assert.equal(state.dirty, false);
+  assert.equal(state.config.featuredSection.pinnedProducts.length, 0);
+});
+
+test("shopShowcaseReducer manages auctionSection settings, mode, max 6 pinned auctions, and reordering", () => {
+  let state = createInitialShopShowcaseState();
+  state = shopShowcaseReducer(state, { type: "SET_AUCTION_TITLE", title: "Đấu giá hôm nay" });
+  state = shopShowcaseReducer(state, { type: "SET_AUCTION_DESCRIPTION", description: "Trả giá trực tiếp" });
+  state = shopShowcaseReducer(state, { type: "SET_AUCTION_MODE", mode: "PINNED" });
+  for (let i = 1; i <= MAX_PINNED_AUCTIONS; i += 1) {
+    state = shopShowcaseReducer(state, { type: "TOGGLE_PIN_AUCTION", auctionId: `a-${i}` });
+  }
+  assert.equal(state.config.auctionSection.pinnedAuctionIds.length, MAX_PINNED_AUCTIONS);
+  const overflow = shopShowcaseReducer(state, { type: "TOGGLE_PIN_AUCTION", auctionId: "a-7" });
+  assert.equal(overflow.config.auctionSection.pinnedAuctionIds.length, MAX_PINNED_AUCTIONS);
+  assert.ok(overflow.error.includes("6"));
+
+  state = shopShowcaseReducer(state, { type: "MOVE_AUCTION", index: 1, direction: "up" });
+  assert.equal(state.config.auctionSection.pinnedAuctionIds[0], "a-2");
+
+  state = shopShowcaseReducer(state, { type: "TOGGLE_AUCTION_ENABLED", enabled: false });
+  assert.equal(state.config.auctionSection.enabled, false);
+});
+
+test("resolveShowcaseAuctions handles AUTO_TODAY (running + scheduled today) and PINNED order", () => {
+  const now = new Date(2026, 10, 30, 10, 0, 0);
+  const todayStart = new Date(2026, 10, 30, 14, 0, 0).toISOString();
+  const todayEnd = new Date(2026, 10, 30, 16, 0, 0).toISOString();
+  const tomorrowStart = new Date(2026, 11, 1, 9, 0, 0).toISOString();
+  const tomorrowEnd = new Date(2026, 11, 1, 11, 0, 0).toISOString();
+
+  const auctions = [
+    { auctionId: "a-sched-today", status: "SCHEDULED", scheduledStartAt: todayStart, scheduledEndAt: todayEnd },
+    { auctionId: "a-running", status: "RUNNING", scheduledStartAt: todayStart, scheduledEndAt: todayEnd },
+    { auctionId: "a-tomorrow", status: "SCHEDULED", scheduledStartAt: tomorrowStart, scheduledEndAt: tomorrowEnd },
+    { auctionId: "a-ended", status: "ENDED", scheduledStartAt: todayStart, scheduledEndAt: todayEnd },
+  ];
+
+  const autoResolved = resolveShowcaseAuctions(
+    auctions,
+    { enabled: true, title: "", description: "", mode: "AUTO_TODAY", pinnedAuctionIds: [] },
+    now,
+  );
+  assert.deepEqual(
+    autoResolved.map((a) => a.auctionId),
+    ["a-running", "a-sched-today"],
+  );
+
+  const pinnedResolved = resolveShowcaseAuctions(
+    auctions,
+    { enabled: true, title: "", description: "", mode: "PINNED", pinnedAuctionIds: ["a-tomorrow", "a-ended", "a-running"] },
+    now,
+  );
+  assert.deepEqual(
+    pinnedResolved.map((a) => a.auctionId),
+    ["a-tomorrow", "a-running"],
+  );
+
+  const disabled = resolveShowcaseAuctions(
+    auctions,
+    { enabled: false, title: "", description: "", mode: "AUTO_TODAY", pinnedAuctionIds: [] },
+    now,
+  );
+  assert.equal(disabled.length, 0);
+});

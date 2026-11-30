@@ -27,6 +27,10 @@ export const buyerNavigationSections: NavigationSection[] = [
     item: { label: "Sản phẩm", href: ROUTES.catalog.index, icon: "grid" },
   },
   {
+    kind: "item",
+    item: { label: "Gian hàng", href: ROUTES.catalog.shops, icon: "store" },
+  },
+  {
     kind: "group",
     group: {
       id: "buyer-auctions",
@@ -78,6 +82,7 @@ export const sellerNavigationSections: NavigationSection[] = [
         { label: "Sản phẩm đấu giá", href: ROUTES.seller.auctionProducts, icon: "gavel" },
         { label: "Quản lý kho", href: ROUTES.seller.inventory, icon: "warehouse" },
         { label: "Hồ sơ gian hàng", href: ROUTES.seller.shop, icon: "store" },
+        { label: "Quản lý gian hàng", href: ROUTES.seller.shopManagement, icon: "sliders" },
       ],
     },
   },

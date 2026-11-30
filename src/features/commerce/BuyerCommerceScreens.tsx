@@ -476,8 +476,8 @@ export function CartScreen() {
                 <span className="cart-shop-count tabular-nums">({shopSelectedCount}/{group.length})</span>
               </label>
               {CART_UUID_REGEX.test(sellerId) && (
-                <Link className="cart-shop-link" href={ROUTES.catalog.shop(sellerId)}>
-                  Xem shop
+                <Link className="cart-shop-link" href={`${ROUTES.catalog.shop(sellerId)}?tab=products`}>
+                  Mua thêm từ shop
                 </Link>
               )}
             </div>

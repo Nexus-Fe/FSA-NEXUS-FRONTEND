@@ -14,6 +14,15 @@ async function auctionList(path: string, signal?: AbortSignal): Promise<ApiRespo
 
 export const auctionService = {
   list: (page = 1, pageSize = 20, status?: AuctionStatus | "ALL", signal?: AbortSignal) => auctionList(`/api/v1/auctions${query(page, pageSize, status)}`, signal),
+  listBySeller: async (sellerId: string, page = 1, pageSize = 30, status?: AuctionStatus | "ALL", signal?: AbortSignal) => {
+    const encodedSellerId = encodeURIComponent(sellerId);
+    const res = await auctionList(`/api/v1/auctions${query(page, pageSize, status)}&sellerId=${encodedSellerId}`, signal);
+    const normalizedId = sellerId.trim().toLowerCase();
+    return envelope({
+      ...res.data,
+      items: res.data.items.filter((item) => !item.sellerId || item.sellerId.trim().toLowerCase() === normalizedId),
+    });
+  },
   adminList: (page = 1, pageSize = 20, status?: AuctionStatus | "ALL", signal?: AbortSignal) => auctionList(`/api/v1/admin/auctions${query(page, pageSize, status)}`, signal),
   sellerList: (page = 1, status?: AuctionStatus | "ALL", signal?: AbortSignal) => auctionList(`/api/v1/seller/auctions${query(page, 20, status)}`, signal),
   detail: async (id: string, signal?: AbortSignal) => {
