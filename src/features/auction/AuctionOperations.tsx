@@ -4,8 +4,6 @@ import Link from "next/link";
 import { TimeControlsPanel } from "./TimeControlsPanel";
 import { AuctionOpsActions } from "./AuctionOpsActions";
 import { describeAuctionPriceFailure, parseOptionalAmount, reserveRestrictionText, validateAuctionPrices } from "./auction-prices";
-import { SellerReserveApprovalPanel } from "./SellerReserveApprovalPanel";
-import { mayAnswerBelowReserve } from "./reserve-approval";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Badge, ButtonLink, Card, clickableRowProps, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
@@ -18,7 +16,6 @@ import { catalogService } from "@/features/catalog";
 import { useSession } from "@/components/auth/SessionProvider";
 import { sellerService } from "@/features/seller";
 import { SellerAuctionStats } from "./SellerAuctionStats";
-import { AuctionOrderSellerActions } from "./AuctionOrderSellerActions";
 import { AuctionBidLeaderboard } from "./AuctionBidLeaderboard";
 import { auctionService } from "./services/auction.service";
 import { isEditableBeforeStart } from "./contract";
@@ -519,7 +516,7 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
   );
 }
 
-export function SellerAuctionResultScreen() { const id = String(useParams<{ id: string }>().id ?? ""); const resource = useApiResource(isAuctionId(id) ? `seller-result:${id}` : null, (signal) => auctionService.result(id, signal).then((response) => response.data)); const result = resource.data; return <div className="auction-surface"><PageHeading title="Kết quả phiên đấu giá" description={`Phiên ${id}`} />{resource.error && <p role="alert" className="notice">{message(resource.error)}</p>}{resource.loading ? <NoData title="Đang tải kết quả…" /> : result ? <><Card className="card-pad"><Badge tone={auctionStatusTone(result.status)}>{statusLabel(result.status)}</Badge><h2>{result.hasWinner ? "Đã xác định người thắng" : "Chưa có người thắng"}</h2><div className="info-row"><span>Người thắng</span><strong>{result.winnerDisplayName ?? result.winnerId ?? "—"}</strong></div><div className="info-row"><span>Giá cuối</span><strong>{formatMoney(result.finalPriceAmount)}</strong></div><div className="info-row"><span>Đơn hàng</span><strong>{result.orderId ?? "Chưa có"}</strong></div><div className="info-row"><span>Hạn thanh toán</span><strong>{dateText(result.paymentDeadlineAt)}</strong></div><ButtonLink href={ROUTES.seller.auction(id)} variant="secondary">Về chi tiết phiên</ButtonLink></Card>{mayAnswerBelowReserve(result) && <SellerReserveApprovalPanel auctionId={id} deadline={result.settlement?.sellerApprovalDeadlineAt} onAnswered={resource.reload} />}{result.orderId && <Card className="card-pad"><AuctionOrderSellerActions orderId={result.orderId} /></Card>}</> : <NoData title="Chưa có kết quả" />}</div>; }
+export { SellerAuctionResultScreen } from "./SellerAuctionResultScreen";
 
 function SellerBidHistory({ id, refreshSignal }: { id: string; refreshSignal?: number }) {
   const [page, setPage] = useState(1);

@@ -128,6 +128,7 @@ export function SellerAuctionDetailScreen({ auctionId, requestedEdit = false }: 
 
   return <div className="auction-surface page-stack">
     <PageHeading title={detail?.productName ?? "Chi tiết phiên đấu giá"} action={<div className="action-row">
+      {ended && <ButtonLink href={ROUTES.seller.auctionResult(auctionId)}>Xem kết quả</ButtonLink>}
       <ButtonLink href={ROUTES.seller.auctions} variant="secondary">Danh sách phiên</ButtonLink>
       <button className="button button-secondary" type="button" onClick={refresh}>Tải lại phiên</button>
     </div>} />
@@ -202,6 +203,8 @@ function SellerAuctionGeneral({ workspace, refreshSignal, onEdit, onCancel, onBi
         <div className="info-row"><span>Giá mua ngay</span><strong>{formatMoney(detail.buyNowPriceAmount ?? null)}</strong></div>
         <div className="info-row"><span>Gia hạn chống đặt phút cuối</span><strong>{detail.antiSnipingExtensionMinutes} phút · {detail.extensionCount}/{detail.maxExtensionCount} lần</strong></div>
         <div className="action-row">
+          {(status === "ENDED" || status === "SETTLED" || status === "FAILED" || status === "CANCELLED") &&
+            <ButtonLink href={ROUTES.seller.auctionResult(auctionId)}>Xem kết quả</ButtonLink>}
           {status === "PENDING_APPROVAL" && <button type="button" className="button button-primary" onClick={onEdit}>Chỉnh sửa phiên đấu giá</button>}
           {(status === "PENDING_APPROVAL" || status === "SCHEDULED" || (status === "RUNNING" && detail.bidCount === 0)) &&
             <button type="button" className="button button-secondary" onClick={onCancel}>Hủy phiên</button>}
