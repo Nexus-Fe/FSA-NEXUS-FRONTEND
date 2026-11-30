@@ -4,15 +4,21 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/Primitives";
 import { Icon } from "@/components/ui/Icon";
 import { ApiError } from "@/lib/api/client";
-import { useApiResource } from "@/lib/api/use-api-resource";
+import { useApiResource, type ResourceState } from "@/lib/api/use-api-resource";
 import { formatMoney } from "@/lib/presentation";
 import { AUCTION_ORDER_STATUS, statusLabel } from "@/lib/status-labels";
 import { fulfillmentService, OrderProgressStepper, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
 import { PartnerReviewCard } from "@/features/reviews/PartnerReviewCard";
-import { auctionOrderService } from "./services/auction-order.service";
+import { auctionOrderService, type AuctionOrderDetail } from "./services/auction-order.service";
 
-export function AuctionOrderSellerActions({ orderId }: { orderId: string }) {
-  const order = useApiResource(`seller-auction-order:${orderId}`, (signal) => auctionOrderService.detail(orderId, signal));
+export function AuctionOrderSellerActions({ orderId, orderResource, showOrderDetails = true, openShipping = false }: {
+  orderId: string;
+  orderResource?: ResourceState<AuctionOrderDetail>;
+  showOrderDetails?: boolean;
+  openShipping?: boolean;
+}) {
+  const fetchedOrder = useApiResource(orderResource ? null : `seller-auction-order:${orderId}`, (signal) => auctionOrderService.detail(orderId, signal));
+  const order = orderResource ?? fetchedOrder;
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -112,7 +118,7 @@ export function AuctionOrderSellerActions({ orderId }: { orderId: string }) {
 
   return (
     <section className="auction-order-seller" aria-label="Xử lý đơn đấu giá">
-      <h2>Đơn hàng thắng đấu giá</h2>
+      <h2>{showOrderDetails ? "Đơn hàng thắng đấu giá" : "Giao hàng"}</h2>
       {order.error && (
         <div className="notice" role="alert">
           {order.error.message}{" "}
@@ -134,18 +140,18 @@ export function AuctionOrderSellerActions({ orderId }: { orderId: string }) {
             />
           )}
 
-          <div className="info-row"><span>Mã đơn</span><strong>{order.data.orderNo}</strong></div>
-          <div className="info-row"><span>Sản phẩm</span><strong>{order.data.productName}</strong></div>
+          {showOrderDetails && <><div className="info-row"><span>Mã đơn</span><strong>{order.data.orderNo}</strong></div>
+          <div className="info-row"><span>Sản phẩm</span><strong>{order.data.productName}</strong></div></>}
           {parsedShipping?.recipient && <div className="info-row"><span>Người nhận</span><strong>{parsedShipping.recipient}</strong></div>}
           {parsedShipping?.address && <div className="info-row"><span>Địa chỉ giao hàng</span><strong style={{ textAlign: "right" }}>{parsedShipping.address}</strong></div>}
-          <div className="info-row"><span>Giá trúng</span><strong className="tabular-nums">{formatMoney(order.data.winningAmount)}</strong></div>
+          {showOrderDetails && <><div className="info-row"><span>Giá trúng</span><strong className="tabular-nums">{formatMoney(order.data.winningAmount)}</strong></div>
           <div className="info-row"><span>Cọc áp dụng</span><strong className="tabular-nums">{formatMoney(order.data.depositAmount)}</strong></div>
           <div className="info-row"><span>Phí giao hàng</span><strong className="tabular-nums">{formatMoney(order.data.shippingFeeAmount)}</strong></div>
           <div className="info-row"><span>Người mua đã trả thêm</span><strong className="tabular-nums">{formatMoney(order.data.totalAmount)}</strong></div>
           <div className="info-row">
             <span>Trạng thái</span>
             <Badge>{statusLabel(AUCTION_ORDER_STATUS, order.data.status)}</Badge>
-          </div>
+          </div></>}
           {order.data.sellerRespondDeadlineAt && (
             <div className="info-row">
               <span>Hạn phản hồi</span>
@@ -178,7 +184,8 @@ export function AuctionOrderSellerActions({ orderId }: { orderId: string }) {
           )}
 
           {canTrack && (
-            <div style={{ marginTop: 14 }}>
+            <details className="seller-auction-tracking" open={showOrderDetails || openShipping || undefined}>
+              <summary>Xem vận chuyển</summary>
               <TrackingCodeBar
                 carrierCode={effectiveCarrierCode}
                 carrierName={timeline.data?.carrierName}
@@ -207,7 +214,8 @@ export function AuctionOrderSellerActions({ orderId }: { orderId: string }) {
                 onRefresh={timeline.reload}
                 title="Hành trình giao hàng đấu giá"
               />
-            </div>
+              {timeline.error && <p role="alert" className="notice">{timeline.error.message}</p>}
+            </details>
           )}
 
           {status === "COMPLETED" && (

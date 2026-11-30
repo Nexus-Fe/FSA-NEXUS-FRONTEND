@@ -15,8 +15,9 @@ import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { normalizeStatus } from "@/lib/status-labels";
 import { canReportSubOrder, orderReportHref } from "@/features/commerce/order-report";
-import { canCancelSubOrder, describeBuyerOrderStatus, isCodPaymentMethod } from "@/features/commerce/order-rules";
+import { canCancelSubOrder, describeBuyerOrderStatus, isCodPaymentMethod, isStripePaymentMethod, paymentMethodDisplayLabel } from "@/features/commerce/order-rules";
 import { describeCartFailure } from "@/features/commerce/checkout-outcome";
+import { describeSubOrderCancellation, type CancelSubOrderResponse } from "@/features/commerce/sub-order-cancellation";
 import { ProductQuickPreviewModal, type OrderItemPreviewSnapshot } from "@/features/commerce/ProductQuickPreviewModal";
 import { fulfillmentService } from "@/features/fulfillment/services/fulfillment.service";
 import { TrackingCodeBar } from "@/features/fulfillment/components/TrackingCodeBar";
@@ -74,14 +75,6 @@ type SubOrderDetail = {
   shippedAt?: string | null;
   deliveredAt?: string | null;
   appliedVouchers?: AppliedVoucherDetail[] | null;
-};
-type CancelSubOrderResponse = {
-  subOrderId: string;
-  status: string;
-  cancelledAt: string;
-  refundAmount: number;
-  inventoryReleased: boolean;
-  carrierShipmentCancelled: boolean;
 };
 type ProductImageMap = Record<
   string,
@@ -304,11 +297,7 @@ export function SubOrderDetailScreen({
           },
         ),
       );
-      const refundAmount = typeof result?.refundAmount === "number" ? result.refundAmount : 0;
-      const feedback =
-        refundAmount > 0
-          ? `Đã hủy đơn hàng của ${resolvedShopName}. Số tiền ${formatMoney(refundAmount)} đã được hoàn vào Ví Nexus.`
-          : `Đã hủy đơn hàng của ${resolvedShopName}. Tồn kho và mã giảm giá (nếu có) đã được giải phóng.`;
+      const feedback = describeSubOrderCancellation(result, resolvedShopName);
       setCancelModalOpen(false);
       setActionMessage(feedback);
       showToast(feedback, "success");
@@ -453,7 +442,7 @@ export function SubOrderDetailScreen({
 
               {isCancelled && !isRejected && (
                 <div className="notice" role="status" style={{ marginBottom: 16 }}>
-                  <strong>Đơn hàng đã hủy.</strong> Tồn kho giữ chỗ đã được nhả lại và khoản thanh toán Ví (nếu có) đã được hoàn trả.
+                  <strong>Đơn hàng đã hủy.</strong>
                 </div>
               )}
 
@@ -737,7 +726,7 @@ export function SubOrderDetailScreen({
             </div>
             <div className="info-row">
               <span>Phương thức thanh toán</span>
-              <strong>{isCodPaymentMethod(sub.paymentMethod) ? "Thanh toán khi nhận hàng (COD)" : "Ví Nexus"}</strong>
+              <strong>{paymentMethodDisplayLabel(sub.paymentMethod)}</strong>
             </div>
           </div>
         )}
@@ -782,9 +771,8 @@ export function SubOrderDetailScreen({
             {!isCodPaymentMethod(sub.paymentMethod) && normalizeStatus(sub.status) !== "PENDINGPAYMENT" ? (
               <p>
                 Đơn hàng <strong>{sub.subOrderNo}</strong> của <strong>{resolvedShopName}</strong> đã được thanh toán qua{" "}
-                <strong>Ví Nexus</strong>. Khi hủy trước khi người bán xác nhận, số tiền{" "}
-                <strong>{formatMoney(sub.totalAmount)}</strong> (đúng bằng số tiền thực tế sau giảm giá bạn đã thanh
-                toán) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã giảm giá (nếu
+                <strong>{isStripePaymentMethod(sub.paymentMethod) ? "Stripe" : "Ví Nexus"}</strong>. Khi hủy trước khi người bán xác nhận, số tiền{" "}
+                <strong>{formatMoney(Math.max(0, sub.totalAmount - (sub.shippingFeeAmount ?? 0)))}</strong> (tiền hàng thực tế sau giảm giá, không bao gồm phí vận chuyển) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã giảm giá (nếu
                 có).
               </p>
             ) : (

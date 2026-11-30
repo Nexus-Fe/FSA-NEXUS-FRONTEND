@@ -5,12 +5,17 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type Dispatch } from "react";
 import { BackendImage } from "@/components/ui/BackendImage";
+import { SwipeCarousel } from "@/components/ui/SwipeCarousel";
+import { auctionService, type AuctionSummary } from "@/features/auction";
 import { discountService, type DiscountSummary } from "@/features/coupons/services/discount.service";
 import {
   createInitialShopShowcaseState,
+  isEligibleShowcaseAuctionStatus,
+  MAX_PINNED_AUCTIONS,
   MAX_PINNED_PRODUCTS,
   MAX_PINNED_VOUCHERS,
   normalizeShowcaseConfig,
+  resolveShowcaseAuctions,
   SHOWCASE_PRODUCT_BADGE_LABELS,
   SHOWCASE_PRODUCT_BADGE_TONES,
   SHOWCASE_VOUCHER_BADGE_LABELS,
@@ -18,6 +23,7 @@ import {
   type SellerShowcasePinnedVoucher,
   type ShopShowcaseAction,
   type ShopShowcaseState,
+  type ShowcaseAuctionMode,
   type ShowcaseProductBadge,
   type ShowcaseVoucherBadge,
 } from "./shop-showcase-state";
@@ -32,7 +38,7 @@ import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { ApiError, unwrap } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
-import { describeProductStatus, formatMoney, resolveImageUrl, sellerProductStatusBadge } from "@/lib/presentation";
+import { formatMoney, resolveImageUrl, sellerProductStatusBadge } from "@/lib/presentation";
 import { countFailedAttempts, fulfillmentService, hasShipmentToTrack, OrderProgressStepper, shipmentStatusLabel, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
 import "@/features/fulfillment/components/shipping-tracking.css";
 import { loadSafeRegistrationDraft, sellerService } from "./services/seller.service";
@@ -375,6 +381,7 @@ export function SellerProductsScreen() {
                   <th>Danh mục</th>
                   <th className="seller-product-price">Giá bán</th>
                   <th>Biến thể SKU</th>
+                  <th>Tồn kho</th>
                   <th>Trạng thái</th>
                   <th>Thao tác</th>
                 </tr>
@@ -410,6 +417,20 @@ export function SellerProductsScreen() {
                         <strong>{formatMoney(p.minPrice ?? null)}</strong>
                       </td>
                       <td>{p.variantCount} SKU</td>
+                      <td>
+                        {typeof p.availableQuantity === "number" ? (
+                          <div className="tabular-nums" style={{ fontSize: 12.5 }}>
+                            <strong style={{ color: p.availableQuantity <= 0 ? "var(--red-dark)" : "var(--green)" }}>
+                              {p.availableQuantity.toLocaleString("vi-VN")} khả dụng
+                            </strong>
+                            {typeof p.reservedQuantity === "number" && p.reservedQuantity > 0 && (
+                              <div style={{ fontSize: 11.5, color: "var(--amber)" }}>
+                                Giữ: {p.reservedQuantity.toLocaleString("vi-VN")}
+                              </div>
+                            )}
+                          </div>
+                        ) : "—"}
+                      </td>
                       <td>
                         {(() => {
                           const badge = sellerProductStatusBadge(p.status, p.statusReason);
@@ -1703,7 +1724,7 @@ export function SellerInventoryScreen() {
       return;
     }
     if (activeRow?.product.status.toUpperCase() !== "ACTIVE") {
-      setIntakeError("Sản phẩm chưa được Staff phê duyệt. Không thể nhập hàng vào kho.");
+      setIntakeError("Sản phẩm chưa được Staff phê duyệt (Active). Không thể nhập hàng vào kho.");
       return;
     }
     if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > MAX_INVENTORY_QUANTITY) {
@@ -1912,12 +1933,10 @@ export function SellerInventoryScreen() {
                     >
                       <td>
                         <strong><TruncatedText text={product.name} label="Tên sản phẩm" maxWidth={240} /></strong>
-                        <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
                           <span>Trạng thái SP: {product.status}</span>
                           {product.status.toUpperCase() !== "ACTIVE" && (
-                            <span className="badge badge-amber" style={{ fontSize: 11 }}>
-                              Chưa thể nhập hàng (Chờ duyệt)
-                            </span>
+                            <Badge tone="amber">Chưa duyệt</Badge>
                           )}
                         </div>
                       </td>
@@ -1948,11 +1967,7 @@ export function SellerInventoryScreen() {
                             type="button"
                             className="button button-small button-primary"
                             disabled={!isOwnWarehouse || batchBalances.loading || product.status.toUpperCase() !== "ACTIVE"}
-                            title={
-                              product.status.toUpperCase() !== "ACTIVE"
-                                ? "Sản phẩm cần được Staff duyệt (Active) trước khi có thể nhập hàng vào kho."
-                                : undefined
-                            }
+                            title={product.status.toUpperCase() !== "ACTIVE" ? "Sản phẩm cần được Staff duyệt (Active) trước khi có thể nhập hàng vào kho." : undefined}
                             onClick={() => openIntakeModal(variant.variantId)}
                           >
                             + Nhập hàng
@@ -2478,7 +2493,30 @@ type SellerSubOrderSummary = Pick<
   "subOrderId" | "subOrderNo" | "orderId" | "buyerId" | "sellerId" | "status" | "paymentMethod" |
   "itemsAmount" | "shippingFeeAmount" | "totalAmount" | "createdAt" |
   "carrierCode" | "trackingCode" | "labelPrintUrl" | "shipmentPendingCreation"
-> & { itemCount: number; items?: SellerSubOrderItem[] | null };
+> & {
+  itemCount: number;
+  items?: SellerSubOrderItem[] | null;
+  sellerReceiveAmount?: number;
+  platformFeeAmount?: number;
+  platformFeePercent?: number | null;
+};
+
+function resolvePlatformFeePercentLabel(
+  feeAmount: number | undefined,
+  feePercent: number | null | undefined,
+  netBaseAmount: number,
+): string | null {
+  if (typeof feePercent === "number" && Number.isFinite(feePercent)) {
+    return `${Number(feePercent.toFixed(2))}%`;
+  }
+  if (typeof feeAmount === "number" && feeAmount === 0) {
+    return "0%";
+  }
+  if (typeof feeAmount === "number" && feeAmount > 0 && netBaseAmount > 0) {
+    return `${Number(((feeAmount * 100) / netBaseAmount).toFixed(2))}%`;
+  }
+  return null;
+}
 
 type SellerPaged<T> = {
   items: T[];
@@ -2622,6 +2660,19 @@ export function SellerOrdersScreen() {
                         <div style={{ fontSize: 11, color: "var(--muted)" }}>
                           Ship: {formatMoney(sub.shippingFeeAmount)}
                         </div>
+                        {typeof sub.platformFeeAmount === "number" && (() => {
+                          const feePercentLabel = resolvePlatformFeePercentLabel(
+                            sub.platformFeeAmount,
+                            sub.platformFeePercent,
+                            Math.max(0, sub.itemsAmount),
+                          );
+                          return (
+                            <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 1 }}>
+                              Phí sàn: {sub.platformFeeAmount > 0 ? `−${formatMoney(sub.platformFeeAmount)}` : formatMoney(0)}
+                              {feePercentLabel && <span style={{ opacity: 0.7 }}> ({feePercentLabel})</span>}
+                            </div>
+                          );
+                        })()}
                         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
                           <Badge tone={isCodPayment(sub.paymentMethod) ? "amber" : "slate"}>{paymentMethodLabel(sub.paymentMethod)}</Badge>
                           {isCodPayment(sub.paymentMethod) && (
@@ -2919,10 +2970,27 @@ export function SellerOrderDetailScreen() {
               <span>Tổng tiền đơn hàng</span>
               <strong style={{ color: "var(--sky-dark)" }}>{formatMoney(sub.totalAmount)}</strong>
             </div>
-            {financial.data && (
+            {financial.data && (() => {
+              const netSellerBase = Math.max(
+                0,
+                financial.data.itemsAmount - financial.data.productDiscountAmount - financial.data.shopDiscountAmount,
+              );
+              const detailFeePercent = resolvePlatformFeePercentLabel(
+                financial.data.platformFeeAmount,
+                financial.data.platformFeePercent,
+                netSellerBase,
+              );
+              return (
               <>
                 <div className="info-row">
-                  <span>Phí nền tảng</span>
+                  <span>
+                    Phí nền tảng
+                    {detailFeePercent && (
+                      <span style={{ color: "var(--muted)", opacity: 0.7, fontSize: 12, marginLeft: 5 }}>
+                        ({detailFeePercent})
+                      </span>
+                    )}
+                  </span>
                   <strong>−{formatMoney(financial.data.platformFeeAmount)}</strong>
                 </div>
                 <div className="info-row">
@@ -2938,7 +3006,8 @@ export function SellerOrderDetailScreen() {
                   </Badge>
                 </div>
               </>
-            )}
+              );
+            })()}
             {acceptBlock && canAccept && (
               <p role="alert" className="notice" style={{ marginTop: 12 }}>
                 {acceptBlock.message} <Link href={ROUTES.seller.inventory}>Mở Quản lý kho</Link>
@@ -3486,6 +3555,7 @@ type ShopShowcaseContextValue = {
   state: ShopShowcaseState;
   products: SellerShowcaseProductRow[];
   vouchers: DiscountSummary[];
+  auctions: AuctionSummary[];
   loading: boolean;
 };
 
@@ -3863,12 +3933,247 @@ function ShopShowcaseProductsEditor() {
   );
 }
 
+function formatShowcaseAuctionStatus(status?: string | null): { label: string; tone: "green" | "amber" | "slate" } {
+  const upper = (status ?? "").trim().toUpperCase();
+  if (upper === "RUNNING") return { label: "Đang diễn ra", tone: "green" };
+  if (upper === "SCHEDULED") return { label: "Sắp mở", tone: "amber" };
+  return { label: status || "Khác", tone: "slate" };
+}
+
+function formatShowcaseAuctionTime(value?: string | null): string {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return parsed.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+function ShopShowcaseAuctionEditor() {
+  const ctx = useContext(ShopShowcaseStateContext);
+  const dispatch = useContext(ShopShowcaseDispatchContext);
+  // Colocated child filter state: typing here only re-renders the auction picker subtree.
+  const [auctionQuery, setAuctionQuery] = useState("");
+
+  if (!ctx || !dispatch) return null;
+  const { config } = ctx.state;
+  const { auctionSection } = config;
+  const eligibleAuctions = ctx.auctions.filter((a) => isEligibleShowcaseAuctionStatus(a.status));
+  const auctionMap = new Map(eligibleAuctions.map((a) => [a.auctionId.trim().toLowerCase(), a]));
+  const pinnedKeys = new Set(auctionSection.pinnedAuctionIds.map((id) => id.trim().toLowerCase()));
+  const autoTodayMatches = resolveShowcaseAuctions(ctx.auctions, { ...auctionSection, enabled: true, mode: "AUTO_TODAY" });
+  const filteredAuctions = eligibleAuctions.filter((item) => {
+    const q = auctionQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (item.productName ?? "").toLowerCase().includes(q) || item.auctionId.toLowerCase().includes(q);
+  });
+
+  return (
+    <div className="seller-showcase-sections">
+      <Card className="card-pad seller-showcase-section-card">
+        <SectionHeading
+          title="1. Nội dung & Chế độ Banner Đấu giá"
+          hint="Banner hiển thị ngay trên cùng đầu tab Dạo shop theo dạng trượt ngang giống banner Trang chủ, mỗi slide có nút Xem phiên."
+        />
+        <div className="seller-showcase-form-stack">
+          <label className="seller-showcase-toggle">
+            <input
+              type="checkbox"
+              checked={auctionSection.enabled}
+              onChange={(e) => dispatch({ type: "TOGGLE_AUCTION_ENABLED", enabled: e.target.checked })}
+            />
+            <span>Bật Banner Đấu giá trên đầu gian hàng</span>
+          </label>
+
+          <div className="field-wrap">
+            <label htmlFor="showcase-auction-title">Tiêu đề Banner Đấu giá</label>
+            <input
+              id="showcase-auction-title"
+              className="field"
+              maxLength={120}
+              value={auctionSection.title}
+              onChange={(e) => dispatch({ type: "SET_AUCTION_TITLE", title: e.target.value })}
+              placeholder="Ví dụ: Phiên đấu giá hôm nay của gian hàng"
+            />
+          </div>
+
+          <div className="field-wrap">
+            <label htmlFor="showcase-auction-desc">Mô tả ngắn</label>
+            <textarea
+              id="showcase-auction-desc"
+              className="textarea-field"
+              rows={2}
+              maxLength={500}
+              value={auctionSection.description}
+              onChange={(e) => dispatch({ type: "SET_AUCTION_DESCRIPTION", description: e.target.value })}
+              placeholder="Nhập lời mời tham gia đấu giá hoặc khung giờ mở phiên hôm nay…"
+            />
+          </div>
+
+          <div className="field-wrap">
+            <label>Nguồn phiên đấu giá hiển thị</label>
+            <FluidChoiceBar
+              options={[
+                { value: "AUTO_TODAY" as ShowcaseAuctionMode, label: `Tự động phiên hôm nay (${autoTodayMatches.length})` },
+                { value: "PINNED" as ShowcaseAuctionMode, label: `Tự chọn & ghim (${auctionSection.pinnedAuctionIds.length}/${MAX_PINNED_AUCTIONS})` },
+              ]}
+              value={auctionSection.mode}
+              onChange={(mode) => dispatch({ type: "SET_AUCTION_MODE", mode })}
+              ariaLabel="Chọn chế độ lấy phiên đấu giá cho banner"
+              mode="tabs"
+              compact
+            />
+          </div>
+        </div>
+      </Card>
+
+      {auctionSection.mode === "AUTO_TODAY" ? (
+        <Card className="card-pad seller-showcase-section-card">
+          <SectionHeading
+            title={`2. Phiên tự động khớp hôm nay (${autoTodayMatches.length})`}
+            hint="Hệ thống tự động lấy tối đa 6 phiên Đang diễn ra hoặc Sắp mở trong hôm nay của gian hàng."
+            action={
+              <ButtonLink href={ROUTES.seller.auctions} variant="secondary" small>
+                Quản lý phiên đấu giá
+              </ButtonLink>
+            }
+          />
+          {autoTodayMatches.length === 0 ? (
+            <NoData title="Hôm nay gian hàng chưa có phiên đang diễn ra hoặc sắp mở. Banner sẽ tự ẩn trên trang công khai cho đến khi có phiên." />
+          ) : (
+            <div className="seller-showcase-pinned-list">
+              {autoTodayMatches.map((item, index) => {
+                const badge = formatShowcaseAuctionStatus(item.status);
+                return (
+                  <div className="seller-showcase-pinned-row" key={item.auctionId}>
+                    <div className="seller-showcase-picker-product">
+                      <div className="seller-showcase-thumb">
+                        <BackendImage src={resolveImageUrl(item.primaryImageUrl)} alt="" compact />
+                      </div>
+                      <div className="seller-showcase-pinned-meta">
+                        <div className="seller-showcase-title-line">
+                          <span className="seller-showcase-order-num">#{index + 1}</span>
+                          <strong><TruncatedText text={item.productName ?? "Sản phẩm đấu giá"} label="Tên phiên" block /></strong>
+                          <Badge tone={badge.tone}>{badge.label}</Badge>
+                        </div>
+                        <p className="seller-showcase-subtext">
+                          Giá: {formatMoney(item.currentPriceAmount ?? item.startPriceAmount)} · {item.bidCount} lượt đặt · Kết thúc {formatShowcaseAuctionTime(item.scheduledEndAt)}
+                        </p>
+                      </div>
+                    </div>
+                    <ButtonLink href={ROUTES.auction.room(item.auctionId)} variant="secondary" small>
+                      Xem phiên
+                    </ButtonLink>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+      ) : (
+        <>
+          <Card className="card-pad seller-showcase-section-card">
+            <SectionHeading
+              title={`2. Phiên đang ghim trên Banner (${auctionSection.pinnedAuctionIds.length}/${MAX_PINNED_AUCTIONS})`}
+              hint="Sắp xếp thứ tự slide xuất hiện từ trái sang phải trên banner trượt ngang."
+            />
+            {auctionSection.pinnedAuctionIds.length === 0 ? (
+              <NoData title="Chưa ghim phiên đấu giá nào. Chọn phiên ở mục 3 bên dưới." />
+            ) : (
+              <div className="seller-showcase-pinned-list">
+                {auctionSection.pinnedAuctionIds.map((id, index) => {
+                  const info = auctionMap.get(id.trim().toLowerCase());
+                  const badge = formatShowcaseAuctionStatus(info?.status);
+                  return (
+                    <div className="seller-showcase-pinned-row" key={id}>
+                      <div className="seller-showcase-picker-product">
+                        <div className="seller-showcase-thumb">
+                          <BackendImage src={resolveImageUrl(info?.primaryImageUrl ?? null)} alt="" compact />
+                        </div>
+                        <div className="seller-showcase-pinned-meta">
+                          <div className="seller-showcase-title-line">
+                            <span className="seller-showcase-order-num">#{index + 1}</span>
+                            <strong><TruncatedText text={info?.productName ?? `Phiên ${id.slice(0, 8)}…`} label="Tên phiên" block /></strong>
+                            {info && <Badge tone={badge.tone}>{badge.label}</Badge>}
+                          </div>
+                          <p className="seller-showcase-subtext">
+                            {info
+                              ? `Giá: ${formatMoney(info.currentPriceAmount ?? info.startPriceAmount)} · Kết thúc ${formatShowcaseAuctionTime(info.scheduledEndAt)}`
+                              : "Phiên đã kết thúc hoặc không còn mở — sẽ tự ẩn ở trang công khai."}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="seller-showcase-pinned-controls">
+                        <button type="button" className="button button-secondary button-small" title="Đưa lên" disabled={index === 0} onClick={() => dispatch({ type: "MOVE_AUCTION", index, direction: "up" })}>↑</button>
+                        <button type="button" className="button button-secondary button-small" title="Đưa xuống" disabled={index === auctionSection.pinnedAuctionIds.length - 1} onClick={() => dispatch({ type: "MOVE_AUCTION", index, direction: "down" })}>↓</button>
+                        <button type="button" className="button button-secondary button-small" onClick={() => dispatch({ type: "TOGGLE_PIN_AUCTION", auctionId: id })}>Gỡ</button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+
+          <Card className="card-pad seller-showcase-section-card">
+            <SectionHeading
+              title="3. Chọn phiên Đang diễn ra / Sắp mở của gian hàng"
+              hint="Chỉ các phiên đang diễn ra hoặc sắp mở mới hiển thị trên banner công khai."
+            />
+            <input
+              type="search"
+              className="field"
+              value={auctionQuery}
+              onChange={(e) => setAuctionQuery(e.target.value)}
+              placeholder="Tìm phiên đấu giá theo tên sản phẩm…"
+            />
+            {filteredAuctions.length === 0 ? (
+              <NoData title="Chưa có phiên đấu giá đang diễn ra hoặc sắp mở." />
+            ) : (
+              <div className="seller-showcase-picker-list">
+                {filteredAuctions.map((item) => {
+                  const pinned = pinnedKeys.has(item.auctionId.trim().toLowerCase());
+                  const badge = formatShowcaseAuctionStatus(item.status);
+                  return (
+                    <div className="seller-showcase-picker-row" key={item.auctionId}>
+                      <div className="seller-showcase-picker-product">
+                        <div className="seller-showcase-thumb">
+                          <BackendImage src={resolveImageUrl(item.primaryImageUrl)} alt="" compact />
+                        </div>
+                        <div className="seller-showcase-pinned-meta">
+                          <div className="seller-showcase-title-line">
+                            <strong><TruncatedText text={item.productName ?? "Sản phẩm đấu giá"} label="Tên phiên" block /></strong>
+                            <Badge tone={badge.tone}>{badge.label}</Badge>
+                          </div>
+                          <p className="seller-showcase-subtext">
+                            Giá: {formatMoney(item.currentPriceAmount ?? item.startPriceAmount)} · Bắt đầu {formatShowcaseAuctionTime(item.scheduledStartAt)}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className={`button button-small ${pinned ? "button-secondary" : "button-primary"}`}
+                        onClick={() => dispatch({ type: "TOGGLE_PIN_AUCTION", auctionId: item.auctionId })}
+                      >
+                        {pinned ? "Đã ghim · Bỏ" : "Ghim lên banner"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}
+
 function ShopShowcaseLivePreview() {
   const ctx = useContext(ShopShowcaseStateContext);
   if (!ctx) return null;
   const { config } = ctx.state;
   const productMap = new Map(ctx.products.map((p) => [p.id, p]));
   const hasVoucherBox = Boolean(config.voucherSection.description.trim() || config.voucherSection.pinnedVouchers.length > 0);
+  const previewAuctions = resolveShowcaseAuctions(ctx.auctions, config.auctionSection).map((a) => ({ ...a, id: a.auctionId }));
 
   return (
     <Card className="card-pad seller-showcase-preview">
@@ -3880,6 +4185,65 @@ function ShopShowcaseLivePreview() {
         <NoData title="Khu vực nổi bật đang tạm tắt" />
       ) : (
         <div className="seller-showcase-preview-body">
+          {config.auctionSection.enabled ? (
+            previewAuctions.length > 0 ? (
+              <div className="shop-auction-banner shop-auction-banner-preview">
+                <div className="shop-auction-banner-head">
+                  <div>
+                    <p className="overline">Phiên đấu giá gian hàng</p>
+                    <h3>{config.auctionSection.title || "Phiên đấu giá hôm nay của gian hàng"}</h3>
+                    {config.auctionSection.description && (
+                      <p className="shop-voucher-hero-desc">{config.auctionSection.description}</p>
+                    )}
+                  </div>
+                  <Badge tone="green">{previewAuctions.length} phiên</Badge>
+                </div>
+                <SwipeCarousel
+                  slides={previewAuctions}
+                  className="hero-banner shop-auction-carousel"
+                  trackClassName="hero-banner-track"
+                  ariaLabel="Xem trước banner đấu giá gian hàng"
+                  renderSlide={(auction, index, isClone) => {
+                    const badge = formatShowcaseAuctionStatus(auction.status);
+                    return (
+                      <article
+                        key={`${auction.auctionId}-${index}`}
+                        className="hero-banner-link shop-auction-slide"
+                        aria-hidden={isClone || undefined}
+                      >
+                        <div className="hero-banner-image shop-auction-slide-media">
+                          <div className="hero-banner-backdrop" aria-hidden="true">
+                            <BackendImage src={resolveImageUrl(auction.primaryImageUrl)} alt="" compact />
+                          </div>
+                          <BackendImage src={resolveImageUrl(auction.primaryImageUrl)} alt={auction.productName ?? "Sản phẩm đấu giá"} compact />
+                          <div className="shop-auction-slide-overlay">
+                            <div className="shop-auction-slide-info">
+                              <Badge tone={badge.tone}>{badge.label}</Badge>
+                              <h4><TruncatedText text={auction.productName ?? "Sản phẩm đấu giá"} label="Tên phiên" block /></h4>
+                              <p className="shop-auction-slide-meta">
+                                <strong>{formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}</strong>
+                                <span>· {auction.bidCount} lượt đặt</span>
+                              </p>
+                            </div>
+                            <span className="button button-primary button-small">Xem phiên</span>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  }}
+                />
+              </div>
+            ) : (
+              <p className="status-note">
+                {config.auctionSection.mode === "PINNED"
+                  ? "Ghim ít nhất 1 phiên Đang diễn ra / Sắp mở để xem trước Banner Đấu giá."
+                  : "Hôm nay chưa có phiên Đang diễn ra / Sắp mở — Banner Đấu giá sẽ tự hiện ngay khi shop có phiên."}
+              </p>
+            )
+          ) : (
+            <p className="status-note">Banner Đấu giá đang tắt hiển thị.</p>
+          )}
+
           {hasVoucherBox ? (
             <div className="shop-voucher-hero">
               <p className="overline">Ưu đãi gian hàng</p>
@@ -3941,7 +4305,7 @@ function ShopShowcaseLivePreview() {
 
 export function SellerShopManagementScreen() {
   const { user } = useSession();
-  const [editorTab, setEditorTab] = useState<"vouchers" | "products">("vouchers");
+  const [editorTab, setEditorTab] = useState<"auctions" | "vouchers" | "products">("auctions");
   const [state, dispatch] = useReducer(shopShowcaseReducer, undefined, createInitialShopShowcaseState);
 
   const showcaseResource = useApiResource("seller-own-showcase", async (signal) =>
@@ -3962,6 +4326,14 @@ export function SellerShopManagementScreen() {
     const res = await discountService.list({ page: 1, pageSize: 50, status: "Active" }, signal);
     return (res.items ?? []).filter((item) => item.scopeType === "Shop" || item.scopeType === "Product");
   });
+  const auctionsResource = useApiResource("seller-showcase-auctions", async (signal) => {
+    try {
+      const res = await auctionService.sellerList(1, "ALL", signal);
+      return res.data.items ?? [];
+    } catch {
+      return [];
+    }
+  });
 
   useEffect(() => {
     if (showcaseResource.data) {
@@ -3980,9 +4352,19 @@ export function SellerShopManagementScreen() {
       state,
       products: productsResource.data ?? [],
       vouchers: vouchersResource.data ?? [],
-      loading: showcaseResource.loading || productsResource.loading || vouchersResource.loading,
+      auctions: auctionsResource.data ?? [],
+      loading: showcaseResource.loading || productsResource.loading || vouchersResource.loading || auctionsResource.loading,
     }),
-    [state, productsResource.data, vouchersResource.data, showcaseResource.loading, productsResource.loading, vouchersResource.loading],
+    [
+      state,
+      productsResource.data,
+      vouchersResource.data,
+      auctionsResource.data,
+      showcaseResource.loading,
+      productsResource.loading,
+      vouchersResource.loading,
+      auctionsResource.loading,
+    ],
   );
 
   async function saveShowcase() {
@@ -3993,6 +4375,7 @@ export function SellerShopManagementScreen() {
           enabled: state.config.enabled,
           voucherSection: state.config.voucherSection,
           featuredSection: state.config.featuredSection,
+          auctionSection: state.config.auctionSection,
         }),
       );
       dispatch({ type: "SAVE_SUCCESS", config: saved, message: "Đã lưu cấu hình hiển thị đầu gian hàng." });
@@ -4001,13 +4384,15 @@ export function SellerShopManagementScreen() {
     }
   }
 
+  const activeAuctionCount = resolveShowcaseAuctions(auctionsResource.data ?? [], state.config.auctionSection).length;
+
   return (
     <ShopShowcaseDispatchContext.Provider value={dispatch}>
       <ShopShowcaseStateContext.Provider value={contextValue}>
         <PageHeading
           overline="Gian hàng & Sản phẩm"
           title="Quản lý gian hàng"
-          description="Tùy biến Ô lớn Voucher và ghim tối đa 6 sản phẩm Sale / Khuyến mãi / Bán chạy lên đầu tab Dạo shop."
+          description="Tùy biến Banner Đấu giá, Ô lớn Voucher và ghim tối đa 6 sản phẩm Sale / Khuyến mãi / Bán chạy lên đầu tab Dạo shop."
           action={
             <div className="action-row">
               {user?.id && (
@@ -4052,11 +4437,12 @@ export function SellerShopManagementScreen() {
                     checked={state.config.enabled}
                     onChange={(e) => dispatch({ type: "TOGGLE_ENABLED", enabled: e.target.checked })}
                   />
-                  <span>Hiển thị khu vực Voucher & Sản phẩm nổi bật ở đầu tab Dạo shop</span>
+                  <span>Hiển thị khu vực Banner Đấu giá, Voucher & Sản phẩm nổi bật ở đầu tab Dạo shop</span>
                 </label>
                 <div className="seller-showcase-bar-row">
                   <FluidChoiceBar
                     options={[
+                      { value: "auctions" as const, label: `Banner Đấu giá (${activeAuctionCount})` },
                       { value: "vouchers" as const, label: `Ô lớn Voucher (${state.config.voucherSection.pinnedVouchers.length})` },
                       { value: "products" as const, label: `Sản phẩm nổi bật (${state.config.featuredSection.pinnedProducts.length}/${MAX_PINNED_PRODUCTS})` },
                     ]}
@@ -4090,7 +4476,13 @@ export function SellerShopManagementScreen() {
               </div>
             </Card>
 
-            {editorTab === "vouchers" ? <ShopShowcaseVoucherEditor /> : <ShopShowcaseProductsEditor />}
+            {editorTab === "auctions" ? (
+              <ShopShowcaseAuctionEditor />
+            ) : editorTab === "vouchers" ? (
+              <ShopShowcaseVoucherEditor />
+            ) : (
+              <ShopShowcaseProductsEditor />
+            )}
           </div>
 
           <ShopShowcaseLivePreview />

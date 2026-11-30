@@ -136,3 +136,76 @@ flowchart TD
    - `node --experimental-transform-types --loader ./tests/alias-loader.mjs --test tests/wp2-seller-rules.test.mjs` (test reducer thuần: giới hạn 6 sản phẩm, đổi thứ tự Lên/Xuống, gắn nhãn & mã voucher, reset form).
    - `npm run typecheck`, `npm run lint` (`0` errors, `0` warnings mới), `npm run build`.
 3. **Báo cáo bàn giao sau triển khai:** Cập nhật chi tiết toàn bộ thay đổi BE + FE, vị trí trong từng role và kết quả kiểm thử vào file báo cáo `.md`.
+
+---
+
+## V. ĐỢT 2 — KẾ HOẠCH TRIỂN KHAI (ĐÃ CHỐT PHƯƠNG ÁN): BANNER ĐẤU GIÁ CỦA SHOP TRONG GIAN HÀNG
+
+> **Branch FE mới đã tạo:** `feat/shop-auction-banner` (tạo từ `dev` đã merge `feat/seller-shop-management`)  
+> **Branch BE đã tạo:** `feat/shop-auction-banner` tại `UserService` và `AuctionService`  
+> **Ngày hoàn tất:** 30/11/2026  
+> **Trạng thái:** **ĐÃ TRIỂN KHAI HOÀN TẤT (BE + FE + UNIT TESTS)**  
+> **Nguyên tắc kế thừa:**
+> 1. **Không phát sinh component UI lặp lại** — tái sử dụng trực tiếp **`SwipeCarousel`** (banner trượt ngang kèm chấm phân trang giống banner trên Trang chủ `HomeProductBanner`), kết hợp `BackendImage`, `Badge`, `ButtonLink`, `Card`, `TruncatedText`.
+> 2. **Giữ vững kiến trúc Colocated + Scoped Context State** — mở rộng ngay trong `shop-showcase-state.ts`, `ShopShowcaseStateContext` / `ShopShowcaseDispatchContext` và `ShopPageStateContext`.
+
+### 0. Tóm tắt 4 phương án đã chốt
+
+| Hạng mục | Phương án đã chốt |
+| --- | --- |
+| **1. Phạm vi Backend & Frontend** | Triển khai đồng bộ **BE `UserService`** (thêm `auctionSection` vào `ShowcaseConfigJson`) + **BE `AuctionService`** (bổ sung filter `?sellerId=` cho `GET /api/v1/auctions`) + **FE**. |
+| **2. Cách chọn phiên trong `/seller/shop-management`** | Hỗ trợ **cả 2 chế độ**: **Tự động lấy các phiên `RUNNING` / `SCHEDULED` diễn ra trong hôm nay** của shop **HOẶC** **Seller tự ghim & sắp thứ tự tối đa 6 phiên**. |
+| **3. Vị trí hiển thị tại `/shops/[id]`** | Đặt **ngay trên cùng đầu tab "Dạo shop"** (phía trên Ô lớn Voucher và khu vực Sản phẩm nổi bật). |
+| **4. Kiểu hiển thị Banner Đấu giá (Kiểu 2)** | Tái sử dụng **`SwipeCarousel`** giống hệt banner trượt ngang trên Trang chủ (khung bo tròn rộng, ảnh sản phẩm nổi bật ở giữa + nền mờ hai bên, chấm phân trang bên dưới khi có nhiều phiên đấu giá trong ngày), hiển thị trạng thái phiên, tên sản phẩm, giá hiện tại/khởi điểm, thời gian còn lại và nút **"Xem phiên"** ngay trên slide — click vào nhảy thẳng tới `/auctions/[auctionId]`. |
+
+### 1. Mục tiêu & Trải nghiệm theo Role
+
+| Role | Màn hình / Route | Trải nghiệm triển khai |
+| --- | --- | --- |
+| **Seller** | `/seller/shop-management` *(tab thứ 3 cạnh Ô lớn Voucher & Sản phẩm nổi bật)* | - Bật/tắt riêng khu vực **Banner Đấu giá**.<br>- Tùy biến **Tiêu đề** & **Mô tả ngắn** của Banner Đấu giá (giống Ô lớn Voucher).<br>- Chọn chế độ **Tự động lấy phiên trong hôm nay (`AUTO_TODAY`)** hoặc **Tự chọn & ghim tối đa 6 phiên (`PINNED`)** kèm nút sắp thứ tự Lên/Xuống.<br>- **Live Preview** cập nhật tức thì ngay cột xem trước bên cạnh. |
+| **Public / Buyer** | `/shops/[id]` → **trên cùng đầu tab "Dạo shop"** | - Hiển thị **Banner Đấu giá của gian hàng** (tiêu đề + mô tả Seller custom).<br>- Khi shop có 1 hoặc nhiều phiên đấu giá trong hôm đó, hiển thị bằng **`SwipeCarousel`** giống banner Trang chủ (hỗ trợ vuốt/chuyển slide + chấm phân trang khi có từ 2 phiên trở lên).<br>- Mỗi slide hiển thị ảnh sản phẩm đấu giá (nền backdrop mờ hai bên giống Trang chủ), nhãn trạng thái (`Đang diễn ra` / `Sắp mở`), tên sản phẩm, giá hiện tại, đếm ngược/giờ kết thúc và nút **"Xem phiên"** — click vào nhảy thẳng sang trang đấu giá sản phẩm đó (`/auctions/[auctionId]`).<br>- Nếu shop không có phiên đấu giá hợp lệ nào → tự động ẩn êm khối Banner Đấu giá ở trang công khai. |
+
+### 2. Mở rộng dữ liệu & Backend
+
+1. **`UserService` (`SellerDtos.cs`, `SellerService.cs`):**
+   - **Không cần thêm EF Core Migration mới** vì cột `showcase_config_json` đã là kiểu `jsonb`.
+   - Mở rộng `SellerShowcaseDto` & `UpdateSellerShowcaseRequestDto` thêm trường nullable `auctionSection` (tương thích ngược 100% với cấu hình cũ chưa có trường này):
+     ```json
+     "auctionSection": {
+       "enabled": true,
+       "title": "Phiên đấu giá hôm nay của gian hàng",
+       "description": "Tham gia trả giá trực tiếp cho các sản phẩm nổi bật hôm nay.",
+       "mode": "AUTO_TODAY",
+       "pinnedAuctionIds": ["auction-uuid-1", "auction-uuid-2"]
+     }
+     ```
+   - Validate tương tự 2 phần trước: độ dài `title`/`description`, tối đa 6 `pinnedAuctionIds`, `mode` hợp lệ (`AUTO_TODAY` | `PINNED`).
+2. **`AuctionService` (`AuctionsController.cs`, `IAuctionService.cs`, `AuctionService.cs`, `IAuctionRepository.cs`, `AuctionRepository.cs`):**
+   - Bổ sung optional query `[FromQuery] Guid? sellerId = null` cho `GET /api/v1/auctions` để trang `/shops/[id]` truy vấn chính xác các phiên đấu giá của đúng shop (kể cả khi toàn sàn có > 100 phiên).
+   - FE vẫn giữ lọc phòng thủ theo `sellerId` ở client để tương thích cả khi chạy với bản BE cũ.
+
+### 3. Danh sách file sẽ cập nhật
+
+- **Frontend (`FSA-NEXUS-FRONTEND` — branch `feat/shop-auction-banner`):**
+  1. `src/features/seller/shop-showcase-state.ts`: Thêm `SellerShowcaseAuctionSection`, mở rộng `SellerShowcaseConfig`, `normalizeShowcaseConfig`, `shopShowcaseReducer` (`TOGGLE_AUCTION_ENABLED`, `SET_AUCTION_TITLE`, `SET_AUCTION_DESCRIPTION`, `SET_AUCTION_MODE`, `TOGGLE_PIN_AUCTION`, `MOVE_AUCTION`) và hàm thuần lọc phiên đấu giá trong hôm nay (`filterShopShowcaseAuctions`).
+  2. `src/features/auction/services/auction.service.ts`: Bổ sung `listBySeller(sellerId, page, pageSize, status, signal)` gọi `GET /api/v1/auctions?sellerId=...`.
+  3. `src/features/seller/SellerScreens.tsx`: Thêm tab **"Banner Đấu giá"** trong `SellerShopManagementScreen`, tải danh sách phiên đấu giá của shop qua `auctionService.sellerList`, thêm editor colocated và render xem trước trong `ShopShowcaseLivePreview`.
+  4. `src/features/catalog/ShopScreen.tsx`: Tải phiên đấu giá của shop và render **Banner Đấu giá** dùng **`SwipeCarousel`** (phong cách banner Trang chủ + overlay thông tin phiên & nút **"Xem phiên"** dẫn tới `/auctions/[auctionId]`) đặt **trên cùng đầu tab "Dạo shop"**.
+  5. `src/styles/globals.css`: Bổ sung style gọn cho `.shop-auction-banner` & slide overlay trên nền `.hero-banner` sẵn có.
+  6. `tests/wp2-seller-rules.test.mjs`: Bổ sung unit test cho `auctionSection` trong `shopShowcaseReducer` và `filterShopShowcaseAuctions`.
+- **Backend (`UserService` & `AuctionService` — branch `feat/shop-auction-banner`):**
+  1. `UserService`: `SellerDtos.cs`, `SellerService.cs`, `SellerControllerRestTests.cs`.
+  2. `AuctionService`: `AuctionsController.cs`, `IAuctionService.cs`, `AuctionService.cs`, `IAuctionRepository.cs`, `AuctionRepository.cs` + unit/controller tests.
+
+### 4. Kết quả kiểm thử sau triển khai
+
+1. **Backend `UserService` (`feat/shop-auction-banner`):**
+   - `dotnet test User.Tests/User.Tests.csproj --filter "FullyQualifiedName~SellerControllerRestTests"`: **20/20 pass** (bao gồm test mới `SellerShowcase_AuctionSection_RoundTripsAndValidatesModeAndLimit` kiểm tra round-trip `auctionSection`, loại trùng ID, chặn mode không hợp lệ và chặn vượt quá 6 phiên ghim).
+2. **Backend `AuctionService` (`feat/shop-auction-banner`):**
+   - `dotnet build Auction.Api/Auction.Api.csproj`: **Build succeeded (0 errors)**.
+   - `dotnet test Auction.Tests/Auction.Tests.csproj`: **45/45 pass, 0 fail**.
+3. **Frontend `FSA-NEXUS-FRONTEND` (`feat/shop-auction-banner`):**
+   - Unit tests (`tests/wp2-seller-rules.test.mjs`): **19/19 pass, 0 fail** (bao gồm 2 test mới cho `auctionSection` trong `shopShowcaseReducer` và `resolveShowcaseAuctions`).
+   - TypeScript (`npm run typecheck`): **Pass (0 lỗi)**.
+   - ESLint (trên toàn bộ các file đã sửa): **0 errors, 0 warnings mới**.
+   - Production Build (`npm run build`): **Compiled successfully**, sinh đủ **107 routes**.

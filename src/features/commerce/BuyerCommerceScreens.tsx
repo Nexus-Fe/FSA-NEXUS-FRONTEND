@@ -37,18 +37,20 @@ import {
 import { canContinueToCheckout, describeCartIssue, type CartValidation } from "@/features/commerce/cart-rules";
 import { CompleteOrderButton, RepayButton } from "@/features/commerce/OrderActions";
 import { ProductQuickPreviewModal, type OrderItemPreviewSnapshot } from "@/features/commerce/ProductQuickPreviewModal";
-import { canCancelSubOrder, canCompleteOrder, canRepay, describeBuyerOrderStatus, isCodPaymentMethod } from "@/features/commerce/order-rules";
+import { canCancelSubOrder, canCompleteOrder, canRepay, describeBuyerOrderStatus, isCodPaymentMethod, isStripePaymentMethod, paymentMethodDisplayLabel } from "@/features/commerce/order-rules";
 import { normalizeStatus } from "@/lib/status-labels";
 import { clearUnknownOrderMarker, describeCartFailure, describePlaceOrderFailure, describeQuoteFailure, readUnknownOrderMarker, writeUnknownOrderMarker } from "@/features/commerce/checkout-outcome";
+import { describeSubOrderCancellation, type CancelSubOrderResponse } from "@/features/commerce/sub-order-cancellation";
 import { GhnLocationSelect } from "@/features/shipping/GhnLocationSelect";
 import { SavedAddressPicker } from "@/features/profile/SavedAddressPicker";
 import { toGhnSelection } from "@/features/profile/address-rules";
 import { EMPTY_GHN_SELECTION, buildShippingAddress, formatAddressLine, ghnWriteBlock, parseGhnSelection, validateGhnSelection, type GhnCheck, type GhnSelection } from "@/features/shipping/ghn-address";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { notifyNotificationsChanged } from "@/features/notification";
+import { notifyCartChanged } from "@/features/commerce/services/commerce.service";
 
 
-type CartItem = { id: string; productId: string; skuId: string; sellerId: string; productName: string; quantity: number; unitPriceSnapshot: number };
+type CartItem = { id: string; productId: string; skuId: string; sellerId: string; productName: string; quantity: number; unitPriceSnapshot: number; isAvailable?: boolean; disabledReason?: string | null };
 type Cart = { id: string; buyerId: string; status: string; itemCount: number; subtotalAmount: number; items: CartItem[] };
 type AppliedVoucherDetail = { code: string; scopeType: string; ownerSellerId?: string | null; discountAmount: number };
 type SubOrderItem = { orderItemId?: string; itemId?: string; productId: string; skuId: string; productName: string; skuCode?: string | null; quantity: number; unitPrice: number; lineTotal: number; unitPriceAfterDiscount?: number | null };
@@ -76,14 +78,6 @@ type SubOrderDetail = {
   trackingCode?: string | null;
   items: SubOrderItem[];
   appliedVouchers?: AppliedVoucherDetail[] | null;
-};
-type CancelSubOrderResponse = {
-  subOrderId: string;
-  status: string;
-  cancelledAt: string;
-  refundAmount: number;
-  inventoryReleased: boolean;
-  carrierShipmentCancelled: boolean;
 };
 type Order = {
   id?: string;
@@ -124,6 +118,7 @@ type CreateOrderResponse = {
   totalAmount: number;
   status: string;
   paymentDeadlineAt: string;
+  paymentUrl?: string | null;
   subOrderIds: string[];
   createdAt: string;
 };
@@ -224,6 +219,12 @@ export function CartScreen() {
   const [clearOpen, setClearOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const itemIds = items.map((item) => item.id);
+  const selectableItems = items.filter((item) => {
+    const available = stock.data?.[item.skuId];
+    return item.isAvailable !== false && !(stock.data !== null && (available === undefined || available <= 0));
+  });
+  const selectableItemIds = selectableItems.map((item) => item.id);
+  const selectableItemIdSet = new Set(selectableItemIds);
   const storageKey = cart.data ? getCartSelectionStorageKey(cart.data.buyerId, cart.data.id) : null;
   const storedSelection =
     storageKey === null
@@ -232,7 +233,14 @@ export function CartScreen() {
         ? selectionState.record
         : readCartSelection(getBrowserCartStorage(), storageKey);
   const reconciledSelection = storageKey !== null ? reconcileCartSelection(storedSelection, itemIds) : null;
-  const activeSelectedIds = new Set(reconciledSelection?.selectedIds ?? []);
+  const activeSelectedIds = new Set(
+    (reconciledSelection?.selectedIds ?? []).filter((id) => selectableItemIdSet.has(id)),
+  );
+
+  useEffect(() => {
+    if (!cart.data) return;
+    notifyCartChanged(cart.data.items?.length ?? cart.data.itemCount ?? 0);
+  }, [cart.data]);
 
   useEffect(() => {
     if (!storageKey || !reconciledSelection) return;
@@ -242,8 +250,8 @@ export function CartScreen() {
     }
   }, [storageKey, reconciledSelection]);
 
-  const selectedItems = items.filter((item) => activeSelectedIds.has(item.id));
-  const allSelected = items.length > 0 && selectedItems.length === items.length;
+  const selectedItems = selectableItems.filter((item) => activeSelectedIds.has(item.id));
+  const allSelected = selectableItems.length > 0 && selectedItems.length === selectableItems.length;
   const someSelected = selectedItems.length > 0 && !allSelected;
   const selectedTotal = selectedItems.reduce((sum, item) => sum + item.unitPriceSnapshot * item.quantity, 0);
   const sellerGroups = items.reduce<Record<string, CartItem[]>>((groups, item) => {
@@ -266,12 +274,15 @@ export function CartScreen() {
   }
 
   function toggleAll() {
-    commitSelection(toggleAllCartSelection(reconciledSelection?.selectedIds ?? [], itemIds));
+    commitSelection(toggleAllCartSelection(reconciledSelection?.selectedIds ?? [], selectableItemIds));
   }
   function toggleShop(shopItemIds: string[]) {
-    commitSelection(toggleCartShopSelection(reconciledSelection?.selectedIds ?? [], itemIds, shopItemIds));
+    const shopSelectableIds = shopItemIds.filter((id) => selectableItemIdSet.has(id));
+    if (!shopSelectableIds.length) return;
+    commitSelection(toggleCartShopSelection(reconciledSelection?.selectedIds ?? [], itemIds, shopSelectableIds));
   }
   function toggleItem(itemId: string) {
+    if (!selectableItemIdSet.has(itemId)) return;
     commitSelection(toggleCartItemSelection(reconciledSelection?.selectedIds ?? [], itemIds, itemId));
   }
   function validateQuantity(item: CartItem, raw: string): number | null {
@@ -454,8 +465,9 @@ export function CartScreen() {
           {Object.entries(sellerGroups).map(([sellerId, group], groupIndex) => {
             const shopTitle = shops.data?.[sellerId] ?? `Gian hàng #${sellerId.slice(0, 8)}`;
             const shopItemIds = group.map((item) => item.id);
-            const shopSelectedCount = shopItemIds.filter((id) => activeSelectedIds.has(id)).length;
-            const shopAllSelected = shopItemIds.length > 0 && shopSelectedCount === shopItemIds.length;
+            const shopSelectableIds = shopItemIds.filter((id) => selectableItemIdSet.has(id));
+            const shopSelectedCount = shopSelectableIds.filter((id) => activeSelectedIds.has(id)).length;
+            const shopAllSelected = shopSelectableIds.length > 0 && shopSelectedCount === shopSelectableIds.length;
             const shopPartial = shopSelectedCount > 0 && !shopAllSelected;
             return <section className="cart-seller-group" key={sellerId} aria-label={`Gian hàng ${groupIndex + 1}`}>
             <div className="cart-shop-header">
@@ -464,6 +476,7 @@ export function CartScreen() {
                   type="checkbox"
                   className="cart-shop-check"
                   checked={shopAllSelected}
+                  disabled={shopSelectableIds.length === 0}
                   ref={(el) => {
                     if (el) el.indeterminate = shopPartial;
                   }}
@@ -483,31 +496,48 @@ export function CartScreen() {
             {group.map((item) => {
               const draft = draftQuantities[item.id] ?? String(item.quantity);
               const available = stock.data?.[item.skuId];
+              const isOutOfStock = item.isAvailable === false || (stock.data !== null && (available === undefined || available <= 0));
+              const outReasonLabel = item.disabledReason === "PRODUCT_INACTIVE" || item.disabledReason === "PRODUCT_NOT_FOUND"
+                ? "Ngừng bán"
+                : "Hết hàng";
               const desiredQuantity = Number(draft);
-              const quantityError = quantityErrors[item.id] || (stock.data && !Number.isInteger(desiredQuantity) ? "Nhập số lượng nguyên hợp lệ." : stock.data && desiredQuantity < 1 ? "Số lượng phải từ 1 trở lên." : available !== undefined && desiredQuantity > available ? `Kho chỉ còn ${available} sản phẩm.` : stock.data && available === undefined ? "Sản phẩm hiện không có tồn kho." : "");
+              const quantityError = isOutOfStock
+                ? (item.disabledReason === "PRODUCT_INACTIVE" || item.disabledReason === "PRODUCT_NOT_FOUND"
+                  ? "Sản phẩm hiện ngừng bán."
+                  : "Sản phẩm trong kho đã hết hàng.")
+                : (quantityErrors[item.id] || (stock.data && !Number.isInteger(desiredQuantity) ? "Nhập số lượng nguyên hợp lệ." : stock.data && desiredQuantity < 1 ? "Số lượng phải từ 1 trở lên." : available !== undefined && desiredQuantity > available ? `Kho chỉ còn ${available} sản phẩm.` : ""));
               const detail = productDetails.data?.[item.productId];
               const variant = detail?.variants?.find((entry) => entry.variantId === item.skuId);
               const image = variant?.primaryImageUrl ?? variant?.images?.find((entry) => entry.isActive !== false)?.url ?? detail?.images?.find((entry) => entry.isActive !== false)?.url ?? null;
-              return <article className="cart-product" key={item.id}>
-                <input className="cart-product-check" type="checkbox" checked={activeSelectedIds.has(item.id)} onChange={() => toggleItem(item.id)} aria-label={`Chọn ${item.productName}`} />
+              return <article className={`cart-product${isOutOfStock ? " is-out-of-stock" : ""}`} key={item.id}>
+                <input className="cart-product-check" type="checkbox" checked={!isOutOfStock && activeSelectedIds.has(item.id)} disabled={isOutOfStock} onChange={() => toggleItem(item.id)} aria-label={`Chọn ${item.productName}`} />
                 <Link className="cart-product-image" href={ROUTES.catalog.product(item.productId)} aria-label={`Xem ${item.productName}`}><ThumbnailBox src={resolveImageUrl(image)} alt="" size={52} /></Link>
                 <div className="cart-product-info">
-                  <Link className="cart-product-title" href={ROUTES.catalog.product(item.productId)}><TruncatedText text={item.productName} label="Tên sản phẩm" block /></Link>
+                  <div className="cart-product-title-row">
+                    <Link className="cart-product-title" href={ROUTES.catalog.product(item.productId)}><TruncatedText text={item.productName} label="Tên sản phẩm" block /></Link>
+                    {isOutOfStock && <Badge tone="red">{outReasonLabel}</Badge>}
+                  </div>
                   {(detail?.variants?.length ?? 0) > 1
                     ? <label className="field-wrap">Phiên bản<select className="field" value={item.skuId} disabled={busyId !== null} onChange={(event) => void changeVariant(item, event.target.value)}>{detail?.variants?.map((entry) => <option key={entry.variantId} value={entry.variantId}>{entry.name ?? entry.skuCode ?? entry.variantId}</option>)}</select></label>
                     : variant?.name && <p>Phiên bản: {variant.name}</p>}
-                  <p>Mã SKU: {variant?.skuCode ?? item.skuId}</p>
+                  <p>Mã SKU: {variant?.skuCode ?? item.skuId}{!isOutOfStock && available !== undefined ? ` · Còn ${available} sản phẩm` : ""}</p>
                   <div className="cart-product-actions"><span className="cart-quantity-label">Số lượng</span><div className="cart-quantity-control" role="group" aria-label={`Số lượng ${item.productName}`}>
-                    <button type="button" disabled={busyId !== null || stock.loading} aria-label={item.quantity === 1 ? `Xóa ${item.productName} khỏi giỏ hàng` : `Giảm số lượng ${item.productName}`} onClick={() => void (item.quantity === 1 ? removeItem(item) : updateQuantity(item, item.quantity - 1))}>
+                    <button type="button" disabled={busyId !== null || stock.loading || (isOutOfStock && item.quantity > 1)} aria-label={item.quantity === 1 ? `Xóa ${item.productName} khỏi giỏ hàng` : `Giảm số lượng ${item.productName}`} onClick={() => void (item.quantity === 1 ? removeItem(item) : updateQuantity(item, item.quantity - 1))}>
                       {item.quantity === 1 ? <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg> : <span aria-hidden="true">−</span>}
                     </button>
-                    <input type="text" inputMode="numeric" pattern="[0-9]*" value={draft} disabled={busyId !== null} aria-label={`Nhập số lượng ${item.productName}`} aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? `cart-quantity-error-${item.id}` : undefined} onChange={(event) => setDraft(item, event.target.value)} onBlur={() => commitDraft(item)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
-                    <button type="button" disabled={busyId !== null || stock.loading} aria-label={`Tăng số lượng ${item.productName}`} onClick={() => {
+                    <input type="text" inputMode="numeric" pattern="[0-9]*" value={draft} disabled={busyId !== null || isOutOfStock} aria-label={`Nhập số lượng ${item.productName}`} aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? `cart-quantity-error-${item.id}` : undefined} onChange={(event) => setDraft(item, event.target.value)} onBlur={() => commitDraft(item)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
+                    <button type="button" disabled={busyId !== null || stock.loading || isOutOfStock || (available !== undefined && item.quantity >= available)} aria-label={`Tăng số lượng ${item.productName}`} onClick={() => {
                       const next = item.quantity + 1;
                       if (stock.data && next > (stock.data[item.skuId] ?? 0)) setDraft(item, String(next));
                       else void updateQuantity(item, next);
                     }}><span aria-hidden="true">+</span></button>
-                  </div></div>
+                  </div>
+                  {isOutOfStock && (
+                    <button type="button" className="button button-secondary button-small" disabled={busyId !== null} onClick={() => void removeItem(item)}>
+                      Xóa khỏi giỏ
+                    </button>
+                  )}
+                  </div>
                   {quantityError && <p className="cart-quantity-error" id={`cart-quantity-error-${item.id}`} role="alert">{quantityError}</p>}
                 </div>
                 <div className="cart-product-price"><strong>{formatMoney(item.unitPriceSnapshot * item.quantity)}</strong><span>{formatMoney(item.unitPriceSnapshot)} / sản phẩm</span></div>
@@ -553,7 +583,7 @@ export function CheckoutScreen() {
   const [voucherCodes, setVoucherCodes] = useState<string[]>([]);
   const [voucherModalOpen, setVoucherModalOpen] = useState(false);
   const [selectedVoucherDetails, setSelectedVoucherDetails] = useState<VoucherCalcInput[]>([]);
-  const [paymentMethod, setPaymentMethod] = useState<"Wallet" | "Cod">("Wallet");
+  const [paymentMethod, setPaymentMethod] = useState<"Wallet" | "Cod" | "Stripe">("Wallet");
   const [carrierCode, setCarrierCode] = useState<"GHN" | "SIMULATOR">("GHN");
   const carrierLabel = carrierCode === "SIMULATOR" ? "Vận chuyển Mô phỏng (Simulator)" : "Giao Hàng Nhanh (GHN)";
   // The result of the last order attempt is unknown: ordering stays locked (kept per browser tab) until the buyer has checked.
@@ -820,8 +850,16 @@ export function CheckoutScreen() {
         // Browser storage may be disabled.
       }
 
+      if (created.paymentUrl && new URL(created.paymentUrl).protocol === "https:") {
+        clearUnknownOrderMarker(window.sessionStorage);
+        notifyCartChanged(Math.max(0, allItems.length - items.length));
+        window.location.assign(created.paymentUrl);
+        return;
+      }
+
       if (created.status.replace(/[^a-z]/gi, "").toUpperCase() !== "PAID") {
         clearUnknownOrderMarker(window.sessionStorage);
+        notifyCartChanged(Math.max(0, allItems.length - items.length));
         router.push(ROUTES.buyer.order(created.orderId));
         return;
       }
@@ -979,7 +1017,7 @@ export function CheckoutScreen() {
           <label className="field-wrap">Ghi chú giao hàng<textarea className="field" rows={3} value={extra.note} onChange={(event) => setExtra((current) => ({ ...current, note: event.target.value }))} placeholder="Ví dụ: Giao hàng ngoài giờ hành chính" /></label>
           </>}
 
-          <fieldset className="checkout-payment-methods" disabled={unknownOutcome || quoting || submitting}><legend>Phương thức thanh toán</legend><label className={"checkout-payment-choice" + (paymentMethod === "Wallet" ? " is-selected" : "")}><input type="radio" name="paymentMethod" value="Wallet" checked={paymentMethod === "Wallet"} onChange={() => setPaymentMethod("Wallet")} /><span><strong>Ví Nexus</strong><small>Số dư khả dụng: {activeQuote ? formatMoney(activeQuote.walletBalance) : wallet.loading ? "Đang kiểm tra…" : wallet.data ? formatMoney(availableBalance) : "Không xác định"}</small></span></label><label className={"checkout-payment-choice" + (paymentMethod === "Cod" ? " is-selected" : "")}><input type="radio" name="paymentMethod" value="Cod" checked={paymentMethod === "Cod"} onChange={() => setPaymentMethod("Cod")} /><span><strong>Thanh toán khi nhận hàng (COD)</strong><small>Trả tiền mặt cho đơn vị giao hàng. Không dùng được mã giảm giá của sàn.</small></span></label><label className="checkout-payment-choice is-disabled"><input type="radio" name="paymentMethod" value="Stripe" disabled /><span><strong>Stripe <small>Chưa khả dụng</small></strong><small>Thanh toán trực tiếp qua Stripe đang hoàn thiện.</small></span></label></fieldset>
+          <fieldset className="checkout-payment-methods" disabled={unknownOutcome || quoting || submitting}><legend>Phương thức thanh toán</legend><label className={"checkout-payment-choice" + (paymentMethod === "Wallet" ? " is-selected" : "")}><input type="radio" name="paymentMethod" value="Wallet" checked={paymentMethod === "Wallet"} onChange={() => setPaymentMethod("Wallet")} /><span><strong>Ví Nexus</strong><small>Số dư khả dụng: {activeQuote ? formatMoney(activeQuote.walletBalance) : wallet.loading ? "Đang kiểm tra…" : wallet.data ? formatMoney(availableBalance) : "Không xác định"}</small></span></label><label className="checkout-payment-choice is-disabled"><input type="radio" name="paymentMethod" value="Cod" disabled /><span><strong>Thanh toán khi nhận hàng (COD) <small>Tạm khóa</small></strong><small>Phương thức thanh toán khi nhận hàng tạm thời chưa khả dụng.</small></span></label><label className={"checkout-payment-choice" + (paymentMethod === "Stripe" ? " is-selected" : "")}><input type="radio" name="paymentMethod" value="Stripe" checked={paymentMethod === "Stripe"} onChange={() => setPaymentMethod("Stripe")} /><span><strong>Stripe (Thẻ quốc tế)</strong><small>Thanh toán trực tuyến bằng thẻ qua cổng thanh toán Stripe.</small></span></label></fieldset>
 
           {(!shippingConfirmed || editingShipping) && <div className="checkout-form-footer">
             <Link href={ROUTES.buyer.cart}>← Quay lại giỏ hàng</Link>
@@ -1060,7 +1098,7 @@ export function CheckoutScreen() {
           <span>{items.length ? formatMoney(effectiveGrandTotal) : "—"}</span>
         </strong>
       </div>
-      {unknownOutcome ? <div className="notice state-error" role="alert"><strong>Chưa xác định được kết quả đặt đơn</strong><p>Yêu cầu đặt hàng gần nhất có thể đã được xử lý. Để tránh đặt trùng, nút đặt hàng đang bị khóa.</p><p>Hãy kiểm tra <Link href={ROUTES.buyer.orders}>Đơn mua</Link> và <Link href={ROUTES.buyer.wallet}>Ví của bạn</Link>. Nếu đã có đơn hoặc ví đã bị trừ tiền, bạn không cần đặt lại. Nếu vẫn không chắc chắn, hãy liên hệ hỗ trợ để được đối soát trước khi đặt lại.</p></div> : quoteReady && activeQuote ? <><p>Báo giá có hiệu lực đến {new Date(activeQuote.expiredAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}. {paymentMethod === "Wallet" ? `Số dư ví theo thời điểm báo giá: ${formatMoney(activeQuote.walletBalance)}.` : "Bạn sẽ trả tiền mặt khi nhận hàng."}</p><button className="button checkout-place-order" type="button" disabled={submitting || hasVoucherBlock || (paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal)} onClick={() => void handlePlaceOrder()}>{submitting ? "Đang đặt hàng…" : hasVoucherBlock ? "Vui lòng chọn lại mã giảm giá hợp lệ" : paymentMethod === "Wallet" ? `Đặt hàng bằng Ví Nexus · ${formatMoney(activeQuote.grandTotal)}` : `Đặt hàng (thanh toán khi nhận) · ${formatMoney(activeQuote.grandTotal)}`}</button>{paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal && <div style={{ display: "grid", gap: 8, marginTop: 8 }}><p className="checkout-field-error" style={{ margin: 0 }}>Số dư Ví Nexus không đủ. Vui lòng nạp thêm trước khi đặt hàng.</p><Link className="button button-secondary button-small" href={ROUTES.buyer.topUp}>Nạp tiền vào Ví Nexus</Link></div>}</> : quoteExpired ? <div style={{ display: "grid", gap: 8 }}><p style={{ margin: 0 }}>Báo giá đã hết hạn. Vui lòng lấy báo giá mới.</p><button className="button button-secondary" type="button" disabled={quoting} onClick={() => { lastAutoQuotedRef.current = ""; void fetchQuote(true); }}>{quoting ? "Đang lấy báo giá…" : "Lấy báo giá mới"}</button></div> : quoteError ? <p className="checkout-field-error" role="alert">{quoteError}</p> : null}
+      {unknownOutcome ? <div className="notice state-error" role="alert"><strong>Chưa xác định được kết quả đặt đơn</strong><p>Yêu cầu đặt hàng gần nhất có thể đã được xử lý. Để tránh đặt trùng, nút đặt hàng đang bị khóa.</p><p>Hãy kiểm tra <Link href={ROUTES.buyer.orders}>Đơn mua</Link> và <Link href={ROUTES.buyer.wallet}>Ví của bạn</Link>. Nếu đã có đơn hoặc ví đã bị trừ tiền, bạn không cần đặt lại. Nếu vẫn không chắc chắn, hãy liên hệ hỗ trợ để được đối soát trước khi đặt lại.</p></div> : quoteReady && activeQuote ? <><p>Báo giá có hiệu lực đến {new Date(activeQuote.expiredAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}. {paymentMethod === "Wallet" ? `Số dư ví theo thời điểm báo giá: ${formatMoney(activeQuote.walletBalance)}.` : paymentMethod === "Stripe" ? "Bạn sẽ được chuyển sang cổng Stripe để thanh toán an toàn bằng thẻ." : "Bạn sẽ trả tiền mặt khi nhận hàng."}</p><button className="button checkout-place-order" type="button" disabled={submitting || hasVoucherBlock || (paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal)} onClick={() => void handlePlaceOrder()}>{submitting ? "Đang đặt hàng…" : hasVoucherBlock ? "Vui lòng chọn lại mã giảm giá hợp lệ" : paymentMethod === "Wallet" ? `Đặt hàng bằng Ví Nexus · ${formatMoney(activeQuote.grandTotal)}` : paymentMethod === "Stripe" ? `Thanh toán qua Stripe · ${formatMoney(activeQuote.grandTotal)}` : `Đặt hàng (thanh toán khi nhận) · ${formatMoney(activeQuote.grandTotal)}`}</button>{paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal && <div style={{ display: "grid", gap: 8, marginTop: 8 }}><p className="checkout-field-error" style={{ margin: 0 }}>Số dư Ví Nexus không đủ. Vui lòng nạp thêm trước khi đặt hàng.</p><Link className="button button-secondary button-small" href={ROUTES.buyer.topUp}>Nạp tiền vào Ví Nexus</Link></div>}</> : quoteExpired ? <div style={{ display: "grid", gap: 8 }}><p style={{ margin: 0 }}>Báo giá đã hết hạn. Vui lòng lấy báo giá mới.</p><button className="button button-secondary" type="button" disabled={quoting} onClick={() => { lastAutoQuotedRef.current = ""; void fetchQuote(true); }}>{quoting ? "Đang lấy báo giá…" : "Lấy báo giá mới"}</button></div> : quoteError ? <p className="checkout-field-error" role="alert">{quoteError}</p> : null}
       {submitError && !unknownOutcome && <><p className="checkout-field-error" role="alert">{submitError}</p><Link href={ROUTES.buyer.cart}>Quay lại giỏ hàng</Link></>}
     </aside></div>
     <Modal
@@ -1341,11 +1379,7 @@ export function OrderDetailScreen() {
           },
         ),
       );
-      const refundAmount = typeof result?.refundAmount === "number" ? result.refundAmount : 0;
-      const feedback =
-        refundAmount > 0
-          ? `Đã hủy đơn hàng của ${shopTitle}. Số tiền ${formatMoney(refundAmount)} đã được hoàn vào Ví Nexus.`
-          : `Đã hủy đơn hàng của ${shopTitle}. Tồn kho và mã giảm giá (nếu có) đã được giải phóng.`;
+      const feedback = describeSubOrderCancellation(result, shopTitle);
       setCancelTarget(null);
       setConfirmMessage(feedback);
       showToast(feedback, "success");
@@ -1626,7 +1660,7 @@ export function OrderDetailScreen() {
               </div>
               <div className="info-row">
                 <span>Phương thức thanh toán</span>
-                <strong>{isCodPaymentMethod(firstSub?.paymentMethod) ? "Thanh toán khi nhận hàng (COD)" : "Ví Nexus"}</strong>
+                <strong>{paymentMethodDisplayLabel(firstSub?.paymentMethod)}</strong>
               </div>
               <div className="info-row">
                 <span>Người nhận</span>
@@ -1681,10 +1715,11 @@ export function OrderDetailScreen() {
             normalizeStatus(cancelTarget.sub.status) !== "PENDINGPAYMENT" ? (
               <p>
                 Đơn hàng <strong>{cancelTarget.sub.subOrderNo}</strong> của{" "}
-                <strong>{cancelTarget.shopTitle}</strong> đã được thanh toán qua <strong>Ví Nexus</strong>. Khi hủy
+                <strong>{cancelTarget.shopTitle}</strong> đã được thanh toán qua{" "}
+                <strong>{isStripePaymentMethod(cancelTarget.sub.paymentMethod) ? "Stripe" : "Ví Nexus"}</strong>. Khi hủy
                 trước khi người bán xác nhận, số tiền{" "}
-                <strong>{formatMoney(cancelTarget.sub.totalAmount)}</strong> (đúng bằng số tiền thực tế sau giảm giá
-                bạn đã thanh toán) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã
+                <strong>{formatMoney(Math.max(0, cancelTarget.sub.totalAmount - (cancelTarget.sub.shippingFeeAmount ?? 0)))}</strong> (tiền
+                hàng thực tế sau giảm giá, không bao gồm phí vận chuyển) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã
                 giảm giá (nếu có).
               </p>
             ) : (

@@ -11,7 +11,16 @@ export type DiscountSummary = {
   isVisible: boolean; status: DiscountStatus; startsAt?: string | null; endsAt?: string | null;
   scopes?: DiscountScope[];
 };
-export type AvailableVoucher = Pick<DiscountSummary, "id" | "code" | "name" | "scopeType" | "ownerSellerId" | "discountType" | "discountValue" | "minOrderAmount" | "maxDiscountAmount" | "startsAt" | "endsAt"> & { isEligible: boolean; ineligibleReason?: string | null; estimatedDiscountAmount: number };
+export type AvailableVoucher = Pick<DiscountSummary, "id" | "code" | "name" | "scopeType" | "ownerSellerId" | "discountType" | "discountValue" | "minOrderAmount" | "maxDiscountAmount" | "startsAt" | "endsAt"> & {
+  isEligible: boolean;
+  ineligibleReason?: string | null;
+  ineligibleCode?: string | null;
+  estimatedDiscountAmount: number;
+  maxUsesPerUser?: number | null;
+  usedByUserCount?: number;
+  maxUsesTotal?: number | null;
+  remainingUses?: number | null;
+};
 export type DiscountPage<T> = { items: T[]; pagination: { pageIndex: number; pageSize: number; totalCount: number; totalPages: number; hasNextPage: boolean } };
 export type CreateDiscountInput = {
   code: string; name: string; scopeType: DiscountScopeType; ownerSellerId?: string | null;

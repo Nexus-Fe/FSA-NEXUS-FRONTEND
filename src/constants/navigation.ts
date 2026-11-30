@@ -119,6 +119,7 @@ export const sellerNavigationSections: NavigationSection[] = [
       icon: "wallet",
       items: [
         { label: "Doanh thu & ví", href: ROUTES.seller.wallet, icon: "wallet" },
+        { label: "Lệnh rút tiền", href: ROUTES.seller.withdrawals, icon: "arrowUp" },
         { label: "Mã giảm giá", href: ROUTES.seller.coupons, icon: "ticket", feature: "vouchers" },
       ],
     },

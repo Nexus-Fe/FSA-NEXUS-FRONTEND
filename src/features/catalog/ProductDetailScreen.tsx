@@ -36,6 +36,8 @@ type ProductVariant = {
   attributes?: Array<{ attrName: string; attrValue: string }>;
   primaryImageUrl?: string | null;
   images?: ProductImage[];
+  totalQuantity?: number;
+  availableQuantity?: number;
 };
 
 type ProductDetail = {
@@ -51,6 +53,8 @@ type ProductDetail = {
   variants: ProductVariant[];
   images: ProductImage[];
   rating?: { avgRating: number | null; reviewCount: number } | null;
+  totalQuantity?: number;
+  availableQuantity?: number;
 };
 
 type SellerProfile = {
@@ -239,7 +243,43 @@ export function ProductDetailScreen() {
   const price = selectedVariant?.price ?? (validPrices.length ? Math.min(...validPrices) : null);
   const parsedQuantity = Number(quantity);
   const validQuantity = Number.isInteger(parsedQuantity) && parsedQuantity > 0;
-  const canAdd = regularProduct && Boolean(selectedVariant && purchasableVariant(selectedVariant)) && validQuantity;
+  const selectedVariantStock = typeof selectedVariant?.availableQuantity === "number"
+    ? selectedVariant.availableQuantity
+    : undefined;
+  const isSelectedOutOfStock = selectedVariantStock !== undefined && selectedVariantStock <= 0;
+  const isProductOutOfStock =
+    (typeof product.availableQuantity === "number" && product.availableQuantity <= 0) ||
+    (availableVariants.length > 0 && availableVariants.every((variant) => typeof variant.availableQuantity === "number" && variant.availableQuantity <= 0));
+  const hasExceededStock = selectedVariantStock !== undefined && parsedQuantity > selectedVariantStock;
+  const canAdd =
+    regularProduct &&
+    Boolean(selectedVariant && purchasableVariant(selectedVariant)) &&
+    validQuantity &&
+    !isSelectedOutOfStock &&
+    !hasExceededStock;
+
+  let availabilityMessage = "";
+  if (!regularProduct || availableVariants.length === 0) {
+    availabilityMessage = "Sản phẩm hiện chưa thể mua.";
+  } else if (selectedVariant) {
+    if (!purchasableVariant(selectedVariant)) {
+      availabilityMessage = "Phiên bản này chưa thể mua.";
+    } else if (isSelectedOutOfStock) {
+      availabilityMessage = "Phiên bản này hiện đã hết hàng.";
+    } else if (hasExceededStock) {
+      availabilityMessage = `Số lượng chọn vượt quá số lượng trong kho (còn ${selectedVariantStock} sản phẩm).`;
+    } else if (selectedVariantStock !== undefined) {
+      availabilityMessage = `Kho khả dụng: còn ${selectedVariantStock} sản phẩm.`;
+    }
+  } else if (isProductOutOfStock) {
+    availabilityMessage = "Sản phẩm hiện đã hết hàng.";
+  } else {
+    const productStockNote = typeof product.availableQuantity === "number"
+      ? `Tổng kho khả dụng: còn ${product.availableQuantity} sản phẩm. `
+      : "";
+    availabilityMessage = `${productStockNote}${canChooseAttributes ? "Chọn màu sắc và kích cỡ để thêm vào giỏ." : "Chọn phiên bản để thêm vào giỏ."}`;
+  }
+
   const reviewCount = product.rating?.reviewCount ?? 0;
   const specifications = readSpecifications(product.specifications);
   const relatedProducts = (relatedResource.data ?? []).filter((item) => item.productId !== product.productId).slice(0, 4);
@@ -349,9 +389,17 @@ export function ProductDetailScreen() {
             setCartError("");
           }}>
             <option value="">Chọn phiên bản</option>
-            {product.variants.map((variant) => <option key={variant.variantId} value={variant.variantId} disabled={!regularProduct || !purchasableVariant(variant)}>
-              {variant.name || variant.skuCode} ({variant.skuCode}) · {purchasableVariant(variant) ? formatMoney(variant.price) : "Chưa thể mua"}
-            </option>)}
+        {product.variants.map((variant) => {
+          const isVariantOut = typeof variant.availableQuantity === "number" && variant.availableQuantity <= 0;
+          const stockLabel = isVariantOut
+            ? " (Hết hàng)"
+            : typeof variant.availableQuantity === "number"
+              ? ` (Còn ${variant.availableQuantity})`
+              : "";
+          return <option key={variant.variantId} value={variant.variantId} disabled={!regularProduct || !purchasableVariant(variant)}>
+            {variant.name || variant.skuCode} ({variant.skuCode}) · {purchasableVariant(variant) ? `${formatMoney(variant.price)}${stockLabel}` : "Chưa thể mua"}
+          </option>;
+        })}
           </select>
         </label>}
         {selectedVariant && <div className="product-detail-variant-facts">
@@ -361,46 +409,51 @@ export function ProductDetailScreen() {
               normalizedAttributeName(attribute.attrName)))).map((attribute) =>
             <span key={`${attribute.attrName}-${attribute.attrValue}`}><strong>{attribute.attrName}:</strong> {attribute.attrValue}</span>)}
         </div>}
-        <p className="product-detail-availability" role="status">
-          {canAdd ? "Chưa xác định tồn kho tổng hợp. Hệ thống sẽ kiểm tra khi thêm vào giỏ." : !regularProduct || availableVariants.length === 0
-            ? "Sản phẩm hiện chưa thể mua." : selectedVariant ? "Phiên bản này chưa thể mua." : canChooseAttributes
-              ? "Chọn màu sắc và kích cỡ để thêm vào giỏ." : "Chọn phiên bản để thêm vào giỏ."}
+        <p className={`product-detail-availability${isSelectedOutOfStock || (!selectedVariant && isProductOutOfStock) ? " is-out-of-stock" : ""}`} role="status">
+          {availabilityMessage}
         </p>
         <div className="field-wrap">
           <label htmlFor="product-detail-quantity">Số lượng</label>
-          <div className="cart-quantity-control" style={{ width: "fit-content" }} role="group" aria-label="Chọn số lượng">
-            <button
-              type="button"
-              disabled={adding || !validQuantity || parsedQuantity <= 1}
-              aria-label="Giảm số lượng"
-              onClick={() => setQuantity(String(Math.max(1, parsedQuantity - 1)))}
-            >
-              <span aria-hidden="true">−</span>
-            </button>
-            <input
-              id="product-detail-quantity"
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              value={quantity}
-              disabled={adding}
-              onChange={(event) => setQuantity(event.target.value)}
-              aria-invalid={!validQuantity}
-            />
-            <button
-              type="button"
-              disabled={adding}
-              aria-label="Tăng số lượng"
-              onClick={() => setQuantity(String(validQuantity ? parsedQuantity + 1 : 1))}
-            >
-              <span aria-hidden="true">+</span>
-            </button>
+          <div className="product-detail-quantity-row">
+            <div className="cart-quantity-control" style={{ width: "fit-content" }} role="group" aria-label="Chọn số lượng">
+              <button
+                type="button"
+                disabled={adding || isSelectedOutOfStock || !validQuantity || parsedQuantity <= 1}
+                aria-label="Giảm số lượng"
+                onClick={() => setQuantity(String(Math.max(1, parsedQuantity - 1)))}
+              >
+                <span aria-hidden="true">−</span>
+              </button>
+              <input
+                id="product-detail-quantity"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={quantity}
+                disabled={adding || isSelectedOutOfStock}
+                onChange={(event) => setQuantity(event.target.value)}
+                aria-invalid={!validQuantity || hasExceededStock}
+              />
+              <button
+                type="button"
+                disabled={adding || isSelectedOutOfStock || (selectedVariantStock !== undefined && validQuantity && parsedQuantity >= selectedVariantStock)}
+                aria-label="Tăng số lượng"
+                onClick={() => setQuantity(String(validQuantity ? parsedQuantity + 1 : 1))}
+              >
+                <span aria-hidden="true">+</span>
+              </button>
+            </div>
+            {selectedVariant && selectedVariantStock !== undefined && (
+              <span className={`product-detail-stock-badge${isSelectedOutOfStock ? " is-out" : ""}`}>
+                {isSelectedOutOfStock ? "Hết hàng" : `Còn ${selectedVariantStock} sản phẩm`}
+              </span>
+            )}
           </div>
         </div>
         {!validQuantity && <p className="product-detail-field-error" role="alert">Nhập số lượng nguyên lớn hơn 0.</p>}
         <div className="product-detail-actions">
           <button type="button" className="button button-primary" disabled={!canAdd || adding} onClick={() => void addToCart()}>
-            {adding ? "Đang thêm…" : "Thêm vào giỏ"}
+            {adding ? "Đang thêm…" : isSelectedOutOfStock || (!selectedVariant && isProductOutOfStock) ? "Hết hàng" : "Thêm vào giỏ"}
           </button>
           <Link className="button button-secondary" href={ROUTES.buyer.cart}>Xem giỏ hàng</Link>
           {shopProductsHref && (

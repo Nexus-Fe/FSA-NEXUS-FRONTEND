@@ -19,6 +19,7 @@ export const ROUTES = {
     auctionPayment: (id: string) => "/buyer/auctions/" + encodeURIComponent(id) + "/payment",
     cart: "/buyer/cart",
     checkout: "/buyer/checkout",
+    paymentResult: "/buyer/payment/result",
     orders: "/buyer/orders",
     order: (id: string) => "/buyer/orders/" + encodeURIComponent(id),
     subOrder: (orderId: string, subOrderId: string) =>
@@ -66,6 +67,7 @@ export const ROUTES = {
     shipment: (id: string) => "/seller/shipments/" + encodeURIComponent(id),
     auctions: "/seller/auctions",
     auctionOrders: "/seller/auction-orders",
+    auctionOrder: (id: string) => "/seller/auction-orders/" + encodeURIComponent(id),
     newAuction: "/seller/auctions/new",
   },
   staff: {

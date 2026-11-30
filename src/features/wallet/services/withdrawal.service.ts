@@ -22,17 +22,17 @@ function query(params: Record<string, string | number | undefined>): string {
 }
 
 export const withdrawalService = {
-  /** Creates a request. The same Idempotency-Key with the same content returns the first request instead of locking the money again. */
+  /** Creates a request. The same Idempotency-Key with the same content returns the first request instead of debiting the wallet again. */
   create: async (input: WithdrawalRequest, idempotencyKey: string): Promise<WithdrawalResponse> =>
     unwrap(await api.post<Envelope<WithdrawalResponse>>("/api/v1/wallets/withdrawals", input, { headers: { "Idempotency-Key": idempotencyKey } })),
 
-  mine: async (page = 1, pageSize = 10, status?: string, signal?: AbortSignal): Promise<WithdrawalPage> =>
-    unwrap(await api.get<Envelope<WithdrawalPage>>(`/api/v1/wallets/withdrawals?${query({ page, pageSize, status })}`, { signal })),
+  mine: async (page = 1, pageSize = 10, status?: string, signal?: AbortSignal, oldestFirst = false): Promise<WithdrawalPage> =>
+    unwrap(await api.get<Envelope<WithdrawalPage>>(`/api/v1/wallets/withdrawals?${query({ page, pageSize, status, oldestFirst: oldestFirst ? "true" : undefined })}`, { signal })),
 
   get: async (id: string, signal?: AbortSignal): Promise<WithdrawalSummary> =>
     unwrap(await api.get<Envelope<WithdrawalSummary>>(`/api/v1/wallets/withdrawals/${encodeURIComponent(id)}`, { signal })),
 
-  /** Seller cancels a request that is still Pending; the held money becomes available again. Not idempotent: a second call is refused by status. */
+  /** Seller cancels a request that is still Pending; the requested amount becomes available again. Not idempotent: a second call is refused by status. */
   cancel: async (id: string): Promise<WithdrawalSummary> =>
     unwrap(await api.post<Envelope<WithdrawalSummary>>(`/api/v1/wallets/withdrawals/${encodeURIComponent(id)}/cancel`, {})),
 
@@ -48,11 +48,11 @@ export const withdrawalService = {
 
 export type StatusTone = "sky" | "green" | "amber" | "slate" | "red" | "indigo";
 
-/** Words for the seller and staff. "Đã duyệt" is not "Đã chuyển tiền": approval takes the money from the wallet, the transfer comes after. */
+/** Labels shared by the seller and staff portals. */
 export const WITHDRAWAL_STATUS: Record<string, { label: string; tone: StatusTone; hint: string }> = {
-  Pending: { label: "Chờ duyệt", tone: "amber", hint: "Tiền đang được giữ trong ví, chờ staff duyệt." },
-  Approved: { label: "Đã duyệt, chờ chuyển khoản", tone: "sky", hint: "Đã trừ khỏi ví. Staff sẽ chuyển khoản thủ công; chưa có nghĩa là tiền đã về tài khoản." },
-  Processing: { label: "Đang chuyển khoản", tone: "indigo", hint: "Staff đã gửi lệnh chuyển khoản và đang chờ kết quả từ ngân hàng." },
+  Pending: { label: "Chờ duyệt", tone: "amber", hint: "Đang chờ staff duyệt yêu cầu." },
+  Approved: { label: "Đã duyệt, chờ chuyển khoản", tone: "sky", hint: "Staff sẽ chuyển khoản thủ công." },
+  Processing: { label: "Đang chuyển khoản", tone: "indigo", hint: "Staff đang thực hiện chuyển khoản thủ công." },
   Completed: { label: "Đã chuyển tiền", tone: "green", hint: "Ngân hàng đã chuyển tiền vào tài khoản nhận." },
   Rejected: { label: "Bị từ chối", tone: "red", hint: "Yêu cầu bị từ chối, tiền đã trả lại khả dụng trong ví." },
   Failed: { label: "Chuyển khoản thất bại", tone: "red", hint: "Chuyển khoản không thành công, tiền đã được hoàn lại vào ví." },
@@ -71,8 +71,8 @@ export function withdrawalStatus(status: string) {
   return WITHDRAWAL_STATUS[status] ?? { label: status, tone: "slate" as StatusTone, hint: "" };
 }
 
-/** The decisions staff may still take on a request in each state, and which of them only an admin may take. */
-export const WITHDRAWAL_ACTIONS: Record<string, { action: WithdrawalAction; label: string; adminOnly?: boolean }[]> = {
+/** The decisions staff may still take on a request in each state, from each state. */
+export const WITHDRAWAL_ACTIONS: Record<string, { action: WithdrawalAction; label: string }[]> = {
   Pending: [{ action: "Approve", label: "Duyệt" }, { action: "Reject", label: "Từ chối" }],
   Approved: [
     { action: "StartProcessing", label: "Đang chuyển khoản" },
@@ -81,7 +81,7 @@ export const WITHDRAWAL_ACTIONS: Record<string, { action: WithdrawalAction; labe
   ],
   Processing: [
     { action: "Complete", label: "Đã chuyển tiền" },
-    { action: "ResolveFailed", label: "Xử lý thất bại", adminOnly: true },
+    { action: "Fail", label: "Chuyển thất bại" },
   ],
 };
 

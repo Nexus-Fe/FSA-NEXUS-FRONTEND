@@ -12,6 +12,7 @@ export type SubOrderFinancialBreakdown = {
   systemDiscountAmount: number;
   shippingFeeAmount: number;
   platformFeeAmount: number;
+  platformFeePercent?: number | null;
   sellerReceiveAmount: number;
   isEscrowSettled: boolean;
   status: string;

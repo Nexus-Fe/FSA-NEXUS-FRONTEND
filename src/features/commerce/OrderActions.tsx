@@ -28,8 +28,16 @@ export function RepayButton({ orderId, total, onDone }: { orderId: string; total
     setBusy(true);
     setResult(null);
     try {
-      await api.post(`/api/v1/orders/${encodeURIComponent(orderId)}/pay`);
-      onDone("Đã thanh toán đơn hàng bằng Ví Nexus.");
+      const res = unwrap(
+        await api.post<ApiResponse<{ status?: string; paymentUrl?: string | null }> | { status?: string; paymentUrl?: string | null }>(
+          `/api/v1/orders/${encodeURIComponent(orderId)}/pay`,
+        ),
+      );
+      if (res?.paymentUrl && new URL(res.paymentUrl).protocol === "https:") {
+        window.location.assign(res.paymentUrl);
+        return;
+      }
+      onDone("Đã xác nhận thanh toán đơn hàng.");
     } catch (cause) {
       const outcome = failure(cause);
       setResult(outcome);

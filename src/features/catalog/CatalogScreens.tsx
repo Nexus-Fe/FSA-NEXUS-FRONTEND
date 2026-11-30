@@ -22,7 +22,7 @@ import { CatalogPromoBanner } from "./CatalogPromoBanner";
 import { categoryGroups, loadCategories, type Category } from "./categories";
 import { catalogService, toShopSearchPath, type PublicSellerSummary } from "./services/catalog.service";
 
-type Product = { id: string; productId?: string; name: string; description?: string; price: number; minPrice?: number | null; maxPrice?: number | null; primaryImageUrl?: string | null; imageUrl?: string; brand?: string; status?: string; categoryId?: string; categoryName?: string; variantCount?: number; variants?: Array<{ id: string; skuId?: string; name?: string; sku?: string; price?: number | null; status?: string; stock?: number }> };
+type Product = { id: string; productId?: string; name: string; description?: string; price: number; minPrice?: number | null; maxPrice?: number | null; primaryImageUrl?: string | null; imageUrl?: string; brand?: string; status?: string; categoryId?: string; categoryName?: string; variantCount?: number; totalQuantity?: number; availableQuantity?: number; variants?: Array<{ id: string; skuId?: string; name?: string; sku?: string; price?: number | null; status?: string; stock?: number; availableQuantity?: number }> };
 type ProductPage = { items: Product[]; pagination: { pageIndex: number; pageSize: number; totalCount: number; totalPages: number; hasPreviousPage: boolean; hasNextPage: boolean } };
 const problem = (error: Error | null) => (error ? describeError(error, { operation: "read" }).message : "");
 const pageSizes = [10, 30, 50] as const;
@@ -45,19 +45,24 @@ function catalogHref(filters: CatalogFilterValues, page: number, pageSize: numbe
 }
 
 /** The catalog serves the status as the English word the back end uses; the card shows it in Vietnamese. */
-function productStatusLabel(status?: string | null): string {
-  switch ((status ?? "").toUpperCase()) {
+function productStatusLabel(product: Product): string {
+  if (typeof product.availableQuantity === "number") {
+    if (product.availableQuantity <= 0) return "Hết hàng";
+    return `Còn ${product.availableQuantity} sản phẩm`;
+  }
+  switch ((product.status ?? "").toUpperCase()) {
     case "ACTIVE": return "Đang bán";
     case "OUTOFSTOCK": case "OUT_OF_STOCK": return "Hết hàng";
     case "": return "";
-    default: return status ?? "";
+    default: return product.status ?? "";
   }
 }
 
 function ProductCard({ product }: { product: Product }) {
   const hasPriceRange = typeof product.maxPrice === "number" && product.maxPrice > product.price;
   const metaText = product.brand ?? product.categoryName ?? "";
-  return <article className="product-card"><Link href={ROUTES.catalog.product(product.id)} className="product-media"><BackendImage src={resolveImageUrl(product.imageUrl ?? null)} alt={product.name} compact /></Link><div className="product-body"><p className="product-category">{metaText ? <TruncatedText text={metaText} label="Thương hiệu / Danh mục" block /> : ""}</p><h3><Link href={ROUTES.catalog.product(product.id)}><TruncatedText text={product.name} label="Tên sản phẩm" block /></Link></h3><p className="product-seller">{productStatusLabel(product.status)}</p><div className="product-bottom"><div className="product-card-price"><span>{hasPriceRange ? "Giá từ" : "Giá bán"}</span><strong>{formatMoney(product.price)}</strong></div><Link aria-label={`Xem ${product.name}`} href={ROUTES.catalog.product(product.id)} className="round-link"><Icon name="arrow" size={18} /></Link></div></div></article>;
+  const isOutOfStock = typeof product.availableQuantity === "number" && product.availableQuantity <= 0;
+  return <article className={`product-card${isOutOfStock ? " is-out-of-stock" : ""}`}><Link href={ROUTES.catalog.product(product.id)} className="product-media"><BackendImage src={resolveImageUrl(product.imageUrl ?? null)} alt={product.name} compact /></Link><div className="product-body"><p className="product-category">{metaText ? <TruncatedText text={metaText} label="Thương hiệu / Danh mục" block /> : ""}</p><h3><Link href={ROUTES.catalog.product(product.id)}><TruncatedText text={product.name} label="Tên sản phẩm" block /></Link></h3><p className={`product-seller${isOutOfStock ? " is-out-of-stock" : ""}`}>{productStatusLabel(product)}</p><div className="product-bottom"><div className="product-card-price"><span>{hasPriceRange ? "Giá từ" : "Giá bán"}</span><strong>{formatMoney(product.price)}</strong></div><Link aria-label={`Xem ${product.name}`} href={ROUTES.catalog.product(product.id)} className="round-link"><Icon name="arrow" size={18} /></Link></div></div></article>;
 }
 
 function HomeProductBanner({ products }: { products: Product[] }) {

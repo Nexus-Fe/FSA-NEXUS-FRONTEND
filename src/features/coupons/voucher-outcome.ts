@@ -1,4 +1,5 @@
 import { describeError, formatError } from "@/lib/errors/error-messages";
+import { formatMoney } from "@/lib/presentation";
 
 /** Text for a failed voucher call (validate, recommend, list). The back end's own wording is never shown. */
 export function describeVoucherFailure(cause: unknown): string {
@@ -22,24 +23,66 @@ export function describeRejectedVoucher(reasonCode?: string | null): string {
   return (reasonCode && REJECTION_LABELS[reasonCode.toUpperCase()]) || "Mã không áp dụng được cho giỏ hàng này.";
 }
 
+export type VoucherEligibilityMeta = {
+  ineligibleCode?: string | null;
+  maxUsesPerUser?: number | null;
+  usedByUserCount?: number;
+  minOrderAmount?: number | null;
+};
+
 /**
  * `ineligibleReason` of the available-vouchers and validate calls is free English text taken from the back end's warnings
- * (for example "Minimum order amount not met."), not a code. Known phrases are translated; anything else gets a neutral sentence.
+ * (for example "Minimum order amount not met."), or paired with `ineligibleCode` / usage counts.
  */
-export function ineligibleText(reason?: string | null): string {
+export function ineligibleText(reason?: string | null, meta?: VoucherEligibilityMeta): string {
+  const codeKey = meta?.ineligibleCode?.trim().toUpperCase();
+  const maxPerUser = meta?.maxUsesPerUser;
+  const usedByUser = meta?.usedByUserCount ?? 0;
+
+  if (codeKey === "USER_LIMIT_REACHED") {
+    if (typeof maxPerUser === "number" && maxPerUser > 0) {
+      return `Mỗi người chỉ được dùng ${maxPerUser} lần (đã dùng ${usedByUser}/${maxPerUser}).`;
+    }
+    return "Bạn đã dùng hết lượt cho phép của mã này.";
+  }
+  if (codeKey === "USAGE_LIMIT_REACHED") return "Mã đã hết lượt sử dụng.";
+  if (codeKey === "SCOPE_MISMATCH") return "Không áp dụng cho sản phẩm hoặc gian hàng trong giỏ.";
+  if (codeKey === "MIN_ORDER_NOT_MET") {
+    return typeof meta?.minOrderAmount === "number" && meta.minOrderAmount > 0
+      ? `Chưa đạt đơn tối thiểu ${formatMoney(meta.minOrderAmount)}.`
+      : "Đơn hàng chưa đạt giá trị tối thiểu của mã.";
+  }
+  if (codeKey && REJECTION_LABELS[codeKey]) return REJECTION_LABELS[codeKey];
+
   if (!reason) return "Chưa đủ điều kiện dùng mã này.";
   const code = reason.trim().toUpperCase();
   if (code === "VOUCHER_OUT_OF_STOCK") return "Mã giảm giá đã hết lượt sử dụng.";
   if (code === "VOUCHER_USAGE_LIMIT_EXCEEDED" || code === "VOUCHER_USER_LIMIT_EXCEEDED") {
+    if (typeof maxPerUser === "number" && maxPerUser > 0) {
+      return `Mỗi người chỉ được dùng ${maxPerUser} lần (đã dùng ${usedByUser}/${maxPerUser}).`;
+    }
     return "Bạn đã dùng hết số lượt cho phép của mã này.";
   }
   const text = reason.toLowerCase();
-  if (text.includes("minimum")) return "Đơn hàng chưa đạt giá trị tối thiểu của mã.";
+  if (text.includes("not applicable") || text.includes("does not match")) {
+    return "Không áp dụng cho sản phẩm hoặc gian hàng trong giỏ.";
+  }
+  if (text.includes("minimum")) {
+    return typeof meta?.minOrderAmount === "number" && meta.minOrderAmount > 0
+      ? `Chưa đạt đơn tối thiểu ${formatMoney(meta.minOrderAmount)}.`
+      : "Đơn hàng chưa đạt giá trị tối thiểu của mã.";
+  }
   if (text.includes("expired")) return "Mã đã hết hạn.";
+  if (text.includes("not started")) return "Mã chưa đến thời gian áp dụng.";
+  if (text.includes("not active")) return "Mã đang tạm dừng.";
+  if (text.includes("total usage limit") || text.includes("out_of_stock")) return "Mã đã hết lượt sử dụng.";
   if (text.includes("usage limit for this voucher") || text.includes("user")) {
+    if (typeof maxPerUser === "number" && maxPerUser > 0) {
+      return `Mỗi người chỉ được dùng ${maxPerUser} lần (đã dùng ${usedByUser}/${maxPerUser}).`;
+    }
     return "Bạn đã dùng hết số lượt cho phép của mã này.";
   }
-  if (text.includes("limit") || text.includes("out_of_stock")) return "Mã đã hết lượt sử dụng.";
+  if (text.includes("limit")) return "Mã đã hết lượt sử dụng.";
   return "Chưa đủ điều kiện dùng mã này.";
 }
 

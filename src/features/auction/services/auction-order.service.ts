@@ -1,7 +1,9 @@
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 
 export type AuctionOrderDetail = {
-  id: string; orderNo: string; auctionId: string; productId?: string; productName: string;
+  id: string; orderNo: string; auctionId: string; productId?: string; skuId?: string | null; productName: string;
+  sellerId: string; imageUrl?: string | null; createdAt: string; platformFeeAmount: number; sellerReceiveAmount: number;
+  invoice?: { invoiceNo: string; status: string; issuedAt: string; totalAmount: number } | null;
   winningAmount: number; depositAmount: number; shippingFeeAmount: number | null; totalAmount: number | null;
   status: string; orderSource?: string; paymentDeadlineAt: string; sellerRespondDeadlineAt: string | null;
   paidAt: string | null; shippedAt: string | null; deliveredAt: string | null;
@@ -14,6 +16,11 @@ export type AuctionOrderSummary = Pick<AuctionOrderDetail, "id" | "orderNo" | "a
   shippingFeeAmount?: number | null;
   orderSource?: string | null;
   createdAt?: string;
+  winningBidId?: string | null;
+  paidAt?: string | null;
+  cancelledAt?: string | null;
+  paymentFailed?: boolean;
+  cancellationReason?: string | null;
 };
 export type ShippingAddress = { fullName: string; phoneNumber: string; addressLine: string; provinceName: string; districtName: string; wardName: string; provinceId: number; ghnDistrictId: number; ghnWardCode: string };
 type OrdersPage = { items: AuctionOrderSummary[]; pageIndex: number; pageSize: number; totalCount: number; totalPages: number; hasPreviousPage: boolean; hasNextPage: boolean };
@@ -47,8 +54,11 @@ export const auctionOrderService = {
     const raw = unwrap(await api.get<ApiResponse<RawOrdersPage> | RawOrdersPage>(`/api/v1/auction-orders/me?${query}`, { signal }));
     return normalizeOrdersPage(raw, page, 10);
   },
-  sellerList: async (page = 1, signal?: AbortSignal) => {
-    const raw = unwrap(await api.get<ApiResponse<RawOrdersPage> | RawOrdersPage>(`/api/v1/auction-orders/seller?page=${page}&pageSize=10`, { signal }));
+  sellerList: async (page = 1, signal?: AbortSignal, filters?: { status?: string; auctionId?: string }) => {
+    const query = new URLSearchParams({ page: String(page), pageSize: "10" });
+    if (filters?.status) query.set("status", filters.status);
+    if (filters?.auctionId) query.set("auctionId", filters.auctionId);
+    const raw = unwrap(await api.get<ApiResponse<RawOrdersPage> | RawOrdersPage>(`/api/v1/auction-orders/seller?${query}`, { signal }));
     return normalizeOrdersPage(raw, page, 10);
   },
   submitShipping: (id: string, address: ShippingAddress) => api.put(`${path(id)}/shipping`, { shippingAddress: address, contactPhone: address.phoneNumber }),

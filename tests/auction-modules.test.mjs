@@ -5,6 +5,7 @@ import { validateAuctionPrices, parseOptionalAmount, describeAuctionPriceFailure
 import { mayAnswerBelowReserve, declineConsequence, describeReserveApprovalFailure } from "../src/features/auction/reserve-approval.ts";
 import { canWatchAuction } from "../src/features/auction/watch.ts";
 import { successRateText } from "../src/features/auction/seller-stats.ts";
+import { computeAuctionMilestones } from "../src/features/auction/auction-milestones.ts";
 
 const api = (status, errorCode) => ({ status, errorCode });
 
@@ -80,4 +81,40 @@ test("the watch button is for a signed-in bidder who is not the seller", () => {
 test("the success rate reads sensibly with and without finished auctions", () => {
   assert.match(successRateText({ completedAuctions: 239, successRate: 21.76 }), /21,8%/);
   assert.equal(successRateText({ completedAuctions: 0, successRate: null }), "Chưa có phiên kết thúc");
+});
+
+test("auction milestones advance a failed auction to 'Đã kết thúc' instead of stopping at 'Đang diễn ra'", () => {
+  const noBidsFailed = computeAuctionMilestones({
+    status: "FAILED",
+    approvedAt: "2026-11-30T08:00:00Z",
+    startedAt: "2026-11-30T09:00:00Z",
+    endedAt: "2026-11-30T10:00:00Z",
+  });
+  assert.equal(noBidsFailed.badgeLabel, "Phiên không thành công");
+  assert.equal(noBidsFailed.steps[0].isDone, true);
+  assert.equal(noBidsFailed.steps[1].isDone, true);
+  assert.equal(noBidsFailed.steps[2].label, "Đã kết thúc");
+  assert.equal(noBidsFailed.steps[2].isCurrent, true);
+  assert.equal(noBidsFailed.steps[1].isCurrent, false);
+
+  const paymentFailed = computeAuctionMilestones({
+    status: "FAILED",
+    approvedAt: "2026-11-30T08:00:00Z",
+    startedAt: "2026-11-30T09:00:00Z",
+    endedAt: "2026-11-30T10:00:00Z",
+    orders: [{ status: "Cancelled", paymentFailed: true }],
+    resultPhase: "FAILED",
+  });
+  assert.equal(paymentFailed.badgeLabel, "Thanh toán thất bại");
+  assert.equal(paymentFailed.steps[2].isCurrent, true);
+
+  const failedBeforeStart = computeAuctionMilestones({
+    status: "FAILED",
+    approvedAt: null,
+    startedAt: null,
+    endedAt: null,
+  });
+  assert.equal(failedBeforeStart.badgeLabel, "Không được duyệt");
+  assert.equal(failedBeforeStart.steps[1].isDone, false);
+  assert.equal(failedBeforeStart.steps[2].isCurrent, false);
 });

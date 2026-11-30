@@ -1,13 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { TimeControlsPanel } from "./TimeControlsPanel";
 import { AuctionOpsActions } from "./AuctionOpsActions";
 import { describeAuctionPriceFailure, parseOptionalAmount, reserveRestrictionText, validateAuctionPrices } from "./auction-prices";
-import { SellerReserveApprovalPanel } from "./SellerReserveApprovalPanel";
-import { mayAnswerBelowReserve } from "./reserve-approval";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
-import { Badge, ButtonLink, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
+import { Badge, ButtonLink, Card, clickableRowProps, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { BackendImage, ThumbnailBox } from "@/components/ui/BackendImage";
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
 import { ROUTES } from "@/constants/routes";
@@ -17,11 +16,12 @@ import { catalogService } from "@/features/catalog";
 import { useSession } from "@/components/auth/SessionProvider";
 import { sellerService } from "@/features/seller";
 import { SellerAuctionStats } from "./SellerAuctionStats";
-import { AuctionOrderSellerActions } from "./AuctionOrderSellerActions";
 import { AuctionBidLeaderboard } from "./AuctionBidLeaderboard";
 import { auctionService } from "./services/auction.service";
 import { isEditableBeforeStart } from "./contract";
 import { dateText, message, PaginationBar, StatusFilter, statusLabel, normalizeAuctionStatus, auctionStatusTone } from "./AuctionPages";
+import { useAuctionRealtime } from "./use-auction-realtime";
+import { refreshIntervalMs } from "./realtime-rules";
 import { isAuctionId } from "./validation";
 import type { AuctionStatus, AuctionSummary } from "./types";
 
@@ -114,14 +114,17 @@ export function OperationsListScreen({ role }: { role: Role }) {
             <table className="data-table auction-operations-table">
               <thead>
                 <tr>
-                  <th style={{ width: 64 }}>Ảnh</th><th>Sản phẩm</th><th>Trạng thái</th><th>Giá hiện tại</th><th>Lượt đặt giá</th><th>Kết thúc</th><th>Thao tác</th>
+                  <th style={{ width: 64 }}>Ảnh</th><th>Sản phẩm</th><th>Trạng thái</th>
+                  {role === "seller" && <><th>Bắt đầu</th><th>Giá khởi điểm</th></>}
+                  <th>{role === "seller" ? "Giá cao nhất hiện tại" : "Giá hiện tại"}</th><th>Lượt đặt giá</th><th>Kết thúc</th>
+                  {role !== "seller" && <th>Thao tác</th>}
                 </tr>
               </thead>
               <tbody>
                 {resource.data.items.map((auction: AuctionSummary) => {
                   const end = formatTimeAndDate(auction.scheduledEndAt);
                   return (
-                    <tr key={auction.auctionId}>
+                    <tr key={auction.auctionId} {...(role === "seller" ? clickableRowProps(() => router.push(detailHref(role, auction.auctionId)), "Xem chi tiết phiên") : {})}>
                       <td>
                         <ThumbnailBox
                           src={resolveImageUrl(auction.primaryImageUrl)}
@@ -130,7 +133,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
                       </td>
                       <td style={{ wordBreak: "break-word", whiteSpace: "normal", lineHeight: 1.45 }}>
                         <strong style={{ display: "block", color: "var(--text)" }}>
-                          <TruncatedText text={auction.productName ?? "Sản phẩm chưa có tên"} label="Sản phẩm đấu giá" maxWidth={240} />
+                          {role === "seller" ? <Link href={detailHref(role, auction.auctionId)}>{auction.productName ?? "Sản phẩm chưa có tên"}</Link> : <TruncatedText text={auction.productName ?? "Sản phẩm chưa có tên"} label="Sản phẩm đấu giá" maxWidth={240} />}
                         </strong>
                       </td>
                       <td>
@@ -138,8 +141,10 @@ export function OperationsListScreen({ role }: { role: Role }) {
                           {statusLabel(auction.status)}
                         </Badge>
                       </td>
+                      {role === "seller" && <><td>{dateText(auction.scheduledStartAt)}</td><td>{formatMoney(auction.startPriceAmount)}</td></>}
                       <td style={{ fontWeight: 600 }}>
-                        {formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}
+                        {role === "seller" && (!auction.bidCount || auction.currentPriceAmount == null)
+                          ? "—" : formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}
                       </td>
                       <td style={{ textAlign: "center" }}>{auction.bidCount}</td>
                       <td>
@@ -148,7 +153,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
                           <span style={{ fontSize: "12px", color: "var(--muted)" }}>{end.date}</span>
                         </div>
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      {role !== "seller" && <td style={{ textAlign: "right" }}>
                         <ButtonLink
                           href={detailHref(role, auction.auctionId)}
                           small
@@ -156,7 +161,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
                         >
                           Mở phiên
                         </ButtonLink>
-                      </td>
+                      </td>}
                     </tr>
                   );
                 })}
@@ -190,8 +195,33 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [refreshSignal, setRefreshSignal] = useState(0);
   const auction = detail.data;
   const isPrivileged = role === "admin";
+
+  const reloadDetail = detail.reload;
+  const reloadHistory = history.reload;
+  const reloadSaga = saga.reload;
+  const refreshAuction = useCallback(() => {
+    reloadDetail();
+    reloadHistory();
+    if (role === "admin") reloadSaga();
+    setRefreshSignal((current) => current + 1);
+  }, [role, reloadDetail, reloadHistory, reloadSaga]);
+
+  const realtime = useAuctionRealtime(isAuctionId(id) ? id : null, {
+    onBid: refreshAuction,
+    onStatusChanged: refreshAuction,
+    onCancelled: refreshAuction,
+  });
+  const liveConnected = realtime === "connected";
+  useEffect(() => {
+    if (!isAuctionId(id)) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") refreshAuction();
+    }, refreshIntervalMs(liveConnected));
+    return () => window.clearInterval(timer);
+  }, [id, liveConnected, refreshAuction]);
 
   async function cancel() {
     if (isPrivileged && !reason.trim()) {
@@ -206,8 +236,7 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
       else await auctionService.forceCancel(id, reason.trim());
       setSaved(isPrivileged ? "Đã cưỡng chế hủy phiên." : "Đã hủy phiên.");
       setConfirmCancel(false);
-      detail.reload();
-      history.reload();
+      refreshAuction();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không thể cưỡng chế hủy phiên.");
     } finally {
@@ -231,8 +260,8 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
           </ButtonLink>
         }
       />
-      {(role === "admin" || role === "staff") && auction && <AuctionOpsActions auctionId={id} status={auction.status} onChanged={() => { detail.reload(); history.reload(); }} />}
-      {role === "admin" && auction && <TimeControlsPanel auctionId={id} status={auction.status} onApplied={() => { detail.reload(); history.reload(); }} />}
+      {(role === "admin" || role === "staff") && auction && <AuctionOpsActions auctionId={id} status={auction.status} refreshSignal={refreshSignal} onChanged={refreshAuction} />}
+      {role === "admin" && auction && <TimeControlsPanel auctionId={id} status={auction.status} onApplied={refreshAuction} />}
       {(role === "admin" || role === "staff") && <div className="portal-page-actions"><ButtonLink href={`/${role}/auctions/${encodeURIComponent(id)}/deposits`} variant="secondary">Xem cọc và đối soát</ButtonLink></div>}
       {role === "seller" && normalizeAuctionStatus(auction?.status ?? "") === "PENDING_APPROVAL" && (
         <p className="notice" role="status">Phiên đấu giá đang chờ Admin/Staff duyệt. Phiên sẽ tự động chuyển sang Sắp diễn ra sau khi được duyệt.</p>
@@ -245,7 +274,7 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
       {detail.error && <p className="notice" role="alert">{message(detail.error)}</p>}
       {error && <p className="notice" role="alert">{error}</p>}
       {saved && <p className="form-success" role="status">{saved}</p>}
-      {detail.loading ? (
+      {detail.loading && !auction ? (
         <NoData title="Đang tải phiên…" />
       ) : auction ? (
         <div className="auction-operations-detail">
@@ -281,9 +310,9 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
               </div>
             </Card>
 
-            <AuctionBidLeaderboard auctionId={id} />
+            <AuctionBidLeaderboard auctionId={id} refreshSignal={refreshSignal} />
             {/* Lịch sử đặt giá */}
-            <SellerBidHistory id={id} />
+            <SellerBidHistory id={id} refreshSignal={refreshSignal} />
 
             {/* Lịch sử chuyển trạng thái */}
             <Card className="card-pad">
@@ -487,16 +516,20 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
   );
 }
 
-export function SellerAuctionResultScreen() { const id = String(useParams<{ id: string }>().id ?? ""); const resource = useApiResource(isAuctionId(id) ? `seller-result:${id}` : null, (signal) => auctionService.result(id, signal).then((response) => response.data)); const result = resource.data; return <div className="auction-surface"><PageHeading title="Kết quả phiên đấu giá" description={`Phiên ${id}`} />{resource.error && <p role="alert" className="notice">{message(resource.error)}</p>}{resource.loading ? <NoData title="Đang tải kết quả…" /> : result ? <><Card className="card-pad"><Badge tone={auctionStatusTone(result.status)}>{statusLabel(result.status)}</Badge><h2>{result.hasWinner ? "Đã xác định người thắng" : "Chưa có người thắng"}</h2><div className="info-row"><span>Người thắng</span><strong>{result.winnerDisplayName ?? result.winnerId ?? "—"}</strong></div><div className="info-row"><span>Giá cuối</span><strong>{formatMoney(result.finalPriceAmount)}</strong></div><div className="info-row"><span>Đơn hàng</span><strong>{result.orderId ?? "Chưa có"}</strong></div><div className="info-row"><span>Hạn thanh toán</span><strong>{dateText(result.paymentDeadlineAt)}</strong></div><ButtonLink href={ROUTES.seller.auction(id)} variant="secondary">Về chi tiết phiên</ButtonLink></Card>{mayAnswerBelowReserve(result) && <SellerReserveApprovalPanel auctionId={id} deadline={result.settlement?.sellerApprovalDeadlineAt} onAnswered={resource.reload} />}{result.orderId && <Card className="card-pad"><AuctionOrderSellerActions orderId={result.orderId} /></Card>}</> : <NoData title="Chưa có kết quả" />}</div>; }
+export { SellerAuctionResultScreen } from "./SellerAuctionResultScreen";
 
-function SellerBidHistory({ id }: { id: string }) {
+function SellerBidHistory({ id, refreshSignal }: { id: string; refreshSignal?: number }) {
   const [page, setPage] = useState(1);
   const bids = useApiResource(`seller-bids:${id}:${page}`, (signal) => auctionService.bids(id, page, signal).then((response) => response.data));
+  const reloadBids = bids.reload;
+  useEffect(() => {
+    if (refreshSignal && refreshSignal > 0) reloadBids();
+  }, [refreshSignal, reloadBids]);
   return <Card className="card-pad">
     <h2>Lịch sử từng lượt đặt giá</h2>
     <p className="auction-history-note">Một người có thể có nhiều lượt trong lịch sử; bảng xếp hạng phía trên chỉ giữ một vị trí cho mỗi người.</p>
     {bids.error && <p role="alert" className="notice">{message(bids.error)}</p>}
-    {bids.loading ? <NoData title="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>#</th><th>Người đặt</th><th>Giá đặt</th><th>Trạng thái</th><th>Thời điểm</th></tr></thead><tbody>{bids.data.items.map((bid) => <tr key={bid.bidId}><td>{bid.sequenceNo}</td><td><strong>{bid.bidderDisplayName}</strong></td><td>{formatMoney(bid.amount)}</td><td><Badge tone={bid.isInvalidated ? "red" : bid.isWinning ? "green" : "slate"}>{bid.isInvalidated ? "Không hợp lệ" : bid.isWinning ? "Dẫn đầu" : bid.isOutbid ? "Đã bị vượt" : "Hợp lệ"}</Badge></td><td>{dateText(bid.placedAt)}</td></tr>)}</tbody></table></div> : <NoData title="Chưa có lượt đặt giá" />}
+    {bids.loading && !bids.data ? <NoData title="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>#</th><th>Người đặt</th><th>Giá đặt</th><th>Trạng thái</th><th>Thời điểm</th></tr></thead><tbody>{bids.data.items.map((bid) => <tr key={bid.bidId}><td>{bid.sequenceNo}</td><td><strong>{bid.bidderDisplayName}</strong></td><td>{formatMoney(bid.amount)}</td><td><Badge tone={bid.isInvalidated ? "red" : bid.isWinning ? "green" : "slate"}>{bid.isInvalidated ? "Không hợp lệ" : bid.isWinning ? "Dẫn đầu" : bid.isOutbid ? "Đã bị vượt" : "Hợp lệ"}</Badge></td><td>{dateText(bid.placedAt)}</td></tr>)}</tbody></table></div> : <NoData title="Chưa có lượt đặt giá" />}
     <PaginationBar pagination={bids.data?.pagination} page={page} setPage={setPage} />
   </Card>;
 }

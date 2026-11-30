@@ -649,6 +649,8 @@
   transition: transform .24s cubic-bezier(.22, 1, .36, 1), border-color .24s ease, box-shadow .24s ease, background .24s ease;
 }
 
+.buyer-home-glass .auction-tile { border-radius: 20px; }
+
 .buyer-home-glass .auction-tile:hover,
 .buyer-home-glass .product-card:hover,
 .buyer-home-glass .category-tile:hover {
@@ -954,7 +956,8 @@
 .buyer-glass-shell .matching-shop-logo,
 .buyer-glass-shell .shop-directory-logo { background: rgba(247, 241, 232, .42); }
 .buyer-glass-shell .product-detail-option.active { border-color: var(--primary); background: var(--mint-light); color: var(--primary-hover); }
-.buyer-glass-shell .product-detail-availability { border-color: var(--primary); background: var(--mint-light); }
+.buyer-glass-shell .product-detail-availability { border-color: var(--primary); background: var(--mint-light); border-radius: 11px; }
+.buyer-glass-shell .product-detail-availability.is-out-of-stock { border-color: var(--red); background: var(--red-soft); color: var(--red-dark); }
 .buyer-glass-shell .catalog-page-number.active,
 .buyer-glass-shell .auction-filters button.active { border-color: var(--primary); background: var(--primary); color: #fff; }
 
