@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { memo, Suspense, useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { memo, Suspense, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { AccountMenu, type AccountMenuItem } from "./AccountMenu";
 import type { NavigationItem, NavigationSection } from "@/constants/navigation";
 import { buyerNavigationSections } from "@/constants/navigation";
@@ -402,6 +402,56 @@ const SiteFooter = memo(function SiteFooter() {
   );
 });
 
+function HeaderSearchInner({ initialKeyword }: { initialKeyword: string }) {
+  const router = useRouter();
+  const [keyword, setKeyword] = useState(initialKeyword);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = keyword.trim();
+    router.push(trimmed ? `${ROUTES.catalog.index}?keyword=${encodeURIComponent(trimmed)}` : ROUTES.catalog.index);
+  }
+
+  return (
+    <form action={ROUTES.catalog.index} method="get" className="header-search" onSubmit={handleSubmit}>
+      <Icon name="search" size={18} />
+      <label className="sr-only" htmlFor="site-search">
+        Tìm sản phẩm, gian hàng
+      </label>
+      <input
+        id="site-search"
+        type="search"
+        name="keyword"
+        value={keyword}
+        onChange={(event) => setKeyword(event.target.value)}
+        placeholder="Tìm sản phẩm, gian hàng…"
+      />
+      {keyword && (
+        <button
+          type="button"
+          aria-label="Xóa từ khóa tìm kiếm"
+          onClick={() => {
+            setKeyword("");
+            router.push(ROUTES.catalog.index);
+          }}
+        >
+          <Icon name="xCircle" size={15} />
+        </button>
+      )}
+      <button type="submit" aria-label="Tìm kiếm">
+        <Icon name="arrow" size={17} />
+      </button>
+    </form>
+  );
+}
+
+function HeaderSearchBar() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlKeyword = pathname === ROUTES.catalog.index ? (searchParams.get("keyword") ?? "") : "";
+  return <HeaderSearchInner key={`${pathname}:${urlKeyword}`} initialKeyword={urlKeyword} />;
+}
+
 export function BuyerShell({ children }: { children: ReactNode }) {
   const { user, ready } = useSession();
   const router = useRouter();
@@ -435,21 +485,27 @@ export function BuyerShell({ children }: { children: ReactNode }) {
           <Link href={homeHref} aria-label={`NEXUS - ${homeLabel}`} title={homeLabel}>
             <Brand />
           </Link>
-          <form action={ROUTES.catalog.index} method="get" className="header-search">
-            <Icon name="search" size={18} />
-            <label className="sr-only" htmlFor="site-search">
-              Tìm sản phẩm, gian hàng
-            </label>
-            <input
-              id="site-search"
-              type="search"
-              name="keyword"
-              placeholder="Tìm sản phẩm, gian hàng…"
-            />
-            <button type="submit" aria-label="Tìm kiếm">
-              <Icon name="arrow" size={17} />
-            </button>
-          </form>
+          <Suspense
+            fallback={
+              <form action={ROUTES.catalog.index} method="get" className="header-search">
+                <Icon name="search" size={18} />
+                <label className="sr-only" htmlFor="site-search">
+                  Tìm sản phẩm, gian hàng
+                </label>
+                <input
+                  id="site-search"
+                  type="search"
+                  name="keyword"
+                  placeholder="Tìm sản phẩm, gian hàng…"
+                />
+                <button type="submit" aria-label="Tìm kiếm">
+                  <Icon name="arrow" size={17} />
+                </button>
+              </form>
+            }
+          >
+            <HeaderSearchBar />
+          </Suspense>
           <div className="header-actions">
             {hasPrivilegedRole &&
               dashboardLinks.map(({ role, label, href, icon }) => (

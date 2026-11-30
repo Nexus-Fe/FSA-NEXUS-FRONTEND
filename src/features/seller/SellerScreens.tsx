@@ -571,6 +571,26 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
   const [error, setError] = useState("");
   const [progressNote, setProgressNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [generatingSkuIdx, setGeneratingSkuIdx] = useState<number | null>(null);
+
+  async function handleGenerateSku(vIdx: number) {
+    if (generatingSkuIdx !== null) return;
+    const targetVariant = variants[vIdx];
+    if (!targetVariant) return;
+    setGeneratingSkuIdx(vIdx);
+    try {
+      const suggestedSku = await sellerCatalogService.suggestSkuCode(name, targetVariant.name);
+      if (suggestedSku?.trim()) {
+        updateVariantField(vIdx, "skuCode", suggestedSku.trim());
+        return;
+      }
+      updateVariantField(vIdx, "skuCode", buildAutoSku(name, targetVariant.name, vIdx));
+    } catch {
+      updateVariantField(vIdx, "skuCode", buildAutoSku(name, targetVariant.name, vIdx));
+    } finally {
+      setGeneratingSkuIdx(null);
+    }
+  }
 
   const categories = useApiResource("seller-product-categories", sellerCatalogService.categories);
   const categoryOptions = leafCategoryOptions(categories.data ?? []);
@@ -736,16 +756,14 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
       // Validate and normalize variants
       const preparedVariants = variants.map((v, idx) => {
         const sku = v.skuCode.trim();
-        if (!sku) {
-          throw new Error(`Biến thể #${idx + 1}: Vui lòng nhập mã SKU của shop (hoặc bấm nút gợi ý).`);
-        }
+        const variantLabel = sku ? `Biến thể #${idx + 1} (${sku})` : `Biến thể #${idx + 1}`;
         const parsedPrice = Number(v.price);
         if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-          throw new Error(`Biến thể #${idx + 1} (${sku}): Giá bán phải lớn hơn 0 ₫.`);
+          throw new Error(`${variantLabel}: Giá bán phải lớn hơn 0 ₫.`);
         }
         const variantWeight = v.weightGrams.trim() ? Number(v.weightGrams) : null;
         if (variantWeight !== null && (!Number.isSafeInteger(variantWeight) || variantWeight <= 0)) {
-          throw new Error(`Biến thể #${idx + 1} (${sku}): Khối lượng phải là số nguyên lớn hơn 0 gram.`);
+          throw new Error(`${variantLabel}: Khối lượng phải là số nguyên lớn hơn 0 gram.`);
         }
         const cleanAttrs = v.attributes
           .map((a) => ({ attrName: a.attrName.trim(), attrValue: a.attrValue.trim() }))
@@ -753,7 +771,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
 
         return {
           variantId: v.variantId,
-          skuCode: sku,
+          skuCode: sku || undefined,
           name: v.name.trim() || name.trim(),
           price: parsedPrice,
           currency: v.currency || "VND",
@@ -774,7 +792,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
         for (const variant of preparedVariants) {
           if (variant.variantId) {
             await sellerCatalogService.updateVariant(variant.variantId, {
-              ...(canEditExistingSku && !variant.hasOrder ? { skuCode: variant.skuCode } : {}),
+              ...(canEditExistingSku && !variant.hasOrder && variant.skuCode ? { skuCode: variant.skuCode } : {}),
               name: variant.name, price: variant.price, currency: variant.currency, attributes: variant.attributes, weightGrams: variant.weightGrams,
             });
             if (variant.isActive) defaultVariantId = variant.variantId;
@@ -1212,13 +1230,12 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                   <div className="form-grid">
                     <label className="field-wrap">
                       <span>
-                        Mã SKU <strong style={{ color: "#dc2626" }}>*</strong>
+                        Mã SKU <span style={{ color: "var(--muted)", fontWeight: 400, fontSize: 12 }}>(Tùy chọn)</span>
                       </span>
                       <div className="seller-sku-input-group">
                         <input
                           className="field"
-                          required
-                          placeholder="VD: TENSHOP-SANPHAM-MAU (duy nhất trong shop)"
+                          placeholder="Nhập mã hoặc bấm nút để tạo tự động"
                           value={variant.skuCode}
                           disabled={Boolean(variant.variantId) && (Boolean(variant.hasOrder) || !canEditProductSku(initialProduct))}
                           onChange={(e) => updateVariantField(vIdx, "skuCode", e.target.value)}
@@ -1226,12 +1243,13 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                         <button
                           type="button"
                           className="button button-secondary button-small seller-sku-generate"
-                          aria-label="Gợi ý mã SKU"
-                          title="Gợi ý mã SKU"
-                          disabled={Boolean(variant.variantId) && (Boolean(variant.hasOrder) || !canEditProductSku(initialProduct))}
-                          onClick={() => updateVariantField(vIdx, "skuCode", buildAutoSku(name, variant.name, vIdx))}
+                          data-test="seller-sku-generate"
+                          aria-label="Gợi ý mã SKU từ máy chủ"
+                          title="Bấm để máy chủ tạo mã SKU duy nhất không trùng lặp"
+                          disabled={generatingSkuIdx === vIdx || (Boolean(variant.variantId) && (Boolean(variant.hasOrder) || !canEditProductSku(initialProduct)))}
+                          onClick={() => void handleGenerateSku(vIdx)}
                         >
-                          +
+                          {generatingSkuIdx === vIdx ? "…" : "+"}
                         </button>
                       </div>
                     </label>

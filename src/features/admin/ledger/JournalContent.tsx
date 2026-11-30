@@ -3,26 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CopyableId } from "@/components/ui/CopyableId";
-import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { AdminPagination, Badge, Card, NoData, PageHeading } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney } from "@/lib/presentation";
-import { subOrderRevenueService } from "../finance/suborder-revenue.service";
+import { OrderCashFlowPanel } from "./OrderCashFlowPanel";
 import { LedgerControlPanel } from "./LedgerControlPanel";
-import { ledgerService, type TrialBalance } from "./ledger.service";
+import { ledgerService } from "./ledger.service";
 import "./journal.css";
-
-const views = [
-  { value: "overview", label: "Tổng quan" },
-  { value: "chart", label: "Biểu đồ" },
-] as const;
-
-const sides = [
-  { value: "totalDebit", label: "Ghi Nợ" },
-  { value: "totalCredit", label: "Ghi Có" },
-] as const;
 
 const accountNames: Record<string, string> = {
   WALLET: "Số dư ví",
@@ -48,52 +37,15 @@ const walletReasons: Record<string, string> = {
 };
 const walletResults: Record<string, string> = { Matched: "Khớp", Mismatched: "Có chênh lệch", Unchecked: "Chưa kết luận" };
 
-function JournalChart({ balance }: { balance: TrialBalance }) {
-  const [side, setSide] = useState<(typeof sides)[number]["value"]>("totalDebit");
-  const accounts = [...balance.accounts].sort((a, b) => b[side] - a[side]);
-  const max = accounts[0]?.[side] ?? 0;
-
-  return <Card className="card-pad">
-    <h2>Nợ và Có theo tài khoản</h2>
-    <p>Tổng phát sinh từ trước đến nay của các dòng đã ghi sổ. Các số này gồm cả bút toán đầu kỳ và ghi bù.</p>
-    <FluidChoiceBar options={sides} value={side} onChange={setSide} ariaLabel="Bên hạch toán" mode="filter" compact />
-    <p className="journal-chart-total">{formatMoney(balance[side])}</p>
-    <ul className="journal-chart">
-      {accounts.map((row) => <li key={row.account}>
-        <div className="journal-chart-label">
-          <span title={row.account}>{accountNames[row.account] ?? row.account}</span>
-          <strong>{formatMoney(row[side])}</strong>
-        </div>
-        <div className="journal-chart-track" aria-hidden="true">
-          <div style={{ width: `${max > 0 ? (row[side] / max) * 100 : 0}%` }} />
-        </div>
-      </li>)}
-    </ul>
-  </Card>;
-}
-
 export function JournalContent() {
-  const [view, setView] = useState<(typeof views)[number]["value"]>("overview");
+  const [auditOpen, setAuditOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [transactionId, setTransactionId] = useState("");
-  const status = useApiResource("ledger-status", ledgerService.status);
-  const trial = useApiResource("trial-balance", ledgerService.trialBalance);
-  const journal = useApiResource(`journal:${transactionId}:${page}:${pageSize}`, (signal) => ledgerService.journal({ transactionId, page, pageSize }, signal));
-  const orders = useApiResource("ledger-order-finance", (signal) => subOrderRevenueService.getRevenueSummary({}, signal));
-  const platform = useApiResource("ledger-platform-fees", (signal) => subOrderRevenueService.getPlatformRevenue({ pageSize: 1 }, signal));
+  const status = useApiResource(auditOpen ? "ledger-status" : null, ledgerService.status);
+  const trial = useApiResource(auditOpen ? "trial-balance" : null, ledgerService.trialBalance);
+  const journal = useApiResource(auditOpen ? `journal:${transactionId}:${page}:${pageSize}` : null, (signal) => ledgerService.journal({ transactionId, page, pageSize }, signal));
   const balance = trial.data;
-  const metrics = [
-    { key: "seller", label: "Đã trả người bán", amount: orders.data?.settledSellerWalletAmount, resource: orders, hint: "Đơn con đã hoàn tất và quyết toán qua ví.", href: ROUTES.admin.subOrders },
-    { key: "fee", label: "Phí sàn đã nhận", amount: platform.data?.allTimeCreditedAmount, resource: platform, hint: "Tổng phí đã ghi có vào ví doanh thu của sàn.", href: ROUTES.admin.subOrders },
-    {
-      key: "voucher", label: "Tiền giảm từ voucher sàn", amount: orders.data?.platformVoucherDiscountAmount, resource: orders,
-      hint: orders.data?.platformVoucherBuyerCount != null && orders.data.platformVoucherUseCount != null
-        ? `${orders.data.platformVoucherBuyerCount.toLocaleString("vi-VN")} người dùng · ${orders.data.platformVoucherUseCount.toLocaleString("vi-VN")} lượt dùng`
-        : "Chỉ tính các lượt đã dùng và chưa bị hủy.", href: ROUTES.admin.coupons,
-    },
-  ];
-  const chartMax = Math.max(1, ...metrics.map((metric) => metric.resource.error ? 0 : metric.amount ?? 0));
   const journalPage = journal.data;
 
   function reload() {
@@ -103,53 +55,9 @@ export function JournalContent() {
   }
 
   return <div className="page-stack">
-    <div className="journal-heading">
-      <PageHeading title="Sổ cái tài chính" description="Theo dõi tiền trả người bán, phí sàn đã nhận và ưu đãi từ voucher sàn." />
-      <div className="action-row">
-        <span className="journal-period">Toàn thời gian</span>
-        <button type="button" className="button button-secondary" onClick={() => {
-          orders.reload();
-          platform.reload();
-          reload();
-        }}>Làm mới số liệu</button>
-      </div>
-    </div>
-    <div className="journal-nav"><FluidChoiceBar options={views} value={view} onChange={setView} ariaLabel="Mục sổ cái" compact /></div>
-    {view === "chart" ? <section className="page-stack" role="tabpanel" aria-label="Biểu đồ">
-      <Card className="card-pad journal-activity">
-        <h2>Các khoản tiền trên sàn</h2>
-        <p>So sánh quy mô từng khoản bằng đồng Việt Nam. Mỗi khoản có nguồn dữ liệu riêng.</p>
-        <ul className="journal-chart">
-          {metrics.map(({ key, label, amount, resource }) => <li key={key} data-metric={key}>
-            <div className="journal-chart-label"><span>{label}</span><strong>
-              {resource.loading ? "Đang tải…" : resource.error || amount == null ? "Chưa có dữ liệu" : formatMoney(amount)}
-            </strong></div>
-            {!resource.loading && !resource.error && amount != null && <div className="journal-chart-track" aria-hidden="true">
-              <div style={{ width: `${amount / chartMax * 100}%` }} />
-            </div>}
-          </li>)}
-        </ul>
-      </Card>
-      <details className="journal-details">
-        <summary>Xem biểu đồ Nợ và Có theo tài khoản</summary>
-        {trial.error ? <ErrorState cause={trial.error} operation="read" onRetry={trial.reload} />
-          : trial.loading ? <p role="status">Đang tải biểu đồ…</p>
-          : balance?.accounts.length ? <JournalChart balance={balance} />
-          : <NoData title="Chưa có bút toán để vẽ biểu đồ" />}
-      </details>
-    </section> : <section className="page-stack" role="tabpanel" aria-label="Tổng quan">
-      <div className="journal-overview">
-        {metrics.map(({ key, label, amount, hint, resource, href }) => <Card key={key} className="journal-kpi">
-          <div data-metric={key}>
-            <h2>{label}</h2>
-            {resource.error ? <ErrorState cause={resource.error} operation="read" onRetry={resource.reload} />
-              : <p className="journal-kpi-amount">{resource.loading ? "Đang tải…" : amount == null ? "Chưa có dữ liệu" : formatMoney(amount)}</p>}
-            <p className="journal-kpi-hint">{hint}</p>
-            <Link href={href}>{key === "voucher" ? "Xem mã giảm giá" : "Xem quyết toán"}</Link>
-          </div>
-        </Card>)}
-      </div>
-      <details className="journal-details">
+    <PageHeading title="Sổ cái tài chính" description="Theo dõi tiền buyer thanh toán, tiền giữ hộ, quyết toán và chi GHN giả lập." />
+    <OrderCashFlowPanel />
+    <details className="journal-details" onToggle={(event) => setAuditOpen(event.currentTarget.open)}>
         <summary>Đối chiếu bút toán và số dư ví</summary>
         <div className="page-stack">
           <Card className="card-pad">
@@ -220,6 +128,5 @@ export function JournalContent() {
           </Card>
         </div>
       </details>
-    </section>}
   </div>;
 }
