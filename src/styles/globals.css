@@ -1370,6 +1370,7 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
 .product-detail-option { min-height:38px; padding:8px 14px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); font:inherit; font-size:13px; cursor:pointer; }
 .product-detail-option:hover { border-color:var(--sky); }
 .product-detail-option.active { border-color:var(--sky); background:var(--sky-soft); color:var(--sky-dark); font-weight:700; }
+.product-detail-option.is-out-of-stock { border-style:dashed; color:var(--muted); opacity:.78; }
 .product-detail-option:focus-visible { outline:2px solid var(--sky); outline-offset:2px; }
 .product-detail-variant-facts { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0; }
 .product-detail-variant-facts span { padding:7px 10px; border:1px solid var(--line); border-radius:7px; background:var(--surface); font-size:12px; overflow-wrap:anywhere; }

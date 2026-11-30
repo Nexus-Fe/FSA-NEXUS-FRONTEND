@@ -51,7 +51,24 @@ type ShopPreviewProduct = {
   status?: string;
   categoryId?: string;
   categoryName?: string;
+  totalQuantity?: number;
+  availableQuantity?: number;
 };
+
+function shopProductStatusLabel(product: ShopPreviewProduct): string {
+  if (typeof product.availableQuantity === "number") {
+    if (product.availableQuantity <= 0) return "Hết hàng";
+    return `Còn ${product.availableQuantity.toLocaleString("vi-VN")} sản phẩm`;
+  }
+  switch ((product.status ?? "").toUpperCase()) {
+    case "OUTOFSTOCK":
+    case "OUT_OF_STOCK":
+      return "Hết hàng";
+    case "ACTIVE":
+    default:
+      return "Đang bán";
+  }
+}
 
 type ShopPreviewPage = {
   items: ShopPreviewProduct[];
@@ -513,8 +530,9 @@ export function ShopScreen() {
                   <div className="product-grid catalog-products">
                     {pinnedShowcaseProducts.map(({ pinned, product }) => {
                       const hasPriceRange = typeof product.maxPrice === "number" && typeof product.price === "number" && product.maxPrice > product.price;
+                      const isOutOfStock = typeof product.availableQuantity === "number" && product.availableQuantity <= 0;
                       return (
-                        <article className="product-card" key={product.id}>
+                        <article className={`product-card${isOutOfStock ? " is-out-of-stock" : ""}`} key={product.id}>
                           <Link href={ROUTES.catalog.product(product.id)} className="product-media">
                             <BackendImage src={resolveImageUrl(product.imageUrl ?? null)} alt={product.name} compact />
                           </Link>
@@ -526,7 +544,7 @@ export function ShopScreen() {
                               {pinned.voucherCode && <Badge tone="indigo">Mã {pinned.voucherCode}</Badge>}
                             </div>
                             <h3><Link href={ROUTES.catalog.product(product.id)}><TruncatedText text={product.name} label="Tên sản phẩm" block /></Link></h3>
-                            <p className="product-seller">Đang bán</p>
+                            <p className={`product-seller${isOutOfStock ? " is-out-of-stock" : ""}`}>{shopProductStatusLabel(product)}</p>
                             <div className="product-bottom">
                               <div className="product-card-price">
                                 <span>{hasPriceRange ? "Giá từ" : "Giá bán"}</span>
@@ -587,15 +605,16 @@ export function ShopScreen() {
                     {featuredRows.slice(0, 4).map((product) => {
                       const hasPriceRange = typeof product.maxPrice === "number" && typeof product.price === "number" && product.maxPrice > product.price;
                       const metaText = product.brand ?? product.categoryName ?? "";
+                      const isOutOfStock = typeof product.availableQuantity === "number" && product.availableQuantity <= 0;
                       return (
-                        <article className="product-card" key={product.id}>
+                        <article className={`product-card${isOutOfStock ? " is-out-of-stock" : ""}`} key={product.id}>
                           <Link href={ROUTES.catalog.product(product.id)} className="product-media">
                             <BackendImage src={resolveImageUrl(product.imageUrl ?? null)} alt={product.name} compact />
                           </Link>
                           <div className="product-body">
                             <p className="product-category">{metaText ? <TruncatedText text={metaText} label="Thương hiệu / Danh mục" block /> : ""}</p>
                             <h3><Link href={ROUTES.catalog.product(product.id)}><TruncatedText text={product.name} label="Tên sản phẩm" block /></Link></h3>
-                            <p className="product-seller">Đang bán</p>
+                            <p className={`product-seller${isOutOfStock ? " is-out-of-stock" : ""}`}>{shopProductStatusLabel(product)}</p>
                             <div className="product-bottom">
                               <div className="product-card-price">
                                 <span>{hasPriceRange ? "Giá từ" : "Giá bán"}</span>
