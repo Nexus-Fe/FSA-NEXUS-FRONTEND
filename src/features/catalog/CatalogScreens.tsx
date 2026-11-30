@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -18,6 +19,8 @@ import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { AuctionTile, auctionService } from "@/features/auction";
+import { normalizeAuctionStatus, statusLabel } from "@/features/auction/contract";
+import type { AuctionSummary } from "@/features/auction/types";
 import { CatalogPromoBanner } from "./CatalogPromoBanner";
 import { categoryGroups, loadCategories, type Category } from "./categories";
 import { catalogService, toShopSearchPath, type PublicSellerSummary } from "./services/catalog.service";
@@ -88,6 +91,28 @@ function HomeProductBanner({ products }: { products: Product[] }) {
       </Link>
     } />
   </section>;
+}
+
+/** The picture and the tag come from a real auction (a running one first); without data the panel shows only the gavel. */
+function HomeHero({ auction }: { auction?: AuctionSummary }) {
+  const status = auction ? normalizeAuctionStatus(auction.status) : null;
+  const image = resolveImageUrl(auction?.primaryImageUrl ?? null);
+  const name = auction?.productName ?? "Sản phẩm chưa có tên";
+  const priceLabel = auction?.currentPriceAmount == null ? "Giá khởi điểm" : status === "ENDED" || status === "SETTLED" ? "Giá cuối phiên" : "Giá hiện tại";
+  return <div className="bu-hero">
+    <div className="bu-hero-copy">
+      <h1>Đấu giá <span>mỗi ngày.</span></h1>
+      <p>Tìm kiếm sản phẩm, mua ngay hoặc theo dõi và đặt giá ở các phiên đấu giá trên Nexus.</p>
+      <div className="action-row"><ButtonLink href="#home-auctions">Xem phiên đấu giá</ButtonLink><ButtonLink href={ROUTES.catalog.index} variant="secondary">Khám phá sản phẩm</ButtonLink></div>
+    </div>
+    <div className="bu-hero-media">
+      {image ? <BackendImage src={image} alt={name} compact /> : <Icon name="gavel" size={72} />}
+      {auction && status && <Link className="bu-hero-tag" href={ROUTES.auction.room(auction.auctionId)}>
+        <span><strong>{name}</strong>{priceLabel} · {statusLabel(status)}</span>
+        <b>{formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}</b>
+      </Link>}
+    </div>
+  </div>;
 }
 
 function useProducts(filters: CatalogFilterValues = emptyCatalogFilters, page = 1, pageSize = 10, sellerId = "") {
@@ -166,15 +191,7 @@ export function HomeScreen() {
   const auctions = useApiResource("/api/v1/auctions?page=1&pageSize=3", async (signal) => (await auctionService.list(1, 3, undefined, signal)).data.items);
   const categories = useApiResource("/api/v1/categories", loadCategories);
   return <div className="buyer-home-glass">
-    <div className="hero">
-      <div className="hero-copy">
-        <p className="overline">Nexus Marketplace</p>
-        <h1>Khám phá món đồ bạn muốn sở hữu.</h1>
-        <p>Tìm kiếm sản phẩm và theo dõi các phiên đấu giá trong một không gian rõ ràng, dễ sử dụng.</p>
-        <div className="action-row"><ButtonLink href={ROUTES.catalog.index}>Khám phá sản phẩm <Icon name="arrow" /></ButtonLink><ButtonLink href="#home-auctions" variant="secondary">Xem phiên đấu giá</ButtonLink></div>
-      </div>
-      <div className="hero-visual" aria-hidden="true"><span className="hero-orbit hero-orbit-one"/><span className="hero-orbit hero-orbit-two"/><span className="hero-icon"><Icon name="gavel" size={58} /></span></div>
-    </div>
+    <HomeHero auction={auctions.data?.find((auction) => normalizeAuctionStatus(auction.status) === "RUNNING") ?? auctions.data?.[0]} />
 
     <HomeProductBanner products={products.data?.items ?? []} />
 
@@ -250,7 +267,7 @@ function CatalogFilters({ initialFilters, pageSize, categories, categoriesError,
     ),
   ];
 
-  return <Card className="card-pad catalog-filters"><h2 className="catalog-filters-heading" style={{fontSize:16}}>Bộ lọc tìm kiếm</h2><button type="button" className="catalog-filters-toggle" aria-expanded={mobileExpanded} aria-controls="catalog-filters-form" onClick={() => setMobileExpanded((prev) => !prev)}><span className="catalog-filters-toggle-label"><span>Bộ lọc tìm kiếm</span>{activeFilterCount > 0 && <span className="catalog-filters-badge">{activeFilterCount}</span>}</span><span className={`catalog-filters-chevron${mobileExpanded ? " is-open" : ""}`} aria-hidden="true"><Icon name="chevronDown" size={16} /></span></button><form id="catalog-filters-form" className={`catalog-filters-form${mobileExpanded ? " is-open" : ""}`} onSubmit={(e) => { e.preventDefault(); applyFilters(); }}><div className="field-wrap"><label htmlFor="catalog-search">Tìm kiếm</label><input id="catalog-search" value={search} onChange={(e) => setSearch(e.target.value)} type="search" className="field" placeholder={basePath === ROUTES.catalog.index ? "Tên sản phẩm hoặc gian hàng" : "Tên sản phẩm trong gian hàng"} maxLength={100} /></div><div className="field-wrap" style={{marginTop:18}}><label htmlFor="catalog-category">Danh mục sản phẩm</label><SelectBox id="catalog-category" ariaLabel="Danh mục sản phẩm" value={categoryId} options={categoryOptions} onChange={setCategoryId} placeholder="Tất cả danh mục" />{categoriesError && <small role="alert">{problem(categoriesError)}</small>}</div><div className="field-wrap" style={{marginTop:18}}><label htmlFor="catalog-sort">Sắp xếp giá</label><SelectBox id="catalog-sort" ariaLabel="Sắp xếp giá" value={sortBy} options={[{ value: "", label: "Mặc định" }, { value: "price_asc", label: "Giá thấp đến cao" }, { value: "price_desc", label: "Giá cao đến thấp" }]} onChange={setSortBy} /></div><div className="catalog-price-fields"><label className="field-wrap" htmlFor="catalog-min-price">Giá từ<input id="catalog-min-price" className="field" type="number" min="0" step="1" inputMode="numeric" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="₫" /></label><label className="field-wrap" htmlFor="catalog-max-price">Giá đến<input id="catalog-max-price" className="field" type="number" min="0" step="1" inputMode="numeric" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="₫" /></label></div><div className="field-wrap" style={{marginTop:18}}><label htmlFor="catalog-brand">Thương hiệu</label><input id="catalog-brand" className="field" value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={80} placeholder="Tên thương hiệu" /></div><div className="field-wrap" style={{marginTop:18, marginBottom:18}}><label htmlFor="catalog-rating">Đánh giá tối thiểu</label><SelectBox id="catalog-rating" ariaLabel="Đánh giá tối thiểu" value={minRating} options={[{ value: "", label: "Tất cả đánh giá" }, { value: "3", label: "Từ 3 sao" }, { value: "4", label: "Từ 4 sao" }, { value: "5", label: "5 sao" }]} onChange={setMinRating} /></div>{filterError && <p className="notice" role="alert">{filterError}</p>}<div className="action-row"><button className="button button-primary" type="submit">Tìm kiếm</button><button className="button button-secondary" type="button" onClick={clearFilters}>Xóa lọc</button></div></form></Card>;
+  return <Card className="card-pad catalog-filters"><h2 className="catalog-filters-heading" style={{fontSize:16}}>Bộ lọc tìm kiếm</h2><button type="button" className="catalog-filters-toggle" aria-expanded={mobileExpanded} aria-controls="catalog-filters-form" onClick={() => setMobileExpanded((prev) => !prev)}><span className="catalog-filters-toggle-label"><span>Bộ lọc tìm kiếm</span>{activeFilterCount > 0 && <span className="catalog-filters-badge">{activeFilterCount}</span>}</span><span className={`catalog-filters-chevron${mobileExpanded ? " is-open" : ""}`} aria-hidden="true"><Icon name="chevronDown" size={16} /></span></button><form id="catalog-filters-form" className={`catalog-filters-form${mobileExpanded ? " is-open" : ""}`} onSubmit={(e) => { e.preventDefault(); applyFilters(); }}><div className="field-wrap"><label htmlFor="catalog-search">Tìm kiếm</label><input id="catalog-search" value={search} onChange={(e) => setSearch(e.target.value)} type="search" className="field" placeholder={basePath === ROUTES.catalog.index ? "Tên sản phẩm hoặc gian hàng" : "Tên sản phẩm trong gian hàng"} maxLength={100} /></div><div className="field-wrap" style={{marginTop:18}}><label htmlFor="catalog-category">Danh mục sản phẩm</label><SelectBox id="catalog-category" ariaLabel="Danh mục sản phẩm" value={categoryId} options={categoryOptions} onChange={setCategoryId} placeholder="Tất cả danh mục" />{categoriesError && <small role="alert">{problem(categoriesError)}</small>}</div><div className="field-wrap" style={{marginTop:18}}><label htmlFor="catalog-sort">Sắp xếp giá</label><SelectBox id="catalog-sort" ariaLabel="Sắp xếp giá" value={sortBy} options={[{ value: "", label: "Mặc định" }, { value: "price_asc", label: "Giá thấp đến cao" }, { value: "price_desc", label: "Giá cao đến thấp" }]} onChange={setSortBy} /></div><div className="catalog-price-fields"><label className="field-wrap" htmlFor="catalog-min-price">Giá từ<input id="catalog-min-price" className="field" type="number" min="0" step="1" inputMode="numeric" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="₫" /></label><label className="field-wrap" htmlFor="catalog-max-price">Giá đến<input id="catalog-max-price" className="field" type="number" min="0" step="1" inputMode="numeric" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="₫" /></label></div><div className="field-wrap" style={{marginTop:18}}><label htmlFor="catalog-brand">Thương hiệu</label><input id="catalog-brand" className="field" value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={80} placeholder="Tên thương hiệu" /></div><div className="field-wrap" style={{marginTop:18, marginBottom:18}}><label htmlFor="catalog-rating">Đánh giá tối thiểu</label><SelectBox id="catalog-rating" ariaLabel="Đánh giá tối thiểu" value={minRating} options={[{ value: "", label: "Tất cả đánh giá" }, { value: "3", label: "Từ 3 sao" }, { value: "4", label: "Từ 4 sao" }, { value: "5", label: "5 sao" }]} onChange={setMinRating} /></div>{filterError && <Notice tone="danger" role="alert">{filterError}</Notice>}<div className="action-row"><button className="button button-primary" type="submit">Tìm kiếm</button><button className="button button-secondary" type="button" onClick={clearFilters}>Xóa lọc</button></div></form></Card>;
 }
 
 export function CatalogScreen({ sellerId = "", title = "Danh sách sản phẩm", description = "Khám phá các sản phẩm đang được bán trên sàn.", showHeading = true }: { sellerId?: string; title?: string; description?: string; showHeading?: boolean } = {}) {

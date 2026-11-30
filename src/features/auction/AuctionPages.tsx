@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -8,7 +9,7 @@ import { BackendImage } from "@/components/ui/BackendImage";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 
 import { AdminPagination, Badge, ButtonLink, Card, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
-import { LoadingState } from "@/components/ui/States";
+import { ErrorState, LoadingState } from "@/components/ui/States";
 import { SkeletonCards, SkeletonPage } from "@/components/ui/Skeletons";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { ROUTES } from "@/constants/routes";
@@ -104,7 +105,7 @@ export function AuctionListScreen() {
   return <div className="auction-surface auction-market-list">
     <PageHeading title="Đấu giá" description="Khám phá các phiên đang diễn ra và sắp bắt đầu." />
     <StatusFilter status={status} setStatus={(next) => { setStatus(next); setPage(1); }} options={["RUNNING", "SCHEDULED", "ENDED", "SETTLED"]} />
-    {auctions.error && <div className="notice" role="alert">{message(auctions.error)} <button type="button" className="button button-secondary button-small" onClick={auctions.reload}>Tải lại</button></div>}
+    {auctions.error && <ErrorState cause={auctions.error} onRetry={auctions.reload} />}
     {auctions.loading && !auctions.data ? <SkeletonCards count={6} /> : auctions.data?.items.length ? <div className="auction-list-grid">{auctions.data.items.map((auction) => <AuctionTile key={auction.auctionId} auction={auction} href={ROUTES.auction.room(auction.auctionId)} />)}</div> : !auctions.error && <NoData title="Chưa có phiên phù hợp" />}
     <PaginationBar pagination={auctions.data?.pagination} page={page} setPage={setPage} />
   </div>;
@@ -190,7 +191,7 @@ export function AuctionRoomScreen() {
   return <div className="auction-surface auction-room">
     <PageHeading
       title={auction?.productName ?? "Phòng đấu giá"}
-      description={auction ? `Mã phiên ${auction.auctionId}` : "Đang tải thông tin phiên đấu giá"}
+      description={auction ? `Mã phiên ${auction.auctionId}` : detail.error ? undefined : "Đang tải thông tin phiên đấu giá"}
       action={
         <div className="action-row">
           {auction && canWatchAuction({ userId: user?.id, sellerId: auction.sellerId, canBid }) && user && (
@@ -212,8 +213,8 @@ export function AuctionRoomScreen() {
         </div>
       }
     />
-    {detail.error && <div className="notice" role="alert"><p>{message(detail.error)}</p><button className="button button-secondary button-small" type="button" onClick={refreshAuction}>Tải lại phiên</button></div>}
-    {error && <p className="notice" role="alert">{error}</p>}{success && <p className="form-success" role="status">{success}</p>}{outbidNotice && <p className="notice" role="status">{outbidNotice} <button type="button" className="button button-secondary button-small" onClick={() => setOutbidNotice("")}>Đã hiểu</button></p>}{realtime === "reconnecting" && <p className="auction-action-note" role="status">Mất kết nối cập nhật trực tiếp, đang nối lại. Giá vẫn được làm mới định kỳ.</p>}
+    {detail.error && <ErrorState cause={detail.error} onRetry={refreshAuction} retryLabel="Tải lại phiên" />}
+    {error && <Notice tone="danger" role="alert">{error}</Notice>}{success && <p className="form-success" role="status">{success}</p>}{outbidNotice && <Notice tone="warning" role="status">{outbidNotice} <button type="button" className="button button-secondary button-small" onClick={() => setOutbidNotice("")}>Đã hiểu</button></Notice>}{realtime === "reconnecting" && <p className="auction-action-note" role="status">Mất kết nối cập nhật trực tiếp, đang nối lại. Giá vẫn được làm mới định kỳ.</p>}
     {detail.loading && !auction ? <SkeletonPage variant="detail" label="Đang tải phiên đấu giá…" /> : auction ? <>
       {active && canBid && user && auction.sellerId !== user.id && <AuctionDepositPanel auctionId={id} userId={user.id} requirement={requirement.data ?? null} deposit={deposit.data ?? null} loading={requirement.loading || deposit.loading} error={requirement.error ?? deposit.error} reload={() => { requirement.reload(); deposit.reload(); wallet.reload(); }} wallet={wallet} />}
       <div className="auction-room-grid">
@@ -237,7 +238,7 @@ export function AuctionRoomScreen() {
             {(useLatestBid ? latestBid!.extensionCount : auction.extensionCount) > 0 && <p className="auction-extension-note">Đã gia hạn {auction.antiSnipingExtensionMinutes} phút · lần {useLatestBid ? latestBid!.extensionCount : auction.extensionCount}/{auction.maxExtensionCount}</p>}<div className="auction-schedule-facts"><div><span>Bắt đầu</span><strong>{dateText(auction.scheduledStartAt)}</strong></div><div><span>Kết thúc</span><strong>{dateText(scheduledEndAt)}</strong></div></div>
             {active && <>
               {user && canBid && auction.sellerId !== user.id && (
-                <div className="auction-wallet-summary" style={{ padding: "10px 12px", borderRadius: 8, background: "var(--surface-2, #f8fafc)", border: "1px solid var(--border)", marginBottom: 12 }}>
+                <div className="auction-wallet-summary" style={{ padding: "10px 12px", borderRadius: "var(--bu-rc,8px)", background: "var(--surface-2, var(--bu-wash,#f8fafc))", border: "1px solid var(--border)", marginBottom: 12 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                     <span style={{ fontSize: 12, color: "var(--muted)" }}>Số dư khả dụng</span>
                     <strong style={{ fontSize: 15 }}>
@@ -318,7 +319,7 @@ export function AuctionRoomScreen() {
             <div className="toolbar auction-room-table-heading">
               <h2>Lịch sử đặt giá</h2><span className="auction-room-table-note">Tự cập nhật</span>
             </div>
-            {bids.error && <p className="notice" role="alert">{message(bids.error)}</p>}
+            {bids.error && <ErrorState cause={bids.error} onRetry={bids.reload} />}
             {bids.loading && !bids.data ? <LoadingState rows={3} label="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? (
               <div className="table-scroll" role="region" aria-label="Lịch sử đặt giá" tabIndex={0}>
                 <table className="data-table">
@@ -362,7 +363,7 @@ export function MyAuctionsScreen() {
   return <div className="auction-surface">
     <PageHeading title="Lượt đặt giá của tôi" description="Mỗi thẻ là một lượt đặt giá. Mở kết quả để biết bạn có thắng cả phiên hay không." />
     <BuyerAuctionOffers />
-    {resource.error && <div className="notice" role="alert">{message(resource.error)} <button type="button" className="button button-secondary button-small" onClick={resource.reload}>Tải lại</button></div>}
+    {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
     {resource.loading && !resource.data ? <LoadingState rows={3} label="Đang tải lượt đặt giá…" /> : resource.data?.items.length ? <div className="auction-list-grid">{resource.data.items.map((item) => <Card className="card-pad auction-my-bid" key={item.bidId}>
       <div className="auction-my-bid-header">
         <h2><TruncatedText text={item.auctionTitle} label="Phiên đấu giá" block /></h2>
@@ -402,7 +403,7 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
   const deadlinePassed = Boolean(now && result?.paymentDeadlineAt && new Date(result.paymentDeadlineAt).getTime() < now);
   return <div className="auction-surface">
     <PageHeading title={payment ? "Thanh toán đơn đấu giá" : "Kết quả đấu giá"} description={`Phiên ${id}`} action={<button type="button" className="button button-secondary button-small" onClick={() => { resource.reload(); order.reload(); }} disabled={resource.loading || order.loading}>Kiểm tra lại</button>} />
-    {resource.error && <p role="alert" className="notice">{message(resource.error)}</p>}
+    {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
     {resource.loading && !result ? <SkeletonPage variant="detail" label="Đang tải kết quả…" /> : result && outcome ? <div className="split">
       <Card className="card-pad">
         <Badge tone={won ? "green" : outcome.hasOffer ? "sky" : "slate"}>{statusLabel(result.status)}</Badge>
@@ -410,7 +411,7 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
         <div className="info-row"><span>Giá cuối</span><strong>{formatMoney(result.finalPriceAmount)}</strong></div>
         <div className="info-row"><span>Thời điểm xác định</span><strong>{dateText(result.determinedAt)}</strong></div>
         {won && result.paymentDeadlineAt && <div className="info-row"><span>Hạn thanh toán</span><strong>{dateText(result.paymentDeadlineAt)}</strong></div>}
-        {orderClosed && <p className="notice" role="status">Đơn {order.data?.orderNo} {closedOrderText}. Bạn không thể thanh toán đơn này. Trạng thái cọc được hiển thị theo dữ liệu đối soát hiện tại.</p>}
+        {orderClosed && <Notice tone="warning" role="status">Đơn {order.data?.orderNo} {closedOrderText}. Bạn không thể thanh toán đơn này. Trạng thái cọc được hiển thị theo dữ liệu đối soát hiện tại.</Notice>}
         {won && deadlinePassed && !orderClosed && ["AWAITING_WINNER_PAYMENT", "AWAITING_RUNNER_UP_PAYMENT"].includes(result.phase) && <p role="status">Đã quá hạn thanh toán. Vui lòng xem trạng thái đơn hàng.</p>}
         {checkingOrder ? <p role={order.error ? "alert" : "status"}>{order.error ? "Chưa kiểm tra được trạng thái đơn đấu giá. " + message(order.error) : "Đang đối chiếu trạng thái đơn đấu giá…"}</p> : <AuctionResultExtras result={result} showPrivate={won || outcome.hasOffer} won={won} orderStatus={order.data?.status} />}
       </Card>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useState, type FormEvent } from "react";
 import { ButtonLink } from "@/components/ui/Primitives";
 import { useToast } from "@/components/ui/Toast";
@@ -87,7 +88,7 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
 
   return <section className="auction-order-payment" aria-label="Thanh toán đơn đấu giá">
     {order.loading && !order.data && <p>Đang tải đơn đấu giá…</p>}
-    {order.error && <div role="alert" className="notice">{formatError(describeError(order.error, { operation: "read" }))} <button type="button" className="button button-secondary button-small" onClick={order.reload}>Tải lại</button></div>}
+    {order.error && <Notice as="div" tone="danger" role="alert">{formatError(describeError(order.error, { operation: "read" }))} <button type="button" className="button button-secondary button-small" onClick={order.reload}>Tải lại</button></Notice>}
     {order.data && <>
       {canTrack && (
         <OrderProgressStepper
@@ -97,7 +98,7 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
       )}
       <div className="info-row"><span>Mã đơn</span><strong>{order.data.orderNo}</strong></div>
       <div className="info-row"><span>Sản phẩm</span><strong>{order.data.productName}</strong></div>
-      {order.data.orderSource === "BUY_NOW" && <p className="notice" role="status">Tiền hàng đã được khóa trong ví. Bạn chỉ cần thanh toán phí giao hàng{order.data.paymentDeadlineAt ? ` trước ${new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.data.paymentDeadlineAt))}` : ""}.</p>}
+      {order.data.orderSource === "BUY_NOW" && <Notice role="status">Tiền hàng đã được khóa trong ví. Bạn chỉ cần thanh toán phí giao hàng{order.data.paymentDeadlineAt ? ` trước ${new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.data.paymentDeadlineAt))}` : ""}.</Notice>}
       <div className="info-row"><span>Giá trúng</span><strong>{formatMoney(order.data.winningAmount)}</strong></div>
       <div className="info-row"><span>Cọc áp dụng</span><strong>−{formatMoney(order.data.depositAmount)}</strong></div>
       <div className="info-row"><span>Phí giao hàng</span><strong>{formatMoney(order.data.shippingFeeAmount)}</strong></div>
@@ -108,7 +109,7 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
           <strong>{wallet.loading && availableBalance === undefined ? "Đang tải…" : availableBalance !== undefined ? formatMoney(availableBalance) : "Không xác định"}</strong>
         </div>
       )}
-      {insufficientWallet && <p className="notice" role="status">Số dư khả dụng chưa đủ để thanh toán phần còn lại. Hãy nạp thêm vào Ví Nexus.</p>}
+      {insufficientWallet && <Notice tone="warning" role="status">Số dư khả dụng chưa đủ để thanh toán phần còn lại. Hãy nạp thêm vào Ví Nexus.</Notice>}
       <div className="info-row"><span>Trạng thái</span><strong>{auctionOrderStatusLabel(order.data.status)}</strong></div>
       {payable && order.data.totalAmount === null && <form className="auction-shipping-form" onSubmit={(event) => void saveShipping(event)}>
         <h3>Địa chỉ nhận hàng</h3>
@@ -142,6 +143,6 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
       {status === "COMPLETED" && <PartnerReviewCard referenceType="Auction" referenceId={orderId} title="Đánh giá người bán" counterpart="người bán" />}
       {status === "COMPLETED" && order.data.productId && <ProductReviewCard productId={order.data.productId} productName={order.data.productName} subOrderId={orderId} />}
     </>}
-    {error && <p role="alert" className="notice">{error}</p>}{success && <p role="status" className="form-success">{success}</p>}
+    {error && <Notice tone="danger" role="alert">{error}</Notice>}{success && <p role="status" className="form-success">{success}</p>}
   </section>;
 }

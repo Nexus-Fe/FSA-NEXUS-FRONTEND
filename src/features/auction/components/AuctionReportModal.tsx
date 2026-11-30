@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { ApiError } from "@/lib/api/client";
@@ -149,12 +150,12 @@ export function AuctionReportModal({
               if (error) setError("");
             }}
           />
-          <small style={{ color: "var(--muted)", fontSize: 11.5, marginTop: 2 }}>
+          <small style={{ color: "var(--muted)", fontSize: "var(--bu-fs-min,11.5px)", marginTop: 2 }}>
             {description.trim().length}/1000 ký tự (tối thiểu 10 ký tự)
           </small>
         </label>
 
-        {error && <p className="notice" role="alert" style={{ marginTop: 10 }}>{error}</p>}
+        {error && <Notice tone="danger" role="alert" style={{ marginTop: 10 }}>{error}</Notice>}
         {success && <p className="form-success" role="status" style={{ marginTop: 10 }}>{success}</p>}
       </form>
     </Modal>

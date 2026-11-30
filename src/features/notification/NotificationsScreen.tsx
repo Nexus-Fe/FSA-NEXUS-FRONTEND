@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/auth/SessionProvider";
 import { AdminPagination, Card, PageHeading, TruncatedText } from "@/components/ui/Primitives";
@@ -79,7 +80,7 @@ export function NotificationsScreen() {
         </button>
       )}
     </div>
-    {actionError && <p className="notice" role="alert">{actionError}</p>}
+    {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
     {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
     <Card className="card-pad">
       {resource.data?.items.length ? <ul className="notification-list">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useState } from "react";
 import { Card } from "@/components/ui/Primitives";
 import { FileDropZone, IMAGE_UPLOAD_PRESET } from "@/components/ui/FileDropZone";
@@ -95,11 +96,11 @@ export function ProductReviewCard({ productId, productName, subOrderId }: { prod
     <h3>{productName}</h3>
     {!subOrderId && <p className="status-note">Chưa xác định được đơn con của sản phẩm này nên chưa thể đánh giá.</p>}
     {subOrderId && eligibility.loading && !answer && <p>Đang kiểm tra điều kiện đánh giá…</p>}
-    {(eligibility.error || mine.error) && <p className="notice" role="alert">{reviewErrorText(eligibility.error ?? mine.error, "Chưa kiểm tra được điều kiện đánh giá.")} <button type="button" className="button button-secondary" onClick={reload}>Thử lại</button></p>}
+    {(eligibility.error || mine.error) && <Notice tone="danger" role="alert">{reviewErrorText(eligibility.error ?? mine.error, "Chưa kiểm tra được điều kiện đánh giá.")} <button type="button" className="button button-secondary" onClick={reload}>Thử lại</button></Notice>}
     {notice && <p className="form-success" role="status">{notice}</p>}
-    {error && <p className="notice" role="alert">{error}</p>}
+    {error && <Notice tone="danger" role="alert">{error}</Notice>}
 
-    {existing && !editing && <div style={{ display: "grid", gap: "8px", padding: "12px 14px", borderRadius: 12, background: "#f8fafc", border: "1px solid rgba(31,32,36,0.09)" }}>
+    {existing && !editing && <div style={{ display: "grid", gap: "8px", padding: "12px 14px", borderRadius: "var(--bu-rs,12px)", background: "var(--bu-wash,#f8fafc)", border: "1px solid rgba(31,32,36,0.09)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <StarDisplay rating={existing.rating} />

@@ -1,12 +1,12 @@
 ﻿/* Lucian UX/UI Prompt #432 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#432 */
 .u432{
-  --ux-accent:var(--primary,#6e1e2b);
-  --ux-accent-soft:color-mix(in srgb,var(--primary,#6e1e2b) 14%,transparent);
+  --ux-accent:var(--primary,var(--bu-primary,#6e1e2b));
+  --ux-accent-soft:color-mix(in srgb,var(--primary,var(--bu-primary,#6e1e2b)) 14%,transparent);
   --ux-surface:#FFFFFF;
   --ux-surface-3:#E3ECE5;
-  --ux-ink:var(--ink,#1f2024);
-  --ux-ink-2:#475569;
-  --ux-ink-3:#64748B;
+  --ux-ink:var(--ink,var(--bu-ink,#1f2024));
+  --ux-ink-2:var(--bu-muted,#475569);
+  --ux-ink-3:var(--bu-muted,#64748B);
   --ux-line:rgba(var(--ink-rgb,31,32,36),.09);
   --ux-line-2:rgba(var(--primary-rgb,110,30,43),.24);
   --ux-mint:#119C72;
@@ -16,7 +16,7 @@
   position:relative;width:100%;
 }
 .u432,.u432 *,.u432 *::before,.u432 *::after{box-sizing:border-box}
-.u432-dz{position:relative;width:100%;min-height:176px;padding:18px 16px;border-radius:18px;display:grid;place-items:center;background:color-mix(in srgb,var(--ux-ink) 2.5%,transparent);cursor:pointer;transform:scale(var(--k,1));transition:background-color .25s var(--ux-ease),transform .5s cubic-bezier(.3,1.5,.5,1)}
+.u432-dz{position:relative;width:100%;min-height:176px;padding:18px 16px;border-radius:var(--bu-rs,18px);display:grid;place-items:center;background:color-mix(in srgb,var(--ux-ink) 2.5%,transparent);cursor:pointer;transform:scale(var(--k,1));transition:background-color .25s var(--ux-ease),transform .5s cubic-bezier(.3,1.5,.5,1)}
 .u432-dz::before{content:"";position:absolute;inset:0;border-radius:inherit;border:1.5px dashed var(--ux-line-2);transition:border-color .25s var(--ux-ease)}
 .u432-dz:hover::before{border-color:color-mix(in srgb,var(--ux-ink) 32%,transparent)}
 .u432.is-drag .u432-dz{--k:1.02;background:var(--ux-accent-soft)}
@@ -27,7 +27,7 @@
 .u432-idle,.u432-up{grid-area:1/1;display:flex;flex-direction:column;align-items:center;text-align:center}
 .u432-idle{transition:opacity .25s var(--ux-ease),transform .45s cubic-bezier(.3,1.5,.5,1)}
 .u432.is-up .u432-idle{opacity:0;transform:scale(.85);pointer-events:none}
-.u432-ar{width:48px;height:48px;margin-bottom:10px;border-radius:14px;display:grid;place-items:center;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 10px 22px -12px var(--ux-shadow-strong);color:var(--ux-ink-2);animation:u432-bob 2.6s ease-in-out infinite;transition:color .2s,transform .4s cubic-bezier(.3,1.6,.5,1)}
+.u432-ar{width:48px;height:48px;margin-bottom:10px;border-radius:var(--bu-rs,14px);display:grid;place-items:center;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 10px 22px -12px var(--ux-shadow-strong);color:var(--ux-ink-2);animation:u432-bob 2.6s ease-in-out infinite;transition:color .2s,transform .4s cubic-bezier(.3,1.6,.5,1)}
 .u432-ar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @keyframes u432-bob{50%{transform:translateY(-4px)}}
 .u432.is-drag .u432-ar{color:var(--ux-accent);animation:none;transform:translateY(-6px) scale(1.08)}

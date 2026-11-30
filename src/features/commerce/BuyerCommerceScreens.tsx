@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -438,13 +439,13 @@ export function CartScreen() {
   return <div className="buyer-cart-shell">
     <nav className="checkout-breadcrumb" aria-label="Đường dẫn"><Link href={ROUTES.home}>Trang chủ</Link><span aria-hidden="true">›</span><span aria-current="page">Giỏ hàng</span></nav>
     <div className="cart-page-heading"><div><h1>Giỏ hàng</h1><p>{items.length ? `${items.length} sản phẩm trong giỏ` : "Chọn sản phẩm cần mua trước khi đặt hàng."}</p></div><Link className="cart-continue-link" href={ROUTES.catalog.index}>Tiếp tục mua sắm</Link></div>
-    {actionError && <p className="notice" role="alert">{actionError}</p>}
+    {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
     {cart.error && <ErrorState cause={cart.error} onRetry={cart.reload} />}
     {stock.error && <ErrorState cause={stock.error} onRetry={stock.reload} />}
     <div className="buyer-cart-layout">
       <div className="buyer-cart-items">
         {items.length ? <>
-          {validation && !validation.isValid && <div className="notice" role="alert" style={{ marginBottom: 14 }}><strong>Giỏ hàng cần chỉnh trước khi đặt hàng:</strong><ul>{validation.issues.map((issue) => <li key={`${issue.cartItemId}-${issue.issueType}`}>{describeCartIssue(issue, items.find((item) => item.id === issue.cartItemId)?.productName ?? "Sản phẩm")}</li>)}</ul></div>}
+          {validation && !validation.isValid && <Notice as="div" tone="danger" role="alert" style={{ marginBottom: 14 }}><strong>Giỏ hàng cần chỉnh trước khi đặt hàng:</strong><ul>{validation.issues.map((issue) => <li key={`${issue.cartItemId}-${issue.issueType}`}>{describeCartIssue(issue, items.find((item) => item.id === issue.cartItemId)?.productName ?? "Sản phẩm")}</li>)}</ul></Notice>}
           <div className="cart-select-all">
             <label className="cart-select-all-toggle">
               <input
@@ -549,8 +550,8 @@ export function CartScreen() {
       </div>
       <aside className="buyer-cart-summary"><h2>Tóm tắt đơn hàng</h2><div className="cart-summary-line"><span>Sản phẩm đã chọn ({selectedItems.length})</span><strong>{formatMoney(selectedTotal)}</strong></div><div className="cart-summary-line"><span>Phí vận chuyển</span><strong>{selectedItems.length ? "Tính khi báo giá" : "—"}</strong></div><div className="cart-summary-total"><span>Tạm tính tiền hàng</span><strong>{formatMoney(selectedTotal)}</strong></div><button className="button button-primary" type="button" disabled={!selectedItems.length || hasQuantityError || stock.loading || Boolean(stock.error) || busyId !== null || validating} onClick={() => void continueToCheckout()}>{validating ? "Đang kiểm tra giỏ hàng…" : "Tiếp tục đặt hàng"}</button><p>{stock.error ? "Chưa kiểm tra được tồn kho. Vui lòng tải lại trang." : hasQuantityError ? "Điều chỉnh số lượng theo tồn kho trước khi tiếp tục." : selectedItems.length ? "Bước tiếp theo nhập địa chỉ nhận hàng và thanh toán bằng Ví Nexus." : "Chọn ít nhất một sản phẩm để tiếp tục."}</p></aside>
     </div>
-    <Modal open={clearOpen} title="Xóa toàn bộ giỏ hàng?" busy={bulkBusy} onClose={() => setClearOpen(false)}
-      footer={<><button type="button" className="button button-secondary" disabled={bulkBusy} onClick={() => setClearOpen(false)}>Giữ lại</button><button type="button" className="button button-primary" disabled={bulkBusy} onClick={() => void clearCart()}>{bulkBusy ? "Đang xóa…" : "Xóa cả giỏ hàng"}</button></>}>
+    <Modal tone="danger" size="sm" open={clearOpen} title="Xóa toàn bộ giỏ hàng?" busy={bulkBusy} onClose={() => setClearOpen(false)}
+      footer={<><button type="button" className="button button-secondary" disabled={bulkBusy} onClick={() => setClearOpen(false)}>Giữ lại</button><button type="button" className="button button-danger" disabled={bulkBusy} onClick={() => void clearCart()}>{bulkBusy ? "Đang xóa…" : "Xóa cả giỏ hàng"}</button></>}>
       <p>Tất cả {items.length} sản phẩm sẽ bị xóa khỏi giỏ hàng. Thao tác này không hoàn tác được.</p>
     </Modal>
   </div>;
@@ -1098,7 +1099,7 @@ export function CheckoutScreen() {
           <span>{items.length ? formatMoney(effectiveGrandTotal) : "—"}</span>
         </strong>
       </div>
-      {unknownOutcome ? <div className="notice state-error" role="alert"><strong>Chưa xác định được kết quả đặt đơn</strong><p>Yêu cầu đặt hàng gần nhất có thể đã được xử lý. Để tránh đặt trùng, nút đặt hàng đang bị khóa.</p><p>Hãy kiểm tra <Link href={ROUTES.buyer.orders}>Đơn mua</Link> và <Link href={ROUTES.buyer.wallet}>Ví của bạn</Link>. Nếu đã có đơn hoặc ví đã bị trừ tiền, bạn không cần đặt lại. Nếu vẫn không chắc chắn, hãy liên hệ hỗ trợ để được đối soát trước khi đặt lại.</p></div> : quoteReady && activeQuote ? <><p>Báo giá có hiệu lực đến {new Date(activeQuote.expiredAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}. {paymentMethod === "Wallet" ? `Số dư ví theo thời điểm báo giá: ${formatMoney(activeQuote.walletBalance)}.` : paymentMethod === "Stripe" ? "Bạn sẽ được chuyển sang cổng Stripe để thanh toán an toàn bằng thẻ." : "Bạn sẽ trả tiền mặt khi nhận hàng."}</p><button className="button checkout-place-order" type="button" disabled={submitting || hasVoucherBlock || (paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal)} onClick={() => void handlePlaceOrder()}>{submitting ? "Đang đặt hàng…" : hasVoucherBlock ? "Vui lòng chọn lại mã giảm giá hợp lệ" : paymentMethod === "Wallet" ? `Đặt hàng bằng Ví Nexus · ${formatMoney(activeQuote.grandTotal)}` : paymentMethod === "Stripe" ? `Thanh toán qua Stripe · ${formatMoney(activeQuote.grandTotal)}` : `Đặt hàng (thanh toán khi nhận) · ${formatMoney(activeQuote.grandTotal)}`}</button>{paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal && <div style={{ display: "grid", gap: 8, marginTop: 8 }}><p className="checkout-field-error" style={{ margin: 0 }}>Số dư Ví Nexus không đủ. Vui lòng nạp thêm trước khi đặt hàng.</p><Link className="button button-secondary button-small" href={ROUTES.buyer.topUp}>Nạp tiền vào Ví Nexus</Link></div>}</> : quoteExpired ? <div style={{ display: "grid", gap: 8 }}><p style={{ margin: 0 }}>Báo giá đã hết hạn. Vui lòng lấy báo giá mới.</p><button className="button button-secondary" type="button" disabled={quoting} onClick={() => { lastAutoQuotedRef.current = ""; void fetchQuote(true); }}>{quoting ? "Đang lấy báo giá…" : "Lấy báo giá mới"}</button></div> : quoteError ? <p className="checkout-field-error" role="alert">{quoteError}</p> : null}
+      {unknownOutcome ? <Notice as="div" tone="danger" className="state-error" role="alert"><strong>Chưa xác định được kết quả đặt đơn</strong><p>Yêu cầu đặt hàng gần nhất có thể đã được xử lý. Để tránh đặt trùng, nút đặt hàng đang bị khóa.</p><p>Hãy kiểm tra <Link href={ROUTES.buyer.orders}>Đơn mua</Link> và <Link href={ROUTES.buyer.wallet}>Ví của bạn</Link>. Nếu đã có đơn hoặc ví đã bị trừ tiền, bạn không cần đặt lại. Nếu vẫn không chắc chắn, hãy liên hệ hỗ trợ để được đối soát trước khi đặt lại.</p></Notice> : quoteReady && activeQuote ? <><p>Báo giá có hiệu lực đến {new Date(activeQuote.expiredAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}. {paymentMethod === "Wallet" ? `Số dư ví theo thời điểm báo giá: ${formatMoney(activeQuote.walletBalance)}.` : paymentMethod === "Stripe" ? "Bạn sẽ được chuyển sang cổng Stripe để thanh toán an toàn bằng thẻ." : "Bạn sẽ trả tiền mặt khi nhận hàng."}</p><button className="button checkout-place-order" type="button" disabled={submitting || hasVoucherBlock || (paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal)} onClick={() => void handlePlaceOrder()}>{submitting ? "Đang đặt hàng…" : hasVoucherBlock ? "Vui lòng chọn lại mã giảm giá hợp lệ" : paymentMethod === "Wallet" ? `Đặt hàng bằng Ví Nexus · ${formatMoney(activeQuote.grandTotal)}` : paymentMethod === "Stripe" ? `Thanh toán qua Stripe · ${formatMoney(activeQuote.grandTotal)}` : `Đặt hàng (thanh toán khi nhận) · ${formatMoney(activeQuote.grandTotal)}`}</button>{paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal && <div style={{ display: "grid", gap: 8, marginTop: 8 }}><p className="checkout-field-error" style={{ margin: 0 }}>Số dư Ví Nexus không đủ. Vui lòng nạp thêm trước khi đặt hàng.</p><Link className="button button-secondary button-small" href={ROUTES.buyer.topUp}>Nạp tiền vào Ví Nexus</Link></div>}</> : quoteExpired ? <div style={{ display: "grid", gap: 8 }}><p style={{ margin: 0 }}>Báo giá đã hết hạn. Vui lòng lấy báo giá mới.</p><button className="button button-secondary" type="button" disabled={quoting} onClick={() => { lastAutoQuotedRef.current = ""; void fetchQuote(true); }}>{quoting ? "Đang lấy báo giá…" : "Lấy báo giá mới"}</button></div> : quoteError ? <p className="checkout-field-error" role="alert">{quoteError}</p> : null}
       {submitError && !unknownOutcome && <><p className="checkout-field-error" role="alert">{submitError}</p><Link href={ROUTES.buyer.cart}>Quay lại giỏ hàng</Link></>}
     </aside></div>
     <Modal
@@ -1429,7 +1430,7 @@ export function OrderDetailScreen() {
         }
       />
 
-      {confirmError && <p className="notice" role="alert">{confirmError}</p>}
+      {confirmError && <Notice tone="danger" role="alert">{confirmError}</Notice>}
       {order.error && <ErrorState cause={order.error} onRetry={order.reload} />}
       {confirmMessage && <p className="form-success" role="status">{confirmMessage}</p>}
 
@@ -1568,7 +1569,7 @@ export function OrderDetailScreen() {
                       <button
                         type="button"
                         className="button button-secondary button-small"
-                        style={{ borderColor: "var(--danger, #dc2626)", color: "var(--danger, #dc2626)" }}
+                        style={{ borderColor: "var(--danger, var(--bu-bad,#dc2626))", color: "var(--danger, var(--bu-bad,#dc2626))" }}
                         disabled={cancellingSubId !== null}
                         onClick={() => {
                           setCancelModalError("");
@@ -1676,7 +1677,7 @@ export function OrderDetailScreen() {
       </div>
 
       <Modal
-        open={Boolean(cancelTarget)}
+        tone="danger" size="sm" open={Boolean(cancelTarget)}
         title={cancelTarget ? `Hủy đơn hàng của ${cancelTarget.shopTitle}?` : "Hủy đơn hàng shop"}
         busy={cancellingSubId !== null}
         onClose={() => {
@@ -1729,7 +1730,7 @@ export function OrderDetailScreen() {
                 giải phóng.
               </p>
             )}
-            {cancelModalError && <p className="notice" role="alert">{cancelModalError}</p>}
+            {cancelModalError && <Notice tone="danger" role="alert">{cancelModalError}</Notice>}
           </div>
         )}
       </Modal>

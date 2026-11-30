@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useState } from "react";
 import { useSession } from "@/components/auth/SessionProvider";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
@@ -42,7 +43,7 @@ export function SellerReviewsScreen() {
           <p>{reputation.data.sellerPositiveReviews} đánh giá tích cực · {reputation.data.sellerNegativeReviews} tiêu cực · {reputation.data.sellerPenaltyCount} lần bị phạt</p>
         </Card>
       )}
-      {reputation.error && <p className="notice" role="alert">{reputation.error.message}</p>}
+      {reputation.error && <Notice tone="danger" role="alert">{reputation.error.message}</Notice>}
       <ReputationPolicyBlock />
       <ReputationHistoryBlock />
 
@@ -60,9 +61,9 @@ export function SellerReviewsScreen() {
       </div>
 
       {reviews.error && (
-        <p className="notice" role="alert">
+        <Notice tone="danger" role="alert">
           {reviews.error.message} <button type="button" className="button button-secondary" onClick={reviews.reload}>Thử lại</button>
-        </p>
+        </Notice>
       )}
 
       {reviews.loading && !reviews.data ? (
@@ -75,7 +76,7 @@ export function SellerReviewsScreen() {
                   key={review.reviewId}
                   style={{
                     padding: "12px 14px",
-                    borderRadius: 14,
+                    borderRadius: "var(--bu-rs,14px)",
                     background: "#f5f8f6",
                     boxShadow: "inset 0 0 0 1px rgba(31, 32, 36, 0.09)",
                     display: "grid",
@@ -88,7 +89,7 @@ export function SellerReviewsScreen() {
                       <strong style={{ fontSize: 13 }}>{review.reviewerDisplayNameMasked ?? "Người mua"}</strong>
                       <Badge tone="slate">{SOURCE[review.referenceType] ?? review.referenceType}</Badge>
                     </span>
-                    <span style={{ fontSize: 12, color: "#64748b" }}>{DATE.format(new Date(review.createdAt))}</span>
+                    <span style={{ fontSize: 12, color: "var(--bu-muted,#64748b)" }}>{DATE.format(new Date(review.createdAt))}</span>
                   </header>
                   <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, color: "var(--ink)" }}>
                     {review.comment || "Không có nhận xét."}

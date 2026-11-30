@@ -135,7 +135,7 @@ function DeleteDialog({ address, onClose, onDeleted }: { address: UserAddress; o
   return (
     <Modal
       open
-      title="Xóa địa chỉ này?"
+      tone="danger" size="sm" title="Xóa địa chỉ này?"
       busy={busy}
       onClose={onClose}
       footer={<>

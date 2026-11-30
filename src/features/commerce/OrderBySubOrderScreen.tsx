@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -34,7 +35,7 @@ export function OrderBySubOrderScreen() {
       ? "Không tìm thấy đơn hàng này, hoặc đơn không thuộc tài khoản của bạn."
       : "Không mở được đơn hàng lúc này.";
     return <Card className="card-pad">
-      <p className="notice" role="alert">{message}</p>
+      <Notice tone="danger" role="alert">{message}</Notice>
       <div className="action-row">
         {status !== 404 && status !== 403 && <button type="button" className="button button-secondary" onClick={resource.reload}>Thử lại</button>}
         <Link className="button button-primary" href={ROUTES.buyer.orders}>Về danh sách đơn mua</Link>
@@ -43,7 +44,7 @@ export function OrderBySubOrderScreen() {
   }
 
   if (resource.data && !orderId)
-    return <Card className="card-pad"><p className="notice" role="alert">Đơn hàng này chưa có mã đơn để mở.</p><Link className="button button-primary" href={ROUTES.buyer.orders}>Về danh sách đơn mua</Link></Card>;
+    return <Card className="card-pad"><Notice tone="warning" role="alert">Đơn hàng này chưa có mã đơn để mở.</Notice><Link className="button button-primary" href={ROUTES.buyer.orders}>Về danh sách đơn mua</Link></Card>;
 
   return <NoData title="Đang mở đơn hàng…" />;
 }

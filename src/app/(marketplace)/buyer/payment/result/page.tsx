@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -178,12 +179,12 @@ function PaymentResultContent() {
           <>
             <div
               className="checkout-success-badge"
-              style={{ background: "#fef2f2", borderColor: "#fecaca", color: "#b91c1c" }}
+              style={{ background: "var(--bu-bad-bg,#fef2f2)", borderColor: "var(--bu-bad-line,#fecaca)", color: "var(--bu-bad,#b91c1c)" }}
               aria-hidden="true"
             >
               !
             </div>
-            <h1 style={{ color: "#b91c1c" }}>
+            <h1 style={{ color: "var(--bu-bad,#b91c1c)" }}>
               {checkout === "cancel" ? "Bạn đã hủy thanh toán" : "Thanh toán chưa hoàn tất"}
             </h1>
             <p className="checkout-success-lead">
@@ -196,12 +197,12 @@ function PaymentResultContent() {
           <>
             <div
               className="checkout-success-badge"
-              style={{ background: "#fffbeb", borderColor: "#fde68a", color: "#b45309" }}
+              style={{ background: "var(--bu-warn-bg,#fffbeb)", borderColor: "var(--bu-warn-line,#fde68a)", color: "var(--bu-warn,#b45309)" }}
               aria-hidden="true"
             >
               …
             </div>
-            <h1 style={{ color: "#b45309" }}>Đang xác nhận thanh toán</h1>
+            <h1 style={{ color: "var(--bu-warn,#b45309)" }}>Đang xác nhận thanh toán</h1>
             <p className="checkout-success-lead">
               Hệ thống đang đối chiếu kết quả thanh toán từ Stripe cho đơn hàng của bạn. Vui lòng đợi trong giây lát hoặc nhấn kiểm tra lại.
             </p>
@@ -278,9 +279,9 @@ function PaymentResultContent() {
         )}
 
         {repayError && (
-          <p className="notice" role="alert" style={{ marginTop: 16 }}>
+          <Notice tone="danger" role="alert" style={{ marginTop: 16 }}>
             {repayError}
-          </p>
+          </Notice>
         )}
 
         <div className="action-row" style={{ marginTop: 22 }}>

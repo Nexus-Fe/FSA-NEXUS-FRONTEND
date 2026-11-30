@@ -7,6 +7,8 @@ import { AccountMenu, type AccountMenuItem } from "./AccountMenu";
 import type { NavigationItem, NavigationSection } from "@/constants/navigation";
 import { buyerNavigationSections } from "@/constants/navigation";
 import { ROUTES } from "@/constants/routes";
+import { BuyerScope } from "@/components/layout/BuyerScope";
+import { FormHints } from "@/components/ui/FormHints";
 import { Icon } from "@/components/ui/Icon";
 import { BackToTop } from "@/components/ui/BackToTop";
 import { useSession } from "@/components/auth/SessionProvider";
@@ -429,7 +431,7 @@ export function BuyerShell({ children }: { children: ReactNode }) {
   const isSeller = getNormalizedRoles(user).includes("seller");
 
   return (
-    <div className="site-shell buyer-glass-shell">
+    <div className="site-shell buyer-glass-shell buyer-ui">
       <header className="buyer-header">
         <div className="buyer-header-inner">
           <Link href={homeHref} aria-label={`NEXUS - ${homeLabel}`} title={homeLabel}>
@@ -483,6 +485,7 @@ export function BuyerShell({ children }: { children: ReactNode }) {
       </main>
       <SiteFooter />
       <BackToTop />
+      <FormHints />
     </div>
   );
 }
@@ -562,13 +565,14 @@ export function AuthShell({ children }: { children: ReactNode }) {
     Boolean(pathname?.startsWith(ROUTES.auth.resetPassword));
 
   if (isFullScreenAuth) {
-    return <>{children}</>;
+    return <BuyerScope>{children}</BuyerScope>;
   }
 
   const homeHref = getRoleHomeRoute(user);
   const homeLabel = getRoleHomeLabel(user);
 
   return (
+    <BuyerScope>
     <div className="auth-shell">
       <header className="auth-header">
         <Link href={homeHref} aria-label={`NEXUS - ${homeLabel}`} title={homeLabel}>
@@ -584,5 +588,6 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <span>Điều khoản dịch vụ　·　Chính sách bảo mật</span>
       </footer>
     </div>
+    </BuyerScope>
   );
 }

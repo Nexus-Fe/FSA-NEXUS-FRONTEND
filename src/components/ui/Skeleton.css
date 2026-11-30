@@ -2,7 +2,7 @@
   position: relative;
   overflow: hidden;
   background: var(--surface-alt, #eef2f6);
-  border-radius: 6px;
+  border-radius: var(--bu-rc,6px);
 }
 
 .skeleton-shimmer::after {
@@ -49,7 +49,7 @@
 }
 
 .skeleton-card {
-  border: 1px solid var(--line, #e2e8f0);
+  border: 1px solid var(--line, var(--bu-line,#e2e8f0));
   border-radius: var(--radius-md, 12px);
   background: var(--surface, #ffffff);
   overflow: hidden;

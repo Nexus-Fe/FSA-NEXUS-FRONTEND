@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { TimeControlsPanel } from "./TimeControlsPanel";
 import { AuctionOpsActions } from "./AuctionOpsActions";
@@ -91,7 +92,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
         </label>
         <button className="button button-secondary">Mở phiên</button>
       </form>
-      {lookupError && <p role="alert" className="notice">{lookupError}</p>}
+      {lookupError && <Notice tone="danger" role="alert">{lookupError}</Notice>}
       {resource.data && (
         <div className="auction-result-count">
           {resource.data.pagination.totalCount} phiên phù hợp với bộ lọc
@@ -99,12 +100,12 @@ export function OperationsListScreen({ role }: { role: Role }) {
       )}
       <StatusFilter status={status} setStatus={(next) => { setStatus(next); setPage(1); }} />
       {resource.error && (
-        <div className="notice" role="alert">
+        <Notice as="div" tone="danger" role="alert">
           <p>{message(resource.error)}</p>
           <button className="button button-secondary button-small" type="button" onClick={resource.reload}>
             Tải lại danh sách
           </button>
-        </div>
+        </Notice>
       )}
       {resource.loading ? (
         <NoData title="Đang tải phiên đấu giá…" />
@@ -264,15 +265,15 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
       {role === "admin" && auction && <TimeControlsPanel auctionId={id} status={auction.status} onApplied={refreshAuction} />}
       {(role === "admin" || role === "staff") && <div className="portal-page-actions"><ButtonLink href={`/${role}/auctions/${encodeURIComponent(id)}/deposits`} variant="secondary">Xem cọc và đối soát</ButtonLink></div>}
       {role === "seller" && normalizeAuctionStatus(auction?.status ?? "") === "PENDING_APPROVAL" && (
-        <p className="notice" role="status">Phiên đấu giá đang chờ Admin/Staff duyệt. Phiên sẽ tự động chuyển sang Sắp diễn ra sau khi được duyệt.</p>
+        <Notice tone="warning" role="status">Phiên đấu giá đang chờ Admin/Staff duyệt. Phiên sẽ tự động chuyển sang Sắp diễn ra sau khi được duyệt.</Notice>
       )}
       {role === "seller" && isEditableBeforeStart(auction?.status) && (
         <div className="portal-page-actions">
           <ButtonLink href={ROUTES.seller.editAuction(id)} variant="secondary">Sửa phiên</ButtonLink>
         </div>
       )}
-      {detail.error && <p className="notice" role="alert">{message(detail.error)}</p>}
-      {error && <p className="notice" role="alert">{error}</p>}
+      {detail.error && <Notice tone="danger" role="alert">{message(detail.error)}</Notice>}
+      {error && <Notice tone="danger" role="alert">{error}</Notice>}
       {saved && <p className="form-success" role="status">{saved}</p>}
       {detail.loading && !auction ? (
         <NoData title="Đang tải phiên…" />
@@ -284,7 +285,7 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
             <Card style={{ padding: "18px 20px" }}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: "16px", textAlign: "center" }}>
                 <div style={{ borderRight: "1px solid var(--line)", paddingRight: "12px" }}>
-                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "uppercase", fontWeight: 600 }}>
+                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "var(--bu-tt,uppercase)" as "uppercase", fontWeight: 600 }}>
                     Trạng thái
                   </span>
                   <div style={{ marginTop: "6px" }}>
@@ -292,7 +293,7 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
                   </div>
                 </div>
                 <div style={{ borderRight: "1px solid var(--line)", paddingRight: "12px" }}>
-                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "uppercase", fontWeight: 600 }}>
+                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "var(--bu-tt,uppercase)" as "uppercase", fontWeight: 600 }}>
                     Giá hiện tại
                   </span>
                   <div style={{ fontSize: "18px", fontWeight: 700, color: "var(--primary)", marginTop: "4px" }}>
@@ -300,7 +301,7 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
                   </div>
                 </div>
                 <div>
-                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "uppercase", fontWeight: 600 }}>
+                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "var(--bu-tt,uppercase)" as "uppercase", fontWeight: 600 }}>
                     Lượt đặt giá
                   </span>
                   <div style={{ fontSize: "18px", fontWeight: 700, color: "var(--ink)", marginTop: "4px" }}>
@@ -317,7 +318,7 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
             {/* Lịch sử chuyển trạng thái */}
             <Card className="card-pad">
               <h2 style={{ fontSize: "15px", fontWeight: 700, margin: "0 0 12px 0" }}>Lịch sử chuyển trạng thái</h2>
-              {history.error && <p role="alert" className="notice">{message(history.error)}</p>}
+              {history.error && <Notice tone="danger" role="alert">{message(history.error)}</Notice>}
               {history.data?.items.length ? (
                 <div className="table-scroll">
                   <table className="data-table" style={{ width: "100%", tableLayout: "fixed" }}>
@@ -433,12 +434,12 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
               <Card
                 className="card-pad"
                 style={{
-                  borderRadius: "10px",
-                  border: isPrivileged ? "1px solid #fecaca" : undefined,
+                  borderRadius: "var(--bu-rc,10px)",
+                  border: isPrivileged ? "1px solid var(--bu-bad-line,#fecaca)" : undefined,
                   background: isPrivileged ? "#fffafa" : undefined,
                 }}
               >
-                <h2 style={{ fontSize: "15px", fontWeight: 700, margin: "0 0 6px 0", color: isPrivileged ? "#b91c1c" : "inherit" }}>
+                <h2 style={{ fontSize: "15px", fontWeight: 700, margin: "0 0 6px 0", color: isPrivileged ? "var(--bu-bad,#b91c1c)" : "inherit" }}>
                   {isPrivileged ? "Cưỡng chế hủy phiên" : "Hủy phiên"}
                 </h2>
                 <p style={{ fontSize: "12px", color: "var(--muted)", margin: "0 0 12px 0", lineHeight: 1.4 }}>
@@ -462,9 +463,9 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
                 </label>
 
                 {confirmCancel && (
-                  <p role="alert" className="notice" style={{ fontSize: "12px", marginBottom: "10px" }}>
+                  <Notice tone="danger" role="alert" style={{ fontSize: "12px", marginBottom: "10px" }}>
                     Xác nhận hủy phiên này? Thao tác sẽ được ghi vào lịch sử và không thể hoàn tác.
-                  </p>
+                  </Notice>
                 )}
 
                 <div className="action-row" style={{ marginTop: 8, display: "flex", gap: "8px" }}>
@@ -528,7 +529,7 @@ function SellerBidHistory({ id, refreshSignal }: { id: string; refreshSignal?: n
   return <Card className="card-pad">
     <h2>Lịch sử từng lượt đặt giá</h2>
     <p className="auction-history-note">Một người có thể có nhiều lượt trong lịch sử; bảng xếp hạng phía trên chỉ giữ một vị trí cho mỗi người.</p>
-    {bids.error && <p role="alert" className="notice">{message(bids.error)}</p>}
+    {bids.error && <Notice tone="danger" role="alert">{message(bids.error)}</Notice>}
     {bids.loading && !bids.data ? <NoData title="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>#</th><th>Người đặt</th><th>Giá đặt</th><th>Trạng thái</th><th>Thời điểm</th></tr></thead><tbody>{bids.data.items.map((bid) => <tr key={bid.bidId}><td>{bid.sequenceNo}</td><td><strong>{bid.bidderDisplayName}</strong></td><td>{formatMoney(bid.amount)}</td><td><Badge tone={bid.isInvalidated ? "red" : bid.isWinning ? "green" : "slate"}>{bid.isInvalidated ? "Không hợp lệ" : bid.isWinning ? "Dẫn đầu" : bid.isOutbid ? "Đã bị vượt" : "Hợp lệ"}</Badge></td><td>{dateText(bid.placedAt)}</td></tr>)}</tbody></table></div> : <NoData title="Chưa có lượt đặt giá" />}
     <PaginationBar pagination={bids.data?.pagination} page={page} setPage={setPage} />
   </Card>;
@@ -658,7 +659,7 @@ export function SellerAuctionEditorScreen({ edit = false, recreate = false }: { 
   if (edit && detail.data && !isEditableBeforeStart(detail.data.status)) return <NoData title="Chỉ phiên chờ duyệt hoặc chưa bắt đầu mới được sửa" />;
   if (recreate && detail.data && normalizeAuctionStatus(detail.data.status) !== "FAILED") return <NoData title="Chỉ phiên không thành công mới được tạo lại" />;
   const editingPendingApproval = edit && normalizeAuctionStatus(detail.data?.status) === "PENDING_APPROVAL";
-  return <div className="auction-surface"><PageHeading title={edit ? "Sửa phiên đấu giá" : recreate ? "Tạo lại phiên đấu giá" : "Tạo phiên đấu giá"} description={`Điểm uy tín Seller tối thiểu: 50${user?.reputationScore !== undefined ? ` · Điểm hiện tại: ${user.reputationScore}` : ""}.`} />{editingPendingApproval && <p className="notice" role="status">Phiên đang chờ Admin/Staff duyệt trước khi mở lịch chạy. Nếu đã quá giờ bắt đầu dự kiến, hãy cập nhật lại lịch sang tương lai để Admin/Staff có thể duyệt.</p>}{detail.error && <p className="notice" role="alert">{message(detail.error)}</p>}{products.error && <p className="notice" role="alert">{message(products.error)}</p>}{sellerProfile.error && <p className="notice" role="alert">Không tải được hồ sơ gian hàng: {message(sellerProfile.error)}</p>}{selectedProduct.error && <p className="notice" role="alert">{message(selectedProduct.error)}</p>}{selectedProduct.data && !productIsOwned && !sellerProfile.loading && <p className="notice" role="alert">Sản phẩm không thuộc gian hàng của bạn hoặc chưa hoạt động.</p>}{error && <p className="notice" role="alert">{error}</p>}{(edit || recreate) && detail.loading ? <NoData title="Đang tải phiên…" /> : <form onSubmit={(event) => void submit(event)}><Card className="card-pad"><div className="form-grid">{!edit && !recreate && <><label className="field-wrap">Sản phẩm<select className="select-field" required value={resolvedFields.productId} onChange={(event) => { setForm((previous) => ({ ...previous, productId: event.target.value, skuId: "" })); }}><option value="">Chọn sản phẩm</option>{products.data?.map((product) => <option value={product.productId} key={product.productId}>{product.name}</option>)}</select></label><label className="field-wrap">SKU<select className="select-field" required value={resolvedFields.skuId} onChange={(event) => set("skuId", event.target.value)}><option value="">Chọn SKU</option>{selectedProduct.data?.variants?.filter((variant) => variant.status.toUpperCase() === "ACTIVE").map((variant) => <option key={variant.variantId} value={variant.variantId}>{variant.name || variant.skuCode}</option>)}</select></label></>}<label className="field-wrap">Giá khởi điểm<input className="field" type="number" min="0" required value={resolvedFields.startPriceAmount} onChange={(event) => set("startPriceAmount", event.target.value)} /></label><label className="field-wrap">Bước giá<input className="field" type="number" min="1" required value={resolvedFields.bidStepAmount} onChange={(event) => set("bidStepAmount", event.target.value)} /></label><label className="field-wrap">Giá sàn (bí mật, tùy chọn)<input className="field" type="number" min="0" step="0.01" disabled={reserveLocked} value={resolvedFields.reservePriceAmount} onChange={(event) => set("reservePriceAmount", event.target.value)} /><small>{reserveLocked ? reserveRestrictionText(reserveStatus.data?.reserveRestrictedUntil) : edit ? `Để trống = giữ nguyên giá sàn đã đặt (không thể xóa giá sàn).${storedPricing.data ? (storedPricing.data.reservePriceAmount != null ? ` Giá sàn hiện tại: ${formatMoney(storedPricing.data.reservePriceAmount)}.` : " Phiên này chưa có giá sàn.") : ""}` : recreate ? "Giá sàn của phiên mới. Để trống nếu không dùng; không tự giữ giá sàn của phiên cũ." : "Để trống nếu không dùng giá sàn."}</small></label><label className="field-wrap">Giá mua ngay (tùy chọn)<input className="field" type="number" min="0" step="0.01" value={resolvedFields.buyNowPriceAmount} onChange={(event) => set("buyNowPriceAmount", event.target.value)} /><small>{edit ? `Để trống = giữ nguyên giá mua ngay đã đặt (không thể xóa).${storedPricing.data?.buyNowPriceAmount != null ? ` Hiện tại: ${formatMoney(storedPricing.data.buyNowPriceAmount)}.` : ""}` : recreate ? "Giá mua ngay của phiên mới. Để trống nếu không dùng." : "Để trống nếu không dùng Mua ngay."}</small></label><label className="field-wrap">Bắt đầu<input className="field" type="datetime-local" required value={resolvedFields.scheduledStartAt} onChange={(event) => set("scheduledStartAt", event.target.value)} />{resolvedFields.scheduledStartAt && <small>Hiển thị theo giờ VN: {dateText(resolvedFields.scheduledStartAt)}</small>}</label><label className="field-wrap">Kết thúc<input className="field" type="datetime-local" required value={resolvedFields.scheduledEndAt} onChange={(event) => set("scheduledEndAt", event.target.value)} />{resolvedFields.scheduledEndAt && <small>Hiển thị theo giờ VN: {dateText(resolvedFields.scheduledEndAt)}</small>}</label></div><div className="action-row"><button className="button button-primary" disabled={busy || (!edit && !recreate && (!products.data?.length || !productIsOwned || !resolvedFields.skuId || (user?.reputationScore !== undefined && user.reputationScore < 50)))}>{edit ? "Lưu thay đổi" : recreate ? "Tạo lại phiên" : "Tạo phiên"}</button><ButtonLink href={ROUTES.seller.auctions} variant="secondary">Hủy</ButtonLink></div></Card></form>}</div>;
+  return <div className="auction-surface"><PageHeading title={edit ? "Sửa phiên đấu giá" : recreate ? "Tạo lại phiên đấu giá" : "Tạo phiên đấu giá"} description={`Điểm uy tín Seller tối thiểu: 50${user?.reputationScore !== undefined ? ` · Điểm hiện tại: ${user.reputationScore}` : ""}.`} />{editingPendingApproval && <Notice tone="warning" role="status">Phiên đang chờ Admin/Staff duyệt trước khi mở lịch chạy. Nếu đã quá giờ bắt đầu dự kiến, hãy cập nhật lại lịch sang tương lai để Admin/Staff có thể duyệt.</Notice>}{detail.error && <Notice tone="danger" role="alert">{message(detail.error)}</Notice>}{products.error && <Notice tone="danger" role="alert">{message(products.error)}</Notice>}{sellerProfile.error && <Notice tone="danger" role="alert">Không tải được hồ sơ gian hàng: {message(sellerProfile.error)}</Notice>}{selectedProduct.error && <Notice tone="danger" role="alert">{message(selectedProduct.error)}</Notice>}{selectedProduct.data && !productIsOwned && !sellerProfile.loading && <Notice tone="danger" role="alert">Sản phẩm không thuộc gian hàng của bạn hoặc chưa hoạt động.</Notice>}{error && <Notice tone="danger" role="alert">{error}</Notice>}{(edit || recreate) && detail.loading ? <NoData title="Đang tải phiên…" /> : <form onSubmit={(event) => void submit(event)}><Card className="card-pad"><div className="form-grid">{!edit && !recreate && <><label className="field-wrap">Sản phẩm<select className="select-field" required value={resolvedFields.productId} onChange={(event) => { setForm((previous) => ({ ...previous, productId: event.target.value, skuId: "" })); }}><option value="">Chọn sản phẩm</option>{products.data?.map((product) => <option value={product.productId} key={product.productId}>{product.name}</option>)}</select></label><label className="field-wrap">SKU<select className="select-field" required value={resolvedFields.skuId} onChange={(event) => set("skuId", event.target.value)}><option value="">Chọn SKU</option>{selectedProduct.data?.variants?.filter((variant) => variant.status.toUpperCase() === "ACTIVE").map((variant) => <option key={variant.variantId} value={variant.variantId}>{variant.name || variant.skuCode}</option>)}</select></label></>}<label className="field-wrap">Giá khởi điểm<input className="field" type="number" min="0" required value={resolvedFields.startPriceAmount} onChange={(event) => set("startPriceAmount", event.target.value)} /></label><label className="field-wrap">Bước giá<input className="field" type="number" min="1" required value={resolvedFields.bidStepAmount} onChange={(event) => set("bidStepAmount", event.target.value)} /></label><label className="field-wrap">Giá sàn (bí mật, tùy chọn)<input className="field" type="number" min="0" step="0.01" disabled={reserveLocked} value={resolvedFields.reservePriceAmount} onChange={(event) => set("reservePriceAmount", event.target.value)} /><small>{reserveLocked ? reserveRestrictionText(reserveStatus.data?.reserveRestrictedUntil) : edit ? `Để trống = giữ nguyên giá sàn đã đặt (không thể xóa giá sàn).${storedPricing.data ? (storedPricing.data.reservePriceAmount != null ? ` Giá sàn hiện tại: ${formatMoney(storedPricing.data.reservePriceAmount)}.` : " Phiên này chưa có giá sàn.") : ""}` : recreate ? "Giá sàn của phiên mới. Để trống nếu không dùng; không tự giữ giá sàn của phiên cũ." : "Để trống nếu không dùng giá sàn."}</small></label><label className="field-wrap">Giá mua ngay (tùy chọn)<input className="field" type="number" min="0" step="0.01" value={resolvedFields.buyNowPriceAmount} onChange={(event) => set("buyNowPriceAmount", event.target.value)} /><small>{edit ? `Để trống = giữ nguyên giá mua ngay đã đặt (không thể xóa).${storedPricing.data?.buyNowPriceAmount != null ? ` Hiện tại: ${formatMoney(storedPricing.data.buyNowPriceAmount)}.` : ""}` : recreate ? "Giá mua ngay của phiên mới. Để trống nếu không dùng." : "Để trống nếu không dùng Mua ngay."}</small></label><label className="field-wrap">Bắt đầu<input className="field" type="datetime-local" required value={resolvedFields.scheduledStartAt} onChange={(event) => set("scheduledStartAt", event.target.value)} />{resolvedFields.scheduledStartAt && <small>Hiển thị theo giờ VN: {dateText(resolvedFields.scheduledStartAt)}</small>}</label><label className="field-wrap">Kết thúc<input className="field" type="datetime-local" required value={resolvedFields.scheduledEndAt} onChange={(event) => set("scheduledEndAt", event.target.value)} />{resolvedFields.scheduledEndAt && <small>Hiển thị theo giờ VN: {dateText(resolvedFields.scheduledEndAt)}</small>}</label></div><div className="action-row"><button className="button button-primary" disabled={busy || (!edit && !recreate && (!products.data?.length || !productIsOwned || !resolvedFields.skuId || (user?.reputationScore !== undefined && user.reputationScore < 50)))}>{edit ? "Lưu thay đổi" : recreate ? "Tạo lại phiên" : "Tạo phiên"}</button><ButtonLink href={ROUTES.seller.auctions} variant="secondary">Hủy</ButtonLink></div></Card></form>}</div>;
 }
 
 

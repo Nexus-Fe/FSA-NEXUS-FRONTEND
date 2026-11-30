@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -66,12 +67,12 @@ export function BuyerAuctionOrders() {
         </label>
       </div>
       {orders.error && (
-        <div className="notice" role="alert">
+        <Notice as="div" tone="danger" role="alert">
           {orders.error.message}{" "}
           <button type="button" className="button button-secondary button-small" onClick={orders.reload}>
             Tải lại
           </button>
-        </div>
+        </Notice>
       )}
       {orders.loading && !orders.data ? (
         <NoData title="Đang tải đơn hàng đấu giá…" />

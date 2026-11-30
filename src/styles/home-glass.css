@@ -1,4 +1,4 @@
-﻿/* Buyer home presentation. All business content and navigation remain in HomeScreen. */
+/* Buyer home presentation. All business content and navigation remain in HomeScreen. */
 .buyer-glass-shell {
   background: transparent;
 }
@@ -7,9 +7,7 @@
   z-index: 30;
   background: var(--page-bg);
   border-color: rgba(var(--primary-rgb), .12);
-  box-shadow: 0 4px 16px rgba(var(--ink-rgb), .06);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  box-shadow: none;
 }
 
 .buyer-glass-shell .buyer-nav-wrap {
@@ -21,23 +19,17 @@
   margin: 0 auto 12px;
   padding: 6px 10px;
   border: 1px solid rgba(255, 255, 255, .9);
-  border-radius: 28px;
-  background: linear-gradient(145deg, rgba(var(--primary-accent-rgb), .78) 2%, rgba(var(--primary-accent-rgb), .58) 48%, rgba(var(--primary-accent-rgb), .72));
+  border-radius: var(--bu-rs,28px);
+  background: var(--surface);
   box-shadow:
-    inset 0 2px 2px rgba(255, 255, 255, .96),
-    inset 0 -5px 13px rgba(255, 255, 255, .48),
-    inset 2px 0 7px rgba(255, 255, 255, .5),
-    0 17px 38px rgba(var(--ink-rgb), .16),
-    0 3px 7px rgba(var(--ink-rgb), .08);
-  -webkit-backdrop-filter: blur(36px) saturate(190%);
-  backdrop-filter: blur(36px) saturate(190%);
+    none;
 }
 
 .buyer-glass-shell .buyer-nav-wrap::before {
   position: absolute;
   inset: 2px 14px 52%;
   border-radius: 26px 26px 48% 48%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .48), transparent);
+  background: var(--surface);
   content: "";
   pointer-events: none;
 }
@@ -59,9 +51,9 @@
   position: absolute;
   z-index: 0;
   border: 1px solid rgba(255, 255, 255, .24);
-  border-radius: 999px;
-  background: linear-gradient(115deg, var(--hero-bg-deep), var(--forest-mid));
-  box-shadow: 0 4px 12px rgba(var(--ink-rgb), .2);
+  border-radius: var(--bu-rc,999px);
+  background: var(--surface);
+  box-shadow: none;
   opacity: 0;
   pointer-events: none;
   transition: left .34s cubic-bezier(.2, .8, .2, 1), top .34s cubic-bezier(.2, .8, .2, 1), width .34s cubic-bezier(.2, .8, .2, 1), height .34s cubic-bezier(.2, .8, .2, 1);
@@ -106,11 +98,9 @@
   width: min(490px, calc(100vw - 32px));
   padding: 18px;
   border: 1px solid rgba(255, 255, 255, .86);
-  border-radius: 25px;
-  background: linear-gradient(140deg, rgba(253, 250, 245, .97), color-mix(in srgb, var(--primary-soft) 92%, #e8d8db));
-  box-shadow: 0 24px 55px rgba(var(--ink-rgb), .19), inset 0 2px rgba(255, 255, 255, .95), inset 0 -4px 12px rgba(255, 255, 255, .4);
-  -webkit-backdrop-filter: blur(36px) saturate(185%);
-  backdrop-filter: blur(36px) saturate(185%);
+  border-radius: var(--bu-rs,25px);
+  background: var(--surface);
+  box-shadow: var(--bu-overlay-shadow, none);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -154,7 +144,7 @@
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--bu-rc,999px);
   color: var(--primary);
   font-size: 13px;
   font-weight: 700;
@@ -183,7 +173,7 @@
   min-width: 0;
   padding: 12px;
   border: 1px solid rgba(255, 255, 255, .75);
-  border-radius: 16px;
+  border-radius: var(--bu-rs,16px);
   background: rgba(255, 255, 255, .74);
   color: var(--ink);
   text-decoration: none;
@@ -214,7 +204,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: var(--bu-rc,10px);
   background: color-mix(in srgb, var(--primary-soft) 80%, #fff);
   color: var(--primary);
   flex-shrink: 0;
@@ -235,7 +225,7 @@
 }
 
 .buyer-glass-shell .buyer-nav-dropdown-desc {
-  font-size: 11.5px;
+  font-size: var(--bu-fs-min,11.5px);
   line-height: 1.35;
   color: var(--muted);
 }
@@ -246,7 +236,7 @@
 .buyer-glass-shell .buyer-category-card:has(.buyer-category-card-main:focus-visible) {
   border-color: var(--primary-border);
   background: rgba(255, 255, 255, .94);
-  box-shadow: 0 6px 16px rgba(var(--ink-rgb), .08);
+  box-shadow: var(--bu-overlay-shadow, none);
   text-decoration: none;
 }
 
@@ -268,7 +258,7 @@
 .buyer-glass-shell .buyer-nav-dropdown-item.active {
   border-color: var(--primary-border);
   background: rgba(255, 255, 255, .96);
-  box-shadow: 0 4px 12px rgba(var(--primary-rgb), .12);
+  box-shadow: var(--bu-overlay-shadow, none);
 }
 
 .buyer-glass-shell .buyer-nav-dropdown-item.active .buyer-nav-dropdown-label {
@@ -292,11 +282,9 @@
   padding: 18px;
   overflow-y: auto;
   border: 1px solid rgba(255, 255, 255, .86);
-  border-radius: 25px;
-  background: linear-gradient(140deg, rgba(253, 250, 245, .97), color-mix(in srgb, var(--primary-soft) 92%, #e8d8db));
-  box-shadow: 0 24px 55px rgba(var(--ink-rgb), .19), inset 0 2px rgba(255, 255, 255, .95), inset 0 -4px 12px rgba(255, 255, 255, .4);
-  -webkit-backdrop-filter: blur(36px) saturate(185%);
-  backdrop-filter: blur(36px) saturate(185%);
+  border-radius: var(--bu-rs,25px);
+  background: var(--surface);
+  box-shadow: var(--bu-overlay-shadow, none);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -339,7 +327,7 @@
   align-items: center;
   padding: 4px 10px;
   border: 1px solid var(--primary-border);
-  border-radius: 999px;
+  border-radius: var(--bu-rc,999px);
   background: color-mix(in srgb, var(--primary-soft) 72%, #fff);
   color: var(--primary-hover);
   font-size: 12px;
@@ -363,23 +351,21 @@
 
 .buyer-glass-shell .header-search {
   border-color: color-mix(in srgb, var(--surface) 72%, var(--primary-border));
-  border-radius: 999px;
+  border-radius: var(--bu-rc,999px);
   background: color-mix(in srgb, var(--surface) 72%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 88%, transparent), 0 4px 12px rgba(var(--ink-rgb), .05);
+  box-shadow: none;
 }
 
 .buyer-glass-shell .header-search:focus-within {
   border-color: var(--primary-border);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent), 0 6px 16px rgba(var(--ink-rgb), .07);
+  box-shadow: none;
 }
 
 .buyer-glass-shell .account-menu-panel {
   border-color: rgba(255, 255, 255, .72);
   background: rgba(253, 250, 245, .92);
-  box-shadow: 0 10px 24px rgba(var(--ink-rgb), .12), inset 0 1px 0 rgba(255, 255, 255, .75);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  box-shadow: var(--bu-overlay-shadow, none);
 }
 
 .buyer-glass-shell .top-nav .nav-link {
@@ -387,7 +373,7 @@
   margin: 0;
   padding: 0 11px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--bu-rc,999px);
   color: var(--ink);
   font-weight: 650;
   text-decoration: none;
@@ -397,7 +383,7 @@
 .buyer-glass-shell .top-nav .nav-link.active {
   border-color: rgba(255, 255, 255, .7);
   background: rgba(255, 255, 255, .72);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 5px 14px rgba(var(--ink-rgb), .12);
+  box-shadow: none;
   color: var(--primary-hover);
   transform: none;
 }
@@ -408,7 +394,6 @@
   box-shadow: none;
   color: var(--ink);
   text-decoration: none;
-  transform: none;
 }
 
 .buyer-glass-shell .top-nav .nav-link:focus-visible {
@@ -451,14 +436,11 @@
   gap: clamp(24px, 4vw, 72px);
   padding: clamp(30px, 4.5vw, 72px);
   border: 1px solid color-mix(in srgb, var(--mint) 38%, transparent);
-  border-radius: 30px;
+  border-radius: var(--bu-rs,30px);
   color: var(--mint-light);
   background:
-    radial-gradient(circle at 76% 35%, color-mix(in srgb, var(--primary) 90%, transparent), transparent 41%),
-    radial-gradient(circle at 3% 100%, color-mix(in srgb, var(--mint) 25%, transparent), transparent 45%),
-    linear-gradient(125deg, var(--hero-bg-deep), var(--forest-mid));
-  box-shadow: 0 28px 70px rgba(var(--ink-rgb), .18);
-  animation: buyer-home-rise .7s cubic-bezier(.22, 1, .36, 1) both;
+    var(--surface);
+  box-shadow: none;
 }
 
 .buyer-home-glass .hero::after {
@@ -491,7 +473,7 @@
   display: inline-flex;
   padding: 7px 12px;
   border: 1px solid color-mix(in srgb, var(--mint) 52%, transparent);
-  border-radius: 999px;
+  border-radius: var(--bu-rc,999px);
   background: color-mix(in srgb, var(--mint) 15%, transparent);
   color: var(--mint-light);
   letter-spacing: .13em;
@@ -504,18 +486,14 @@
 
 .buyer-home-glass .hero .button {
   min-height: 46px;
-  border-radius: 13px;
+  border-radius: var(--bu-rs,13px);
   transition: transform .22s ease, background .22s ease, border-color .22s ease, box-shadow .22s ease;
-}
-
-.buyer-home-glass .hero .button:hover {
-  transform: translateY(-3px);
 }
 
 .buyer-home-glass .hero .button-primary {
   background: var(--mint-light);
   color: var(--hero-bg-deep);
-  box-shadow: 0 10px 28px rgba(var(--ink-rgb), .18);
+  box-shadow: none;
 }
 
 .buyer-home-glass .hero .button-primary:hover {
@@ -526,8 +504,6 @@
   border-color: color-mix(in srgb, var(--mint-light) 43%, transparent);
   background: color-mix(in srgb, var(--mint-light) 11%, transparent);
   color: #fff;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 
 .buyer-home-glass .hero .button-secondary:hover {
@@ -538,14 +514,11 @@
 .buyer-home-glass .hero-visual {
   min-height: 285px;
   border: 1px solid color-mix(in srgb, var(--mint-light) 35%, transparent);
-  border-radius: 26px;
+  border-radius: var(--bu-rs,26px);
   background:
-    radial-gradient(circle at 75% 20%, color-mix(in srgb, var(--mint-light) 35%, transparent), transparent 28%),
-    color-mix(in srgb, var(--mint-light) 12%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 38%, transparent), 0 24px 55px rgba(var(--ink-rgb), .16);
+    var(--surface);
+  box-shadow: none;
   color: var(--mint-light);
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
 }
 
 .buyer-home-glass .hero-visual::before,
@@ -556,31 +529,25 @@
 
 .buyer-home-glass .hero-icon {
   border: 1px solid color-mix(in srgb, white 54%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, white 85%, transparent), color-mix(in srgb, var(--mint-light) 55%, transparent));
-  box-shadow: 0 22px 55px rgba(var(--ink-rgb), .2), 0 0 38px color-mix(in srgb, var(--mint) 36%, transparent);
+  background: var(--surface);
+  box-shadow: none;
   color: var(--forest-mid);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  animation: buyer-home-float 5s ease-in-out infinite;
 }
 
 .buyer-home-glass .home-product-banner {
   margin-top: 28px;
-  animation: buyer-home-rise .7s .1s cubic-bezier(.22, 1, .36, 1) both;
 }
 
 .buyer-home-glass .hero-banner {
   padding: 10px 10px 24px;
   border-color: var(--glass-border);
-  border-radius: 24px;
-  background: var(--glass-surface);
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(7px);
-  backdrop-filter: blur(7px);
+  border-radius: var(--bu-rs,24px);
+  background: var(--surface);
+  box-shadow: none;
 }
 
 .buyer-home-glass .hero-banner-image {
-  border-radius: 16px;
+  border-radius: var(--bu-rs,16px);
   background: var(--primary-soft);
 }
 
@@ -594,7 +561,6 @@
 
 .buyer-home-glass .home-section {
   margin-top: clamp(36px, 4vw, 58px);
-  animation: buyer-home-rise .7s .16s cubic-bezier(.22, 1, .36, 1) both;
 }
 
 .buyer-home-glass .home-section:nth-last-child(2) {
@@ -623,17 +589,14 @@
 
 .buyer-home-glass .section-heading > a {
   border: 1px solid var(--primary-border);
-  border-radius: 999px;
+  border-radius: var(--bu-rc,999px);
   padding: 9px 14px;
-  background: var(--glass-surface);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  background: var(--surface);
   transition: background .2s ease, transform .2s ease;
 }
 
 .buyer-home-glass .section-heading > a:hover {
   background: var(--mint-light);
-  transform: translateY(-2px);
 }
 
 .buyer-home-glass .auction-tile,
@@ -641,22 +604,19 @@
 .buyer-home-glass .category-tile,
 .buyer-home-glass .empty-grid {
   border: 1px solid var(--glass-border);
-  border-radius: 22px;
-  background: var(--glass-surface);
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(10px) saturate(120%);
-  backdrop-filter: blur(10px) saturate(120%);
+  border-radius: var(--bu-rs,22px);
+  background: var(--surface);
+  box-shadow: none;
   transition: transform .24s cubic-bezier(.22, 1, .36, 1), border-color .24s ease, box-shadow .24s ease, background .24s ease;
 }
 
-.buyer-home-glass .auction-tile { border-radius: 20px; }
+.buyer-home-glass .auction-tile { border-radius: var(--bu-rs,20px); }
 
 .buyer-home-glass .auction-tile:hover,
 .buyer-home-glass .product-card:hover,
 .buyer-home-glass .category-tile:hover {
-  transform: translateY(-5px);
   border-color: var(--primary-border);
-  box-shadow: 0 26px 55px rgba(var(--ink-rgb), .14);
+  box-shadow: none;
 }
 
 .buyer-home-glass .auction-tile:focus-within,
@@ -694,7 +654,7 @@
 
 .buyer-home-glass .category-tile-children a {
   border-color: color-mix(in srgb, var(--primary-border) 62%, transparent);
-  border-radius: 999px;
+  border-radius: var(--bu-rc,999px);
   background: color-mix(in srgb, white 68%, transparent);
 }
 
@@ -723,20 +683,20 @@
 }
 
 @media (max-width: 600px) {
-  .buyer-glass-shell .buyer-nav-wrap { padding: 5px; border-radius: 24px; }
+  .buyer-glass-shell .buyer-nav-wrap { padding: 5px; border-radius: var(--bu-rs,24px); }
   .buyer-glass-shell .top-nav .nav-link { min-height: 34px; padding: 0 9px; font-size: 12px; }
   .buyer-glass-shell .top-nav .nav-link[href="/"] { margin-left: 2px; }
   .buyer-glass-shell .buyer-nav-panel { padding: 13px; }
-  .buyer-glass-shell .buyer-nav-dropdown { width: min(360px, calc(100vw - 24px)); padding: 13px; border-radius: 20px; }
+  .buyer-glass-shell .buyer-nav-dropdown { width: min(360px, calc(100vw - 24px)); padding: 13px; border-radius: var(--bu-rs,20px); }
   .buyer-glass-shell .buyer-nav-dropdown-grid { grid-template-columns: 1fr; }
   .buyer-glass-shell .buyer-nav-dropdown-item { padding: 10px; }
   .buyer-glass-shell .buyer-category-menu-grid { grid-template-columns: 1fr; }
-  .buyer-home-glass .hero { padding: 26px; border-radius: 22px; }
+  .buyer-home-glass .hero { padding: 26px; border-radius: var(--bu-rs,22px); }
   .buyer-home-glass .hero h1 { font-size: clamp(31px, 9vw, 42px); }
   .buyer-home-glass .hero .action-row { align-items: stretch; flex-direction: column; }
   .buyer-home-glass .hero .button { width: 100%; }
   .buyer-home-glass .hero-visual { min-height: 160px; }
-  .buyer-home-glass .hero-banner { border-radius: 18px; }
+  .buyer-home-glass .hero-banner { border-radius: var(--bu-rs,18px); }
   .buyer-home-glass .auction-list-grid { grid-template-columns: 1fr; }
   .buyer-home-glass .product-grid { gap: 12px; }
   .buyer-home-glass .category-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -755,8 +715,6 @@
   .buyer-glass-shell .buyer-nav-dropdown-item,
   .buyer-glass-shell .buyer-nav-group-chevron,
   .buyer-glass-shell .top-nav .nav-link { transition: none; }
-  .buyer-glass-shell .top-nav .nav-link:hover,
-  .buyer-glass-shell .top-nav .nav-link.active { transform: none; }
   .buyer-home-glass .hero,
   .buyer-home-glass .home-product-banner,
   .buyer-home-glass .home-section,
@@ -766,18 +724,12 @@
   .buyer-home-glass .auction-tile,
   .buyer-home-glass .product-card,
   .buyer-home-glass .category-tile { transition: none; }
-  .buyer-home-glass .hero .button:hover,
-  .buyer-home-glass .section-heading > a:hover,
-  .buyer-home-glass .auction-tile:hover,
-  .buyer-home-glass .product-card:hover,
-  .buyer-home-glass .category-tile:hover { transform: none; }
 }
 
 /* Buyer subpages share the Home glass treatment without changing their flows. */
 .buyer-glass-page {
   min-width: 0;
   padding-bottom: 32px;
-  animation: buyer-home-rise .6s cubic-bezier(.22, 1, .36, 1) both;
 }
 
 /* Keep the shared auction shell visible while switching between its two pages. */
@@ -793,11 +745,10 @@
   display: block;
   padding: clamp(26px, 3.5vw, 42px);
   border: 1px solid color-mix(in srgb, var(--mint) 40%, transparent);
-  border-radius: 26px;
+  border-radius: var(--bu-rs,26px);
   background:
-    radial-gradient(circle at 88% 16%, color-mix(in srgb, var(--mint) 25%, transparent), transparent 36%),
-    linear-gradient(120deg, var(--hero-bg-deep), var(--forest-mid));
-  box-shadow: 0 22px 52px rgba(var(--ink-rgb), .16);
+    var(--surface);
+  box-shadow: none;
   color: var(--mint-light);
 }
 
@@ -814,11 +765,9 @@
 .buyer-glass-page .no-data,
 .buyer-glass-page .table-scroll {
   border-color: var(--glass-border);
-  border-radius: 20px;
-  background: var(--glass-surface);
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(10px) saturate(120%);
-  backdrop-filter: blur(10px) saturate(120%);
+  border-radius: var(--bu-rs,20px);
+  background: var(--surface);
+  box-shadow: none;
 }
 
 .buyer-glass-page .auction-my-bid {
@@ -826,15 +775,14 @@
 }
 
 .buyer-glass-page .auction-my-bid:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 24px 48px rgba(var(--ink-rgb), .13);
+  box-shadow: none;
 }
 
 .buyer-glass-page .field,
 .buyer-glass-page .select-field,
 .buyer-glass-page .textarea-field {
   border-color: var(--line);
-  border-radius: 11px;
+  border-radius: var(--bu-rs,11px);
   background: var(--surface);
 }
 
@@ -860,16 +808,15 @@
 }
 
 @media (max-width: 600px) {
-  .buyer-glass-page .page-heading { padding: 24px; border-radius: 20px; }
+  .buyer-glass-page .page-heading { padding: 24px; border-radius: var(--bu-rs,20px); }
   .buyer-glass-page .card,
   .buyer-glass-page .no-data,
-  .buyer-glass-page .table-scroll { border-radius: 16px; }
+  .buyer-glass-page .table-scroll { border-radius: var(--bu-rs,16px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .buyer-glass-page { animation: none; }
   .buyer-glass-page .auction-my-bid { transition: none; }
-  .buyer-glass-page .auction-my-bid:hover { transform: none; }
 }
 
 /* Public catalog and every Buyer flow use the same surfaces and controls. */
@@ -877,14 +824,14 @@
 .buyer-glass-shell .cart-page-heading {
   padding: clamp(24px, 3.5vw, 42px);
   border: 1px solid color-mix(in srgb, var(--mint) 40%, transparent);
-  border-radius: 26px;
-  background: radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--mint) 25%, transparent), transparent 38%), linear-gradient(120deg, var(--hero-bg-deep), var(--forest-mid));
-  box-shadow: 0 22px 52px rgba(var(--ink-rgb), .16);
+  border-radius: var(--bu-rs,26px);
+  background: var(--surface);
+  box-shadow: none;
   color: var(--mint-light);
 }
 .buyer-glass-shell .cart-page-heading {
   padding: 16px 22px;
-  border-radius: 20px;
+  border-radius: var(--bu-rs,20px);
 }
 
 .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .page-heading h1,
@@ -900,11 +847,9 @@
 .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .product-detail-related-item,
 .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .category-tile {
   border-color: var(--glass-border);
-  border-radius: 20px;
-  background: var(--glass-surface);
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(10px) saturate(120%);
-  backdrop-filter: blur(10px) saturate(120%);
+  border-radius: var(--bu-rs,20px);
+  background: var(--surface);
+  box-shadow: none;
 }
 
 .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .product-card,
@@ -916,9 +861,8 @@
 .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .product-card:hover,
 .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .auction-tile:hover,
 .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .product-detail-related-item:hover {
-  transform: translateY(-4px);
   border-color: var(--primary-border);
-  box-shadow: 0 24px 50px rgba(var(--ink-rgb), .13);
+  box-shadow: none;
 }
 
 .buyer-glass-shell .buyer-main .field,
@@ -927,7 +871,7 @@
 .buyer-glass-shell .buyer-main .product-detail-option,
 .buyer-glass-shell .buyer-main .cart-quantity-control {
   border-color: var(--line);
-  border-radius: 11px;
+  border-radius: var(--bu-rs,11px);
   background: var(--surface);
 }
 .buyer-glass-shell .buyer-main .field:focus-visible,
@@ -947,7 +891,6 @@
 .buyer-glass-shell .catalog-intro,
 .buyer-glass-shell .catalog-results,
 .buyer-glass-shell .auction-surface { min-width: 0; background: transparent; }
-.buyer-glass-shell .catalog-filters { -webkit-backdrop-filter: blur(10px) saturate(120%); backdrop-filter: blur(10px) saturate(120%); }
 .buyer-glass-shell .product-media,
 .buyer-glass-shell .auction-tile-image,
 .buyer-glass-shell .product-detail-image,
@@ -956,33 +899,25 @@
 .buyer-glass-shell .matching-shop-logo,
 .buyer-glass-shell .shop-directory-logo { background: rgba(247, 241, 232, .42); }
 .buyer-glass-shell .product-detail-option.active { border-color: var(--primary); background: var(--mint-light); color: var(--primary-hover); }
-.buyer-glass-shell .product-detail-availability { border-color: var(--primary); background: var(--mint-light); border-radius: 11px; }
+.buyer-glass-shell .product-detail-availability { border-color: var(--primary); background: var(--mint-light); border-radius: var(--bu-rs,11px); }
 .buyer-glass-shell .product-detail-availability.is-out-of-stock { border-color: var(--red); background: var(--red-soft); color: var(--red-dark); }
 .buyer-glass-shell .catalog-page-number.active,
 .buyer-glass-shell .auction-filters button.active { border-color: var(--primary); background: var(--primary); color: #fff; }
 
 .buyer-glass-shell .cart-select-all,
 .buyer-glass-shell .cart-seller-group,
-.buyer-glass-shell .order-status-banner { border-color: var(--glass-border); background: var(--glass-surface); }
+.buyer-glass-shell .order-status-banner { border-color: var(--glass-border); background: var(--surface); }
 .buyer-glass-shell .cart-select-all {
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--bu-rs,20px) var(--bu-rs,20px) 0 0;
   background: rgba(247, 241, 232, .82);
-  -webkit-backdrop-filter: blur(10px) saturate(120%);
-  backdrop-filter: blur(10px) saturate(120%);
 }
-.buyer-glass-shell .cart-seller-group {
-  -webkit-backdrop-filter: blur(10px) saturate(120%);
-  backdrop-filter: blur(10px) saturate(120%);
-}
-.buyer-glass-shell .cart-seller-group:last-child { border-radius: 0 0 20px 20px; overflow: hidden; }
+.buyer-glass-shell .cart-seller-group:last-child { border-radius: 0 0 var(--bu-rs,20px) var(--bu-rs,20px); overflow: hidden; }
 .buyer-glass-shell .buyer-cart-summary,
 .buyer-glass-shell .cart-empty {
   border-color: var(--glass-border);
-  border-radius: 20px;
-  background: var(--glass-surface);
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(10px) saturate(120%);
-  backdrop-filter: blur(10px) saturate(120%);
+  border-radius: var(--bu-rs,20px);
+  background: var(--surface);
+  box-shadow: none;
 }
 .buyer-glass-shell .cart-summary-line strong,
 .buyer-glass-shell .cart-summary-total strong,
@@ -997,11 +932,9 @@
 .buyer-glass-shell .matching-shop-card,
 .buyer-glass-shell .shop-directory-card {
   border-color: var(--glass-border);
-  border-radius: 20px;
-  background: var(--glass-surface);
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(10px) saturate(120%);
-  backdrop-filter: blur(10px) saturate(120%);
+  border-radius: var(--bu-rs,20px);
+  background: var(--surface);
+  box-shadow: none;
 }
 .buyer-glass-shell .matching-shop-badge {
   background: var(--mint-light);
@@ -1010,11 +943,11 @@
 .buyer-glass-shell .checkout-summary-total strong,
 .buyer-glass-shell .checkout-summary-line strong { white-space: nowrap; }
 .buyer-glass-shell .checkout-summary-total strong { font-size: clamp(19px, 2vw, 27px); }
-.buyer-glass-shell .checkout-address-review { border-color: var(--line); border-radius: 12px; background: rgba(255, 255, 255, .65); }
+.buyer-glass-shell .checkout-address-review { border-color: var(--line); border-radius: var(--bu-rs,12px); background: rgba(255, 255, 255, .65); }
 .buyer-glass-shell .buyer-main .table-scroll {
   border-color: var(--glass-border);
-  border-radius: 20px;
-  background: var(--glass-surface);
+  border-radius: var(--bu-rs,20px);
+  background: var(--surface);
 }
 .buyer-glass-shell .buyer-main .card > .table-scroll {
   border-radius: inherit;
@@ -1029,10 +962,10 @@
 .buyer-glass-shell .buyer-main .product-detail-price { color: var(--primary-hover); }
 
 @media (max-width: 600px) {
-  .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .page-heading { padding: 24px; border-radius: 20px; }
-  .buyer-glass-shell .cart-page-heading { padding: 14px 16px; border-radius: 16px; }
+  .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .page-heading { padding: 24px; border-radius: var(--bu-rs,20px); }
+  .buyer-glass-shell .cart-page-heading { padding: 14px 16px; border-radius: var(--bu-rs,16px); }
   .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .card,
-  .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .no-data { border-radius: 16px; }
+  .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .no-data { border-radius: var(--bu-rs,16px); }
   .buyer-glass-shell .cart-summary-total { flex-wrap: wrap; }
   .buyer-glass-shell .cart-summary-total strong { margin-left: auto; }
 }
@@ -1041,9 +974,6 @@
   .buyer-glass-shell .buyer-main .product-card,
   .buyer-glass-shell .buyer-main .auction-tile,
   .buyer-glass-shell .buyer-main .product-detail-related-item { transition: none; }
-  .buyer-glass-shell .buyer-main .product-card:hover,
-  .buyer-glass-shell .buyer-main .auction-tile:hover,
-  .buyer-glass-shell .buyer-main .product-detail-related-item:hover { transform: none; }
 }
 
 /* Public authentication keeps its split layout and forms, with the green glass palette. */
@@ -1094,7 +1024,7 @@
 .auth-split-body {
   padding: clamp(24px, 3vw, 36px);
   border: 1px solid rgba(247, 241, 232, .52);
-  border-radius: 24px;
+  border-radius: var(--bu-rs,24px);
   background: var(--glass-surface);
   box-shadow: 0 28px 60px rgba(var(--ink-rgb), .1);
   -webkit-backdrop-filter: blur(10px) saturate(120%);
@@ -1269,7 +1199,7 @@ body {
 .portal-shell-operations .portal-main .card,
 .portal-shell-operations .portal-main .role-selector-bar {
   border-color: rgba(255, 255, 255, .88);
-  border-radius: 20px;
+  border-radius: var(--bu-rs,20px);
   background: linear-gradient(135deg, rgba(255, 255, 255, .86), rgba(253, 250, 245, .74));
   box-shadow:
     0 16px 36px rgba(var(--ink-rgb), .12),
@@ -1294,14 +1224,9 @@ body {
 /* Catalog cards sit over a very light botanical image. Keep its shapes visible. */
 .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .catalog-layout .catalog-filters,
 .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .catalog-products .product-card {
-  background: radial-gradient(ellipse at 8% 0%, rgba(255, 255, 255, .38), transparent 52%),
-    linear-gradient(145deg, rgba(255, 255, 255, .23), rgba(255, 255, 255, .1) 62%, rgba(255, 255, 255, .18));
+  background: var(--surface);
   border: 1px solid rgba(255, 255, 255, .9);
-  box-shadow: 0 14px 32px rgba(var(--ink-rgb), .12),
-    inset 0 2px 1px rgba(255, 255, 255, .94),
-    inset 0 -1px 2px rgba(var(--ink-rgb), .08);
-  -webkit-backdrop-filter: blur(4px) saturate(112%);
-  backdrop-filter: blur(4px) saturate(112%);
+  box-shadow: none;
 }
 
 .buyer-glass-shell .catalog-products .product-media {
@@ -1332,7 +1257,7 @@ body {
   padding: 5px;
   overflow-x: auto;
   border: 1px solid var(--glass-border);
-  border-radius: 999px;
+  border-radius: var(--bu-rc,999px);
   background: color-mix(in srgb, var(--glass-surface) 78%, transparent);
   box-shadow: inset 0 1px rgba(255, 255, 255, .8), 0 7px 18px rgba(var(--ink-rgb), .09);
   -webkit-backdrop-filter: blur(7px);
@@ -1343,7 +1268,7 @@ body {
 .fluid-choice-indicator {
   position: absolute;
   z-index: 0;
-  border-radius: 999px;
+  border-radius: var(--bu-rc,999px);
   background: linear-gradient(115deg, var(--hero-bg-deep), var(--forest-mid));
   box-shadow: 0 3px 10px rgba(var(--ink-rgb), .18);
   opacity: 0;
@@ -1358,7 +1283,7 @@ body {
   min-height: 38px;
   padding: 8px 15px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--bu-rc,999px);
   background: transparent;
   color: var(--ink);
   font: inherit;

@@ -1,12 +1,12 @@
 ﻿/* Lucian UX/UI Prompt #431 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#431 */
 .u431{
-  --ux-accent:var(--primary,#6e1e2b);
+  --ux-accent:var(--primary,var(--bu-primary,#6e1e2b));
   --ux-accent-ink:#FFFFFF;
   --ux-surface:#FFFFFF;
   --ux-surface-2:#f6f0e8;
-  --ux-ink:var(--ink,#1f2024);
-  --ux-ink-2:#475569;
-  --ux-ink-3:#94A3B8;
+  --ux-ink:var(--ink,var(--bu-ink,#1f2024));
+  --ux-ink-2:var(--bu-muted,#475569);
+  --ux-ink-3:var(--bu-subtle,#94A3B8);
   --ux-line:rgba(var(--ink-rgb,31,32,36),.09);
   --ux-line-2:rgba(var(--primary-rgb,110,30,43),.22);
   --ux-shadow-strong:rgba(var(--ink-rgb,31,32,36),.25);
@@ -18,17 +18,17 @@
 .u431-trigger:disabled{cursor:not-allowed}
 .u431-trigger .is-empty{color:var(--ux-ink-3)}
 .u431-trigger svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--ux-ink-2)}
-.u431-c{width:100%;max-width:292px;margin-top:8px;padding:12px 12px 10px;border-radius:20px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line-2),0 20px 44px -22px var(--ux-shadow-strong)}
+.u431-c{width:100%;max-width:292px;margin-top:8px;padding:12px 12px 10px;border-radius:var(--bu-rs,20px);background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line-2),0 20px 44px -22px var(--ux-shadow-strong)}
 .u431-hd{display:flex;align-items:center;height:32px;padding:0 2px 0 8px}
 .u431-hd b{flex:1;font-size:15px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ux-ink)}
-.u431-nav{width:30px;height:30px;padding:0;border:0;border-radius:9px;display:grid;place-items:center;background:none;color:var(--ux-ink-2);cursor:pointer;transform:scale(var(--k,1));transition:background-color .15s,color .15s,opacity .15s,transform .4s cubic-bezier(.34,1.7,.5,1)}
+.u431-nav{width:30px;height:30px;padding:0;border:0;border-radius:var(--bu-rc,9px);display:grid;place-items:center;background:none;color:var(--ux-ink-2);cursor:pointer;transform:scale(var(--k,1));transition:background-color .15s,color .15s,opacity .15s,transform .4s cubic-bezier(.34,1.7,.5,1)}
 .u431-nav:hover:not(:disabled){background:var(--ux-surface-2);color:var(--ux-ink)}
 .u431-nav:active:not(:disabled){--k:.86;transition:transform .1s var(--ux-ease)}
 .u431-nav:disabled{opacity:.25;cursor:default}
 .u431-nav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .u431-wk,.u431-g{display:grid;grid-template-columns:repeat(7,1fr)}
 .u431-wk{margin-top:4px}
-.u431-wk span{height:24px;display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--ux-ink-3)}
+.u431-wk span{height:24px;display:grid;place-items:center;font-size:var(--bu-fs-min,11px);font-weight:600;color:var(--ux-ink-3)}
 .u431-gw{position:relative;overflow:hidden}
 .u431-g{position:relative;grid-template-rows:repeat(6,32px)}
 .u431-g.is-l{animation:u431-l .42s cubic-bezier(.25,1,.4,1)}

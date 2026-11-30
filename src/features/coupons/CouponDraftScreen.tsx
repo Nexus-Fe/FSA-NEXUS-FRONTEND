@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useEffect, useState, type FormEvent } from "react";
 import { Badge, Card, NoData, PageHeading, SectionHeading } from "@/components/ui/Primitives";
 import { DatePicker } from "@/components/ui/DatePicker";
@@ -142,7 +143,7 @@ export function CouponDraftScreen({ scope }: { scope: "admin" | "seller" }) {
         }
       />
 
-      <p className="notice coupon-preview-note" role="note">Bản xem trước giao diện: mã chỉ lưu trong phiên trình duyệt này, chưa phát hành và chưa làm giảm giá đơn hàng thật.</p>
+      <Notice className="coupon-preview-note" role="note">Bản xem trước giao diện: mã chỉ lưu trong phiên trình duyệt này, chưa phát hành và chưa làm giảm giá đơn hàng thật.</Notice>
 
       {notice && (
         <p role="status" className="form-success">

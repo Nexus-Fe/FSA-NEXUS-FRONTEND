@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -462,7 +463,7 @@ export function ProductDetailScreen() {
             </Link>
           )}
         </div>
-        {cartError && <p className="notice" role="alert">{cartError}</p>}
+        {cartError && <Notice tone="danger" role="alert">{cartError}</Notice>}
       </div>
     </div>
 
@@ -523,7 +524,7 @@ export function ProductDetailScreen() {
       )}
       {product.category?.categoryId && <section className="product-detail-section product-detail-related-section" aria-labelledby="related-products-title">
         <SectionHeading id="related-products-title" title="Sản phẩm cùng danh mục" hint="Gợi ý từ các gian hàng trên Nexus" />
-        {relatedResource.error && <p className="notice" role="alert">Không tải được sản phẩm cùng danh mục.</p>}
+        {relatedResource.error && <Notice tone="danger" role="alert">Không tải được sản phẩm cùng danh mục.</Notice>}
         {relatedProducts.length > 0 ? <div className="product-detail-related">
           {relatedProducts.map((item) => <Link className="product-detail-related-item" href={ROUTES.catalog.product(item.productId)} key={item.productId}>
             <div className="product-detail-related-image"><BackendImage src={resolveImageUrl(item.primaryImageUrl)} alt="" compact /></div>

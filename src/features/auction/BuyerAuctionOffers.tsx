@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useEffect, useRef, useState } from "react";
 import { AdminPagination, Badge, ButtonLink, Card } from "@/components/ui/Primitives";
 import { ErrorState, LoadingState } from "@/components/ui/States";
@@ -39,7 +40,7 @@ export function BuyerAuctionOffers() {
 
   return <section className="auction-offers" aria-labelledby="auction-offers-title">
     <div className="auction-section-heading"><div><h2 id="auction-offers-title">Lời mời tiếp nhận kết quả</h2><p>Hệ thống có thể mời bạn khi người thắng trước không hoàn tất.</p></div><button type="button" className="button button-secondary button-small" onClick={offers.reload}>Làm mới</button></div>
-    {offers.error && <ErrorState title="Không tải được lời mời" cause={offers.error} onRetry={offers.reload} />}{error && <p className="notice" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
+    {offers.error && <ErrorState title="Không tải được lời mời" cause={offers.error} onRetry={offers.reload} />}{error && <Notice tone="danger" role="alert">{error}</Notice>}{notice && <p className="form-success" role="status">{notice}</p>}
     {offers.loading && !offers.data ? <LoadingState label="Đang tải lời mời…" /> : offers.data?.items.length ? <div className="auction-offer-list">{offers.data.items.map((offer) => {
       const expired = offer.isExpired || Boolean(now && new Date(offer.expiresAt).getTime() <= now);
       const pending = offer.status.toUpperCase() === "PENDING" && !expired;
