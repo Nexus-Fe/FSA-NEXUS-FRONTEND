@@ -13,9 +13,26 @@ const statusLabels = {
   CANCELLED: "Đã hủy",
 } satisfies Record<AuctionStatus | "ALL", string>;
 
+const numericStatusMap: Record<string, AuctionStatus> = {
+  "0": "DRAFT",
+  "1": "SCHEDULED",
+  "2": "RUNNING",
+  "3": "ENDED",
+  "4": "SETTLED",
+  "5": "FAILED",
+  "6": "CANCELLED",
+  "7": "PENDING_APPROVAL",
+};
+
 export function normalizeAuctionStatus(status: unknown): AuctionStatus | "ALL" | "" {
+  if (typeof status === "number" && Number.isInteger(status)) {
+    return numericStatusMap[String(status)] ?? "";
+  }
   if (typeof status !== "string") return "";
   const raw = status.trim().toUpperCase();
+  if (Object.prototype.hasOwnProperty.call(numericStatusMap, raw)) {
+    return numericStatusMap[raw];
+  }
   const normalized = raw === "PENDINGAPPROVAL" ? "PENDING_APPROVAL" : raw;
   return Object.prototype.hasOwnProperty.call(statusLabels, normalized)
     ? normalized as AuctionStatus | "ALL"

@@ -2143,7 +2143,12 @@ export function SellerInventoryScreen() {
               <button
                 type="button"
                 className="button button-primary"
-                disabled={!isOwnWarehouse || !activeSkuId || intakeBusy}
+                disabled={!isOwnWarehouse || !activeSkuId || intakeBusy || activeRow?.product.status.toUpperCase() !== "ACTIVE"}
+                title={
+                  activeRow?.product.status.toUpperCase() !== "ACTIVE"
+                    ? "Sản phẩm chưa được duyệt. Không thể nhập hàng."
+                    : undefined
+                }
                 onClick={() => void submitIntake()}
               >
                 {intakeBusy ? "Đang nhập…" : "+ Xác nhận nhập kho"}

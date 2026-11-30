@@ -48,19 +48,24 @@ export function TrackingCodeBar({
           // ignore lookup failure
         }
       }
+      const openSafePrintUrl = (target: string) => {
+        const fullUrl = target.startsWith("/api/v1/") ? `/api/gateway${target}` : target;
+        window.open(fullUrl, "_blank", "noopener,noreferrer");
+      };
       if (resolvedId) {
         const label = await fulfillmentService.getPrintLabel(resolvedId, pageSize);
         if (label.printUrl) {
-          window.open(label.printUrl, "_blank", "noopener,noreferrer");
+          openSafePrintUrl(label.printUrl);
           return;
         }
       }
       if (labelPrintUrl) {
-        window.open(labelPrintUrl, "_blank", "noopener,noreferrer");
+        openSafePrintUrl(labelPrintUrl);
       }
     } catch {
       if (labelPrintUrl) {
-        window.open(labelPrintUrl, "_blank", "noopener,noreferrer");
+        const fullUrl = labelPrintUrl.startsWith("/api/v1/") ? `/api/gateway${labelPrintUrl}` : labelPrintUrl;
+        window.open(fullUrl, "_blank", "noopener,noreferrer");
       }
     } finally {
       setPrinting(false);

@@ -16,12 +16,19 @@ import { locationService } from "./location.service";
  * - when the lists fail, or their origin is not known to be GHN, nothing is cleared: the address is kept and the user can retry.
  * `onCheck` reports the result so a form can wait for it.
  */
+const SIMULATOR_FALLBACK_CODES = {
+  provinceId: 202,
+  districtId: 1442,
+  wardCode: "20101",
+} as const;
+
 export function GhnLocationSelect({
   value,
   onChange,
   errors = {},
   disabled = false,
   onCheck,
+  allowManualFallback = false,
 }: {
   value: GhnSelection;
   /** `source` is "user" when the person chose something and "auto" when the select itself filled in names or cleared a stale code. */
@@ -29,6 +36,8 @@ export function GhnLocationSelect({
   errors?: GhnErrors;
   disabled?: boolean;
   onCheck?: (check: GhnCheck) => void;
+  /** Enables manual text inputs when GHN location API fails (used for Simulator carrier fallback). */
+  allowManualFallback?: boolean;
 }) {
   const provinces = useApiResource("ghn-provinces", (signal) => locationService.provinces(signal));
   const provinceConfirmed =
@@ -78,6 +87,92 @@ export function GhnLocationSelect({
     if (provinceConfirmed && (districts.error || !districts.data || districts.data.source === "unknown")) districts.reload();
     if (districtConfirmed && (wards.error || !wards.data || wards.data.source === "unknown")) wards.reload();
   };
+
+  if (allowManualFallback && Boolean(failed)) {
+    return (
+      <>
+        <label className="field-wrap">
+          <span>Tỉnh / Thành phố <abbr className="checkout-required" title="Bắt buộc">*</abbr></span>
+          <input
+            type="text"
+            className="field"
+            name="province"
+            required
+            disabled={disabled}
+            value={value.provinceName}
+            aria-invalid={Boolean(errors.province)}
+            placeholder="Ví dụ: TP. Hồ Chí Minh"
+            onChange={(event) => {
+              const name = event.target.value;
+              onChange(
+                {
+                  ...value,
+                  provinceName: name,
+                  provinceId: name.trim() ? (value.provinceId ?? SIMULATOR_FALLBACK_CODES.provinceId) : null,
+                },
+                "user",
+              );
+            }}
+          />
+          {errors.province && <small className="checkout-field-error" role="alert">{errors.province}</small>}
+        </label>
+        <label className="field-wrap">
+          <span>Quận / Huyện <abbr className="checkout-required" title="Bắt buộc">*</abbr></span>
+          <input
+            type="text"
+            className="field"
+            name="district"
+            required
+            disabled={disabled}
+            value={value.districtName}
+            aria-invalid={Boolean(errors.district)}
+            placeholder="Ví dụ: Quận 1"
+            onChange={(event) => {
+              const name = event.target.value;
+              onChange(
+                {
+                  ...value,
+                  districtName: name,
+                  districtId: name.trim() ? (value.districtId ?? SIMULATOR_FALLBACK_CODES.districtId) : null,
+                },
+                "user",
+              );
+            }}
+          />
+          {errors.district && <small className="checkout-field-error" role="alert">{errors.district}</small>}
+        </label>
+        <label className="field-wrap">
+          <span>Phường / Xã <abbr className="checkout-required" title="Bắt buộc">*</abbr></span>
+          <input
+            type="text"
+            className="field"
+            name="ward"
+            required
+            disabled={disabled}
+            value={value.wardName}
+            aria-invalid={Boolean(errors.ward)}
+            placeholder="Ví dụ: Phường Bến Nghé"
+            onChange={(event) => {
+              const name = event.target.value;
+              onChange(
+                {
+                  ...value,
+                  wardName: name,
+                  wardCode: name.trim() ? (value.wardCode || SIMULATOR_FALLBACK_CODES.wardCode) : "",
+                },
+                "user",
+              );
+            }}
+          />
+          {errors.ward && <small className="checkout-field-error" role="alert">{errors.ward}</small>}
+        </label>
+        <p className="notice" role="status">
+          Danh sách địa chỉ GHN đang tạm gián đoạn — bạn đang nhập địa chỉ thủ công cho đơn <strong>Vận chuyển Mô phỏng (Simulator)</strong>.{" "}
+          <button type="button" className="button button-secondary button-small" onClick={retry}>Tải lại danh sách GHN</button>
+        </p>
+      </>
+    );
+  }
 
   return (
     <>

@@ -663,7 +663,8 @@ export function AdminShipmentsScreen() {
     try {
       const label = await fulfillmentService.getPrintLabel(id, printPageSize);
       if (label.printUrl) {
-        window.open(label.printUrl, "_blank", "noopener,noreferrer");
+        const targetUrl = label.printUrl.startsWith("/api/v1/") ? `/api/gateway${label.printUrl}` : label.printUrl;
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
       } else {
         setErrorMessage("Không nhận được đường dẫn in phiếu giao hàng từ GHN.");
       }
