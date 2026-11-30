@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
+import { clearApiResourceCache } from "@/lib/api/use-api-resource";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { formatMoney } from "@/lib/presentation";
 import { GhnLocationSelect } from "@/features/shipping/GhnLocationSelect";
@@ -62,13 +63,20 @@ export function RepayButton({ orderId, total, onDone }: { orderId: string; total
 export function CompleteOrderButton({ orderId, onDone }: { orderId: string; onDone: (message: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  const [completedOrderId, setCompletedOrderId] = useState<string | null>(null);
   const [result, setResult] = useState<ActionResult | null>(null);
+
+  if (completedOrderId === orderId) {
+    return null;
+  }
 
   async function complete() {
     setBusy(true);
     setResult(null);
     try {
       await api.post(`/api/v1/orders/${encodeURIComponent(orderId)}/complete`);
+      setCompletedOrderId(orderId);
+      clearApiResourceCache();
       setOpen(false);
       onDone("Đã hoàn tất đơn hàng. Tiền hàng được giải ngân cho người bán theo quy định.");
     } catch (cause) {

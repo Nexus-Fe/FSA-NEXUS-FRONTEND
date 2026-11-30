@@ -6,7 +6,7 @@ import { useToast } from "@/components/ui/Toast";
 import { ROUTES } from "@/constants/routes";
 import { notifyNotificationsChanged } from "@/features/notification";
 import { auctionOrderService } from "./services/auction-order.service";
-import { useApiResource } from "@/lib/api/use-api-resource";
+import { clearApiResourceCache, useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney } from "@/lib/presentation";
 import { walletService } from "@/features/wallet/services/wallet.service";
 import { GhnLocationSelect } from "@/features/shipping/GhnLocationSelect";
@@ -30,6 +30,7 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
   const [ghnErrors, setGhnErrors] = useState<ReturnType<typeof validateGhnSelection>>({});
   const [busy, setBusy] = useState(false);
   const [confirmReceipt, setConfirmReceipt] = useState(false);
+  const [confirmedReceiptOrderId, setConfirmedReceiptOrderId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const status = order.data?.status.replace(/[^a-z]/gi, "").toUpperCase();
@@ -80,6 +81,8 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
     setBusy(true); setError(""); setSuccess("");
     try {
       await auctionOrderService.confirmReceipt(orderId);
+      setConfirmedReceiptOrderId(orderId);
+      clearApiResourceCache();
       setSuccess("Đã xác nhận nhận hàng."); setConfirmReceipt(false); order.reload(); onOrderChanged?.();
     } catch (cause) { setError(writeFailure(cause)); }
     finally { setBusy(false); }
@@ -137,7 +140,7 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
           />
         </div>
       )}
-      {["SHIPPED", "DELIVERED"].includes(status ?? "") && <div className="auction-receipt"><p>Chỉ xác nhận sau khi bạn thực sự nhận hàng.</p>{confirmReceipt && <p role="alert">Xác nhận sẽ hoàn tất đơn và bắt đầu giải ngân cho người bán.</p>}<button type="button" className="button button-primary" disabled={busy} onClick={() => confirmReceipt ? void receive() : setConfirmReceipt(true)}>{confirmReceipt ? "Xác nhận đã nhận hàng" : "Tôi đã nhận hàng"}</button>{confirmReceipt && <button type="button" className="button button-secondary" onClick={() => setConfirmReceipt(false)}>Quay lại</button>}</div>}
+      {confirmedReceiptOrderId !== orderId && ["SHIPPED", "DELIVERED"].includes(status ?? "") && <div className="auction-receipt"><p>Chỉ xác nhận sau khi bạn thực sự nhận hàng.</p>{confirmReceipt && <p role="alert">Xác nhận sẽ hoàn tất đơn và bắt đầu giải ngân cho người bán.</p>}<button type="button" className="button button-primary" disabled={busy} onClick={() => confirmReceipt ? void receive() : setConfirmReceipt(true)}>{confirmReceipt ? "Xác nhận đã nhận hàng" : "Tôi đã nhận hàng"}</button>{confirmReceipt && <button type="button" className="button button-secondary" onClick={() => setConfirmReceipt(false)}>Quay lại</button>}</div>}
       {deadlinePassed && status === "PENDINGPAYMENT" && <p role="status">Đã quá hạn thanh toán.</p>}
       {status === "COMPLETED" && <PartnerReviewCard referenceType="Auction" referenceId={orderId} title="Đánh giá người bán" counterpart="người bán" />}
       {status === "COMPLETED" && order.data.productId && <ProductReviewCard productId={order.data.productId} productName={order.data.productName} subOrderId={orderId} />}

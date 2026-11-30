@@ -147,6 +147,8 @@ function PaymentResultContent() {
   return (
     <>
       <nav className="checkout-breadcrumb" aria-label="Đường dẫn">
+        <Link href={ROUTES.home}>Trang chủ</Link>
+        <span aria-hidden="true">›</span>
         <Link href={ROUTES.buyer.cart}>Giỏ hàng</Link>
         <span aria-hidden="true">›</span>
         <span>Giao hàng &amp; thanh toán</span>

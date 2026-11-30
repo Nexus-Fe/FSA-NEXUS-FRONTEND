@@ -1,17 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { AdminPagination, Badge, Card, clickableRowProps, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { CopyableId } from "@/components/ui/CopyableId";
 import { TableSkeleton } from "@/components/ui/Skeleton";
-import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { describeLookupFailure } from "@/lib/api/lookup-failure";
 import { FeatureUnavailable, useFeature } from "@/lib/features/FeatureProvider";
 import { formatMoney } from "@/lib/presentation";
 import { balanceTone, findingLabel, findingStatus, transactionTypes } from "./ledger-outcome";
-import { LedgerControlPanel } from "./LedgerControlPanel";
+import { JournalContent } from "./JournalContent";
 import { ledgerService, type Finding } from "./ledger.service";
 
 const date = (value?: string | null) => value ? new Date(value).toLocaleString("vi-VN") : "—";
@@ -76,8 +74,3 @@ function ReconciliationContent() {
 }
 
 export function JournalScreen() { const enabled = useFeature("ledger"); return enabled ? <JournalContent /> : <FeatureUnavailable />; }
-function JournalContent() {
-  // The shadow switch sits at the top of the journal page, beside what it controls.
-  const [transactionId, setTransactionId] = useState(""); const status = useApiResource("ledger-status", ledgerService.status); const journal = useApiResource(`journal:${transactionId}`, (signal) => ledgerService.journal(transactionId, signal)); const trial = useApiResource("trial-balance", ledgerService.trialBalance);
-  return <div className="page-stack"><PageHeading title="Sổ bóng" description="Sổ phụ chỉ phản ánh số dư ví, dùng để đối chiếu. Số dư ví là nguồn tiền thật." /><LedgerControlPanel /><Card className="card-pad"><h2>Phạm vi</h2>{status.error ? failure(status.error) : status.loading ? <p>Đang tải…</p> : status.data ? <><p>{status.data.enabled ? "Đang bật" : "Đang tắt"} · Epoch {status.data.shadowEpoch ?? "—"}</p><p>Khớp {status.data.matchedCount ?? 0} · Lệch {status.data.mismatchedCount ?? 0} · Chưa kiểm {status.data.uncheckedCount ?? 0}</p>{status.data.wallets?.map((wallet) => <p key={wallet.walletId} className="mono">{wallet.walletId}: lịch sử thiếu {wallet.historyMissingCount}; đang ghi sổ {wallet.livePendingCount}, lỗi {wallet.liveFailedCount}; I10(b) {wallet.i10Result}{wallet.i10Reason ? ` · ${wallet.i10Reason}` : ""}</p>)}</> : null}</Card><Card className="card-pad"><h2>Bút toán</h2><label>Mã giao dịch<input className="field" value={transactionId} onChange={(e) => setTransactionId(e.target.value)} /></label>{journal.error ? failure(journal.error) : journal.loading ? <p>Đang tải…</p> : !journal.data?.items.length ? <NoData title="Chưa có bút toán" /> : <div className="table-scroll"><table className="data-table"><thead><tr><th>Giao dịch</th><th>Tài khoản</th><th>Nợ</th><th>Có</th><th>Ngày</th></tr></thead><tbody>{journal.data.items.map((item) => <tr key={item.id}><td className="mono">{item.transactionId}</td><td>{item.account}</td><td className="tabular-nums">{formatMoney(item.debit)}</td><td className="tabular-nums">{formatMoney(item.credit)}</td><td>{date(item.createdAt)}</td></tr>)}</tbody></table></div>}</Card><Card className="card-pad"><h2>Bảng cân đối thử</h2>{trial.error ? failure(trial.error) : trial.loading ? <p>Đang tải…</p> : trial.data ? <><div className="table-scroll"><table className="data-table"><thead><tr><th>Tài khoản</th><th>Tổng nợ</th><th>Tổng có</th></tr></thead><tbody>{trial.data.accounts.map((item) => <tr key={item.account}><td>{item.account}</td><td>{formatMoney(item.totalDebit)}</td><td>{formatMoney(item.totalCredit)}</td></tr>)}</tbody></table></div><p><Badge tone={trial.data.totalDebit === trial.data.totalCredit ? "green" : "red"}>{trial.data.totalDebit === trial.data.totalCredit ? "Bút toán cân" : "Bút toán lệch"}</Badge> · Nợ {formatMoney(trial.data.totalDebit)} / Có {formatMoney(trial.data.totalCredit)}</p></> : null}</Card><Link href={ROUTES.admin.reconciliation}>Xem đối soát tiền</Link></div>;
-}

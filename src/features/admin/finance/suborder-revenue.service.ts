@@ -72,6 +72,10 @@ export type AdminSubOrderRevenueSummary = {
   totalPlatformFeeAmount: number;
   totalSystemDiscountAmount: number;
   netPlatformRevenueAmount: number;
+  settledSellerWalletAmount?: number;
+  platformVoucherBuyerCount?: number;
+  platformVoucherUseCount?: number;
+  platformVoucherDiscountAmount?: number;
 };
 
 export type PlatformRevenueTransaction = {

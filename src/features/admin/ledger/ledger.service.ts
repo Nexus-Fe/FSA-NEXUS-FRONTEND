@@ -5,8 +5,8 @@ export type LedgerEntry = { transactionId: string; walletId: string; type: strin
 export type BalanceCheck = { walletId: string; currency: string; currentBalance: number; latestSuccessfulBalance?: number | null; difference?: number | null; successfulTransactionCount: number; latestTransactionAt?: string | null; result: string };
 export type ReconciliationRun = { id: string; createdAt: string; status: string; findingCount: number; unavailableSources?: string[]; invariants?: string[] };
 export type Finding = { id: string; invariantCode: string; severity: string; status: string; expectedValue?: string | number | null; actualValue?: string | number | null; referenceId?: string | null; source?: string | null; createdAt: string; note?: string | null };
-export type JournalEntry = { id: string; transactionId: string; account: string; debit: number; credit: number; createdAt: string };
-export type TrialBalance = { accounts: Array<{ account: string; totalDebit: number; totalCredit: number }>; totalDebit: number; totalCredit: number };
+export type JournalEntry = { id: string; transactionId: string | null; account: string; debit: number; credit: number; createdAt: string };
+export type TrialBalance = { accounts: Array<{ account: string; totalDebit: number; totalCredit: number }>; totalDebit: number; totalCredit: number; balanced: boolean };
 export type LedgerStatus = { enabled: boolean; shadowEpoch?: number; version?: number; updatedAt?: string; wallets?: Array<{ walletId: string; historyMissingCount: number; historyStatus: string; livePendingCount: number; liveFailedCount: number; i10Result: string; i10Reason?: string }> ; matchedCount?: number; mismatchedCount?: number; uncheckedCount?: number };
 
 function page<T>(value: Page<T>): Page<T> { if (!value || !Array.isArray(value.items) || !value.pagination || typeof value.pagination.totalCount !== "number") throw new Error("Dữ liệu phân trang không đúng định dạng."); return value; }
@@ -20,7 +20,7 @@ export const ledgerService = {
   findings: async (filter: Record<string, string | number | undefined>, signal?: AbortSignal) => page(unwrap(await api.get<ApiResponse<Page<Finding>> | Page<Finding>>(`${root}/reconciliation/findings?${query(filter)}`, { signal }))),
   finding: async (id: string) => unwrap(await api.get<ApiResponse<Finding> | Finding>(`${root}/reconciliation/findings/${encodeURIComponent(id)}`)),
   updateFinding: async (id: string, status: string, note: string) => unwrap(await api.patch<ApiResponse<Finding> | Finding>(`${root}/reconciliation/findings/${encodeURIComponent(id)}`, { status, note })),
-  journal: async (transactionId?: string, signal?: AbortSignal) => page(unwrap(await api.get<ApiResponse<Page<JournalEntry>> | Page<JournalEntry>>(`${root}/ledger/journal?${query({ transactionId, page: 1, pageSize: 50 })}`, { signal }))),
+  journal: async (filter: { transactionId: string; page: number; pageSize: number }, signal?: AbortSignal) => page(unwrap(await api.get<ApiResponse<Page<JournalEntry>> | Page<JournalEntry>>(`${root}/ledger/journal?${query(filter)}`, { signal }))),
   trialBalance: async (signal?: AbortSignal) => unwrap(await api.get<ApiResponse<TrialBalance> | TrialBalance>(`${root}/ledger/trial-balance`, { signal })),
   status: async (signal?: AbortSignal) => unwrap(await api.get<ApiResponse<LedgerStatus> | LedgerStatus>(`${root}/ledger/status`, { signal })),
   setShadow: async (enabled: boolean, expectedVersion: number) => unwrap(await api.put<ApiResponse<{ enabled: boolean; shadowEpoch: number; version: number; changed: boolean }> | { enabled: boolean; shadowEpoch: number; version: number; changed: boolean }>(`${root}/ledger/shadow`, { enabled, expectedVersion })),

@@ -1,0 +1,92 @@
+.journal-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.journal-metrics > div {
+  padding: 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+}
+.journal-metrics dd,
+.journal-chart-total {
+  margin: 4px 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.journal-chart {
+  display: grid;
+  gap: 14px;
+  padding: 0;
+  list-style: none;
+}
+.journal-chart-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.journal-chart-track {
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: var(--glass-border);
+}
+.journal-chart-track > div {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--forest-mid), var(--hero-bg-deep));
+}
+
+.journal-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.journal-period {
+  padding: 6px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 99px;
+  font-size: .875rem;
+}
+.journal-nav .fluid-choice-bar { margin: 0; }
+.journal-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: 16px;
+}
+.journal-kpi { display: flex; overflow: hidden; }
+.journal-kpi > div {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  width: 100%;
+  padding: clamp(16px, 3vw, 24px);
+  border-top: 3px solid var(--journal-accent);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--journal-accent) 8%, transparent), transparent 72%);
+}
+.journal-kpi h2, .journal-kpi p { margin: 0; }
+.journal-kpi h2 { font-size: 1rem; }
+.journal-kpi .journal-kpi-amount {
+  font-size: clamp(1.35rem, 2.6vw, 2rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.journal-kpi-hint { min-height: 2.7em; font-size: .9rem; }
+.journal-kpi a { justify-self: start; text-decoration: underline; text-underline-offset: 3px; }
+[data-metric="seller"] { --journal-accent: #28775c; }
+[data-metric="fee"] { --journal-accent: #3766a1; }
+[data-metric="voucher"] { --journal-accent: #9a6419; }
+.journal-activity .journal-chart-track > div { background: var(--journal-accent); }
+.journal-details {
+  padding: 14px 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+}
+.journal-details > summary { cursor: pointer; font-weight: 650; }
+.journal-details[open] > summary { margin-bottom: 16px; }
