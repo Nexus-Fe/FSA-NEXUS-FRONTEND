@@ -225,6 +225,17 @@ function CatalogFilters({ initialFilters, pageSize, categories, categoriesError,
     initialFilters.minRating,
   ].filter(Boolean).length;
 
+  const hasDraftFilter = Boolean(
+    activeFilterCount > 0 ||
+    search.trim() ||
+    categoryId ||
+    sortBy ||
+    minPrice ||
+    maxPrice ||
+    brand.trim() ||
+    minRating,
+  );
+
   const applyFilters = () => {
     if ((minPrice && !Number.isSafeInteger(Number(minPrice))) || (maxPrice && !Number.isSafeInteger(Number(maxPrice))) ||
       (minPrice && Number(minPrice) < 0) || (maxPrice && Number(maxPrice) < 0) ||
@@ -279,107 +290,125 @@ function CatalogFilters({ initialFilters, pageSize, categories, categoriesError,
           applyFilters();
         }}
       >
-        <div className="field-wrap">
-          <label htmlFor="catalog-search">Từ khóa tìm kiếm</label>
-          <input
-            id="catalog-search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            type="search"
-            className="field"
-            placeholder={basePath === ROUTES.catalog.index ? "Tên sản phẩm hoặc gian hàng" : "Tên sản phẩm trong gian hàng"}
-            maxLength={100}
-          />
-        </div>
-        <div className="field-wrap">
-          <label htmlFor="catalog-category">Danh mục sản phẩm</label>
-          <SelectBox
-            id="catalog-category"
-            ariaLabel="Danh mục sản phẩm"
-            value={categoryId}
-            options={categoryOptions}
-            onChange={setCategoryId}
-            placeholder="Tất cả danh mục"
-          />
-          {categoriesError && <small role="alert">{problem(categoriesError)}</small>}
-        </div>
-        <div className="field-wrap">
-          <label htmlFor="catalog-sort">Sắp xếp giá</label>
-          <SelectBox
-            id="catalog-sort"
-            ariaLabel="Sắp xếp giá"
-            value={sortBy}
-            options={[
-              { value: "", label: "Mặc định" },
-              { value: "price_asc", label: "Giá thấp đến cao" },
-              { value: "price_desc", label: "Giá cao đến thấp" },
-            ]}
-            onChange={setSortBy}
-          />
-        </div>
-        <div className="catalog-price-fields">
-          <label className="field-wrap" htmlFor="catalog-min-price">
-            Giá từ
-            <input
-              id="catalog-min-price"
-              className="field"
-              type="number"
-              min="0"
-              step="1"
-              inputMode="numeric"
-              value={minPrice}
-              onChange={(e) => setMinPrice(e.target.value)}
-              placeholder="₫"
+        <div className="catalog-filters-fields">
+          <div className="field-wrap">
+            <label htmlFor="catalog-search">Từ khóa tìm kiếm</label>
+            <div className="catalog-search-input-wrap">
+              <span className="catalog-search-input-icon" aria-hidden="true">
+                <Icon name="search" size={15} />
+              </span>
+              <input
+                id="catalog-search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                type="search"
+                className="field"
+                placeholder={basePath === ROUTES.catalog.index ? "Tên sản phẩm hoặc gian hàng" : "Tên sản phẩm trong gian hàng"}
+                maxLength={100}
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="catalog-search-clear"
+                  aria-label="Xóa từ khóa lọc"
+                  onClick={() => setSearch("")}
+                >
+                  <Icon name="xCircle" size={15} />
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="field-wrap">
+            <label htmlFor="catalog-category">Danh mục sản phẩm</label>
+            <SelectBox
+              id="catalog-category"
+              ariaLabel="Danh mục sản phẩm"
+              value={categoryId}
+              options={categoryOptions}
+              onChange={setCategoryId}
+              placeholder="Tất cả danh mục"
             />
-          </label>
-          <label className="field-wrap" htmlFor="catalog-max-price">
-            Giá đến
-            <input
-              id="catalog-max-price"
-              className="field"
-              type="number"
-              min="0"
-              step="1"
-              inputMode="numeric"
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(e.target.value)}
-              placeholder="₫"
+            {categoriesError && <small role="alert">{problem(categoriesError)}</small>}
+          </div>
+          <div className="field-wrap">
+            <label htmlFor="catalog-sort">Sắp xếp theo</label>
+            <SelectBox
+              id="catalog-sort"
+              ariaLabel="Sắp xếp theo"
+              value={sortBy}
+              options={[
+                { value: "", label: "Mặc định (Mới nhất)" },
+                { value: "price_asc", label: "Giá thấp đến cao" },
+                { value: "price_desc", label: "Giá cao đến thấp" },
+                { value: "rating_desc", label: "Đánh giá cao nhất" },
+              ]}
+              onChange={setSortBy}
             />
-          </label>
+          </div>
+          <div className="catalog-price-fields">
+            <label className="field-wrap" htmlFor="catalog-min-price">
+              Giá từ
+              <input
+                id="catalog-min-price"
+                className="field"
+                type="number"
+                min="0"
+                step="1"
+                inputMode="numeric"
+                value={minPrice}
+                onChange={(e) => setMinPrice(e.target.value)}
+                placeholder="₫"
+              />
+            </label>
+            <label className="field-wrap" htmlFor="catalog-max-price">
+              Giá đến
+              <input
+                id="catalog-max-price"
+                className="field"
+                type="number"
+                min="0"
+                step="1"
+                inputMode="numeric"
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(e.target.value)}
+                placeholder="₫"
+              />
+            </label>
+          </div>
+          <div className="field-wrap">
+            <label htmlFor="catalog-brand">Thương hiệu</label>
+            <input
+              id="catalog-brand"
+              className="field"
+              value={brand}
+              onChange={(e) => setBrand(e.target.value)}
+              maxLength={80}
+              placeholder="Tên thương hiệu"
+            />
+          </div>
+          <div className="field-wrap">
+            <label htmlFor="catalog-rating">Đánh giá tối thiểu</label>
+            <SelectBox
+              id="catalog-rating"
+              ariaLabel="Đánh giá tối thiểu"
+              value={minRating}
+              options={[
+                { value: "", label: "Tất cả đánh giá" },
+                { value: "3", label: "Từ 3 sao" },
+                { value: "4", label: "Từ 4 sao" },
+                { value: "5", label: "5 sao" },
+              ]}
+              onChange={setMinRating}
+            />
+          </div>
+          {filterError && <p className="notice" role="alert">{filterError}</p>}
         </div>
-        <div className="field-wrap">
-          <label htmlFor="catalog-brand">Thương hiệu</label>
-          <input
-            id="catalog-brand"
-            className="field"
-            value={brand}
-            onChange={(e) => setBrand(e.target.value)}
-            maxLength={80}
-            placeholder="Tên thương hiệu"
-          />
-        </div>
-        <div className="field-wrap">
-          <label htmlFor="catalog-rating">Đánh giá tối thiểu</label>
-          <SelectBox
-            id="catalog-rating"
-            ariaLabel="Đánh giá tối thiểu"
-            value={minRating}
-            options={[
-              { value: "", label: "Tất cả đánh giá" },
-              { value: "3", label: "Từ 3 sao" },
-              { value: "4", label: "Từ 4 sao" },
-              { value: "5", label: "5 sao" },
-            ]}
-            onChange={setMinRating}
-          />
-        </div>
-        {filterError && <p className="notice" role="alert">{filterError}</p>}
         <div className="catalog-filters-actions">
           <button className="button button-primary" type="submit">
             <Icon name="search" size={15} />
             Áp dụng lọc
           </button>
-          <button className="button button-secondary" type="button" onClick={clearFilters}>
+          <button className="button button-secondary" type="button" disabled={!hasDraftFilter} onClick={clearFilters}>
             Xóa lọc
           </button>
         </div>
@@ -394,7 +423,7 @@ export function CatalogScreen({ sellerId = "", title = "Danh sách sản phẩm"
   const filters: CatalogFilterValues = {
     keyword: searchParams.get("keyword") ?? "",
     categoryId: searchParams.get("categoryId") ?? "",
-    sortBy: ["price_asc", "price_desc"].includes(searchParams.get("sortBy") ?? "") ? searchParams.get("sortBy")! : "",
+    sortBy: ["price_asc", "price_desc", "rating_desc"].includes(searchParams.get("sortBy") ?? "") ? searchParams.get("sortBy")! : "",
     minPrice: searchParams.get("minPrice") ?? "",
     maxPrice: searchParams.get("maxPrice") ?? "",
     brand: searchParams.get("brand") ?? "",
@@ -434,9 +463,15 @@ export function CatalogScreen({ sellerId = "", title = "Danh sách sản phẩm"
     activeChips.push({ key: "category", label: `Danh mục: ${categoryName}`, onClear: () => removeFilter({ categoryId: "" }) });
   }
   if (filters.sortBy) {
+    const sortLabel =
+      filters.sortBy === "price_asc"
+        ? "Giá thấp đến cao"
+        : filters.sortBy === "price_desc"
+          ? "Giá cao đến thấp"
+          : "Đánh giá cao nhất";
     activeChips.push({
       key: "sort",
-      label: filters.sortBy === "price_asc" ? "Giá thấp đến cao" : "Giá cao đến thấp",
+      label: sortLabel,
       onClear: () => removeFilter({ sortBy: "" }),
     });
   }

@@ -1293,12 +1293,24 @@ body {
 
 /* Catalog cards sit over a very light botanical image. Keep its shapes visible. */
 .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .catalog-layout .catalog-filters {
-  background: var(--surface);
+  background: linear-gradient(145deg, rgba(255, 255, 255, .82), rgba(253, 250, 245, .7));
   border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--glass-shadow), inset 0 1px 1px rgba(255, 255, 255, .92);
   -webkit-backdrop-filter: blur(12px) saturate(125%);
   backdrop-filter: blur(12px) saturate(125%);
-  overflow-y: auto;
+  overflow: hidden;
+}
+
+@media (max-width: 780px) {
+  .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .catalog-layout .catalog-filters {
+    overflow: visible;
+  }
+}
+
+.buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .catalog-promo-carousel {
+  border-color: var(--glass-border);
+  border-radius: 20px;
+  box-shadow: var(--glass-shadow);
 }
 
 .buyer-glass-shell .buyer-main:not(:has(.buyer-home-glass)) .catalog-products .product-card {

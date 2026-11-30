@@ -402,18 +402,48 @@ const SiteFooter = memo(function SiteFooter() {
   );
 });
 
-function HeaderSearchInner({ initialKeyword }: { initialKeyword: string }) {
+function HeaderSearchInner({
+  initialKeyword,
+  isCatalogPage,
+  currentQuery,
+}: {
+  initialKeyword: string;
+  isCatalogPage: boolean;
+  currentQuery: string;
+}) {
   const router = useRouter();
   const [keyword, setKeyword] = useState(initialKeyword);
+  const trimmed = keyword.trim();
+
+  function buildCatalogUrl(nextKeyword: string): string {
+    if (isCatalogPage) {
+      const next = new URLSearchParams(currentQuery);
+      next.delete("page");
+      if (nextKeyword) {
+        next.set("keyword", nextKeyword);
+      } else {
+        next.delete("keyword");
+      }
+      const qs = next.toString();
+      return qs ? `${ROUTES.catalog.index}?${qs}` : ROUTES.catalog.index;
+    }
+    return nextKeyword
+      ? `${ROUTES.catalog.index}?keyword=${encodeURIComponent(nextKeyword)}`
+      : ROUTES.catalog.index;
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const trimmed = keyword.trim();
-    router.push(trimmed ? `${ROUTES.catalog.index}?keyword=${encodeURIComponent(trimmed)}` : ROUTES.catalog.index);
+    router.push(buildCatalogUrl(trimmed));
   }
 
   return (
-    <form action={ROUTES.catalog.index} method="get" className="header-search" onSubmit={handleSubmit}>
+    <form
+      action={ROUTES.catalog.index}
+      method="get"
+      className={`header-search${trimmed ? " has-value" : ""}`}
+      onSubmit={handleSubmit}
+    >
       <Icon name="search" size={18} />
       <label className="sr-only" htmlFor="site-search">
         Tìm sản phẩm, gian hàng
@@ -422,6 +452,7 @@ function HeaderSearchInner({ initialKeyword }: { initialKeyword: string }) {
         id="site-search"
         type="search"
         name="keyword"
+        maxLength={100}
         value={keyword}
         onChange={(event) => setKeyword(event.target.value)}
         placeholder="Tìm sản phẩm, gian hàng…"
@@ -429,16 +460,19 @@ function HeaderSearchInner({ initialKeyword }: { initialKeyword: string }) {
       {keyword && (
         <button
           type="button"
+          className="header-search-clear"
           aria-label="Xóa từ khóa tìm kiếm"
           onClick={() => {
             setKeyword("");
-            router.push(ROUTES.catalog.index);
+            if (isCatalogPage && initialKeyword) {
+              router.push(buildCatalogUrl(""), { scroll: false });
+            }
           }}
         >
           <Icon name="xCircle" size={15} />
         </button>
       )}
-      <button type="submit" aria-label="Tìm kiếm">
+      <button type="submit" className="header-search-submit" aria-label="Tìm kiếm">
         <Icon name="arrow" size={17} />
       </button>
     </form>
@@ -448,8 +482,16 @@ function HeaderSearchInner({ initialKeyword }: { initialKeyword: string }) {
 function HeaderSearchBar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const urlKeyword = pathname === ROUTES.catalog.index ? (searchParams.get("keyword") ?? "") : "";
-  return <HeaderSearchInner key={`${pathname}:${urlKeyword}`} initialKeyword={urlKeyword} />;
+  const isCatalogPage = pathname === ROUTES.catalog.index;
+  const urlKeyword = isCatalogPage ? (searchParams.get("keyword") ?? "") : "";
+  return (
+    <HeaderSearchInner
+      key={`${pathname}:${urlKeyword}`}
+      initialKeyword={urlKeyword}
+      isCatalogPage={isCatalogPage}
+      currentQuery={searchParams.toString()}
+    />
+  );
 }
 
 export function BuyerShell({ children }: { children: ReactNode }) {
@@ -498,7 +540,7 @@ export function BuyerShell({ children }: { children: ReactNode }) {
                   name="keyword"
                   placeholder="Tìm sản phẩm, gian hàng…"
                 />
-                <button type="submit" aria-label="Tìm kiếm">
+                <button type="submit" className="header-search-submit" aria-label="Tìm kiếm">
                   <Icon name="arrow" size={17} />
                 </button>
               </form>
