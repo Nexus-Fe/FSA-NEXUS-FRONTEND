@@ -50,8 +50,64 @@
 .journal-details[open] > summary { margin-bottom: 16px; }
 
 .cash-flow-filters { margin: 0; }
+.cash-flow-chart-panel { container-type: inline-size; }
+.cash-flow-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+@container (min-width: 780px) {
+  .cash-flow-charts { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+}
+.cash-flow-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.cash-flow-chart-heading h2 { margin: 0; }
+.cash-flow-chart-heading p { color: var(--muted); margin: 4px 0 0; }
 .cash-flow-chart svg { width: 100%; height: auto; display: block; }
-.cash-flow-chart label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cash-flow-chart .cash-flow-radar { max-width: 380px; margin-inline: auto; }
+.cash-flow-chart-grid {
+  fill: none;
+  stroke: var(--line);
+  vector-effect: non-scaling-stroke;
+}
+.cash-flow-chart-text { fill: var(--muted); font-size: 11px; }
+.cash-flow-radar-data polygon {
+  fill: color-mix(in srgb, var(--primary) 15%, transparent);
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.cash-flow-radar-data circle { fill: var(--primary); stroke: var(--primary-soft); stroke-width: 1.2; }
+.cash-flow-chart-zero, .cash-flow-chart-guide {
+  stroke: var(--primary-border);
+  vector-effect: non-scaling-stroke;
+}
+.cash-flow-chart-guide { stroke-dasharray: 4 4; }
+.cash-flow-chart-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.cash-flow-chart-marker { stroke: var(--surface); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.cash-flow-chart label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .875rem; }
+.cash-flow-chart-values { margin: auto 0 0; }
+.cash-flow-chart-values > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.cash-flow-chart-values dt { color: var(--muted); }
+.cash-flow-chart-values dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .cash-flow-dot { width: .65em; height: .65em; border-radius: 50%; display: inline-block; margin-right: 6px; }
 .cash-flow-breakdown { display: grid; gap: 4px; font-size: .82rem; margin: 6px 0 0; }
 .cash-flow-breakdown div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; }
@@ -59,4 +115,4 @@
 .cash-flow-balances { display: block; margin-top: 4px; }
 .journal-kpi > div { --journal-accent: #28775c; }
 
-.cash-flow-chart-range { display: flex; justify-content: space-between; margin-bottom: 16px; font-size: .875rem; }
+.cash-flow-chart-range { display: flex; justify-content: space-between; color: var(--muted); font-size: .875rem; }

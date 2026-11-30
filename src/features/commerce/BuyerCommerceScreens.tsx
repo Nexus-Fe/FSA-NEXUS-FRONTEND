@@ -11,7 +11,7 @@ import { useToast } from "@/components/ui/Toast";
 import { EmailInput } from "@/components/ui/EmailInput";
 import { ROUTES } from "@/constants/routes";
 import { ApiError, api, unwrap, type ApiResponse } from "@/lib/api/client";
-import { useApiResource } from "@/lib/api/use-api-resource";
+import { clearApiResourceCache, useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { Icon } from "@/components/ui/Icon";
 import "@/features/fulfillment/components/shipping-tracking.css";
@@ -1341,6 +1341,11 @@ export function OrderDetailScreen() {
           },
         ),
       );
+      if (result?.refundStatus === "Completed" && result.refundTransactionId) {
+        clearApiResourceCache("buyer-wallet-balance");
+        clearApiResourceCache("buyer-wallet-transactions");
+        clearApiResourceCache("checkout-buyer-wallet");
+      }
       const feedback = describeSubOrderCancellation(result, shopTitle);
       setCancelTarget(null);
       setConfirmMessage(feedback);
@@ -1680,8 +1685,7 @@ export function OrderDetailScreen() {
                 <strong>{cancelTarget.shopTitle}</strong> đã được thanh toán qua{" "}
                 <strong>{isStripePaymentMethod(cancelTarget.sub.paymentMethod) ? "Stripe" : "Ví Nexus"}</strong>. Khi hủy
                 trước khi người bán xác nhận, số tiền{" "}
-                <strong>{formatMoney(Math.max(0, cancelTarget.sub.totalAmount - (cancelTarget.sub.shippingFeeAmount ?? 0)))}</strong> (tiền
-                hàng thực tế sau giảm giá, không bao gồm phí vận chuyển) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã
+                <strong>{formatMoney(cancelTarget.sub.totalAmount)}</strong> (gồm phí vận chuyển, sau giảm giá) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã
                 giảm giá (nếu có).
               </p>
             ) : (

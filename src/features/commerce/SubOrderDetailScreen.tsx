@@ -304,6 +304,11 @@ export function SubOrderDetailScreen({
           },
         ),
       );
+      if (result?.refundStatus === "Completed" && result.refundTransactionId) {
+        clearApiResourceCache("buyer-wallet-balance");
+        clearApiResourceCache("buyer-wallet-transactions");
+        clearApiResourceCache("checkout-buyer-wallet");
+      }
       const feedback = describeSubOrderCancellation(result, resolvedShopName);
       setCancelModalOpen(false);
       setActionMessage(feedback);
@@ -779,7 +784,7 @@ export function SubOrderDetailScreen({
               <p>
                 Đơn hàng <strong>{sub.subOrderNo}</strong> của <strong>{resolvedShopName}</strong> đã được thanh toán qua{" "}
                 <strong>{isStripePaymentMethod(sub.paymentMethod) ? "Stripe" : "Ví Nexus"}</strong>. Khi hủy trước khi người bán xác nhận, số tiền{" "}
-                <strong>{formatMoney(Math.max(0, sub.totalAmount - (sub.shippingFeeAmount ?? 0)))}</strong> (tiền hàng thực tế sau giảm giá, không bao gồm phí vận chuyển) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã giảm giá (nếu
+                <strong>{formatMoney(sub.totalAmount)}</strong> (gồm phí vận chuyển, sau giảm giá) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã giảm giá (nếu
                 có).
               </p>
             ) : (

@@ -68,10 +68,54 @@ function OrderChildren({ orderId }: { orderId: string }) {
 }
 
 const series = [
-  { key: "buyerReceipts", label: "Tổng thu", color: "#23775b" },
-  { key: "totalExpense", label: "Tổng chi", color: "#a85c21" },
-  { key: "netPlatformRevenue", label: "Thực nhận của sàn", color: "#3d61aa" },
+  { key: "buyerReceipts", label: "Tổng thu", color: "var(--green)" },
+  { key: "totalExpense", label: "Tổng chi", color: "var(--amber)" },
+  { key: "netPlatformRevenue", label: "Thực nhận của sàn", color: "var(--primary)" },
 ] as const;
+const compactAmount = new Intl.NumberFormat("vi-VN", { notation: "compact", maximumFractionDigits: 1 });
+
+function ExpenseChart({ totals, otherShipping }: { totals: CashFlowAmounts; otherShipping: number }) {
+  const expenses = [
+    { label: "Trả seller", amount: totals.sellerCredits, dx: 0, dy: -1, anchor: "middle" },
+    { label: "Hoàn buyer", amount: totals.buyerRefunds, dx: Math.sqrt(3) / 2, dy: 0.5, anchor: "start" },
+    { label: "Chi vận chuyển", amount: totals.simulatedShipping + otherShipping, dx: -Math.sqrt(3) / 2, dy: 0.5, anchor: "end" },
+  ] as const;
+  const max = Math.max(...expenses.map(({ amount }) => amount));
+  const centerX = 165;
+  const centerY = 112;
+  const radius = 78;
+  const axes = expenses.map(({ dx, dy }) => [centerX + dx * radius, centerY + dy * radius]);
+  const markers = expenses.map(({ amount, dx, dy }) => [
+    centerX + dx * radius * (amount / (max || 1)),
+    centerY + dy * radius * (amount / (max || 1)),
+  ]);
+  const polygon = (vertices: number[][]) => vertices.map(([x, y]) => `${x},${y}`).join(" ");
+
+  return <Card className="card-pad cash-flow-chart">
+    <header className="cash-flow-chart-heading">
+      <h2>So sánh các khoản chi</h2>
+      <p>Tổng đã chi trong khoảng thời gian lọc</p>
+    </header>
+    <svg className="cash-flow-radar" viewBox="0 0 330 174" role="img" aria-label="Biểu đồ radar so sánh tiền trả seller, hoàn buyer và chi vận chuyển">
+      {[0.25, 0.5, 0.75, 1].map((level) => <polygon key={level} className="cash-flow-chart-grid"
+        points={polygon(expenses.map(({ dx, dy }) => [centerX + dx * radius * level, centerY + dy * radius * level]))} />)}
+      {axes.map(([x, y], index) => <line key={expenses[index].label} className="cash-flow-chart-grid"
+        x1={centerX} x2={x} y1={centerY} y2={y} />)}
+      {max > 0 && <g className="cash-flow-radar-data">
+        <polygon points={polygon(markers)} />
+        {markers.map(([x, y], index) => <circle key={expenses[index].label} cx={x} cy={y} r="3.5" />)}
+      </g>}
+      {expenses.map(({ label, dx, dy, anchor }) => <text key={label} className="cash-flow-chart-text"
+        x={centerX + dx * (radius + 9)} y={centerY + dy * (radius + 10)}
+        textAnchor={anchor} dominantBaseline="middle">{label}</text>)}
+    </svg>
+    <dl className="cash-flow-chart-values">
+      {expenses.map(({ label, amount }) => <div key={label}>
+        <dt>{label}</dt><dd>{formatMoney(amount)}</dd>
+      </div>)}
+    </dl>
+  </Card>;
+}
 
 function CashFlowChart({ points, bucket }: {
   points: { period: string; amounts: CashFlowAmounts }[];
@@ -79,13 +123,20 @@ function CashFlowChart({ points, bucket }: {
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const active = points.find((point) => point.period === selected) ?? points.at(-1);
-  if (!active) return <NoData title="Chưa có kỳ báo cáo" />;
-  const values = points.flatMap((point) => series.map(({ key }) => point.amounts[key]));
-  const max = Math.max(1, ...values);
-  const min = Math.min(0, ...values);
-  const x = (i: number) => points.length === 1 ? 360 : 20 + i * 680 / (points.length - 1);
-  const y = (value: number) => 190 - (value - min) * 170 / (max - min);
-  const activeX = x(points.indexOf(active));
+  if (!active) return <Card className="card-pad"><NoData title="Chưa có kỳ báo cáo" /></Card>;
+  let max = 0;
+  let min = 0;
+  for (const { amounts } of points) {
+    for (const { key } of series) {
+      max = Math.max(max, amounts[key]);
+      min = Math.min(min, amounts[key]);
+    }
+  }
+  const span = max - min || 1;
+  const x = (i: number) => points.length === 1 ? 330 : 72 + i * 516 / (points.length - 1);
+  const y = (value: number) => 160 - (value - min) * 148 / span;
+  const activeIndex = points.indexOf(active);
+  const activeX = x(activeIndex);
   function label(date: string) {
     const [year, month, day] = date.split("-");
     if (bucket === "year") return year;
@@ -94,15 +145,25 @@ function CashFlowChart({ points, bucket }: {
   }
 
   return <Card className="card-pad cash-flow-chart">
-    <h2>Thu và chi theo thời điểm phát sinh</h2>
-    <svg viewBox="0 0 720 210" role="img" aria-label="Biểu đồ đường tổng thu, tổng chi và thực nhận của sàn">
-      <line x1="20" x2="700" y1={y(0)} y2={y(0)} stroke="currentColor" opacity=".22" />
-      <line x1={activeX} x2={activeX} y1="15" y2="195" stroke="currentColor" opacity=".22" strokeDasharray="4 4" />
-      {series.map(({ key, color }) => <g key={key}>
-        <polyline fill="none" stroke={color} strokeWidth="3" strokeLinejoin="round"
-          points={points.map((point, i) => `${x(i)},${y(point.amounts[key])}`).join(" ")} />
-        <circle cx={activeX} cy={y(active.amounts[key])} r="5" fill={color} />
-      </g>)}
+    <header className="cash-flow-chart-heading">
+      <h2>Dòng tiền theo thời gian</h2>
+      <p>Tổng thu, tổng chi và thực nhận của sàn</p>
+    </header>
+    <svg viewBox="0 0 600 172" role="img" aria-label="Biểu đồ đường tổng thu, tổng chi và thực nhận của sàn">
+      {[0, 1, 2, 3, 4].map((step) => {
+        const row = 12 + step * 37;
+        return <g key={step}>
+          <line className="cash-flow-chart-grid" x1="72" x2="588" y1={row} y2={row} />
+          {(max !== min || step === 4) && <text className="cash-flow-chart-text" x="64" y={row}
+            textAnchor="end" dominantBaseline="middle">{compactAmount.format(max - step * (max - min) / 4)}</text>}
+        </g>;
+      })}
+      {min < 0 && max > 0 && <line className="cash-flow-chart-zero" x1="72" x2="588" y1={y(0)} y2={y(0)} />}
+      <line className="cash-flow-chart-guide" x1={activeX} x2={activeX} y1="12" y2="160" />
+      {series.map(({ key, color }) => <polyline key={key} className="cash-flow-chart-line" stroke={color}
+        points={points.map((point, i) => `${x(i)},${y(point.amounts[key])}`).join(" ")} />)}
+      {series.map(({ key, color }) => <circle key={key} className="cash-flow-chart-marker"
+        cx={activeX} cy={y(active.amounts[key])} r="4" fill={color} />)}
     </svg>
     {points.length > 1 && <div className="cash-flow-chart-range">
       <span>{label(points[0].period)}</span><span>{label(points[points.length - 1].period)}</span>
@@ -110,7 +171,7 @@ function CashFlowChart({ points, bucket }: {
     <label>Kỳ đang xem <select className="select-field" value={active.period} onChange={(e) => setSelected(e.target.value)}>
       {points.map(({ period }) => <option key={period} value={period}>{label(period)}</option>)}
     </select></label>
-    <dl className="journal-metrics">{series.map(({ key, label, color }) => <div key={key}>
+    <dl className="cash-flow-chart-values">{series.map(({ key, label, color }) => <div key={key}>
       <dt><span className="cash-flow-dot" style={{ backgroundColor: color }} />{label}</dt>
       <dd>{formatMoney(active.amounts[key])}</dd>
     </div>)}</dl>
@@ -189,9 +250,11 @@ export function OrderCashFlowPanel() {
           <p className="journal-kpi-hint">{hint}</p></div>
       </Card>)}
     </section>}
-    {tab === "chart" && <section role="tabpanel" aria-label="Biểu đồ">
-      {points && shipping.data ? <CashFlowChart points={points} bucket={filter.bucket} />
-        : !wallet.error && !shipping.error && <p role="status">Đang tải biểu đồ…</p>}
+    {tab === "chart" && <section role="tabpanel" aria-label="Biểu đồ" className="cash-flow-chart-panel">
+      {points && totals && otherShipping != null ? <div className="cash-flow-charts">
+        <ExpenseChart totals={totals} otherShipping={otherShipping} />
+        <CashFlowChart points={points} bucket={filter.bucket} />
+      </div> : !wallet.error && !shipping.error && <p role="status">Đang tải biểu đồ…</p>}
     </section>}
     {tab === "history" && <section role="tabpanel" aria-label="Lịch sử" className="page-stack">
       <Card className="card-pad">
