@@ -40,6 +40,7 @@ import { ProductQuickPreviewModal, type OrderItemPreviewSnapshot } from "@/featu
 import { canCancelSubOrder, canCompleteOrder, canRepay, describeBuyerOrderStatus, isCodPaymentMethod, isStripePaymentMethod, paymentMethodDisplayLabel } from "@/features/commerce/order-rules";
 import { normalizeStatus } from "@/lib/status-labels";
 import { clearUnknownOrderMarker, describeCartFailure, describePlaceOrderFailure, describeQuoteFailure, readUnknownOrderMarker, writeUnknownOrderMarker } from "@/features/commerce/checkout-outcome";
+import { describeSubOrderCancellation, type CancelSubOrderResponse } from "@/features/commerce/sub-order-cancellation";
 import { GhnLocationSelect } from "@/features/shipping/GhnLocationSelect";
 import { SavedAddressPicker } from "@/features/profile/SavedAddressPicker";
 import { toGhnSelection } from "@/features/profile/address-rules";
@@ -76,14 +77,6 @@ type SubOrderDetail = {
   trackingCode?: string | null;
   items: SubOrderItem[];
   appliedVouchers?: AppliedVoucherDetail[] | null;
-};
-type CancelSubOrderResponse = {
-  subOrderId: string;
-  status: string;
-  cancelledAt: string;
-  refundAmount: number;
-  inventoryReleased: boolean;
-  carrierShipmentCancelled: boolean;
 };
 type Order = {
   id?: string;
@@ -1257,11 +1250,7 @@ export function OrderDetailScreen() {
           },
         ),
       );
-      const refundAmount = typeof result?.refundAmount === "number" ? result.refundAmount : 0;
-      const feedback =
-        refundAmount > 0
-          ? `Đã hủy đơn hàng của ${shopTitle}. Số tiền ${formatMoney(refundAmount)} đã được hoàn vào Ví Nexus.`
-          : `Đã hủy đơn hàng của ${shopTitle}. Tồn kho và mã giảm giá (nếu có) đã được giải phóng.`;
+      const feedback = describeSubOrderCancellation(result, shopTitle);
       setCancelTarget(null);
       setConfirmMessage(feedback);
       showToast(feedback, "success");
