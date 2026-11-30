@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { memo, Suspense, useEffect, useState, type ReactNode } from "react";
 import { AccountMenu, type AccountMenuItem } from "./AccountMenu";
 import type { NavigationItem, NavigationSection } from "@/constants/navigation";
-import { buyerNavigation } from "@/constants/navigation";
+import { buyerNavigationSections } from "@/constants/navigation";
 import { ROUTES } from "@/constants/routes";
 import { Icon } from "@/components/ui/Icon";
 import { BackToTop } from "@/components/ui/BackToTop";
@@ -13,13 +13,18 @@ import { useSession } from "@/components/auth/SessionProvider";
 import { useResolvedAvatar } from "@/lib/auth/avatar-storage";
 import { authService } from "@/features/auth";
 import { NotificationBell } from "@/features/notification";
-import { notificationService, notificationsChangedEvent } from "@/features/notification/services/notification.service";
 import { NexusBrandHeader } from "@/components/ui/NexusLogo";
-import { useEnabledNavigation } from "@/lib/features/use-enabled-navigation";
+import { useEnabledNavigationSections } from "@/lib/features/use-enabled-navigation";
 import { NavLinks } from "./NavLinks";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { categoryGroups, loadCategories } from "@/features/catalog/categories";
+import {
+  CART_CHANGED_EVENT,
+  ensureCartFetchedOnEntry,
+  getCachedCartCount,
+  resetCartBootstrap,
+} from "@/features/commerce/services/commerce.service";
 import {
   getNormalizedUserRoles,
   getPortalHomeRoute,
@@ -195,18 +200,6 @@ function PortalAccountMenu({ role }: { role: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const isSeller = role === "Người bán";
-  const notifications = useApiResource(
-    isSeller && user?.id ? `notifications:portal:${user.id}` : null,
-    async (signal) => notificationService.getUnreadCount(signal),
-  );
-  useEffect(() => {
-    if (!isSeller) return;
-    window.addEventListener(notificationsChangedEvent, notifications.reload);
-    return () => window.removeEventListener(notificationsChangedEvent, notifications.reload);
-  }, [isSeller, notifications.reload]);
-
-  const unreadCount = notifications.data ?? 0;
-  const unreadLabel = unreadCount > 99 ? "99+" : unreadCount;
   const roleInfo = resolveUserRole(user, role);
   const displayRole = roleInfo?.label ?? role;
   const normalizedRoles = getNormalizedRoles(user);
@@ -246,33 +239,30 @@ function PortalAccountMenu({ role }: { role: string }) {
       { href: ROUTES.auth.addresses, label: "Sổ địa chỉ", icon: "warehouse" },
       { href: ROUTES.auth.changePassword, label: "Đổi mật khẩu", icon: "shield" },
     );
-    if (isSeller) {
-      portalItems.push({
-        href: ROUTES.seller.notifications,
-        label: "Thông báo",
-        icon: "bell",
-        badge: unreadCount > 0 ? unreadLabel : null,
-        ariaLabel: unreadCount ? `Thông báo, ${unreadCount} chưa đọc` : "Thông báo",
-      });
-    }
   }
 
   return (
     <div className="portal-account-menu">
-      <AccountMenu
-        placement="up"
-        triggerVariant="sidebar"
-        displayName={displayName}
-        avatarUrl={avatarUrl}
-        subtitle={displayRole}
-        items={portalItems}
-        onLogout={user ? () => void logout() : undefined}
-        logoutBusy={busy}
-        loginHref={!user ? ROUTES.auth.login : undefined}
-        unreadBadge={unreadCount > 0 ? unreadLabel : null}
-        unreadLabel={unreadCount > 0 ? `${unreadCount} thông báo chưa đọc` : undefined}
-        onOpen={() => { if (isSeller) notifications.reload(); }}
-      />
+      <div className="portal-account-row">
+        <AccountMenu
+          placement="up"
+          triggerVariant="sidebar"
+          displayName={displayName}
+          avatarUrl={avatarUrl}
+          subtitle={displayRole}
+          items={portalItems}
+          onLogout={user ? () => void logout() : undefined}
+          logoutBusy={busy}
+          loginHref={!user ? ROUTES.auth.login : undefined}
+        />
+        {user && (
+          <NotificationBell
+            href={isSeller ? ROUTES.seller.notifications : undefined}
+            portal
+            showActions={isSeller}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -281,9 +271,9 @@ function BuyerCategoryMenu() {
   const categories = useApiResource("/api/v1/categories", loadCategories);
   return (
     <nav aria-label="Danh mục sản phẩm" className="buyer-category-menu">
-      <div className="buyer-category-menu-head">
+      <div className="buyer-nav-dropdown-head">
         <strong>Khám phá danh mục</strong>
-        <Link href={ROUTES.catalog.index}>
+        <Link className="buyer-nav-dropdown-all" href={ROUTES.catalog.index}>
           Tất cả sản phẩm <Icon name="arrow" size={14} />
         </Link>
       </div>
@@ -301,20 +291,35 @@ function BuyerCategoryMenu() {
       ) : categories.data?.length ? (
         <div className="buyer-category-menu-grid">
           {categoryGroups(categories.data).map(({ parent, children }) => (
-            <section className="buyer-category-menu-group" key={parent.id}>
-              <Link className="buyer-category-menu-parent" href={`${ROUTES.catalog.index}?categoryId=${encodeURIComponent(parent.id)}`}>
-                {parent.name}
+            <div className="buyer-category-card" key={parent.id}>
+              <Link
+                className="buyer-category-card-main"
+                href={`${ROUTES.catalog.index}?categoryId=${encodeURIComponent(parent.id)}`}
+              >
+                <span className="buyer-nav-dropdown-icon">
+                  <Icon name="layers" size={17} />
+                </span>
+                <span className="buyer-nav-dropdown-copy">
+                  <span className="buyer-nav-dropdown-label">{parent.name}</span>
+                  {children.length === 0 && (
+                    <span className="buyer-nav-dropdown-desc">Xem tất cả sản phẩm</span>
+                  )}
+                </span>
               </Link>
               {children.length > 0 && (
-                <div className="buyer-category-menu-children">
+                <div className="buyer-category-chips">
                   {children.map((child) => (
-                    <Link key={child.id} href={`${ROUTES.catalog.index}?categoryId=${encodeURIComponent(child.id)}`}>
+                    <Link
+                      key={child.id}
+                      className="buyer-category-chip"
+                      href={`${ROUTES.catalog.index}?categoryId=${encodeURIComponent(child.id)}`}
+                    >
                       {child.name}
                     </Link>
                   ))}
                 </div>
               )}
-            </section>
+            </div>
           ))}
         </div>
       ) : (
@@ -325,20 +330,63 @@ function BuyerCategoryMenu() {
 }
 
 function BuyerHeaderNav({ isSeller }: { isSeller: boolean }) {
-  const enabledBuyerNav = useEnabledNavigation(buyerNavigation);
-  const dynamicBuyerNav = enabledBuyerNav.filter((item) => !(item.href === ROUTES.buyer.becomeSeller && isSeller));
+  const enabledBuyerSections = useEnabledNavigationSections(buyerNavigationSections);
+  const dynamicBuyerSections = enabledBuyerSections.filter(
+    (section) => !(section.kind === "item" && section.item.href === ROUTES.buyer.becomeSeller && isSeller),
+  );
 
   return (
     <div className="buyer-nav-wrap">
       <Suspense fallback={null}>
         <NavLinks
-          items={dynamicBuyerNav}
+          sections={dynamicBuyerSections}
           variant="top"
           ariaLabel="Điều hướng mua sắm"
           catalogMenu={<BuyerCategoryMenu />}
         />
       </Suspense>
     </div>
+  );
+}
+
+function HeaderCartLink() {
+  const { user, ready } = useSession();
+  const [cartCount, setCartCount] = useState<number | null>(() => getCachedCartCount());
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!user?.id) {
+      resetCartBootstrap();
+      return;
+    }
+    void ensureCartFetchedOnEntry(user.id);
+  }, [ready, user?.id]);
+
+  useEffect(() => {
+    const onCartChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ count?: number | null }>).detail;
+      if (detail && detail.count !== undefined) {
+        setCartCount(detail.count);
+      } else {
+        setCartCount(getCachedCartCount());
+      }
+    };
+    window.addEventListener(CART_CHANGED_EVENT, onCartChanged);
+    return () => window.removeEventListener(CART_CHANGED_EVENT, onCartChanged);
+  }, []);
+
+  const displayCount = user?.id ? cartCount : null;
+
+  return (
+    <Link href={ROUTES.buyer.cart} className="header-action-pill header-cart-link">
+      <Icon name="bag" size={16} />
+      <span>Giỏ hàng</span>
+      {displayCount !== null && displayCount > 0 && (
+        <span className="header-cart-count" aria-label={`${displayCount} sản phẩm trong giỏ`}>
+          {displayCount}
+        </span>
+      )}
+    </Link>
   );
 }
 
@@ -420,10 +468,7 @@ export function BuyerShell({ children }: { children: ReactNode }) {
               <Icon name="orders" size={16} />
               <span>Đơn mua</span>
             </Link>
-            <Link href={ROUTES.buyer.cart} className="header-action-pill">
-              <Icon name="bag" size={16} />
-              <span>Giỏ hàng</span>
-            </Link>
+            <HeaderCartLink />
             <NotificationBell href={ROUTES.buyer.notifications} />
             <AccountNavigation />
           </div>

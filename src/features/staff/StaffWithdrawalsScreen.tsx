@@ -7,7 +7,6 @@ import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { CopyableId } from "@/components/ui/CopyableId";
-import { useSession } from "@/components/auth/SessionProvider";
 import { ApiError } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney } from "@/lib/presentation";
@@ -36,8 +35,6 @@ const ERRORS: Record<string, string> = {
 type Panel = { id: string; action: WithdrawalAction } | null;
 
 export function StaffWithdrawalsScreen() {
-  const { user } = useSession();
-  const isAdmin = (user?.roles ?? [user?.role]).some((role) => String(role ?? "").toLowerCase() === "admin");
   const [status, setStatus] = useState("Pending");
   const [page, setPage] = useState(1);
   const list = useApiResource(`staff-withdrawals:${status}:${page}`, (signal) => withdrawalService.adminList(page, 20, status || undefined, signal));
@@ -49,7 +46,7 @@ export function StaffWithdrawalsScreen() {
   function choose(next: string) { setStatus(next); setPage(1); setPanel(null); setHistoryId(""); }
 
   return <>
-    <PageHeading title="Duyệt rút tiền ví" description="Duyệt yêu cầu, chuyển khoản thủ công rồi xác nhận. Đã duyệt nghĩa là đã trừ ví, chưa phải đã chuyển tiền." />
+    <PageHeading title="Duyệt rút tiền ví" description="Duyệt yêu cầu, chuyển khoản thủ công rồi xác nhận. Số tiền được trừ khỏi ví khi seller gửi lệnh mới." />
     <FluidChoiceBar mode="filter" ariaLabel="Lọc theo trạng thái" options={FILTERS} value={status} onChange={choose} />
     {success && <p className="form-success" role="status">{success}</p>}
     {list.error && <p className="notice" role="alert">{list.error.message} <button type="button" className="button button-secondary" onClick={list.reload}>Thử lại</button></p>}
@@ -57,12 +54,12 @@ export function StaffWithdrawalsScreen() {
       <div className="table-scroll"><table className="data-table"><thead><tr><th>Gửi lúc</th><th>Số tiền</th><th>Chuyển tới</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
         {list.data.items.map((item) => {
           const state = withdrawalStatus(item.status);
-          const actions = (WITHDRAWAL_ACTIONS[item.status] ?? []).filter((entry) => !entry.adminOnly || isAdmin);
+          const actions = (WITHDRAWAL_ACTIONS[item.status] ?? []);
           return <Fragment key={item.withdrawalId}>
             <tr>
-              <td>{transactionDate(item.requestedAt)}<br /><CopyableId id={item.withdrawalId} /></td>
+              <td>{transactionDate(item.createdAt)}<br /><CopyableId id={item.withdrawalId} /></td>
               <td><strong>{formatMoney(item.amount)}</strong></td>
-              <td><TruncatedText text={item.bankName} label="Ngân hàng" maxWidth={200} /><br /><CopyableId id={item.bankAccountNumber} length={20} showFull /><br /><small><TruncatedText text={item.accountHolderName} label="Chủ tài khoản" maxWidth={200} /></small></td>
+              <td><TruncatedText text={item.bankName} label="Ngân hàng" maxWidth={200} /><br /><CopyableId id={item.bankAccountNumber} length={20} showFull /><br /><small><TruncatedText text={item.bankAccountHolder} label="Chủ tài khoản" maxWidth={200} /></small></td>
               <td><Badge tone={state.tone}>{state.label}</Badge>{item.statusReason && <><br /><small><TruncatedText text={`Lý do: ${item.statusReason}`} label="Lý do trạng thái" maxWidth={200} /></small></>}{item.transferReference && <><br /><small>Mã CK: {item.transferReference}</small></>}</td>
               <td>
                 <RowActionsMenu
@@ -124,14 +121,34 @@ function History({ id }: { id: string }) {
   if (history.error) return <p className="notice" role="alert">{history.error.message}</p>;
   if (!history.data?.length) return <p>Chưa có lịch sử.</p>;
   return <ol className="timeline">
-    {history.data.map((entry, index) => <li key={index}>
-      <strong>{WITHDRAWAL_HISTORY_LABEL[entry.action] ?? entry.action}</strong> · {withdrawalStatus(entry.toStatus).label} · {transactionDate(entry.occurredAt)}
-      {entry.actorId && <><br /><small>Người thực hiện: {entry.actorId}</small></>}
-      {entry.reason && <><br /><small>Lý do: {entry.reason}</small></>}
-      {entry.transferReference && <><br /><small>Mã chuyển khoản: {entry.transferReference}</small></>}
-      {entry.verificationEvidence && <><br /><small>Bằng chứng xác minh ngân hàng: {entry.verificationEvidence}</small></>}
-    </li>)}
+    {history.data.map((entry) => {
+      const changes = readHistoryChanges(entry.newValues);
+      return <li key={entry.auditId}>
+        <strong>{WITHDRAWAL_HISTORY_LABEL[entry.action] ?? entry.action}</strong>
+        {changes.status && <> · {withdrawalStatus(changes.status).label}</>} · {transactionDate(entry.createdAt)}
+        {entry.actorUserId && <><br /><small>Người thực hiện: {entry.actorUserId}</small></>}
+        {changes.reason && <><br /><small>Lý do: {changes.reason}</small></>}
+        {changes.transferReference && <><br /><small>Mã chuyển khoản: {changes.transferReference}</small></>}
+      </li>;
+    })}
   </ol>;
+}
+
+function readHistoryChanges(json: string | null | undefined) {
+  if (!json) return {};
+  try {
+    const values: unknown = JSON.parse(json);
+    if (!values || typeof values !== "object") return {};
+    const fields = Object.fromEntries(Object.entries(values).map(([key, value]) => [key.toLowerCase(), value]));
+    const status = typeof fields.status === "string" ? fields.status : undefined;
+    return {
+      status,
+      reason: typeof fields.reason === "string" ? fields.reason : undefined,
+      transferReference: typeof fields.transferreference === "string" ? fields.transferreference : undefined,
+    };
+  } catch {
+    return {};
+  }
 }
 
 const TITLES: Record<WithdrawalAction, string> = {
@@ -154,6 +171,7 @@ function ActionPanel({ item, action, onCancel, onDone, onConflict }: {
   const [error, setError] = useState("");
   const needsReason = action === "Reject" || action === "Fail" || action === "ResolveFailed";
   const reversal = action === "Fail" || action === "ResolveFailed";
+  const needsEvidence = reversal && item.status === "Processing";
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -161,12 +179,12 @@ function ActionPanel({ item, action, onCancel, onDone, onConflict }: {
     if (needsReason && note.trim().length < 3) { setError("Nhập lý do (ít nhất 3 ký tự)."); return; }
     if (action === "Complete" && (!confirmed || !reference.trim())) { setError("Tick xác nhận đã chuyển khoản và nhập mã tham chiếu của ngân hàng."); return; }
     if (reversal && !confirmed) { setError("Chỉ hoàn tiền sau khi đã xác minh với ngân hàng là tiền CHƯA được chuyển."); return; }
-    if (action === "ResolveFailed" && evidence.trim().length < 3) { setError("Nhập bằng chứng đã xác minh với ngân hàng."); return; }
+    if (needsEvidence && evidence.trim().length < 3) { setError("Nhập bằng chứng đã xác minh với ngân hàng."); return; }
 
     const input: ProcessWithdrawalInput = { action, adminNote: note.trim() || undefined };
     if (action === "Complete") { input.transferConfirmed = true; input.transferReference = reference.trim(); }
     if (reversal) input.bankVerifiedNotTransferred = true;
-    if (action === "ResolveFailed") input.verificationEvidence = evidence.trim();
+    if (needsEvidence) input.verificationEvidence = evidence.trim();
 
     setBusy(true); setError("");
     try {
@@ -184,7 +202,7 @@ function ActionPanel({ item, action, onCancel, onDone, onConflict }: {
     {reversal && <p className="notice">Hoàn tiền vào ví seller chỉ khi chắc chắn ngân hàng chưa chuyển. Nếu đã chuyển hoặc chưa rõ kết quả, không dùng thao tác này.</p>}
     {action === "Complete" && <label className="field-wrap">Mã tham chiếu chuyển khoản<input className="field" maxLength={100} value={reference} onChange={(event) => setReference(event.target.value)} /></label>}
     {(action === "Complete" || reversal) && <label><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /> {action === "Complete" ? "Tôi xác nhận ngân hàng đã chuyển tiền thành công." : "Tôi đã xác minh với ngân hàng: tiền CHƯA được chuyển."}</label>}
-    {action === "ResolveFailed" && <label className="field-wrap">Bằng chứng xác minh với ngân hàng<input className="field" maxLength={500} value={evidence} onChange={(event) => setEvidence(event.target.value)} /></label>}
+    {needsEvidence && <label className="field-wrap">Bằng chứng xác minh với ngân hàng<input className="field" maxLength={500} value={evidence} onChange={(event) => setEvidence(event.target.value)} /></label>}
     <label className="field-wrap">{needsReason ? "Lý do (bắt buộc, seller sẽ thấy)" : "Ghi chú (không bắt buộc)"}<textarea className="field" rows={2} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} /></label>
     {error && <p className="notice" role="alert">{error}</p>}
     <div className="action-row"><button className="button button-primary" type="submit" disabled={busy}>{busy ? "Đang xử lý…" : "Xác nhận"}</button><button className="button button-secondary" type="button" onClick={onCancel} disabled={busy}>Hủy</button></div>

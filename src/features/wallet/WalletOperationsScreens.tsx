@@ -1,33 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { Badge, Card, NoData, PageHeading, SectionHeading } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney } from "@/lib/presentation";
 import { walletService } from "./services/wallet.service";
-import { transactionDirection, transactionTypeLabel } from "./transaction-display";
+import { WalletHistoryCells, WalletHistoryHeaders } from "./WalletHistoryCells";
+import { walletHistoryDisplay } from "./wallet-history-display";
 import { WalletTopUpForm } from "./WalletTopUpFlow";
 import { SellerWithdrawalForm } from "./SellerWithdrawalForm";
-
-
-function sellerTransactionType(type: string): string {
-  return transactionTypeLabel(type);
-}
+import { SellerWithdrawalList } from "./SellerWithdrawalList";
+import { BankAccountsPanel } from "./BankAccountsPanel";
+import { bankAccountService } from "./bank-accounts";
+import { SellerRevenueReport } from "./SellerRevenueReport";
 
 function sellerTransactionStatus(status: string): string {
   return ({ PENDING: "Đang xử lý", SUCCESS: "Thành công", COMPLETED: "Hoàn tất", FAILED: "Thất bại",
     CANCELLED: "Đã hủy" } as Record<string, string>)[status.toUpperCase()] ?? status;
-}
-
-const sellerTransactionDirection = transactionDirection;
-
-function SellerTransactionAmount({ type, status, amount }: { type: string; status: string; amount: number }) {
-  const direction = sellerTransactionDirection(type, status, amount);
-  return <span className={`seller-money-amount${direction ? ` seller-money-${direction}` : ""}`}>
-    {direction === "credit" ? "+" : direction === "debit" ? "−" : ""}{formatMoney(Math.abs(amount))}
-  </span>;
 }
 
 function sellerTransactionDate(value: string): string {
@@ -37,15 +29,17 @@ function sellerTransactionDate(value: string): string {
     : "Chưa có dữ liệu";
 }
 
-
 export function BuyerTopUpScreen() {
   return <WalletTopUpForm />;
 }
 
 export function SellerWalletScreen() {
+  const [manageAccounts, setManageAccounts] = useState(false);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [created, setCreated] = useState(false);
+  const accounts = useApiResource(manageAccounts || withdrawOpen ? "seller-bank-accounts" : null, bankAccountService.list);
   const balance = useApiResource("seller-wallet-balance", (signal) => walletService.getBalance(signal));
   const transactions = useApiResource("seller-wallet-transactions", (signal) =>
-
     walletService.getTransactions(signal).then((response) => response.items));
   return <><PageHeading overline="Kênh người bán" title="Doanh thu & ví" description="Theo dõi số dư khả dụng, tiền đang giữ và doanh thu sau khi người mua xác nhận nhận hàng." />
     {balance.error && <ErrorState title="Không tải được số dư ví" cause={balance.error} onRetry={balance.reload} />}
@@ -55,16 +49,49 @@ export function SellerWalletScreen() {
       <Card className="card-pad"><h2>Tổng số dư</h2>{balance.data ? <strong>{formatMoney(balance.data.balance)}</strong> : <NoData title={balance.loading ? "Đang tải số dư…" : "Chưa có dữ liệu"} />}</Card>
     </div>
     {balance.data && <p className="status-note">Trạng thái ví: <Badge>{balance.data.status?.toUpperCase() === "ACTIVE" ? "Đang hoạt động" : balance.data.status}</Badge></p>}
+    <div className="action-row">
+      <button className="button button-primary" type="button" aria-expanded={withdrawOpen} onClick={() => { setCreated(false); setWithdrawOpen(true); }}>Rút tiền</button>
+      <button className="button button-secondary" type="button" aria-expanded={manageAccounts}
+        onClick={() => setManageAccounts(!manageAccounts)}>Quản lý tài khoản</button>
+    </div>
+    {created && <p className="form-success" role="status">Đã gửi lệnh rút. <Link href={ROUTES.seller.withdrawals}>Xem lệnh rút tiền</Link></p>}
+    {manageAccounts && <BankAccountsPanel accounts={accounts} />}
+    <div hidden={!withdrawOpen}><SellerWithdrawalForm balance={balance.data} accounts={accounts}
+      onManageAccounts={() => setManageAccounts(true)}
+      onBalanceStale={balance.reload}
+      onClose={() => setWithdrawOpen(false)}
+      onCreated={() => {
+        setWithdrawOpen(false);
+        setCreated(true);
+        balance.reload();
+        transactions.reload();
+      }} /></div>
+    <SellerRevenueReport />
     <SectionHeading title="Lịch sử doanh thu & giao dịch ví" />
     {transactions.error && <ErrorState title="Không tải được giao dịch" cause={transactions.error} onRetry={transactions.reload} />}
-    {transactions.data?.length ? <Card><div className="table-scroll"><table className="data-table seller-money-table"><thead><tr><th scope="col">Thời gian</th><th scope="col">Loại</th><th scope="col">Nội dung</th><th scope="col" className="seller-money-cell">Số tiền</th><th scope="col">Trạng thái</th></tr></thead><tbody>{transactions.data.map((item) =>
-      <tr key={item.id}><td>{sellerTransactionDate(item.createdAt)}</td><td>{sellerTransactionType(item.type)}</td><td>{item.note || "—"}</td><td className="seller-money-cell"><SellerTransactionAmount type={item.type} status={item.status} amount={item.amount} /></td><td>{sellerTransactionStatus(item.status)}</td></tr>)}</tbody></table></div></Card>
-      : !transactions.error && <Card><NoData title={transactions.loading ? "Đang tải giao dịch…" : "Chưa có giao dịch"} /></Card>}
+    {transactions.data?.length ? (
+      <Card>
+        <div className="table-scroll">
+          <table className="data-table seller-money-table">
+            <thead><tr><th scope="col">Thời gian</th><th scope="col">Loại</th><th scope="col">Nội dung</th><WalletHistoryHeaders /><th scope="col">Trạng thái</th></tr></thead>
+            <tbody>{transactions.data.map((item) => {
+              const entry = walletHistoryDisplay(item);
+              return <tr key={item.id}>
+                <td>{sellerTransactionDate(item.createdAt)}</td>
+                <td>{entry.purpose}</td>
+                <td>{item.note || "—"}</td>
+                <WalletHistoryCells entry={entry} />
+                <td>{sellerTransactionStatus(item.status)}</td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>
+      </Card>
+    ) : !transactions.error && <Card><NoData title={transactions.loading ? "Đang tải giao dịch…" : "Chưa có giao dịch"} /></Card>}
     <p className="status-note">Khi người mua xác nhận đã nhận hàng, tiền đơn hàng được giải ngân vào ví Seller. <Link href={ROUTES.seller.withdrawals}>Xem yêu cầu rút tiền</Link></p>
   </>;
-
 }
 
 export function SellerWithdrawalsScreen() {
-  return <SellerWithdrawalForm />;
+  return <SellerWithdrawalList />;
 }

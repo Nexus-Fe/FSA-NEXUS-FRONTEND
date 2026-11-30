@@ -14,6 +14,16 @@ export function isCodPaymentMethod(method: string | null | undefined): boolean {
   return (method ?? "").trim().toUpperCase() === "COD";
 }
 
+export function isStripePaymentMethod(method: string | null | undefined): boolean {
+  return (method ?? "").trim().toUpperCase() === "STRIPE";
+}
+
+export function paymentMethodDisplayLabel(method: string | null | undefined): string {
+  if (isCodPaymentMethod(method)) return "Thanh toán khi nhận hàng (COD)";
+  if (isStripePaymentMethod(method)) return "Stripe (Thẻ quốc tế)";
+  return "Ví Nexus";
+}
+
 export function describeBuyerOrderStatus(status: string, paymentMethod?: string | null): string {
   const k = status.replace(/[^a-z]/gi, "").toUpperCase();
   if (k === "PENDINGPAYMENT" && isCodPaymentMethod(paymentMethod)) return "Chờ người bán xác nhận (COD)";
@@ -62,6 +72,21 @@ export function canCompleteOrder(order: RulesOrder, subOrders: readonly RulesSub
 /** `ChangeSubOrderShippingAddressAsync`: refused once shipping has started or the sub-order is finished. */
 export function canChangeAddress(sub: RulesSubOrder): boolean {
   return ["PENDINGPAYMENT", "PAID", "CONFIRMED", "SELLERACCEPTED"].includes(key(sub.status));
+}
+
+/**
+ * Buyer may cancel an individual sub-order only before the seller confirms it and before a shipment/tracking code is created.
+ */
+export function canCancelSubOrder(sub: {
+  status: string;
+  sellerAcceptedAt?: string | null;
+  trackingCode?: string | null;
+}): boolean {
+  return (
+    ["PENDINGPAYMENT", "PAID", "PENDINGCONFIRMATION"].includes(key(sub.status)) &&
+    !sub.sellerAcceptedAt &&
+    !sub.trackingCode
+  );
 }
 
 /** Money text for the dialog that asks to confirm a changed shipping fee. */

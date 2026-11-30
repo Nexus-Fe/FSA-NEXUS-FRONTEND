@@ -12,6 +12,10 @@ export type WalletBalance = {
 export type WalletTransaction = {
   id: string;
   amount: number;
+  balanceBefore?: number | null;
+  balanceAfter?: number | null;
+  balanceDelta?: number | null;
+  paymentMethod?: string | null;
   type: "DEPOSIT" | "PAYMENT" | "REFUND" | string;
   status: string;
   createdAt: string;
@@ -60,9 +64,7 @@ export type ResumeTopupResponse = { transactionId: string; paymentUrl: string; s
 export type WithdrawalRequest = {
   amount: number;
   currency: "VND";
-  bankCode: string;
-  accountNumber: string;
-  accountHolderName: string;
+  bankAccountId: string;
 };
 
 export type WithdrawalResponse = {
@@ -87,7 +89,7 @@ export type WithdrawalSummary = {
   bankName: string;
   maskedAccountNumber: string;
   accountHolderName: string;
-  requestedAt: string;
+  createdAt: string;
   processedAt?: string | null;
   completedAt?: string | null;
   statusReason?: string | null;
@@ -105,8 +107,8 @@ export type AdminWithdrawal = {
   status: WithdrawalStatusName | string;
   bankName: string;
   bankAccountNumber: string;
-  accountHolderName: string;
-  requestedAt: string;
+  bankAccountHolder: string;
+  createdAt: string;
   processedAt?: string | null;
   completedAt?: string | null;
   processedBy?: string | null;
@@ -116,14 +118,12 @@ export type AdminWithdrawal = {
 export type AdminWithdrawalPage = { items: AdminWithdrawal[]; pagination: Pagination };
 
 export type WithdrawalHistoryEntry = {
+  auditId: string;
   action: string;
-  fromStatus?: string | null;
-  toStatus: string;
-  actorId?: string | null;
-  occurredAt: string;
-  reason?: string | null;
-  transferReference?: string | null;
-  verificationEvidence?: string | null;
+  actorUserId?: string | null;
+  oldValues?: string | null;
+  newValues?: string | null;
+  createdAt: string;
 };
 
 export type WithdrawalAction = "Approve" | "Reject" | "StartProcessing" | "Complete" | "Fail" | "ResolveFailed";

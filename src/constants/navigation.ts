@@ -3,12 +3,13 @@ import type { IconName } from "@/components/ui/Icon";
 import type { FeatureKey } from "@/lib/features/feature-flags";
 
 /** `feature`: the entry is shown only while that flag is on, so a menu never points at a screen that is not switched on. */
-export type NavigationItem = { label: string; href: string; icon: IconName; feature?: FeatureKey };
+export type NavigationItem = { label: string; href: string; icon: IconName; feature?: FeatureKey; description?: string };
 
 export type NavigationGroup = {
   id: string;
   label: string;
   icon: IconName;
+  href?: string;
   items: NavigationItem[];
 };
 
@@ -16,19 +17,58 @@ export type NavigationSection =
   | { kind: "item"; item: NavigationItem }
   | { kind: "group"; group: NavigationGroup };
 
-export const buyerNavigation: NavigationItem[] = [
-  { label: "Trang chủ", href: ROUTES.home, icon: "home" },
-  { label: "Sản phẩm", href: ROUTES.catalog.index, icon: "grid" },
-  { label: "Gian hàng", href: ROUTES.catalog.shops, icon: "store" },
-  { label: "Đấu giá trực tiếp", href: ROUTES.auction.index, icon: "gavel" },
-  { label: "Đấu giá của tôi", href: ROUTES.buyer.auctions, icon: "gavel" },
-  { label: "Đơn đấu giá", href: ROUTES.buyer.auctionOrders, icon: "orders" },
-  { label: "Cọc của tôi", href: ROUTES.buyer.deposits, icon: "wallet" },
-  { label: "Hoàn tiền", href: ROUTES.buyer.refunds, icon: "orders", feature: "refunds" },
-  { label: "Theo dõi phiên", href: ROUTES.buyer.watchlist, icon: "gavel" },
-  { label: "Uy tín của tôi", href: ROUTES.buyer.reputation, icon: "users" },
-  { label: "Đăng ký bán hàng", href: ROUTES.buyer.becomeSeller, icon: "warehouse" },
+export const buyerNavigationSections: NavigationSection[] = [
+  {
+    kind: "item",
+    item: { label: "Trang chủ", href: ROUTES.home, icon: "home" },
+  },
+  {
+    kind: "item",
+    item: { label: "Sản phẩm", href: ROUTES.catalog.index, icon: "grid" },
+  },
+  {
+    kind: "item",
+    item: { label: "Gian hàng", href: ROUTES.catalog.shops, icon: "store" },
+  },
+  {
+    kind: "group",
+    group: {
+      id: "buyer-auctions",
+      label: "Đấu giá",
+      icon: "gavel",
+      href: ROUTES.auction.index,
+      items: [
+        { label: "Đấu giá trực tiếp", href: ROUTES.auction.index, icon: "radio", description: "Phiên đang diễn ra và sắp mở" },
+        { label: "Đấu giá của tôi", href: ROUTES.buyer.auctions, icon: "trophy", description: "Phiên đã tham gia và kết quả" },
+        { label: "Theo dõi phiên", href: ROUTES.buyer.watchlist, icon: "eye", description: "Danh sách phiên đang lưu" },
+        { label: "Đơn đấu giá", href: ROUTES.buyer.auctionOrders, icon: "receiptText", description: "Thanh toán và nhận hàng thắng" },
+      ],
+    },
+  },
+  {
+    kind: "group",
+    group: {
+      id: "buyer-transactions",
+      label: "Giao dịch & Uy tín",
+      icon: "wallet",
+      href: ROUTES.buyer.deposits,
+      items: [
+        { label: "Cọc của tôi", href: ROUTES.buyer.deposits, icon: "wallet", description: "Khoản cọc đang giữ và đã hoàn" },
+        { label: "Hoàn tiền", href: ROUTES.buyer.refunds, icon: "rotateCcw", feature: "refunds", description: "Yêu cầu và tiến độ hoàn tiền" },
+        { label: "Uy tín của tôi", href: ROUTES.buyer.reputation, icon: "award", description: "Điểm uy tín và mức cọc áp dụng" },
+        { label: "Báo cáo", href: ROUTES.buyer.reports, icon: "flag", description: "Lịch sử khiếu nại và báo cáo" },
+      ],
+    },
+  },
+  {
+    kind: "item",
+    item: { label: "Đăng ký bán hàng", href: ROUTES.buyer.becomeSeller, icon: "store" },
+  },
 ];
+
+export const buyerNavigation: NavigationItem[] = buyerNavigationSections.flatMap((section) =>
+  section.kind === "item" ? [section.item] : section.group.items,
+);
 
 export const sellerNavigationSections: NavigationSection[] = [
   {
@@ -39,6 +79,7 @@ export const sellerNavigationSections: NavigationSection[] = [
       icon: "package",
       items: [
         { label: "Quản lý sản phẩm", href: ROUTES.seller.products, icon: "package" },
+        { label: "Sản phẩm đấu giá", href: ROUTES.seller.auctionProducts, icon: "gavel" },
         { label: "Quản lý kho", href: ROUTES.seller.inventory, icon: "warehouse" },
         { label: "Hồ sơ gian hàng", href: ROUTES.seller.shop, icon: "store" },
         { label: "Quản lý gian hàng", href: ROUTES.seller.shopManagement, icon: "sliders" },
@@ -78,6 +119,7 @@ export const sellerNavigationSections: NavigationSection[] = [
       icon: "wallet",
       items: [
         { label: "Doanh thu & ví", href: ROUTES.seller.wallet, icon: "wallet" },
+        { label: "Lệnh rút tiền", href: ROUTES.seller.withdrawals, icon: "arrowUp" },
         { label: "Mã giảm giá", href: ROUTES.seller.coupons, icon: "ticket", feature: "vouchers" },
       ],
     },
@@ -120,7 +162,8 @@ export const staffNavigationSections: NavigationSection[] = [
       icon: "package",
       items: [
         { label: "Duyệt người bán", href: ROUTES.staff.sellers, icon: "store" },
-        { label: "Duyệt sản phẩm", href: ROUTES.staff.productModeration, icon: "packageCheck" },
+        { label: "Quản lý sản phẩm", href: ROUTES.staff.productModeration, icon: "packageCheck" },
+        { label: "Quản lý kho", href: ROUTES.staff.warehouses, icon: "warehouse" },
       ],
     },
   },
@@ -226,6 +269,8 @@ export const adminNavigationSections: NavigationSection[] = [
       label: "Đấu giá & Khuyến mãi",
       icon: "gavel",
       items: [
+        { label: "Phiên đấu giá", href: ROUTES.admin.auctions, icon: "gavel" },
+        { label: "Sản phẩm đấu giá", href: ROUTES.admin.auctionProducts, icon: "package" },
         { label: "Giám sát đấu giá", href: ROUTES.admin.auctions, icon: "gavel" },
         { label: "Vận hành đấu giá", href: ROUTES.admin.auctionOps, icon: "activity" },
         { label: "Cài đặt đấu giá", href: ROUTES.admin.auctionConfigs, icon: "slidersHorizontal" },

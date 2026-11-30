@@ -1,13 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { TimeControlsPanel } from "./TimeControlsPanel";
 import { AuctionOpsActions } from "./AuctionOpsActions";
 import { describeAuctionPriceFailure, parseOptionalAmount, reserveRestrictionText, validateAuctionPrices } from "./auction-prices";
-import { SellerReserveApprovalPanel } from "./SellerReserveApprovalPanel";
-import { mayAnswerBelowReserve } from "./reserve-approval";
-import { useParams, useRouter } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
-import { Badge, ButtonLink, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
+import { Badge, ButtonLink, Card, clickableRowProps, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { BackendImage, ThumbnailBox } from "@/components/ui/BackendImage";
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
 import { ROUTES } from "@/constants/routes";
@@ -17,11 +16,12 @@ import { catalogService } from "@/features/catalog";
 import { useSession } from "@/components/auth/SessionProvider";
 import { sellerService } from "@/features/seller";
 import { SellerAuctionStats } from "./SellerAuctionStats";
-import { AuctionOrderSellerActions } from "./AuctionOrderSellerActions";
 import { AuctionBidLeaderboard } from "./AuctionBidLeaderboard";
 import { auctionService } from "./services/auction.service";
 import { isEditableBeforeStart } from "./contract";
 import { dateText, message, PaginationBar, StatusFilter, statusLabel, normalizeAuctionStatus, auctionStatusTone } from "./AuctionPages";
+import { useAuctionRealtime } from "./use-auction-realtime";
+import { refreshIntervalMs } from "./realtime-rules";
 import { isAuctionId } from "./validation";
 import type { AuctionStatus, AuctionSummary } from "./types";
 
@@ -56,7 +56,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
       <PageHeading
         title={role === "seller" ? "Quản lý phiên đấu giá" : role === "staff" ? "Giám sát đấu giá" : "Quản lý đấu giá"}
         description={role === "seller" ? "Quản lý và tạo mới các phiên đấu giá cho sản phẩm của gian hàng bạn." : "Theo dõi danh sách và trạng thái các phiên đấu giá toàn sàn."}
-        action={role === "seller" ? <div className="action-row"><ButtonLink href={ROUTES.seller.newAuctionProduct} variant="secondary">Tạo sản phẩm đấu giá</ButtonLink><ButtonLink href={ROUTES.seller.newAuction}>+ Tạo phiên đấu giá</ButtonLink></div> : undefined}
+        action={role === "seller" ? <div className="action-row"><ButtonLink href={ROUTES.seller.auctionProducts} variant="secondary">Sản phẩm đấu giá</ButtonLink><ButtonLink href={ROUTES.seller.newAuctionProduct} variant="secondary">+ Tạo SP đấu giá</ButtonLink><ButtonLink href={ROUTES.seller.newAuction}>+ Tạo phiên đấu giá</ButtonLink></div> : undefined}
       />
       {role === "seller" && user?.id && (
         <Card className="card-pad">
@@ -114,14 +114,17 @@ export function OperationsListScreen({ role }: { role: Role }) {
             <table className="data-table auction-operations-table">
               <thead>
                 <tr>
-                  <th style={{ width: 64 }}>Ảnh</th><th>Sản phẩm</th><th>Trạng thái</th><th>Giá hiện tại</th><th>Lượt đặt giá</th><th>Kết thúc</th><th>Thao tác</th>
+                  <th style={{ width: 64 }}>Ảnh</th><th>Sản phẩm</th><th>Trạng thái</th>
+                  {role === "seller" && <><th>Bắt đầu</th><th>Giá khởi điểm</th></>}
+                  <th>{role === "seller" ? "Giá cao nhất hiện tại" : "Giá hiện tại"}</th><th>Lượt đặt giá</th><th>Kết thúc</th>
+                  {role !== "seller" && <th>Thao tác</th>}
                 </tr>
               </thead>
               <tbody>
                 {resource.data.items.map((auction: AuctionSummary) => {
                   const end = formatTimeAndDate(auction.scheduledEndAt);
                   return (
-                    <tr key={auction.auctionId}>
+                    <tr key={auction.auctionId} {...(role === "seller" ? clickableRowProps(() => router.push(detailHref(role, auction.auctionId)), "Xem chi tiết phiên") : {})}>
                       <td>
                         <ThumbnailBox
                           src={resolveImageUrl(auction.primaryImageUrl)}
@@ -130,7 +133,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
                       </td>
                       <td style={{ wordBreak: "break-word", whiteSpace: "normal", lineHeight: 1.45 }}>
                         <strong style={{ display: "block", color: "var(--text)" }}>
-                          <TruncatedText text={auction.productName ?? "Sản phẩm chưa có tên"} label="Sản phẩm đấu giá" maxWidth={240} />
+                          {role === "seller" ? <Link href={detailHref(role, auction.auctionId)}>{auction.productName ?? "Sản phẩm chưa có tên"}</Link> : <TruncatedText text={auction.productName ?? "Sản phẩm chưa có tên"} label="Sản phẩm đấu giá" maxWidth={240} />}
                         </strong>
                       </td>
                       <td>
@@ -138,8 +141,10 @@ export function OperationsListScreen({ role }: { role: Role }) {
                           {statusLabel(auction.status)}
                         </Badge>
                       </td>
+                      {role === "seller" && <><td>{dateText(auction.scheduledStartAt)}</td><td>{formatMoney(auction.startPriceAmount)}</td></>}
                       <td style={{ fontWeight: 600 }}>
-                        {formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}
+                        {role === "seller" && (!auction.bidCount || auction.currentPriceAmount == null)
+                          ? "—" : formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}
                       </td>
                       <td style={{ textAlign: "center" }}>{auction.bidCount}</td>
                       <td>
@@ -148,7 +153,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
                           <span style={{ fontSize: "12px", color: "var(--muted)" }}>{end.date}</span>
                         </div>
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      {role !== "seller" && <td style={{ textAlign: "right" }}>
                         <ButtonLink
                           href={detailHref(role, auction.auctionId)}
                           small
@@ -156,7 +161,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
                         >
                           Mở phiên
                         </ButtonLink>
-                      </td>
+                      </td>}
                     </tr>
                   );
                 })}
@@ -190,8 +195,33 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [refreshSignal, setRefreshSignal] = useState(0);
   const auction = detail.data;
   const isPrivileged = role === "admin";
+
+  const reloadDetail = detail.reload;
+  const reloadHistory = history.reload;
+  const reloadSaga = saga.reload;
+  const refreshAuction = useCallback(() => {
+    reloadDetail();
+    reloadHistory();
+    if (role === "admin") reloadSaga();
+    setRefreshSignal((current) => current + 1);
+  }, [role, reloadDetail, reloadHistory, reloadSaga]);
+
+  const realtime = useAuctionRealtime(isAuctionId(id) ? id : null, {
+    onBid: refreshAuction,
+    onStatusChanged: refreshAuction,
+    onCancelled: refreshAuction,
+  });
+  const liveConnected = realtime === "connected";
+  useEffect(() => {
+    if (!isAuctionId(id)) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") refreshAuction();
+    }, refreshIntervalMs(liveConnected));
+    return () => window.clearInterval(timer);
+  }, [id, liveConnected, refreshAuction]);
 
   async function cancel() {
     if (isPrivileged && !reason.trim()) {
@@ -206,8 +236,7 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
       else await auctionService.forceCancel(id, reason.trim());
       setSaved(isPrivileged ? "Đã cưỡng chế hủy phiên." : "Đã hủy phiên.");
       setConfirmCancel(false);
-      detail.reload();
-      history.reload();
+      refreshAuction();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không thể cưỡng chế hủy phiên.");
     } finally {
@@ -231,8 +260,8 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
           </ButtonLink>
         }
       />
-      {(role === "admin" || role === "staff") && auction && <AuctionOpsActions auctionId={id} status={auction.status} onChanged={() => { detail.reload(); history.reload(); }} />}
-      {role === "admin" && auction && <TimeControlsPanel auctionId={id} status={auction.status} onApplied={() => { detail.reload(); history.reload(); }} />}
+      {(role === "admin" || role === "staff") && auction && <AuctionOpsActions auctionId={id} status={auction.status} refreshSignal={refreshSignal} onChanged={refreshAuction} />}
+      {role === "admin" && auction && <TimeControlsPanel auctionId={id} status={auction.status} onApplied={refreshAuction} />}
       {(role === "admin" || role === "staff") && <div className="portal-page-actions"><ButtonLink href={`/${role}/auctions/${encodeURIComponent(id)}/deposits`} variant="secondary">Xem cọc và đối soát</ButtonLink></div>}
       {role === "seller" && normalizeAuctionStatus(auction?.status ?? "") === "PENDING_APPROVAL" && (
         <p className="notice" role="status">Phiên đấu giá đang chờ Admin/Staff duyệt. Phiên sẽ tự động chuyển sang Sắp diễn ra sau khi được duyệt.</p>
@@ -245,7 +274,7 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
       {detail.error && <p className="notice" role="alert">{message(detail.error)}</p>}
       {error && <p className="notice" role="alert">{error}</p>}
       {saved && <p className="form-success" role="status">{saved}</p>}
-      {detail.loading ? (
+      {detail.loading && !auction ? (
         <NoData title="Đang tải phiên…" />
       ) : auction ? (
         <div className="auction-operations-detail">
@@ -281,9 +310,9 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
               </div>
             </Card>
 
-            <AuctionBidLeaderboard auctionId={id} />
+            <AuctionBidLeaderboard auctionId={id} refreshSignal={refreshSignal} />
             {/* Lịch sử đặt giá */}
-            <SellerBidHistory id={id} />
+            <SellerBidHistory id={id} refreshSignal={refreshSignal} />
 
             {/* Lịch sử chuyển trạng thái */}
             <Card className="card-pad">
@@ -487,16 +516,20 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
   );
 }
 
-export function SellerAuctionResultScreen() { const id = String(useParams<{ id: string }>().id ?? ""); const resource = useApiResource(isAuctionId(id) ? `seller-result:${id}` : null, (signal) => auctionService.result(id, signal).then((response) => response.data)); const result = resource.data; return <div className="auction-surface"><PageHeading title="Kết quả phiên đấu giá" description={`Phiên ${id}`} />{resource.error && <p role="alert" className="notice">{message(resource.error)}</p>}{resource.loading ? <NoData title="Đang tải kết quả…" /> : result ? <><Card className="card-pad"><Badge tone={auctionStatusTone(result.status)}>{statusLabel(result.status)}</Badge><h2>{result.hasWinner ? "Đã xác định người thắng" : "Chưa có người thắng"}</h2><div className="info-row"><span>Người thắng</span><strong>{result.winnerDisplayName ?? result.winnerId ?? "—"}</strong></div><div className="info-row"><span>Giá cuối</span><strong>{formatMoney(result.finalPriceAmount)}</strong></div><div className="info-row"><span>Đơn hàng</span><strong>{result.orderId ?? "Chưa có"}</strong></div><div className="info-row"><span>Hạn thanh toán</span><strong>{dateText(result.paymentDeadlineAt)}</strong></div><ButtonLink href={ROUTES.seller.auction(id)} variant="secondary">Về chi tiết phiên</ButtonLink></Card>{mayAnswerBelowReserve(result) && <SellerReserveApprovalPanel auctionId={id} deadline={result.settlement?.sellerApprovalDeadlineAt} onAnswered={resource.reload} />}{result.orderId && <Card className="card-pad"><AuctionOrderSellerActions orderId={result.orderId} /></Card>}</> : <NoData title="Chưa có kết quả" />}</div>; }
+export { SellerAuctionResultScreen } from "./SellerAuctionResultScreen";
 
-function SellerBidHistory({ id }: { id: string }) {
+function SellerBidHistory({ id, refreshSignal }: { id: string; refreshSignal?: number }) {
   const [page, setPage] = useState(1);
   const bids = useApiResource(`seller-bids:${id}:${page}`, (signal) => auctionService.bids(id, page, signal).then((response) => response.data));
+  const reloadBids = bids.reload;
+  useEffect(() => {
+    if (refreshSignal && refreshSignal > 0) reloadBids();
+  }, [refreshSignal, reloadBids]);
   return <Card className="card-pad">
     <h2>Lịch sử từng lượt đặt giá</h2>
     <p className="auction-history-note">Một người có thể có nhiều lượt trong lịch sử; bảng xếp hạng phía trên chỉ giữ một vị trí cho mỗi người.</p>
     {bids.error && <p role="alert" className="notice">{message(bids.error)}</p>}
-    {bids.loading ? <NoData title="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>#</th><th>Người đặt</th><th>Giá đặt</th><th>Trạng thái</th><th>Thời điểm</th></tr></thead><tbody>{bids.data.items.map((bid) => <tr key={bid.bidId}><td>{bid.sequenceNo}</td><td><strong>{bid.bidderDisplayName}</strong></td><td>{formatMoney(bid.amount)}</td><td><Badge tone={bid.isInvalidated ? "red" : bid.isWinning ? "green" : "slate"}>{bid.isInvalidated ? "Không hợp lệ" : bid.isWinning ? "Dẫn đầu" : bid.isOutbid ? "Đã bị vượt" : "Hợp lệ"}</Badge></td><td>{dateText(bid.placedAt)}</td></tr>)}</tbody></table></div> : <NoData title="Chưa có lượt đặt giá" />}
+    {bids.loading && !bids.data ? <NoData title="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>#</th><th>Người đặt</th><th>Giá đặt</th><th>Trạng thái</th><th>Thời điểm</th></tr></thead><tbody>{bids.data.items.map((bid) => <tr key={bid.bidId}><td>{bid.sequenceNo}</td><td><strong>{bid.bidderDisplayName}</strong></td><td>{formatMoney(bid.amount)}</td><td><Badge tone={bid.isInvalidated ? "red" : bid.isWinning ? "green" : "slate"}>{bid.isInvalidated ? "Không hợp lệ" : bid.isWinning ? "Dẫn đầu" : bid.isOutbid ? "Đã bị vượt" : "Hợp lệ"}</Badge></td><td>{dateText(bid.placedAt)}</td></tr>)}</tbody></table></div> : <NoData title="Chưa có lượt đặt giá" />}
     <PaginationBar pagination={bids.data?.pagination} page={page} setPage={setPage} />
   </Card>;
 }
@@ -575,6 +608,8 @@ function defaultAuctionWindow(): { start: string; end: string } {
 const emptySubscribe = () => () => {};
 export function SellerAuctionEditorScreen({ edit = false, recreate = false }: { edit?: boolean; recreate?: boolean }) {
   const id = String(useParams<{ id?: string }>().id ?? ""); const router = useRouter(); const { user } = useSession();
+  const searchParams = useSearchParams();
+  const preselectedProductId = searchParams.get("productId") ?? "";
   const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const detail = useApiResource((edit || recreate) && isAuctionId(id) ? `edit-auction:${id}` : null, (signal) => auctionService.detail(id, signal).then((response) => response.data.data));
   const products = useApiResource(!edit && !recreate ? "seller-auction-products" : null, (signal) => catalogService.listSellerAuctionProducts("", signal).then((response) => response.data.items.filter((product) => product.status.toUpperCase() === "ACTIVE")));
@@ -588,7 +623,7 @@ export function SellerAuctionEditorScreen({ edit = false, recreate = false }: { 
     scheduledEndAt?: string;
     reservePriceAmount: string;
     buyNowPriceAmount: string;
-  }>({ productId: "", skuId: "", startPriceAmount: "", bidStepAmount: "", reservePriceAmount: "", buyNowPriceAmount: "" });
+  }>({ productId: preselectedProductId, skuId: "", startPriceAmount: "", bidStepAmount: "", reservePriceAmount: "", buyNowPriceAmount: "" });
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
   const defaultWindow = useMemo(() => (isClient && !edit && !recreate ? defaultAuctionWindow() : null), [isClient, edit, recreate]);
   // The reserve price may be locked after three declines in a row; the seller sees why instead of a refusal after sending.
@@ -604,13 +639,26 @@ export function SellerAuctionEditorScreen({ edit = false, recreate = false }: { 
     scheduledEndAt: baseFields.scheduledEndAt ?? defaultWindow?.end ?? "",
   };
   const selectedProduct = useApiResource(!edit && !recreate && fields.productId ? `auction-product:${fields.productId}` : null, (signal) => catalogService.getAuctionProduct(fields.productId, signal).then((response) => response.data));
+
+  const autoSkuId = useMemo(() => {
+    if (baseFields.skuId) return baseFields.skuId;
+    const activeVariant = selectedProduct.data?.variants?.find((v) => v.status?.toUpperCase() === "ACTIVE")
+      ?? selectedProduct.data?.variants?.[0];
+    return activeVariant?.variantId ?? "";
+  }, [baseFields.skuId, selectedProduct.data]);
+
+  const resolvedFields = {
+    ...fields,
+    skuId: fields.skuId || autoSkuId,
+  };
+
   const productIsOwned = Boolean(selectedProduct.data && user && [user.id, sellerProfile.data?.shopId].includes(selectedProduct.data.sellerId) && selectedProduct.data.saleType.toUpperCase() === "AUCTION" && selectedProduct.data.status.toUpperCase() === "ACTIVE");
   const set = (key: keyof typeof form, value: string) => setForm((previous) => ({ ...(initial && !previous.productId ? initial : previous), [key]: value }));
-  async function submit(event: FormEvent) { event.preventDefault(); if (!edit && !recreate && user?.reputationScore !== undefined && user.reputationScore < 50) { setError("Điểm uy tín Seller phải đạt tối thiểu 50."); return; } if (!edit && !recreate && (!productIsOwned || !selectedProduct.data?.variants.some((variant) => variant.variantId === fields.skuId && variant.status.toUpperCase() === "ACTIVE"))) { setError("Sản phẩm/SKU phải thuộc gian hàng của bạn và đang hoạt động."); return; } const start = new Date(fields.scheduledStartAt); const end = new Date(fields.scheduledEndAt); if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) { setError("Thời gian bắt đầu/kết thúc không hợp lệ (kết thúc phải sau bắt đầu)."); return; } if (Number(fields.startPriceAmount) < 0 || Number(fields.bidStepAmount) <= 0) { setError("Giá khởi điểm và bước giá không hợp lệ."); return; } const reserve = reserveLocked ? null : parseOptionalAmount(fields.reservePriceAmount); const buyNow = parseOptionalAmount(fields.buyNowPriceAmount); const priceProblem = validateAuctionPrices({ start: Number(fields.startPriceAmount), reserve: reserve ?? storedPricing.data?.reservePriceAmount ?? null, buyNow: buyNow ?? storedPricing.data?.buyNowPriceAmount ?? null }); if (priceProblem) { setError(priceProblem); return; } setBusy(true); setError(""); try { const body = { startPriceAmount: Number(fields.startPriceAmount), bidStepAmount: Number(fields.bidStepAmount), scheduledStartAt: start.toISOString(), scheduledEndAt: end.toISOString(), ...(reserve != null ? { reservePriceAmount: reserve } : {}), ...(buyNow != null ? { buyNowPriceAmount: buyNow } : {}) }; if (edit) { await auctionService.update(id, body); router.push(ROUTES.seller.auction(id)); } else if (recreate) { const response = await auctionService.recreate(id, body); router.push(ROUTES.seller.auction(response.data.auctionId)); } else { const response = await auctionService.create({ skuId: fields.skuId, ...body }); router.push(ROUTES.seller.auction(response.data.auctionId)); } } catch (cause) { setError(describeAuctionPriceFailure(cause) ?? message(cause as Error)); } finally { setBusy(false); } }
+  async function submit(event: FormEvent) { event.preventDefault(); if (!edit && !recreate && user?.reputationScore !== undefined && user.reputationScore < 50) { setError("Điểm uy tín Seller phải đạt tối thiểu 50."); return; } if (!edit && !recreate && (!productIsOwned || !selectedProduct.data?.variants.some((variant) => variant.variantId === resolvedFields.skuId && variant.status.toUpperCase() === "ACTIVE"))) { setError("Sản phẩm/SKU phải thuộc gian hàng của bạn và đang hoạt động."); return; } const start = new Date(resolvedFields.scheduledStartAt); const end = new Date(resolvedFields.scheduledEndAt); if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) { setError("Thời gian bắt đầu/kết thúc không hợp lệ (kết thúc phải sau bắt đầu)."); return; } if (Number(resolvedFields.startPriceAmount) < 0 || Number(resolvedFields.bidStepAmount) <= 0) { setError("Giá khởi điểm và bước giá không hợp lệ."); return; } const reserve = reserveLocked ? null : parseOptionalAmount(resolvedFields.reservePriceAmount); const buyNow = parseOptionalAmount(resolvedFields.buyNowPriceAmount); const priceProblem = validateAuctionPrices({ start: Number(resolvedFields.startPriceAmount), reserve: reserve ?? storedPricing.data?.reservePriceAmount ?? null, buyNow: buyNow ?? storedPricing.data?.buyNowPriceAmount ?? null }); if (priceProblem) { setError(priceProblem); return; } setBusy(true); setError(""); try { const body = { startPriceAmount: Number(resolvedFields.startPriceAmount), bidStepAmount: Number(resolvedFields.bidStepAmount), scheduledStartAt: start.toISOString(), scheduledEndAt: end.toISOString(), ...(reserve != null ? { reservePriceAmount: reserve } : {}), ...(buyNow != null ? { buyNowPriceAmount: buyNow } : {}) }; if (edit) { await auctionService.update(id, body); router.push(ROUTES.seller.auction(id)); } else if (recreate) { const response = await auctionService.recreate(id, body); router.push(ROUTES.seller.auction(response.data.auctionId)); } else { const response = await auctionService.create({ skuId: resolvedFields.skuId, ...body }); router.push(ROUTES.seller.auction(response.data.auctionId)); } } catch (cause) { setError(describeAuctionPriceFailure(cause) ?? message(cause as Error)); } finally { setBusy(false); } }
   if (edit && detail.data && !isEditableBeforeStart(detail.data.status)) return <NoData title="Chỉ phiên chờ duyệt hoặc chưa bắt đầu mới được sửa" />;
   if (recreate && detail.data && normalizeAuctionStatus(detail.data.status) !== "FAILED") return <NoData title="Chỉ phiên không thành công mới được tạo lại" />;
   const editingPendingApproval = edit && normalizeAuctionStatus(detail.data?.status) === "PENDING_APPROVAL";
-  return <div className="auction-surface"><PageHeading title={edit ? "Sửa phiên đấu giá" : recreate ? "Tạo lại phiên đấu giá" : "Tạo phiên đấu giá"} description={`Điểm uy tín Seller tối thiểu: 50${user?.reputationScore !== undefined ? ` · Điểm hiện tại: ${user.reputationScore}` : ""}.`} />{editingPendingApproval && <p className="notice" role="status">Phiên đang chờ Admin/Staff duyệt trước khi mở lịch chạy. Nếu đã quá giờ bắt đầu dự kiến, hãy cập nhật lại lịch sang tương lai để Admin/Staff có thể duyệt.</p>}{detail.error && <p className="notice" role="alert">{message(detail.error)}</p>}{products.error && <p className="notice" role="alert">{message(products.error)}</p>}{sellerProfile.error && <p className="notice" role="alert">Không tải được hồ sơ gian hàng: {message(sellerProfile.error)}</p>}{selectedProduct.error && <p className="notice" role="alert">{message(selectedProduct.error)}</p>}{selectedProduct.data && !productIsOwned && !sellerProfile.loading && <p className="notice" role="alert">Sản phẩm không thuộc gian hàng của bạn hoặc chưa hoạt động.</p>}{error && <p className="notice" role="alert">{error}</p>}{(edit || recreate) && detail.loading ? <NoData title="Đang tải phiên…" /> : <form onSubmit={(event) => void submit(event)}><Card className="card-pad"><div className="form-grid">{!edit && !recreate && <><label className="field-wrap">Sản phẩm<select className="select-field" required value={fields.productId} onChange={(event) => { setForm((previous) => ({ ...previous, productId: event.target.value, skuId: "" })); }}><option value="">Chọn sản phẩm</option>{products.data?.map((product) => <option value={product.productId} key={product.productId}>{product.name}</option>)}</select></label><label className="field-wrap">SKU<select className="select-field" required value={fields.skuId} onChange={(event) => set("skuId", event.target.value)}><option value="">Chọn SKU</option>{selectedProduct.data?.variants?.filter((variant) => variant.status.toUpperCase() === "ACTIVE").map((variant) => <option key={variant.variantId} value={variant.variantId}>{variant.name || variant.skuCode}</option>)}</select></label></>}<label className="field-wrap">Giá khởi điểm<input className="field" type="number" min="0" required value={fields.startPriceAmount} onChange={(event) => set("startPriceAmount", event.target.value)} /></label><label className="field-wrap">Bước giá<input className="field" type="number" min="1" required value={fields.bidStepAmount} onChange={(event) => set("bidStepAmount", event.target.value)} /></label><label className="field-wrap">Giá sàn (bí mật, tùy chọn)<input className="field" type="number" min="0" step="0.01" disabled={reserveLocked} value={fields.reservePriceAmount} onChange={(event) => set("reservePriceAmount", event.target.value)} /><small>{reserveLocked ? reserveRestrictionText(reserveStatus.data?.reserveRestrictedUntil) : edit ? `Để trống = giữ nguyên giá sàn đã đặt (không thể xóa giá sàn).${storedPricing.data ? (storedPricing.data.reservePriceAmount != null ? ` Giá sàn hiện tại: ${formatMoney(storedPricing.data.reservePriceAmount)}.` : " Phiên này chưa có giá sàn.") : ""}` : recreate ? "Giá sàn của phiên mới. Để trống nếu không dùng; không tự giữ giá sàn của phiên cũ." : "Để trống nếu không dùng giá sàn."}</small></label><label className="field-wrap">Giá mua ngay (tùy chọn)<input className="field" type="number" min="0" step="0.01" value={fields.buyNowPriceAmount} onChange={(event) => set("buyNowPriceAmount", event.target.value)} /><small>{edit ? `Để trống = giữ nguyên giá mua ngay đã đặt (không thể xóa).${storedPricing.data?.buyNowPriceAmount != null ? ` Hiện tại: ${formatMoney(storedPricing.data.buyNowPriceAmount)}.` : ""}` : recreate ? "Giá mua ngay của phiên mới. Để trống nếu không dùng." : "Để trống nếu không dùng Mua ngay."}</small></label><label className="field-wrap">Bắt đầu<input className="field" type="datetime-local" required value={fields.scheduledStartAt} onChange={(event) => set("scheduledStartAt", event.target.value)} />{fields.scheduledStartAt && <small>Hiển thị theo giờ VN: {dateText(fields.scheduledStartAt)}</small>}</label><label className="field-wrap">Kết thúc<input className="field" type="datetime-local" required value={fields.scheduledEndAt} onChange={(event) => set("scheduledEndAt", event.target.value)} />{fields.scheduledEndAt && <small>Hiển thị theo giờ VN: {dateText(fields.scheduledEndAt)}</small>}</label></div><div className="action-row"><button className="button button-primary" disabled={busy || (!edit && !recreate && (!products.data?.length || !productIsOwned || !fields.skuId || (user?.reputationScore !== undefined && user.reputationScore < 50)))}>{edit ? "Lưu thay đổi" : recreate ? "Tạo lại phiên" : "Tạo phiên"}</button><ButtonLink href={ROUTES.seller.auctions} variant="secondary">Hủy</ButtonLink></div></Card></form>}</div>;
+  return <div className="auction-surface"><PageHeading title={edit ? "Sửa phiên đấu giá" : recreate ? "Tạo lại phiên đấu giá" : "Tạo phiên đấu giá"} description={`Điểm uy tín Seller tối thiểu: 50${user?.reputationScore !== undefined ? ` · Điểm hiện tại: ${user.reputationScore}` : ""}.`} />{editingPendingApproval && <p className="notice" role="status">Phiên đang chờ Admin/Staff duyệt trước khi mở lịch chạy. Nếu đã quá giờ bắt đầu dự kiến, hãy cập nhật lại lịch sang tương lai để Admin/Staff có thể duyệt.</p>}{detail.error && <p className="notice" role="alert">{message(detail.error)}</p>}{products.error && <p className="notice" role="alert">{message(products.error)}</p>}{sellerProfile.error && <p className="notice" role="alert">Không tải được hồ sơ gian hàng: {message(sellerProfile.error)}</p>}{selectedProduct.error && <p className="notice" role="alert">{message(selectedProduct.error)}</p>}{selectedProduct.data && !productIsOwned && !sellerProfile.loading && <p className="notice" role="alert">Sản phẩm không thuộc gian hàng của bạn hoặc chưa hoạt động.</p>}{error && <p className="notice" role="alert">{error}</p>}{(edit || recreate) && detail.loading ? <NoData title="Đang tải phiên…" /> : <form onSubmit={(event) => void submit(event)}><Card className="card-pad"><div className="form-grid">{!edit && !recreate && <><label className="field-wrap">Sản phẩm<select className="select-field" required value={resolvedFields.productId} onChange={(event) => { setForm((previous) => ({ ...previous, productId: event.target.value, skuId: "" })); }}><option value="">Chọn sản phẩm</option>{products.data?.map((product) => <option value={product.productId} key={product.productId}>{product.name}</option>)}</select></label><label className="field-wrap">SKU<select className="select-field" required value={resolvedFields.skuId} onChange={(event) => set("skuId", event.target.value)}><option value="">Chọn SKU</option>{selectedProduct.data?.variants?.filter((variant) => variant.status.toUpperCase() === "ACTIVE").map((variant) => <option key={variant.variantId} value={variant.variantId}>{variant.name || variant.skuCode}</option>)}</select></label></>}<label className="field-wrap">Giá khởi điểm<input className="field" type="number" min="0" required value={resolvedFields.startPriceAmount} onChange={(event) => set("startPriceAmount", event.target.value)} /></label><label className="field-wrap">Bước giá<input className="field" type="number" min="1" required value={resolvedFields.bidStepAmount} onChange={(event) => set("bidStepAmount", event.target.value)} /></label><label className="field-wrap">Giá sàn (bí mật, tùy chọn)<input className="field" type="number" min="0" step="0.01" disabled={reserveLocked} value={resolvedFields.reservePriceAmount} onChange={(event) => set("reservePriceAmount", event.target.value)} /><small>{reserveLocked ? reserveRestrictionText(reserveStatus.data?.reserveRestrictedUntil) : edit ? `Để trống = giữ nguyên giá sàn đã đặt (không thể xóa giá sàn).${storedPricing.data ? (storedPricing.data.reservePriceAmount != null ? ` Giá sàn hiện tại: ${formatMoney(storedPricing.data.reservePriceAmount)}.` : " Phiên này chưa có giá sàn.") : ""}` : recreate ? "Giá sàn của phiên mới. Để trống nếu không dùng; không tự giữ giá sàn của phiên cũ." : "Để trống nếu không dùng giá sàn."}</small></label><label className="field-wrap">Giá mua ngay (tùy chọn)<input className="field" type="number" min="0" step="0.01" value={resolvedFields.buyNowPriceAmount} onChange={(event) => set("buyNowPriceAmount", event.target.value)} /><small>{edit ? `Để trống = giữ nguyên giá mua ngay đã đặt (không thể xóa).${storedPricing.data?.buyNowPriceAmount != null ? ` Hiện tại: ${formatMoney(storedPricing.data.buyNowPriceAmount)}.` : ""}` : recreate ? "Giá mua ngay của phiên mới. Để trống nếu không dùng." : "Để trống nếu không dùng Mua ngay."}</small></label><label className="field-wrap">Bắt đầu<input className="field" type="datetime-local" required value={resolvedFields.scheduledStartAt} onChange={(event) => set("scheduledStartAt", event.target.value)} />{resolvedFields.scheduledStartAt && <small>Hiển thị theo giờ VN: {dateText(resolvedFields.scheduledStartAt)}</small>}</label><label className="field-wrap">Kết thúc<input className="field" type="datetime-local" required value={resolvedFields.scheduledEndAt} onChange={(event) => set("scheduledEndAt", event.target.value)} />{resolvedFields.scheduledEndAt && <small>Hiển thị theo giờ VN: {dateText(resolvedFields.scheduledEndAt)}</small>}</label></div><div className="action-row"><button className="button button-primary" disabled={busy || (!edit && !recreate && (!products.data?.length || !productIsOwned || !resolvedFields.skuId || (user?.reputationScore !== undefined && user.reputationScore < 50)))}>{edit ? "Lưu thay đổi" : recreate ? "Tạo lại phiên" : "Tạo phiên"}</button><ButtonLink href={ROUTES.seller.auctions} variant="secondary">Hủy</ButtonLink></div></Card></form>}</div>;
 }
 
 

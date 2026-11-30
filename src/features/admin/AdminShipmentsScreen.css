@@ -568,6 +568,50 @@
   white-space: nowrap;
 }
 
+/* Current Shipment Status Card */
+.admin-shipment-status-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface-soft, rgba(0, 0, 0, 0.02));
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 14px;
+}
+
+.admin-shipment-status-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .admin-shipment-status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .admin-shipment-status-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.admin-shipment-status-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.admin-shipment-status-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+
 /* Modals */
 .modal-panel.admin-shipment-modal {
   width: min(100%, 760px);

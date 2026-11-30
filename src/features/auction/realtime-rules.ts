@@ -27,3 +27,92 @@ export function refreshIntervalMs(connected: boolean): number {
 export function extensionChanged(previousCount: number, event: Pick<BidPlacedEvent, "extensionCount">): boolean {
   return event.extensionCount > previousCount;
 }
+
+/** Minimum valid next bid matching BE `BidRules.MinNextBid`: `(currentPrice ?? startPrice) + bidStep`. */
+export function minNextBidAmount(
+  startPrice: number,
+  bidStep: number,
+  currentPrice: number | null | undefined,
+): number {
+  return (currentPrice ?? startPrice) + bidStep;
+}
+
+/** Quick-bid options (+1, +2, +5 bid steps from the current price, or from startPrice on the first bid). */
+export function quickBidChoices(
+  startPrice: number,
+  bidStep: number,
+  currentPrice: number | null | undefined,
+): { label: string; value: number }[] {
+  const base = currentPrice ?? startPrice;
+  return [
+    { label: "+1 bước giá", value: base + bidStep },
+    { label: "+2 bước giá", value: base + 2 * bidStep },
+    { label: "+5 bước giá", value: base + 5 * bidStep },
+  ];
+}
+
+export const QUICK_BID_STEPS = [1, 2, 5, 10] as const;
+
+export function parsePositiveBidInput(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return Number.isSafeInteger(value) ? value : null;
+}
+
+/**
+ * Accumulates quick-bid steps onto the current draft amount when it is already >= basePrice,
+ * or starts from basePrice + stepsToAdd * bidStep otherwise.
+ */
+export function accumulateQuickBid({
+  currentInputAmount,
+  basePrice,
+  bidStep,
+  stepsToAdd,
+}: {
+  currentInputAmount: number | null | undefined;
+  basePrice: number;
+  bidStep: number;
+  stepsToAdd: number;
+}): number {
+  const anchor =
+    currentInputAmount != null && Number.isFinite(currentInputAmount) && currentInputAmount >= basePrice
+      ? currentInputAmount
+      : basePrice;
+  return anchor + stepsToAdd * bidStep;
+}
+
+export type BidIncrementSummary = {
+  addedAmount: number;
+  steps: number;
+  isExactStep: boolean;
+  stepsLabel: string;
+};
+
+/** Describes how many bid steps and how much VND the current draft bid adds above basePrice. */
+export function describeBidIncrement({
+  inputAmount,
+  basePrice,
+  bidStep,
+}: {
+  inputAmount: number | null | undefined;
+  basePrice: number;
+  bidStep: number;
+}): BidIncrementSummary | null {
+  if (inputAmount == null || !Number.isFinite(inputAmount) || inputAmount <= basePrice) return null;
+  const addedAmount = inputAmount - basePrice;
+  if (bidStep <= 0) {
+    return { addedAmount, steps: 0, isExactStep: false, stepsLabel: "Tùy chỉnh" };
+  }
+  const isExactStep = addedAmount % bidStep === 0;
+  const steps = addedAmount / bidStep;
+  const formattedSteps = isExactStep
+    ? String(steps)
+    : new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 }).format(steps);
+  return {
+    addedAmount,
+    steps,
+    isExactStep,
+    stepsLabel: isExactStep ? `+${formattedSteps} bước giá` : `~+${formattedSteps} bước giá`,
+  };
+}

@@ -15,14 +15,15 @@ type PanelProps = {
   selectedCodes: string[];
   disabled?: boolean;
   cashOnDelivery?: boolean;
+  alwaysShow?: boolean;
   onChange: (codes: string[]) => void;
   onVouchersChange?: (vouchers: VoucherCalcInput[]) => void;
 };
 
-/** Real vouchers for the checkout. Shown only while the `vouchers` feature is on; the back end decides what is valid. */
+/** Real vouchers for the checkout. Shown when the `vouchers` feature is on or `alwaysShow` is set; the back end decides what is valid. */
 export function CheckoutVoucherPanel(props: PanelProps) {
   const enabled = useFeature("vouchers");
-  if (!enabled || !props.cartItemIds.length) return null;
+  if ((!enabled && !props.alwaysShow) || !props.cartItemIds.length) return null;
   return <PanelContent {...props} />;
 }
 
@@ -202,11 +203,25 @@ function PanelContent({
                     !isSelected && !codBlocked && voucher.isEligible
                       ? validateVoucherCombination(items, selectedVouchers, voucher, cashOnDelivery)
                       : null;
+                  const disabledReasons: string[] = [];
+                  if (!voucher.isEligible) {
+                    disabledReasons.push(ineligibleText(voucher.ineligibleReason, voucher));
+                  }
+                  if (codBlocked) {
+                    disabledReasons.push("Không dùng được khi thanh toán khi nhận hàng (COD).");
+                  }
+                  if (conflictReason) {
+                    disabledReasons.push(conflictReason);
+                  }
                   const optionDisabled =
                     locked ||
                     (!voucher.isEligible && !isSelected) ||
                     codBlocked ||
                     Boolean(conflictReason);
+                  const usageLabel =
+                    typeof voucher.maxUsesPerUser === "number" && voucher.maxUsesPerUser > 0
+                      ? ` · Lượt của bạn: ${voucher.usedByUserCount ?? 0}/${voucher.maxUsesPerUser}`
+                      : "";
                   return (
                     <label
                       key={voucher.id}
@@ -223,10 +238,13 @@ function PanelContent({
                         <small>
                           {voucher.name} · {voucher.discountType === "Percentage" ? `${voucher.discountValue}%` : formatMoney(voucher.discountValue)}
                           {voucher.minOrderAmount > 0 ? ` · Đơn từ ${formatMoney(voucher.minOrderAmount)}` : ""}
+                          {usageLabel}
                         </small>
-                        {!voucher.isEligible && <small className="form-error">{ineligibleText(voucher.ineligibleReason)}</small>}
-                        {codBlocked && <small className="form-error">Không dùng được khi thanh toán khi nhận hàng.</small>}
-                        {conflictReason && <small className="checkout-voucher-blocked">{conflictReason}</small>}
+                        {disabledReasons.map((reasonText) => (
+                          <small key={reasonText} className="checkout-voucher-reason">
+                            {reasonText}
+                          </small>
+                        ))}
                       </span>
                       <b>{voucher.estimatedDiscountAmount > 0 ? `−${formatMoney(voucher.estimatedDiscountAmount)}` : ""}</b>
                     </label>

@@ -8,13 +8,16 @@ import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { Badge, Card, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { ErrorState, LoadingState } from "@/components/ui/States";
+import { useToast } from "@/components/ui/Toast";
 import { ROUTES } from "@/constants/routes";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
+import { normalizeStatus } from "@/lib/status-labels";
 import { canReportSubOrder, orderReportHref } from "@/features/commerce/order-report";
-import { describeBuyerOrderStatus, isCodPaymentMethod } from "@/features/commerce/order-rules";
+import { canCancelSubOrder, describeBuyerOrderStatus, isCodPaymentMethod, isStripePaymentMethod, paymentMethodDisplayLabel } from "@/features/commerce/order-rules";
 import { describeCartFailure } from "@/features/commerce/checkout-outcome";
+import { describeSubOrderCancellation, type CancelSubOrderResponse } from "@/features/commerce/sub-order-cancellation";
 import { ProductQuickPreviewModal, type OrderItemPreviewSnapshot } from "@/features/commerce/ProductQuickPreviewModal";
 import { fulfillmentService } from "@/features/fulfillment/services/fulfillment.service";
 import { TrackingCodeBar } from "@/features/fulfillment/components/TrackingCodeBar";
@@ -171,6 +174,7 @@ export function SubOrderDetailScreen({
   const params = useParams<{ id?: string; subOrderId?: string }>();
   const orderId = overrideOrderId ?? String(params.id ?? "");
   const subOrderId = overrideSubOrderId ?? String(params.subOrderId ?? "");
+  const { showToast } = useToast();
 
   const subResource = useApiResource(
     subOrderId ? `buyer-sub-order:${subOrderId}` : null,
@@ -230,6 +234,8 @@ export function SubOrderDetailScreen({
   const [previewItem, setPreviewItem] = useState<OrderItemPreviewSnapshot | null>(null);
   const [confirmingReceipt, setConfirmingReceipt] = useState(false);
   const [awaitingReceiptConfirm, setAwaitingReceiptConfirm] = useState(false);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [cancelModalError, setCancelModalError] = useState("");
   const [cancellingSubOrder, setCancellingSubOrder] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
@@ -255,7 +261,7 @@ export function SubOrderDetailScreen({
   const isCompleted = statusKey === "COMPLETED";
   const isRejected = statusKey === "SELLERREJECTED";
   const isCancelled = statusKey === "CANCELLED" || statusKey === "REFUNDED";
-  const canCancelSub = ["PENDINGPAYMENT", "PAID", "CONFIRMED", "SELLERACCEPTED"].includes(statusKey);
+  const canCancelSub = Boolean(sub && canCancelSubOrder(sub));
   const showReceiptAction = Boolean(sub && !isCompleted && !isRejected && !isCancelled);
 
   async function handleConfirmReceipt() {
@@ -278,17 +284,26 @@ export function SubOrderDetailScreen({
   async function handleCancelSubOrder() {
     if (!sub || cancellingSubOrder) return;
     setCancellingSubOrder(true);
+    setCancelModalError("");
     setActionError("");
     setActionMessage("");
     try {
-      await api.post(`/api/v1/sub-orders/${encodeURIComponent(sub.subOrderId)}/cancel`, {
-        reasonCode: "BuyerChangedMind",
-        reasonNote: "Người mua chủ động hủy đơn hàng shop trước khi giao",
-      });
-      setActionMessage("Đã hủy đơn hàng của gian hàng này. Kho và khoản thanh toán Ví (nếu có) sẽ được hoàn lại.");
+      const result = unwrap(
+        await api.post<ApiResponse<CancelSubOrderResponse> | CancelSubOrderResponse>(
+          `/api/v1/sub-orders/${encodeURIComponent(sub.subOrderId)}/cancel`,
+          {
+            reasonCode: "BuyerChangedMind",
+            reasonNote: "Người mua chủ động hủy đơn hàng shop trước khi người bán xác nhận",
+          },
+        ),
+      );
+      const feedback = describeSubOrderCancellation(result, resolvedShopName);
+      setCancelModalOpen(false);
+      setActionMessage(feedback);
+      showToast(feedback, "success");
       subResource.reload();
     } catch (reason) {
-      setActionError(describeCartFailure(reason));
+      setCancelModalError(describeCartFailure(reason));
     } finally {
       setCancellingSubOrder(false);
     }
@@ -316,9 +331,12 @@ export function SubOrderDetailScreen({
                   className="button button-secondary"
                   style={{ borderColor: "var(--danger, #dc2626)", color: "var(--danger, #dc2626)" }}
                   disabled={cancellingSubOrder}
-                  onClick={() => void handleCancelSubOrder()}
+                  onClick={() => {
+                    setCancelModalError("");
+                    setCancelModalOpen(true);
+                  }}
                 >
-                  {cancellingSubOrder ? "Đang hủy…" : "Hủy đơn shop"}
+                  Hủy đơn shop
                 </button>
               )}
               <Link className="button button-secondary" href={ROUTES.buyer.order(effectiveOrderId)}>
@@ -424,7 +442,7 @@ export function SubOrderDetailScreen({
 
               {isCancelled && !isRejected && (
                 <div className="notice" role="status" style={{ marginBottom: 16 }}>
-                  <strong>Đơn hàng đã hủy.</strong> Tồn kho giữ chỗ đã được nhả lại và khoản thanh toán Ví (nếu có) đã được hoàn trả.
+                  <strong>Đơn hàng đã hủy.</strong>
                 </div>
               )}
 
@@ -708,8 +726,62 @@ export function SubOrderDetailScreen({
             </div>
             <div className="info-row">
               <span>Phương thức thanh toán</span>
-              <strong>{isCodPaymentMethod(sub.paymentMethod) ? "Thanh toán khi nhận hàng (COD)" : "Ví Nexus"}</strong>
+              <strong>{paymentMethodDisplayLabel(sub.paymentMethod)}</strong>
             </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        open={cancelModalOpen && Boolean(sub)}
+        title={sub ? `Hủy đơn hàng của ${resolvedShopName}?` : "Hủy đơn hàng shop"}
+        busy={cancellingSubOrder}
+        onClose={() => {
+          if (!cancellingSubOrder) {
+            setCancelModalOpen(false);
+            setCancelModalError("");
+          }
+        }}
+        footer={
+          <>
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={cancellingSubOrder}
+              onClick={() => {
+                setCancelModalOpen(false);
+                setCancelModalError("");
+              }}
+            >
+              Giữ lại đơn
+            </button>
+            <button
+              type="button"
+              className="button button-danger"
+              disabled={cancellingSubOrder}
+              onClick={() => void handleCancelSubOrder()}
+            >
+              {cancellingSubOrder ? "Đang hủy…" : "Xác nhận hủy đơn shop"}
+            </button>
+          </>
+        }
+      >
+        {sub && (
+          <div>
+            {!isCodPaymentMethod(sub.paymentMethod) && normalizeStatus(sub.status) !== "PENDINGPAYMENT" ? (
+              <p>
+                Đơn hàng <strong>{sub.subOrderNo}</strong> của <strong>{resolvedShopName}</strong> đã được thanh toán qua{" "}
+                <strong>{isStripePaymentMethod(sub.paymentMethod) ? "Stripe" : "Ví Nexus"}</strong>. Khi hủy trước khi người bán xác nhận, số tiền{" "}
+                <strong>{formatMoney(Math.max(0, sub.totalAmount - (sub.shippingFeeAmount ?? 0)))}</strong> (tiền hàng thực tế sau giảm giá, không bao gồm phí vận chuyển) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã giảm giá (nếu
+                có).
+              </p>
+            ) : (
+              <p>
+                Đơn hàng <strong>{sub.subOrderNo}</strong> của <strong>{resolvedShopName}</strong> sẽ bị hủy. Tồn kho giữ
+                chỗ và mã giảm giá (nếu có) sẽ được giải phóng.
+              </p>
+            )}
+            {cancelModalError && <p className="notice" role="alert">{cancelModalError}</p>}
           </div>
         )}
       </Modal>

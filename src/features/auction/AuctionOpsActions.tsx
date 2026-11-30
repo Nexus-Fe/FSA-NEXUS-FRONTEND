@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge, Card } from "@/components/ui/Primitives";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DataState, ErrorState } from "@/components/ui/States";
@@ -14,8 +14,12 @@ import { auctionOpsService, canInvalidateBid, checkOpsReason } from "./ops.servi
  * Operations on ONE auction for admin and staff: approve/reject a pending auction, re-run the deposit reconciliation,
  * retry the Catalog and Commerce sync, and invalidate a fraudulent bid (reason required; only while the auction is running).
  */
-export function AuctionOpsActions({ auctionId, status, onChanged }: { auctionId: string; status: string; onChanged: () => void }) {
+export function AuctionOpsActions({ auctionId, status, refreshSignal, onChanged }: { auctionId: string; status: string; refreshSignal?: number; onChanged: () => void }) {
   const bids = useApiResource(`ops-bids:${auctionId}`, (signal) => auctionService.bids(auctionId, 1, signal).then((response) => response.data));
+  const reloadOpsBids = bids.reload;
+  useEffect(() => {
+    if (refreshSignal && refreshSignal > 0) reloadOpsBids();
+  }, [refreshSignal, reloadOpsBids]);
   const [busy, setBusy] = useState<"reconcile" | "sync" | "approve" | "reject" | null>(null);
   const [notice, setNotice] = useState("");
   const [failure, setFailure] = useState<unknown>(null);

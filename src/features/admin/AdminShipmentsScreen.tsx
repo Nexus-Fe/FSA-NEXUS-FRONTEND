@@ -633,8 +633,8 @@ export function AdminShipmentsScreen() {
       });
 
       setSuccessMessage(
-        `Cập nhật trạng thái thành công! Trạng thái vận đơn: "${shipmentStatusLabel(res.currentStatus ?? res.newStatus)}". ${
-          res.commerceStatusNotified ? `Đã đồng bộ sang Commerce (${res.commerceStatusNotified}).` : ""
+        `Cập nhật trạng thái giả lập thành công! Trạng thái vận đơn: "${shipmentStatusLabel(res.currentStatus ?? res.newStatus)}". ${
+          res.commerceStatusNotified ? `Đã đồng bộ sang Commerce SubOrder (${res.commerceStatusNotified}).` : ""
         }`,
       );
 
@@ -663,7 +663,8 @@ export function AdminShipmentsScreen() {
     try {
       const label = await fulfillmentService.getPrintLabel(id, printPageSize);
       if (label.printUrl) {
-        window.open(label.printUrl, "_blank", "noopener,noreferrer");
+        const targetUrl = label.printUrl.startsWith("/api/v1/") ? `/api/gateway${label.printUrl}` : label.printUrl;
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
       } else {
         setErrorMessage("Không nhận được đường dẫn in phiếu giao hàng từ GHN.");
       }
@@ -681,7 +682,7 @@ export function AdminShipmentsScreen() {
     setMasterOrderShipments([]);
     setModalState(null);
     setErrorMessage("");
-    setSuccessMessage(`Đã chọn vận đơn ${code}. Bạn có thể thao tác vòng đời GHN bên dưới.`);
+    setSuccessMessage(`Đã chọn vận đơn ${code}. Bạn có thể giả lập tiến trình giao hàng bên dưới.`);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -845,162 +846,199 @@ export function AdminShipmentsScreen() {
             </div>
           )}
 
-          {/* GHN Lifecycle Stepper 5 mốc chính + Nút 1-click Chuyển bước kế tiếp */}
-          {activeShipment && milestoneState && (
-            <div className="ghn-stepper-box">
-              <div className="ghn-stepper-head">
-                <span className="ghn-stepper-title">
-                  <Icon name="activity" size={16} />
-                  Vòng đời GHN hiện tại:
+          {/* THẺ TRẠNG THÁI VẬN ĐƠN HIỆN TẠI */}
+          {activeShipment && (
+            <div className="admin-shipment-status-card">
+              <div className="admin-shipment-status-grid">
+                <div className="admin-shipment-status-item">
+                  <span className="admin-shipment-status-label">Trạng thái vận đơn:</span>
                   <Badge tone={shipmentStatusTone(activeShipment.status)}>
                     {shipmentStatusLabel(activeShipment.status)}
                   </Badge>
-                </span>
-                <div className="ghn-stepper-next-wrap">
-                  {nextStep && (
-                    <button
-                      type="button"
-                      className="button button-primary button-small admin-shipments-btn-icon"
-                      disabled={submitting}
-                      onClick={() => void executeSimulateStatus(nextStep.value, nextStep.description)}
-                    >
-                      <Icon name="arrow" size={14} />
-                      {submitting ? "Đang chuyển…" : `Chuyển bước kế tiếp: ${nextStep.label}`}
-                    </button>
+                </div>
+                <div className="admin-shipment-status-item">
+                  <span className="admin-shipment-status-label">Đơn con (SubOrder):</span>
+                  {subOrderDetail?.status ? (
+                    <Badge tone={semanticStatusTone(subOrderDetail.status)}>
+                      {statusLabel(SUB_ORDER_STATUS, subOrderDetail.status)}
+                    </Badge>
+                  ) : (
+                    <span>—</span>
                   )}
-                  {normalizeStatus(activeShipment.status) === "DELIVERYFAILED" && (
-                    <button
-                      type="button"
-                      className="button button-secondary button-small admin-shipments-btn-icon"
-                      disabled={submitting}
-                      onClick={() =>
-                        void executeSimulateStatus(
-                          "delivery_fail",
-                          "Khách không nghe máy — ghi nhận thêm lần giao thất bại",
-                        )
-                      }
-                    >
-                      <Icon name="alertTriangle" size={14} />
-                      Ghi nhận thêm lần giao lỗi
-                    </button>
-                  )}
+                </div>
+                <div className="admin-shipment-status-item">
+                  <span className="admin-shipment-status-label">Mã vận đơn GHN:</span>
+                  <span className="mono">
+                    {activeShipment.ghnOrderCode ?? activeShipment.trackingNumber ?? "—"}
+                  </span>
+                </div>
+                <div className="admin-shipment-status-item">
+                  <span className="admin-shipment-status-label">Cập nhật lần cuối:</span>
+                  <span>{formatDateTime(activeShipment.updatedAt)}</span>
                 </div>
               </div>
-
-              <ol className="ghn-stepper-list">
-                {LIFECYCLE_MILESTONES.map((step, index) => {
-                  const isDone = !milestoneState.isException && index < milestoneState.activeIndex;
-                  const isCurrent = !milestoneState.isException && index === milestoneState.activeIndex;
-                  const isExStep = milestoneState.isException && index === milestoneState.activeIndex;
-                  return (
-                    <li
-                      key={step.key}
-                      className={`ghn-stepper-item${isDone ? " is-done" : ""}${isCurrent ? " is-current" : ""}${
-                        isExStep ? " is-exception" : ""
-                      }`}
-                    >
-                      <span className="ghn-stepper-dot">
-                        <Icon name={isDone ? "check" : isExStep ? "alertTriangle" : step.icon} size={15} />
-                      </span>
-                      <span className="ghn-stepper-label">{step.label}</span>
-                      <span className="ghn-stepper-sub">
-                        {isCurrent
-                          ? shipmentStatusLabel(activeShipment.status)
-                          : step.subLabel}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-
-              {milestoneState.isException && milestoneState.exceptionText && (
-                <div className="ghn-stepper-exception-bar" role="status">
-                  <div className="ghn-stepper-exception-copy">
-                    <Icon name="rotateCcw" size={16} />
-                    <span>{milestoneState.exceptionText}</span>
-                  </div>
-                </div>
-              )}
+              <p className="admin-shipments-env-note">
+                ℹ️ <strong>Cơ chế giả lập</strong>: Đơn hàng đã được tạo trên cổng GHN và có mã vận đơn thực tế. Tiến trình giao nhận (lấy hàng, đang giao, đã giao, giao lỗi, hoàn hàng) do quản trị viên giả lập trực tiếp trong hệ thống như webhook từ GHN, phục vụ kiểm thử luồng nội bộ mà không tác động ngược trạng thái lên GHN.
+              </p>
             </div>
           )}
 
-          {/* Chọn trạng thái GHN với SelectBox phân nhóm */}
-          <div className="field-wrap">
-            <span>Trạng thái muốn cập nhật (*)</span>
-            <SelectBox
-              ariaLabel="Trạng thái GHN muốn cập nhật"
-              value={effectiveSelectedStatus}
-              options={selectStatusOptions}
-              onChange={setSelectedStatus}
-              searchable={false}
-            />
-            <p className="admin-shipments-status-hint">
-              {GHN_SIMULATE_STATUS_OPTIONS.find((opt) => opt.value === effectiveSelectedStatus)?.description}
-              {activeShipment && !force && " · Các bước không hợp lệ với trạng thái hiện tại đã được tự động khóa."}
-            </p>
-          </div>
+          {/* GHN Lifecycle Stepper 5 mốc chính + Nút 1-click Chuyển bước kế tiếp */}
+              {activeShipment && milestoneState && (
+                <div className="ghn-stepper-box">
+                  <div className="ghn-stepper-head">
+                    <span className="ghn-stepper-title">
+                      <Icon name="activity" size={16} />
+                      Vòng đời GHN hiện tại:
+                      <Badge tone={shipmentStatusTone(activeShipment.status)}>
+                        {shipmentStatusLabel(activeShipment.status)}
+                      </Badge>
+                    </span>
+                    <div className="ghn-stepper-next-wrap">
+                      {nextStep && (
+                        <button
+                          type="button"
+                          className="button button-primary button-small admin-shipments-btn-icon"
+                          disabled={submitting}
+                          onClick={() => void executeSimulateStatus(nextStep.value, nextStep.description)}
+                        >
+                          <Icon name="arrow" size={14} />
+                          {submitting ? "Đang chuyển…" : `Chuyển bước kế tiếp: ${nextStep.label}`}
+                        </button>
+                      )}
+                      {normalizeStatus(activeShipment.status) === "DELIVERYFAILED" && (
+                        <button
+                          type="button"
+                          className="button button-secondary button-small admin-shipments-btn-icon"
+                          disabled={submitting}
+                          onClick={() =>
+                            void executeSimulateStatus(
+                              "delivery_fail",
+                              "Khách không nghe máy — ghi nhận thêm lần giao thất bại",
+                            )
+                          }
+                        >
+                          <Icon name="alertTriangle" size={14} />
+                          Ghi nhận thêm lần giao lỗi
+                        </button>
+                      )}
+                    </div>
+                  </div>
 
-          <div className="admin-shipments-two-col">
-            <label className="field-wrap">
-              <span>Tên shipper thực hiện</span>
-              <input
-                className="field"
-                value={shipperName}
-                onChange={(e) => setShipperName(e.target.value)}
-                placeholder="Nguyễn Văn Shipper"
-              />
-            </label>
-            <label className="field-wrap">
-              <span>Số điện thoại shipper</span>
-              <input
-                className="field"
-                value={shipperPhone}
-                onChange={(e) => setShipperPhone(e.target.value)}
-                placeholder="0901234567"
-              />
-            </label>
-          </div>
+                  <ol className="ghn-stepper-list">
+                    {LIFECYCLE_MILESTONES.map((step, index) => {
+                      const isDone = !milestoneState.isException && index < milestoneState.activeIndex;
+                      const isCurrent = !milestoneState.isException && index === milestoneState.activeIndex;
+                      const isExStep = milestoneState.isException && index === milestoneState.activeIndex;
+                      return (
+                        <li
+                          key={step.key}
+                          className={`ghn-stepper-item${isDone ? " is-done" : ""}${isCurrent ? " is-current" : ""}${
+                            isExStep ? " is-exception" : ""
+                          }`}
+                        >
+                          <span className="ghn-stepper-dot">
+                            <Icon name={isDone ? "check" : isExStep ? "alertTriangle" : step.icon} size={15} />
+                          </span>
+                          <span className="ghn-stepper-label">{step.label}</span>
+                          <span className="ghn-stepper-sub">
+                            {isCurrent
+                              ? shipmentStatusLabel(activeShipment.status)
+                              : step.subLabel}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
 
-          <div className="admin-shipments-two-col">
-            <label className="field-wrap">
-              <span>Mô tả sự kiện hành trình</span>
-              <input
-                className="field"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Ví dụ: Bưu tá đã lấy hàng thành công từ kho người bán"
-              />
-            </label>
-            {["delivery_fail", "returning", "cancel"].includes(effectiveSelectedStatus) && (
-              <label className="field-wrap">
-                <span>Lý do thất bại / hoàn hàng</span>
-                <input
-                  className="field"
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder="Ví dụ: Khách hẹn giao lại ca chiều"
+                  {milestoneState.isException && milestoneState.exceptionText && (
+                    <div className="ghn-stepper-exception-bar" role="status">
+                      <div className="ghn-stepper-exception-copy">
+                        <Icon name="rotateCcw" size={16} />
+                        <span>{milestoneState.exceptionText}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Chọn trạng thái GHN với SelectBox phân nhóm */}
+              <div className="field-wrap">
+                <span>Trạng thái muốn cập nhật trong hệ thống (*)</span>
+                <SelectBox
+                  ariaLabel="Trạng thái GHN muốn cập nhật"
+                  value={effectiveSelectedStatus}
+                  options={selectStatusOptions}
+                  onChange={setSelectedStatus}
+                  searchable={false}
                 />
+                <p className="admin-shipments-status-hint">
+                  {GHN_SIMULATE_STATUS_OPTIONS.find((opt) => opt.value === effectiveSelectedStatus)?.description}
+                  {activeShipment && !force && " · Các bước không hợp lệ với trạng thái hiện tại đã được tự động khóa."}
+                </p>
+              </div>
+
+              <div className="admin-shipments-two-col">
+                <label className="field-wrap">
+                  <span>Tên shipper thực hiện</span>
+                  <input
+                    className="field"
+                    value={shipperName}
+                    onChange={(e) => setShipperName(e.target.value)}
+                    placeholder="Nguyễn Văn Shipper"
+                  />
+                </label>
+                <label className="field-wrap">
+                  <span>Số điện thoại shipper</span>
+                  <input
+                    className="field"
+                    value={shipperPhone}
+                    onChange={(e) => setShipperPhone(e.target.value)}
+                    placeholder="0901234567"
+                  />
+                </label>
+              </div>
+
+              <div className="admin-shipments-two-col">
+                <label className="field-wrap">
+                  <span>Mô tả sự kiện hành trình</span>
+                  <input
+                    className="field"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Ví dụ: Bưu tá đã lấy hàng thành công từ kho người bán"
+                  />
+                </label>
+                {["delivery_fail", "returning", "cancel"].includes(effectiveSelectedStatus) && (
+                  <label className="field-wrap">
+                    <span>Lý do thất bại / hoàn hàng</span>
+                    <input
+                      className="field"
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                      placeholder="Ví dụ: Khách hẹn giao lại ca chiều"
+                    />
+                  </label>
+                )}
+              </div>
+
+              <label className="admin-shipments-force-toggle">
+                <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} />
+                <span>
+                  <strong>Bắt buộc chuyển trạng thái (Force override)</strong>: Mở khóa toàn bộ trạng thái để test nhảy cóc hoặc lùi bước.
+                </span>
               </label>
-            )}
-          </div>
 
-          <label className="admin-shipments-force-toggle">
-            <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} />
-            <span>
-              <strong>Bắt buộc chuyển trạng thái (Force override)</strong>: Mở khóa toàn bộ trạng thái để test nhảy cóc hoặc lùi bước.
-            </span>
-          </label>
-
-          <div className="action-row">
-            <button
-              type="submit"
-              className="button button-primary admin-shipments-form-btn admin-shipments-btn-icon"
-              disabled={submitting || !inputCode.trim()}
-            >
-              <Icon name="truck" size={16} />
-              {submitting ? "Đang cập nhật…" : "Cập nhật trạng thái Shipper"}
-            </button>
-          </div>
+              <div className="action-row">
+                <button
+                  type="submit"
+                  className="button button-primary admin-shipments-form-btn admin-shipments-btn-icon"
+                  disabled={submitting || !inputCode.trim()}
+                >
+                  <Icon name="truck" size={16} />
+                  {submitting ? "Đang cập nhật…" : "Cập nhật trạng thái giả lập (Webhook GHN)"}
+                </button>
+              </div>
         </form>
       </Card>
 

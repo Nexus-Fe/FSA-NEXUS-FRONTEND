@@ -11,13 +11,17 @@ import { Icon } from "@/components/ui/Icon";
 import { Badge, ButtonLink, Card, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
 import { CardGridSkeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/States";
+import { SwipeCarousel } from "@/components/ui/SwipeCarousel";
 import { ROUTES } from "@/constants/routes";
+import { auctionService } from "@/features/auction";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { sellerService } from "@/features/seller/services/seller.service";
 import {
+  createDefaultAuctionSection,
   normalizeShowcaseConfig,
+  resolveShowcaseAuctions,
   SHOWCASE_PRODUCT_BADGE_LABELS,
   SHOWCASE_PRODUCT_BADGE_TONES,
   SHOWCASE_VOUCHER_BADGE_LABELS,
@@ -47,7 +51,24 @@ type ShopPreviewProduct = {
   status?: string;
   categoryId?: string;
   categoryName?: string;
+  totalQuantity?: number;
+  availableQuantity?: number;
 };
+
+function shopProductStatusLabel(product: ShopPreviewProduct): string {
+  if (typeof product.availableQuantity === "number") {
+    if (product.availableQuantity <= 0) return "Hết hàng";
+    return `Còn ${product.availableQuantity.toLocaleString("vi-VN")} sản phẩm`;
+  }
+  switch ((product.status ?? "").toUpperCase()) {
+    case "OUTOFSTOCK":
+    case "OUT_OF_STOCK":
+      return "Hết hàng";
+    case "ACTIVE":
+    default:
+      return "Đang bán";
+  }
+}
 
 type ShopPreviewPage = {
   items: ShopPreviewProduct[];
@@ -142,6 +163,13 @@ function formatJoinedDate(value?: string | null): string {
   return parsed.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
+function formatAuctionDateTime(value?: string | null): string {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return parsed.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
 export function ShopScreen() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -186,6 +214,20 @@ export function ShopScreen() {
       return normalizeShowcaseConfig(unwrap(await sellerService.getPublicShowcase(sellerId, signal)));
     } catch {
       return null;
+    }
+  });
+
+  const shopAuctionsKey =
+    sellerId && state.activeTab === "overview"
+      ? `/api/v1/auctions?sellerId=${encodeURIComponent(sellerId)}&page=1&pageSize=30`
+      : null;
+  const shopAuctionsResource = useApiResource(shopAuctionsKey, async (signal) => {
+    if (!sellerId || state.activeTab !== "overview") return [];
+    try {
+      const res = await auctionService.listBySeller(sellerId, 1, 30, "ALL", signal);
+      return res.data.items ?? [];
+    } catch {
+      return [];
     }
   });
 
@@ -247,6 +289,19 @@ export function ShopScreen() {
     showcase?.enabled &&
       (showcase.voucherSection.description.trim() || showcase.voucherSection.pinnedVouchers.length > 0),
   );
+
+  const activeAuctionSection = useMemo(
+    () => (showcase ? (showcase.enabled ? showcase.auctionSection : null) : createDefaultAuctionSection()),
+    [showcase],
+  );
+
+  const showcaseAuctionSlides = useMemo(() => {
+    if (!activeAuctionSection) return [];
+    return resolveShowcaseAuctions(shopAuctionsResource.data ?? [], activeAuctionSection).map((auction) => ({
+      ...auction,
+      id: auction.auctionId,
+    }));
+  }, [activeAuctionSection, shopAuctionsResource.data]);
 
   function switchTab(nextTab: ShopMiniTab) {
     dispatch({ type: "SET_TAB", tab: nextTab });
@@ -343,6 +398,84 @@ export function ShopScreen() {
 
           {state.activeTab === "overview" && (
             <div className="public-shop-mini-layout" role="tabpanel" aria-label="Dạo shop">
+              {showcaseAuctionSlides.length > 0 && activeAuctionSection && (
+                <section className="shop-auction-banner" aria-labelledby="shop-auction-banner-title">
+                  <div className="shop-auction-banner-head">
+                    <div>
+                      <p className="overline">Phiên đấu giá gian hàng</p>
+                      <h2 id="shop-auction-banner-title">
+                        {activeAuctionSection.title || "Phiên đấu giá hôm nay của gian hàng"}
+                      </h2>
+                      {activeAuctionSection.description && (
+                        <p className="shop-voucher-hero-desc">{activeAuctionSection.description}</p>
+                      )}
+                    </div>
+                    <Badge tone="green">{showcaseAuctionSlides.length} phiên đấu giá</Badge>
+                  </div>
+
+                  <SwipeCarousel
+                    slides={showcaseAuctionSlides}
+                    className="hero-banner shop-auction-carousel"
+                    trackClassName="hero-banner-track"
+                    ariaLabel="Vuốt ngang để xem các phiên đấu giá của gian hàng"
+                    renderSlide={(auction, index, isClone) => {
+                      const isRunning = auction.status.toUpperCase() === "RUNNING";
+                      return (
+                        <article
+                          key={`${auction.auctionId}-${index}`}
+                          className="hero-banner-link shop-auction-slide"
+                          aria-hidden={isClone || undefined}
+                        >
+                          <div className="hero-banner-image shop-auction-slide-media">
+                            <div className="hero-banner-backdrop" aria-hidden="true">
+                              <BackendImage src={resolveImageUrl(auction.primaryImageUrl)} alt="" compact />
+                            </div>
+                            <BackendImage
+                              src={resolveImageUrl(auction.primaryImageUrl)}
+                              alt={auction.productName ?? "Sản phẩm đấu giá"}
+                              compact
+                            />
+                            <div className="shop-auction-slide-overlay">
+                              <div className="shop-auction-slide-info">
+                                <div className="shop-featured-badges">
+                                  <Badge tone={isRunning ? "green" : "amber"}>
+                                    {isRunning ? "Đang diễn ra" : "Sắp mở"}
+                                  </Badge>
+                                  <Badge tone="slate">{auction.bidCount} lượt đặt giá</Badge>
+                                </div>
+                                <h3>
+                                  <TruncatedText
+                                    text={auction.productName ?? "Sản phẩm đấu giá"}
+                                    label="Tên phiên đấu giá"
+                                    block
+                                  />
+                                </h3>
+                                <p className="shop-auction-slide-meta">
+                                  <span>{isRunning ? "Giá hiện tại:" : "Giá khởi điểm:"}</span>
+                                  <strong>{formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}</strong>
+                                  <span>
+                                    · {isRunning
+                                      ? `Kết thúc ${formatAuctionDateTime(auction.scheduledEndAt)}`
+                                      : `Bắt đầu ${formatAuctionDateTime(auction.scheduledStartAt)}`}
+                                  </span>
+                                </p>
+                              </div>
+                              <Link
+                                href={ROUTES.auction.room(auction.auctionId)}
+                                className="button button-primary button-small"
+                                tabIndex={isClone ? -1 : undefined}
+                              >
+                                Xem phiên <Icon name="arrow" size={14} />
+                              </Link>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    }}
+                  />
+                </section>
+              )}
+
               {showVoucherHero && showcase && (
                 <Card className="card-pad shop-voucher-hero" aria-label="Ưu đãi và Voucher của gian hàng">
                   <p className="overline">Ưu đãi gian hàng</p>
@@ -397,8 +530,9 @@ export function ShopScreen() {
                   <div className="product-grid catalog-products">
                     {pinnedShowcaseProducts.map(({ pinned, product }) => {
                       const hasPriceRange = typeof product.maxPrice === "number" && typeof product.price === "number" && product.maxPrice > product.price;
+                      const isOutOfStock = typeof product.availableQuantity === "number" && product.availableQuantity <= 0;
                       return (
-                        <article className="product-card" key={product.id}>
+                        <article className={`product-card${isOutOfStock ? " is-out-of-stock" : ""}`} key={product.id}>
                           <Link href={ROUTES.catalog.product(product.id)} className="product-media">
                             <BackendImage src={resolveImageUrl(product.imageUrl ?? null)} alt={product.name} compact />
                           </Link>
@@ -410,7 +544,7 @@ export function ShopScreen() {
                               {pinned.voucherCode && <Badge tone="indigo">Mã {pinned.voucherCode}</Badge>}
                             </div>
                             <h3><Link href={ROUTES.catalog.product(product.id)}><TruncatedText text={product.name} label="Tên sản phẩm" block /></Link></h3>
-                            <p className="product-seller">Đang bán</p>
+                            <p className={`product-seller${isOutOfStock ? " is-out-of-stock" : ""}`}>{shopProductStatusLabel(product)}</p>
                             <div className="product-bottom">
                               <div className="product-card-price">
                                 <span>{hasPriceRange ? "Giá từ" : "Giá bán"}</span>
@@ -471,15 +605,16 @@ export function ShopScreen() {
                     {featuredRows.slice(0, 4).map((product) => {
                       const hasPriceRange = typeof product.maxPrice === "number" && typeof product.price === "number" && product.maxPrice > product.price;
                       const metaText = product.brand ?? product.categoryName ?? "";
+                      const isOutOfStock = typeof product.availableQuantity === "number" && product.availableQuantity <= 0;
                       return (
-                        <article className="product-card" key={product.id}>
+                        <article className={`product-card${isOutOfStock ? " is-out-of-stock" : ""}`} key={product.id}>
                           <Link href={ROUTES.catalog.product(product.id)} className="product-media">
                             <BackendImage src={resolveImageUrl(product.imageUrl ?? null)} alt={product.name} compact />
                           </Link>
                           <div className="product-body">
                             <p className="product-category">{metaText ? <TruncatedText text={metaText} label="Thương hiệu / Danh mục" block /> : ""}</p>
                             <h3><Link href={ROUTES.catalog.product(product.id)}><TruncatedText text={product.name} label="Tên sản phẩm" block /></Link></h3>
-                            <p className="product-seller">Đang bán</p>
+                            <p className={`product-seller${isOutOfStock ? " is-out-of-stock" : ""}`}>{shopProductStatusLabel(product)}</p>
                             <div className="product-bottom">
                               <div className="product-card-price">
                                 <span>{hasPriceRange ? "Giá từ" : "Giá bán"}</span>

@@ -38,6 +38,9 @@ export type SellerProduct = {
   minPrice?: number | null;
   primaryImageUrl?: string | null;
   variantCount: number;
+  totalQuantity?: number;
+  availableQuantity?: number;
+  reservedQuantity?: number;
 };
 
 export type ProductVariant = {
@@ -53,6 +56,9 @@ export type ProductVariant = {
   /** Whether Fulfillment already has this SKU's inventory row. Pending is retried in the background by Catalog. */
   inventoryInitState?: "NotRequired" | "Pending" | "Done" | "NeedsAttention";
   attributes: Array<{ attrName: string; attrValue: string }>;
+  totalQuantity?: number;
+  availableQuantity?: number;
+  reservedQuantity?: number;
 };
 
 export type ProductImage = {
@@ -125,7 +131,7 @@ export type CreatedProductResponse = {
 type Paged<T> = { items: T[]; pagination: Pagination };
 
 export type NewVariant = {
-  skuCode: string;
+  skuCode?: string | null;
   name: string;
   price: number;
   currency: string;
@@ -250,6 +256,20 @@ export const sellerCatalogService = {
       ),
     );
     return { ...product, specifications: normalizeSpecifications(product.specifications) };
+  },
+
+  async suggestSkuCode(productName?: string, variantName?: string, signal?: AbortSignal): Promise<string> {
+    const params = new URLSearchParams();
+    if (productName?.trim()) params.set("name", productName.trim());
+    if (variantName?.trim()) params.set("variantName", variantName.trim());
+    const queryString = params.toString() ? `?${params.toString()}` : "";
+    const response = unwrap(
+      await api.get<ApiResponse<{ skuCode: string }> | { skuCode: string }>(
+        `/api/v1/seller/products/suggest-sku${queryString}`,
+        { signal },
+      ),
+    );
+    return response.skuCode;
   },
 
   async create(input: {
