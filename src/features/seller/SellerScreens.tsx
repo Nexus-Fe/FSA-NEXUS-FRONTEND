@@ -635,7 +635,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
   // Dynamic specifications (JSON object per R105_POST_PRODUCTS.md)
   const [specs, setSpecs] = useState<Array<{ key: string; value: string }>>(() => initialProduct
     ? (Array.isArray(initialProduct.specifications) ? initialProduct.specifications : []).map((spec) => ({ key: spec.name, value: spec.value }))
-    : [{ key: "Bảo hành", value: "12 tháng chính hãng" }, { key: "Xuất xứ", value: "Việt Nam" }]);
+    : []);
 
   // Product images (1-5 images uploaded during creation)
   const [images, setImages] = useState<DraftImageItem[]>(() => initialProduct?.images
@@ -669,6 +669,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
   const [busy, setBusy] = useState(false);
   const [generatingSkuIdx, setGeneratingSkuIdx] = useState<number | null>(null);
   const [variantMatrixDirty, setVariantMatrixDirty] = useState(false);
+  const [createStep, setCreateStep] = useState(0);
 
   async function handleGenerateSku(vIdx: number) {
     if (generatingSkuIdx !== null) return;
@@ -998,12 +999,24 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
     );
   const isImageReady = images.length > 0 || Boolean(initialProduct?.images.some((image) => image.variantId && !deletedImageIds.includes(image.id)));
 
+  const createSteps = ["Thông tin sản phẩm", "Ảnh sản phẩm", "Giá và biến thể"];
+  const missingBasics = [
+    !name.trim() ? "tên sản phẩm" : "",
+    !categoryId ? "danh mục" : "",
+    !Number.isSafeInteger(Number(weightGrams)) || Number(weightGrams) <= 0 ? "khối lượng vận chuyển" : "",
+  ].filter(Boolean);
+
+  function goToCreateStep(step: number) {
+    setCreateStep(step);
+    window.requestAnimationFrame(() => document.getElementById(`seller-product-step-${step}`)?.focus());
+  }
+
   return (
     <>
       <PageHeading
         overline="Kênh người bán"
         title={initialProduct ? "Chỉnh sửa sản phẩm" : "Tạo sản phẩm"}
-        description={initialProduct ? "Chỉnh sửa thông tin, ảnh và biến thể sản phẩm." : "Tạo sản phẩm và SKU trước, sau đó nhập hàng tại Quản lý kho."}
+        description={initialProduct ? "Chỉnh sửa thông tin, ảnh và biến thể sản phẩm." : undefined}
       />
 
       {error && (
@@ -1017,15 +1030,28 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
         </p>
       )}
 
+      {!initialProduct && (
+        <nav className="seller-create-steps" aria-label="Các bước tạo sản phẩm">
+          {createSteps.map((label, index) => (
+            <button type="button" key={label} className={`button ${index === createStep ? "button-primary" : "button-secondary"}`}
+              aria-current={index === createStep ? "step" : undefined}
+              disabled={busy || (index > 0 && !isBasicReady)}
+              onClick={() => goToCreateStep(index)}>
+              <span>{index + 1}.</span> {label}
+            </button>
+          ))}
+        </nav>
+      )}
+
       <div className="seller-studio-layout">
         <div className="seller-studio-main">
-          {/* SECTION 1: BASIC INFO */}
+          <section className="seller-create-section" id="seller-product-step-0" tabIndex={-1}
+            aria-label={createSteps[0]} hidden={!initialProduct && createStep !== 0}>
           <Card className="card-pad">
             <div className="seller-section-head">
               <div className="seller-section-title-group">
-                <span className="seller-section-step">1</span>
                 <div>
-                  <h2>Thông tin cơ bản & Ngành hàng</h2>
+                  <h2>Thông tin cơ bản</h2>
                   <p>Tên sản phẩm rõ ràng, đúng danh mục giúp người mua dễ tìm kiếm và lọc trên sàn.</p>
                 </div>
               </div>
@@ -1073,7 +1099,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                 </label>
 
                 <label className="field-wrap">
-                  <span>Thương hiệu (Brand)</span>
+                  <span>Thương hiệu (tùy chọn)</span>
                   <input
                     className="field"
                     maxLength={150}
@@ -1085,7 +1111,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
               </div>
 
               <label className="field-wrap">
-                <span>Mô tả chi tiết sản phẩm</span>
+                <span>Mô tả sản phẩm (tùy chọn)</span>
                 <textarea
                   className="textarea-field"
                   maxLength={4000}
@@ -1097,16 +1123,16 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
             </div>
           </Card>
 
-          {/* SECTION 2: IMAGES */}
+          </section>
+          <section className="seller-create-section" id="seller-product-step-1" tabIndex={-1}
+            aria-label={createSteps[1]} hidden={!initialProduct && createStep !== 1}>
           <Card className="card-pad">
             <div className="seller-section-head">
               <div className="seller-section-title-group">
-                <span className="seller-section-step">2</span>
                 <div>
                   <h2>Hình ảnh sản phẩm ({images.length}/5 ảnh)</h2>
                   <p>
-                    Tải lên từ 1–5 ảnh (.jpg, .png, .webp, tối đa 5 MB/ảnh). Cần ít nhất 1 ảnh bìa để kích hoạt mở bán
-                    ngay.
+                    Chọn tối đa 5 ảnh. Ảnh bìa là ảnh đầu tiên người mua nhìn thấy.
                   </p>
                 </div>
               </div>
@@ -1119,14 +1145,14 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   multiple
-                  style={{ display: "none" }}
+                  className="seller-image-input"
                   onChange={(e) => {
                     handleSelectImages(e.target.files);
                     e.currentTarget.value = "";
                   }}
                 />
                 <Icon name="plus" size={24} />
-                <strong>Bấm để chọn ảnh sản phẩm (có thể chọn nhiều ảnh cùng lúc)</strong>
+                <strong>Chọn ảnh sản phẩm</strong>
                 <small>Hỗ trợ định dạng JPG, PNG, WEBP · Dung lượng tối đa 5 MB / ảnh</small>
               </label>
             )}
@@ -1204,14 +1230,15 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
             )}
           </Card>
 
-          {/* SECTION 3: SPECIFICATIONS JSON */}
+          </section>
+          <div hidden={!initialProduct && createStep !== 0}>
           <Card className="card-pad">
+            <details open={initialProduct ? true : undefined}>
+              <summary>Thông số kỹ thuật (tùy chọn)</summary>
             <div className="seller-section-head">
               <div className="seller-section-title-group">
-                <span className="seller-section-step">3</span>
                 <div>
-                  <h2>Thông số kỹ thuật (Specifications)</h2>
-                  <p>Hiển thị tại bảng thông số chi tiết sản phẩm, tự động đóng gói chuẩn JSON Object.</p>
+                  <p>Thêm chất liệu, xuất xứ hoặc bảo hành nếu cần.</p>
                 </div>
               </div>
               <button
@@ -1262,26 +1289,31 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                 </div>
               ))}
             </div>
+          </details>
           </Card>
+          </div>
 
-          {/* SECTION 4: WAREHOUSE & SKU VARIANTS */}
+          <section className="seller-create-section" id="seller-product-step-2" tabIndex={-1}
+            aria-label={createSteps[2]} hidden={!initialProduct && createStep !== 2}>
           <Card className="card-pad">
             <div className="seller-section-head">
               <div className="seller-section-title-group">
-                <span className="seller-section-step">4</span>
                 <div>
                   <h2>Biến thể SKU ({variants.length}/10)</h2>
                   <p>Tạo tổ hợp theo thuộc tính. Nhập tồn kho cho mỗi SKU tại Quản lý kho.</p>
                 </div>
               </div>
             </div>
-            <SellerVariantMatrix variants={variants} onApply={setVariants} onDirtyChange={setVariantMatrixDirty} />
             {!variantMatrixDirty && variants.length === 1 && !variants[0].attributes.some(({ attrValue }) => attrValue.trim()) && (
               <label className="field-wrap">Giá bán (₫)
                 <input type="number" min="1" className="field" value={variants[0].price}
                   onChange={(event) => updateVariantField(0, "price", event.target.value)} />
               </label>
             )}
+            <details className="seller-create-variant-options" open={initialProduct ? true : undefined}>
+              <summary>Tạo biến thể theo màu, size hoặc chất liệu</summary>
+              <SellerVariantMatrix variants={variants} onApply={setVariants} onDirtyChange={setVariantMatrixDirty} />
+            </details>
             <details className="seller-variant-stack">
               <summary>Chi tiết từng SKU ({variants.length})</summary>
               {variants.length < 10 && (
@@ -1472,6 +1504,34 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
             </div>
             </details>
           </Card>
+          </section>
+          {!initialProduct && (
+            <div className="seller-create-actions">
+              {createStep === 0 && missingBasics.length > 0 && <p className="status-note">Cần điền {missingBasics.join(", ")}.</p>}
+              {createStep === 1 && !isImageReady && <p className="status-note">Có thể thêm ảnh sau khi lưu nháp. Cần ít nhất một ảnh để gửi duyệt.</p>}
+              {createStep === 2 && !isVariantsReady && <p className="status-note">{variantMatrixDirty
+                ? "Bấm Dùng các tổ hợp này trong phần biến thể trước khi lưu."
+                : "Nhập giá bán lớn hơn 0 cho từng SKU. Khối lượng riêng, nếu có, phải là số nguyên dương."}</p>}
+              {createStep === 2 && !isImageReady && <p className="status-note">Thêm ít nhất một ảnh ở bước 2 nếu muốn gửi duyệt.</p>}
+              <div className="action-row">
+                <button type="button" className="button button-secondary" disabled={busy}
+                  onClick={() => createStep > 0 ? goToCreateStep(createStep - 1) : handleBackToList()}>
+                  {createStep > 0 ? "Quay lại" : "Về danh sách"}
+                </button>
+                {createStep < 2 ? (
+                  <button type="button" className="button button-primary" disabled={busy || !isBasicReady}
+                    onClick={() => goToCreateStep(createStep + 1)}>Tiếp tục</button>
+                ) : (
+                  <>
+                    <button type="button" className="button button-secondary" disabled={busy || !isBasicReady || !isVariantsReady}
+                      onClick={() => void submitProduct(false)}>{busy ? "Đang lưu…" : "Lưu bản nháp"}</button>
+                    <button type="button" className="button button-primary" disabled={busy || !isBasicReady || !isVariantsReady || !isImageReady}
+                      onClick={() => void submitProduct(true)}>{busy ? "Đang lưu…" : "Gửi duyệt"}</button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* STICKY RIGHT RAIL: LIVE PREVIEW & READINESS CHECKLIST */}
@@ -1563,7 +1623,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
               </li>
             </ul>
 
-            <div className="seller-studio-actions">
+            {initialProduct && <div className="seller-studio-actions">
               <button
                 type="button"
                 className="button button-primary"
@@ -1579,7 +1639,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                 disabled={busy || !isBasicReady || !isVariantsReady}
                 onClick={() => void submitProduct(false)}
               >
-                {busy ? "Đang lưu…" : initialProduct ? "Lưu thay đổi" : "Lưu bản nháp"}
+                {busy ? "Đang lưu…" : "Lưu thay đổi"}
               </button>
 
               <button
@@ -1642,7 +1702,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                   </>
                 );
               })()}
-            </div>
+            </div>}
           </Card>
         </aside>
       </div>

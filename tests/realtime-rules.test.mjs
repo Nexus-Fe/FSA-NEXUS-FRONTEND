@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { accumulateQuickBid, asBidPlaced, describeBidIncrement, extensionChanged, isOutbid, minNextBidAmount, outbidText, parsePositiveBidInput, quickBidChoices, refreshIntervalMs } from "../src/features/auction/realtime-rules.ts";
+import { accumulateQuickBid, asBidPlaced, describeBidIncrement, extensionChanged, isOutbid, latestOutbid, minNextBidAmount, outbidText, parsePositiveBidInput, quickBidChoices, refreshIntervalMs } from "../src/features/auction/realtime-rules.ts";
 
 test("an event is accepted only with the fields the room needs", () => {
   assert.ok(asBidPlaced({ auctionId: "a", bidId: "b", amount: 5 }));
@@ -21,6 +21,17 @@ test("the buyer is outbid only by another bid that is higher than their own last
 test("a live connection slows the safety refresh; no connection keeps the 5 second refresh", () => {
   assert.equal(refreshIntervalMs(false), 5000);
   assert.equal(refreshIntervalMs(true), 30000);
+});
+
+test("a refreshed room identifies which buyer bid was exceeded from saved history", () => {
+  const mine = { bidId: "my-bid", bidderId: "buyer", sequenceNo: 2, amount: 100 };
+  const other = { bidId: "other-bid", bidderId: "masked", sequenceNo: 3, amount: 110 };
+  assert.deepEqual(latestOutbid([other, mine], "buyer"), { bidId: "my-bid", amount: 110 });
+  assert.deepEqual(latestOutbid([other], "buyer", mine), { bidId: "my-bid", amount: 110 });
+  assert.equal(latestOutbid([other, mine], "guest"), null);
+  assert.equal(latestOutbid([{ ...other, bidderId: "buyer" }, mine], "buyer"), null);
+  assert.equal(latestOutbid([{ ...other, isInvalidated: true }, mine], "buyer"), null);
+  assert.equal(latestOutbid([other, { ...mine, isInvalidated: true }], "buyer", mine), null);
 });
 
 test("an extension is noticed when the count goes up", () => {
