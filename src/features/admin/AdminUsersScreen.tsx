@@ -63,6 +63,7 @@ export function AdminUsersScreen() {
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [selected, setSelected] = useState("");
   const [action, setAction] = useState<Action | null>(null);
   const [reason, setReason] = useState("");
@@ -114,9 +115,9 @@ export function AdminUsersScreen() {
   const [saved, setSaved] = useState("");
   const [copiedTrace, setCopiedTrace] = useState(false);
 
-  const query = { page, limit: 20, keyword: search, role, status };
+  const query = { page, limit: pageSize, keyword: search, role, status };
   const users = useApiResource(
-    `admin-users:${page}:${search}:${role}:${status}`,
+    `admin-users:${page}:${pageSize}:${search}:${role}:${status}`,
     (signal) => adminUsersService.list(query, signal),
   );
   const detail = useApiResource(selected ? `admin-user:${selected}` : null, (signal) =>
@@ -590,6 +591,7 @@ export function AdminUsersScreen() {
             totalItems={users.data.total}
             loading={users.loading}
             onPageChange={(nextPage) => setPage(nextPage)}
+            onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
             itemLabel="tài khoản"
           />
         )}

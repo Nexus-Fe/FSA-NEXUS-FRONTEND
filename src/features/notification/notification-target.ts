@@ -83,15 +83,26 @@ export function notificationTarget(
       return { kind: "link", href: ROUTES.seller.wallet, label: "Xem ví người bán" };
 
     case "AuctionWon":
+      return auctionId ? { kind: "link", href: ROUTES.buyer.auctionPayment(auctionId), label: "Xem đơn đấu giá" } : null;
+
     case "AuctionPaymentTimedOut":
-      return auctionId ? { kind: "link", href: ROUTES.buyer.auctionPayment(auctionId), label: "Thanh toán đơn đấu giá" } : null;
+      if (!auctionId) return null;
+      return audience === "seller"
+        ? { kind: "link", href: ROUTES.seller.auctionResult(auctionId), label: "Xem kết quả phiên" }
+        : { kind: "link", href: ROUTES.buyer.auctionPayment(auctionId), label: "Xem đơn quá hạn" };
 
     case "AuctionOutbid":
     case "AuctionStarted":
       return auctionId ? { kind: "link", href: ROUTES.auction.room(auctionId), label: "Vào phòng đấu giá" } : null;
 
-    case "AuctionFailed":
     case "AuctionCancelled":
+      if (!auctionId) return null;
+      // Cancellation payloads identify participants with recipientKind, not audience.
+      return (id(payload, "recipientKind") ?? audience).toLowerCase() === "seller"
+        ? { kind: "link", href: ROUTES.seller.auctionResult(auctionId), label: "Xem phiên đã huỷ" }
+        : { kind: "link", href: ROUTES.auction.room(auctionId), label: "Xem phiên đã huỷ" };
+
+    case "AuctionFailed":
     case "AuctionSellerResult":
       return auctionId ? { kind: "link", href: ROUTES.seller.auctionResult(auctionId), label: "Xem kết quả phiên" } : null;
 
@@ -137,7 +148,7 @@ export function notificationTarget(
       return { kind: "link", href: ROUTES.buyer.reports, label: "Xem báo cáo của tôi" };
 
     case "OrderRefunded":
-      return { kind: "link", href: viewer === "seller" ? ROUTES.seller.refunds : ROUTES.buyer.refunds, label: "Xem hoàn tiền" };
+      return { kind: "link", href: audience === "seller" ? ROUTES.seller.refunds : ROUTES.buyer.refunds, label: "Xem hoàn tiền" };
 
     case "ReputationPenalty":
       return { kind: "link", href: ROUTES.buyer.reputation, label: "Xem điểm uy tín" };

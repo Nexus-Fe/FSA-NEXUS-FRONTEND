@@ -35,7 +35,6 @@ import { Notice } from "@/components/ui/Notice";
 import { ErrorState } from "@/components/ui/States";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { AdminPagination, Badge, ButtonLink, Card, clickableRowProps, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
-import { PaginationBar } from "@/components/ui/PaginationBar";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
@@ -62,6 +61,7 @@ import { InventoryAlertsPanel } from "./components/InventoryAlertsPanel";
 import { InventoryLedgerPanel } from "./components/InventoryLedgerPanel";
 import { describeCategoryError, leafCategoryOptions } from "./services/category-options";
 import { canSellerAccept, describeSellerOrderStatus, isCodPayment, paymentMethodLabel, sellerOrderStatusTone } from "./seller-order-rules";
+import { expandNewSkuSizes } from "@/features/catalog/variant-options";
 
 export { BecomeSellerScreen } from "./BecomeSellerScreen";
 
@@ -461,29 +461,12 @@ export function SellerProductsScreen() {
             }
           />
         )}
-        {resource.data && <div className="seller-products-pagination">
-          <label className="seller-products-page-size">Hiển thị
-            <select
-              className="select-field"
-              value={pageSize}
-              onChange={(event) => {
-                const newSize = Number(event.target.value);
-                const currentParams = new URLSearchParams(searchParams.toString());
-                currentParams.set("page", "1");
-                currentParams.set("pageSize", String(newSize));
-                router.push(`${ROUTES.seller.products}?${currentParams.toString()}`);
-              }}
-            >
-              <option value={10}>10</option>
-              <option value={30}>30</option>
-              <option value={50}>50</option>
-            </select>
-            sản phẩm/trang
-          </label>
-          <nav className="seller-products-page-controls" aria-label="Phân trang sản phẩm">
-            <PaginationBar page={page} totalPages={Math.max(1, resource.data.pagination.totalPages)} onPageChange={handlePageChange} disabled={resource.loading} />
-          </nav>
-        </div>}
+        {resource.data && <AdminPagination page={page} pageSize={pageSize} totalItems={resource.data.pagination.totalCount} totalPages={resource.data.pagination.totalPages} onPageChange={handlePageChange} onPageSizeChange={(size) => {
+          const params = new URLSearchParams(searchParams.toString());
+          params.set("page", "1");
+          params.set("pageSize", String(size));
+          router.push(`${ROUTES.seller.products}?${params.toString()}`);
+        }} loading={resource.loading} itemLabel="sản phẩm" />}
       </Card>
     </>
   );
@@ -576,6 +559,26 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
   const [error, setError] = useState("");
   const [progressNote, setProgressNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [generatingSkuIdx, setGeneratingSkuIdx] = useState<number | null>(null);
+
+  async function handleGenerateSku(vIdx: number) {
+    if (generatingSkuIdx !== null) return;
+    const targetVariant = variants[vIdx];
+    if (!targetVariant) return;
+    setGeneratingSkuIdx(vIdx);
+    try {
+      const suggestedSku = await sellerCatalogService.suggestSkuCode(name, targetVariant.name);
+      if (suggestedSku?.trim()) {
+        updateVariantField(vIdx, "skuCode", suggestedSku.trim());
+        return;
+      }
+      updateVariantField(vIdx, "skuCode", buildAutoSku(name, targetVariant.name, vIdx));
+    } catch {
+      updateVariantField(vIdx, "skuCode", buildAutoSku(name, targetVariant.name, vIdx));
+    } finally {
+      setGeneratingSkuIdx(null);
+    }
+  }
 
   const categories = useApiResource("seller-product-categories", sellerCatalogService.categories);
   const categoryOptions = leafCategoryOptions(categories.data ?? []);
@@ -739,26 +742,24 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
         .map((row) => ({ name: row.key.trim(), value: row.value.trim() }))
         .filter((row) => row.name && row.value);
       // Validate and normalize variants
-      const preparedVariants = variants.map((v, idx) => {
+      const preparedVariants = variants.flatMap((v, idx) => {
         const sku = v.skuCode.trim();
-        if (!sku) {
-          throw new Error(`Biến thể #${idx + 1}: Vui lòng nhập mã SKU của shop (hoặc bấm nút gợi ý).`);
-        }
+        const variantLabel = sku ? `Biến thể #${idx + 1} (${sku})` : `Biến thể #${idx + 1}`;
         const parsedPrice = Number(v.price);
         if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-          throw new Error(`Biến thể #${idx + 1} (${sku}): Giá bán phải lớn hơn 0 ₫.`);
+          throw new Error(`${variantLabel}: Giá bán phải lớn hơn 0 ₫.`);
         }
         const variantWeight = v.weightGrams.trim() ? Number(v.weightGrams) : null;
         if (variantWeight !== null && (!Number.isSafeInteger(variantWeight) || variantWeight <= 0)) {
-          throw new Error(`Biến thể #${idx + 1} (${sku}): Khối lượng phải là số nguyên lớn hơn 0 gram.`);
+          throw new Error(`${variantLabel}: Khối lượng phải là số nguyên lớn hơn 0 gram.`);
         }
         const cleanAttrs = v.attributes
           .map((a) => ({ attrName: a.attrName.trim(), attrValue: a.attrValue.trim() }))
           .filter((a) => a.attrName && a.attrValue);
 
-        return {
+        const variant = {
           variantId: v.variantId,
-          skuCode: sku,
+          skuCode: sku || undefined,
           name: v.name.trim() || name.trim(),
           price: parsedPrice,
           currency: v.currency || "VND",
@@ -767,7 +768,11 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
           weightGrams: variantWeight,
           attributes: cleanAttrs,
         };
+        return v.variantId ? [variant] : expandNewSkuSizes(variant);
       });
+      if (preparedVariants.length > 10) {
+        throw new Error(`Sản phẩm có ${preparedVariants.length} SKU sau khi tách kích cỡ. Tối đa 10 SKU cho mỗi sản phẩm.`);
+      }
 
       if (initialProduct) {
         setProgressNote("Đang cập nhật thông tin và biến thể sản phẩm…");
@@ -779,7 +784,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
         for (const variant of preparedVariants) {
           if (variant.variantId) {
             await sellerCatalogService.updateVariant(variant.variantId, {
-              ...(canEditExistingSku && !variant.hasOrder ? { skuCode: variant.skuCode } : {}),
+              ...(canEditExistingSku && !variant.hasOrder && variant.skuCode ? { skuCode: variant.skuCode } : {}),
               name: variant.name, price: variant.price, currency: variant.currency, attributes: variant.attributes, weightGrams: variant.weightGrams,
             });
             if (variant.isActive) defaultVariantId = variant.variantId;
@@ -1144,7 +1149,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                 <span className="seller-section-step">4</span>
                 <div>
                   <h2>Biến thể SKU ({variants.length}/10)</h2>
-                  <p>Tạo SKU và giá bán. Số lượng được nhập riêng theo từng kho tại Quản lý kho.</p>
+                  <p>Ở biến thể mới, nhập các kích cỡ cách nhau bằng dấu phẩy để tạo từng SKU. Nhập số lượng cho mỗi SKU tại Quản lý kho.</p>
                 </div>
               </div>
               {variants.length < 10 && (
@@ -1196,13 +1201,12 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                   <div className="form-grid">
                     <label className="field-wrap">
                       <span>
-                        Mã SKU <strong className="text-(--danger)">*</strong>
+                        Mã SKU <span style={{ color: "var(--muted)", fontWeight: 400, fontSize: 12 }}>(Tùy chọn)</span>
                       </span>
                       <div className="seller-sku-input-group">
                         <input
                           className="field"
-                          required
-                          placeholder="VD: TENSHOP-SANPHAM-MAU (duy nhất trong shop)"
+                          placeholder="Nhập mã hoặc bấm nút để tạo tự động"
                           value={variant.skuCode}
                           disabled={Boolean(variant.variantId) && (Boolean(variant.hasOrder) || !canEditProductSku(initialProduct))}
                           onChange={(e) => updateVariantField(vIdx, "skuCode", e.target.value)}
@@ -1210,12 +1214,13 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                         <button
                           type="button"
                           className="button button-secondary button-small seller-sku-generate"
-                          aria-label="Gợi ý mã SKU"
-                          title="Gợi ý mã SKU"
-                          disabled={Boolean(variant.variantId) && (Boolean(variant.hasOrder) || !canEditProductSku(initialProduct))}
-                          onClick={() => updateVariantField(vIdx, "skuCode", buildAutoSku(name, variant.name, vIdx))}
+                          data-test="seller-sku-generate"
+                          aria-label="Gợi ý mã SKU từ máy chủ"
+                          title="Bấm để máy chủ tạo mã SKU duy nhất không trùng lặp"
+                          disabled={generatingSkuIdx === vIdx || (Boolean(variant.variantId) && (Boolean(variant.hasOrder) || !canEditProductSku(initialProduct)))}
+                          onClick={() => void handleGenerateSku(vIdx)}
                         >
-                          +
+                          {generatingSkuIdx === vIdx ? "…" : "+"}
                         </button>
                       </div>
                     </label>
@@ -2205,10 +2210,11 @@ function matchesSellerShipmentTab(status: string, tab: SellerShipmentTabKey): bo
 export function SellerShipmentsScreen() {
   const router = useRouter();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [activeTab, setActiveTab] = useState<SellerShipmentTabKey>("all");
   const resource = useApiResource(
-    `seller-shipments-list:${page}`,
-    (signal) => sellerOrdersService.list<SellerPaged<SellerSubOrderSummary>>(page, signal, 20),
+    `seller-shipments-list:${page}:${pageSize}`,
+    (signal) => sellerOrdersService.list<SellerPaged<SellerSubOrderSummary>>(page, signal, pageSize),
   );
   const trackableRows = (resource.data?.items ?? []).filter((sub) => hasShipmentToTrack(sub.status));
   const rows = trackableRows.filter((sub) => matchesSellerShipmentTab(sub.status, activeTab));
@@ -2306,7 +2312,7 @@ export function SellerShipmentsScreen() {
             }
           />
         )}
-        {resource.data && resource.data.pagination.totalPages > 1 && (
+        {resource.data && (
           <AdminPagination
             page={page}
             pageSize={resource.data.pagination.pageSize}
@@ -2314,6 +2320,7 @@ export function SellerShipmentsScreen() {
             totalPages={resource.data.pagination.totalPages}
             loading={resource.loading}
             onPageChange={setPage}
+            onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
             itemLabel="đơn hàng"
           />
         )}
@@ -2613,32 +2620,7 @@ export function SellerOrdersScreen() {
             }
           />
         )}
-        {resource.data && (
-          <div className="seller-products-pagination seller-orders-pagination">
-            <label className="seller-products-page-size">
-              <span>Hiển thị</span>
-              <select
-                className="field"
-                aria-label="Số đơn mỗi trang"
-                value={pageSize}
-                onChange={(event) => {
-                  setPage(1);
-                  setPageSize(Number(event.target.value));
-                }}
-              >
-                {[10, 30, 50].map((size) => (
-                  <option key={size} value={size}>{size}</option>
-                ))}
-              </select>
-            </label>
-            <PaginationBar
-              page={page}
-              totalPages={resource.data.pagination.totalPages}
-              onPageChange={setPage}
-              disabled={resource.loading}
-            />
-          </div>
-        )}
+        {resource.data && <AdminPagination page={page} pageSize={pageSize} totalItems={resource.data.pagination.totalCount} totalPages={resource.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} loading={resource.loading} itemLabel="đơn bán" />}
       </Card>
     </>
   );

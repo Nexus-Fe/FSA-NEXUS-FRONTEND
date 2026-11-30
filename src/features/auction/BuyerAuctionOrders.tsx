@@ -29,10 +29,11 @@ const STATUS_OPTIONS = [
 export function BuyerAuctionOrders() {
   const router = useRouter();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState("");
   const orders = useApiResource(
-    `buyer-auction-orders:${page}:${statusFilter}`,
-    (signal) => auctionOrderService.buyerList(page, statusFilter || undefined, signal),
+    `buyer-auction-orders:${page}:${pageSize}:${statusFilter}`,
+    (signal) => auctionOrderService.buyerList(page, statusFilter || undefined, signal, pageSize),
   );
   const items = orders.data?.items ?? [];
 
@@ -136,13 +137,14 @@ export function BuyerAuctionOrders() {
               </tbody>
             </table>
           </div>
-          {orders.data && orders.data.totalPages > 1 && (
+          {orders.data && (
             <AdminPagination
               page={page}
               pageSize={orders.data.pageSize}
               totalItems={orders.data.totalCount}
               totalPages={orders.data.totalPages}
               onPageChange={setPage}
+              onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
               itemLabel="đơn đấu giá"
             />
           )}

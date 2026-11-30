@@ -52,11 +52,13 @@ export type AuctionOutcome = {
 };
 
 /** What happened to the viewer's own deposit, from its real status. Never assume it was returned. */
-function depositNote(result: AuctionResult, won: boolean): string {
+function depositNote(result: AuctionResult, won: boolean, userId: string | null | undefined): string {
   const status = result.myDeposit?.status.toUpperCase();
   switch (status) {
     case undefined: return "";
-    case "AUTHORIZED": return " Khoản cọc của bạn vẫn đang được giữ cho tới khi phiên chốt người mua.";
+    case "AUTHORIZED": return result.secondChance?.bidderId === userId && result.secondChance?.status.toUpperCase() === "OFFERED"
+      ? " Khoản cọc của bạn vẫn được giữ trong thời gian lời mời người về nhì còn hiệu lực; hãy phản hồi trước hạn."
+      : " Khoản cọc của bạn vẫn đang được giữ cho tới khi phiên chốt người mua.";
     case "PENDING": return " Khoản cọc của bạn đang được xác nhận.";
     case "RELEASED": return " Khoản cọc của bạn đã được hoàn lại vào Ví Nexus.";
     // A buyer who still holds the right pays with the deposit; anyone else lost it for not paying in time.
@@ -81,10 +83,10 @@ export function describeOutcome(result: AuctionResult, userId: string | null | u
   // The first winner who did not pay: still named while the runner-up is invited, then only their captured deposit shows it.
   const lostRight = !won && ((isNamedWinner && phase === "SECOND_CHANCE_OFFERED") || result.myDeposit?.status.toUpperCase() === "CAPTURED");
   const hasOffer = Boolean(userId && result.secondChance?.bidderId === userId && result.secondChance.status.toUpperCase() === "OFFERED");
-  const note = depositNote(result, won);
+  const note = depositNote(result, won, userId);
   const outcome = (title: string, nextStep: string): AuctionOutcome => ({ won, lostRight, hasOffer, title, nextStep: (nextStep + note).trim() });
 
-  if (won) return outcome("Bạn đã thắng phiên này", "");
+  if (won) return outcome(result.orderId ? "Bạn đã thắng phiên này" : "Bạn đang giữ quyền mua, chờ xác nhận", result.orderId ? "" : "Đơn hàng hoặc quyết định bán dưới giá sàn đang được xử lý.");
   if (lostRight) return outcome(
     phase === "SECOND_CHANCE_OFFERED" ? "Quyền mua đã chuyển cho người về nhì" : "Bạn đã mất quyền mua sản phẩm này",
     "Đơn thắng đấu giá đã quá hạn thanh toán, nên hệ thống đã mời người đặt giá kế tiếp hoặc đóng phiên.");

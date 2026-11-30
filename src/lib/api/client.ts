@@ -332,12 +332,36 @@ async function sendWithMetadata<T>(path: string, method: string, options: ApiReq
     if (isMeGet && activeToken && getStoredToken(SESSION_ACCESS_KEY) === activeToken) {
       const profile =
         payload && typeof payload === "object" && "data" in payload
-          ? (payload as ApiResponse<{ status?: string }>).data
-          : (payload as { status?: string } | null);
+          ? (payload as ApiResponse<Record<string, unknown>>).data
+          : (payload as Record<string, unknown> | null);
       const status =
-        profile && typeof profile === "object" ? (profile.status?.toUpperCase() ?? "") : "";
+        typeof profile?.status === "string" ? profile.status.toUpperCase() : "";
       if (!["BANNED", "DELETED"].includes(status)) {
-        lastAccountVerified = { token: activeToken, verifiedAt: Date.now() };
+        let verifiedToken = activeToken;
+        const jwtUser = extractUserFromToken(activeToken);
+        const jwtRoles = jwtUser?.roles.map((role) => role.toLowerCase()) ?? [];
+        if (
+          !options.skipRefresh && profile && jwtUser &&
+          rolesFromPayload(profile).some((role) => role.toLowerCase() === "seller") &&
+          jwtRoles.includes("buyer") && !jwtRoles.includes("seller")
+        ) {
+          const rotate = () => getStoredToken(SESSION_ACCESS_KEY) === activeToken
+            ? refreshAccessToken()
+            : Promise.resolve(getStoredToken(SESSION_ACCESS_KEY));
+          const rotated = navigator.locks
+            ? await navigator.locks.request("nexus-seller-session-refresh", rotate)
+            : await rotate();
+          const promotedUser = extractUserFromToken(rotated);
+          if (
+            !rotated || promotedUser?.id !== jwtUser.id ||
+            !promotedUser.roles.some((role) => role.toLowerCase() === "seller")
+          ) {
+            if (!getStoredToken(SESSION_ACCESS_KEY) && !hasRefreshToken()) invalidateSession();
+            throw new ApiError("Chưa thể cập nhật quyền người bán. Vui lòng thử lại.", 503, null, "SESSION_ROLE_REFRESH_UNAVAILABLE");
+          }
+          if (getStoredToken(SESSION_ACCESS_KEY) === rotated) verifiedToken = rotated;
+        }
+        lastAccountVerified = { token: verifiedToken, verifiedAt: Date.now() };
         lastAccountCheckFailed = null;
       }
     }

@@ -9,7 +9,7 @@ import { useApiResource } from "@/lib/api/use-api-resource";
 import { auctionService } from "./services/auction.service";
 import type { SellerAuctionWorkspace } from "./services/seller-auction.service";
 import type { UpdateAuctionRequest } from "./types";
-import { parseOptionalAmount, reserveRestrictionText, validateAuctionPrices } from "./auction-prices";
+import { parseOptionalAmount, reserveRestrictionText, validateAuctionPrices, validateBidStep } from "./auction-prices";
 import "./seller-auction.css";
 
 export function SellerAuctionEditDialog({ workspace, onClose, onSaved, onConflict }: {
@@ -39,7 +39,9 @@ export function SellerAuctionEditDialog({ workspace, onClose, onSaved, onConflic
     const nextBuyNow = parseOptionalAmount(buyNow) ?? detail.buyNowPriceAmount;
     const invalidPrice = validateAuctionPrices({ start: startPriceAmount, reserve: nextReserve, buyNow: nextBuyNow });
     if (invalidPrice) return setValidation(invalidPrice);
-    if (!step.trim() || !Number.isFinite(bidStepAmount) || bidStepAmount <= 0) return setValidation("Bước giá phải lớn hơn 0.");
+    if (!step.trim()) return setValidation("Vui lòng nhập bước giá.");
+    const invalidStep = validateBidStep(bidStepAmount);
+    if (invalidStep) return setValidation(invalidStep);
     if (!reputation.trim() || !Number.isInteger(minReputationToBid) || minReputationToBid < 0 || minReputationToBid > 100) {
       return setValidation("Uy tín tối thiểu phải là số nguyên từ 0 đến 100.");
     }
@@ -73,7 +75,7 @@ export function SellerAuctionEditDialog({ workspace, onClose, onSaved, onConflic
     <Modal open={!pending} title="Chỉnh sửa phiên đấu giá" onClose={onClose}>
       <form className="auth-fields" onSubmit={prepare}>
         <label className="field-wrap">Giá khởi điểm<input className="field" type="number" min="0" step="0.01" required value={start} onChange={(event) => setStart(event.target.value)} /></label>
-        <label className="field-wrap">Bước giá<input className="field" type="number" min="0.01" step="0.01" required value={step} onChange={(event) => setStep(event.target.value)} /></label>
+        <label className="field-wrap">Bước giá<input className="field" type="number" min="1000" step="1000" required value={step} onChange={(event) => setStep(event.target.value)} /><small>Nhập bội số của 1.000đ.</small></label>
         <label className="field-wrap">Uy tín tối thiểu để đặt giá<input className="field" type="number" min="0" max="100" step="1" required value={reputation} onChange={(event) => setReputation(event.target.value)} /></label>
         <label className="field-wrap">Giá sàn<input className="field" type="number" min="0" step="0.01" value={reserve} disabled={reserveStatus.data?.isReserveRestricted} onChange={(event) => setReserve(event.target.value)} />
           <small>{reserveStatus.data?.isReserveRestricted ? reserveRestrictionText(reserveStatus.data.reserveRestrictedUntil) : "Để trống để giữ giá sàn hiện tại."}</small>

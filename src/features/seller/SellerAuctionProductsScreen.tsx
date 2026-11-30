@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, ButtonLink, Card, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
-import { PaginationBar } from "@/components/ui/PaginationBar";
+import { AdminPagination, Badge, ButtonLink, Card, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
 import { ROUTES } from "@/constants/routes";
@@ -42,6 +41,8 @@ export function SellerAuctionProductsScreen() {
   const searchParams = useSearchParams();
 
   const rawPage = searchParams.get("page");
+  const requestedPageSize = Number(searchParams.get("pageSize"));
+  const pageSize = [10, 30, 50].includes(requestedPageSize) ? requestedPageSize : 10;
   const page = useMemo(() => {
     if (rawPage && !isNaN(Number(rawPage)) && Number(rawPage) >= 1) {
       return Number(rawPage);
@@ -56,10 +57,10 @@ export function SellerAuctionProductsScreen() {
   const prevQRef = useRef(q);
 
   const resource = useApiResource(
-    `seller-auction-products:${page}:${keyword}:${statusFilter}`,
+    `seller-auction-products:${page}:${pageSize}:${keyword}:${statusFilter}`,
     (signal) =>
       catalogService.getSellerAuctionProducts(
-        { page, pageSize: 10, keyword: keyword || undefined, status: statusFilter || undefined },
+        { page, pageSize, keyword: keyword || undefined, status: statusFilter || undefined },
         signal,
       ).then((res) => res.data),
   );
@@ -260,16 +261,12 @@ export function SellerAuctionProductsScreen() {
               </table>
             </div>
 
-            {totalPages > 1 && (
-              <div className="seller-ap-pagination">
-                <PaginationBar
-                  page={page}
-                  totalPages={totalPages}
-                  onPageChange={handlePageChange}
-                  disabled={resource.loading}
-                />
-              </div>
-            )}
+            {resource.data && <AdminPagination page={page} pageSize={pageSize} totalItems={resource.data.pagination.totalCount} totalPages={totalPages} onPageChange={handlePageChange} onPageSizeChange={(size) => {
+              const params = new URLSearchParams(searchParams.toString());
+              params.set("page", "1");
+              params.set("pageSize", String(size));
+              router.push(`${ROUTES.seller.auctionProducts}?${params.toString()}`);
+            }} loading={resource.loading} itemLabel="sản phẩm đấu giá" />}
           </>
         ) : (
           !resource.loading &&

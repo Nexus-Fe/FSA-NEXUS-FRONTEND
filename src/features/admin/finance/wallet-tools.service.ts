@@ -30,8 +30,8 @@ export const walletToolsService = {
   async holds(filters: { page: number; pageSize?: number; status?: string; userId?: string }, signal?: AbortSignal): Promise<Page<AdminHold>> {
     return page(unwrap(await api.get<Envelope<Page<AdminHold>>>(`/api/v1/admin/wallets/holds?${query({ page: filters.page, pageSize: filters.pageSize ?? 20, status: filters.status, userId: filters.userId })}`, { signal })), "khoản giữ");
   },
-  async stripeAttempts(pageNumber: number, signal?: AbortSignal): Promise<Page<StripeAttempt>> {
-    return page(unwrap(await api.get<Envelope<Page<StripeAttempt>>>(`/api/v1/admin/wallets/stripe/reconciliation-required?${query({ page: pageNumber, pageSize: 20 })}`, { signal })), "đối soát Stripe");
+  async stripeAttempts(pageNumber: number, signal?: AbortSignal, pageSize = 20): Promise<Page<StripeAttempt>> {
+    return page(unwrap(await api.get<Envelope<Page<StripeAttempt>>>(`/api/v1/admin/wallets/stripe/reconciliation-required?${query({ page: pageNumber, pageSize })}`, { signal })), "đối soát Stripe");
   },
   async resolveAttempt(attemptId: string, resolution: "Failed" | "Expired", reason: string): Promise<void> {
     await api.post(`/api/v1/admin/wallets/stripe/attempts/${encodeURIComponent(attemptId)}/resolve`, { resolution, reason });

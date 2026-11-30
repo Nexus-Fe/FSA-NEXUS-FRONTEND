@@ -944,7 +944,7 @@ export function CheckoutScreen() {
             </div>
             <div className="info-row">
               <span>Trạng thái đơn hàng</span>
-              <Badge>Đã thanh toán · Đã chuyển đến Seller</Badge>
+              <Badge>Đã thanh toán - Chờ xác nhận đơn</Badge>
             </div>
           </div>
           <div className="action-row" style={{ marginTop: 22 }}>
@@ -1155,13 +1155,14 @@ function matchesBuyerOrderTab(status: string, tab: BuyerOrderTabKey): boolean {
 export function OrdersScreen() {
   const { user } = useSession();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [activeTab, setActiveTab] = useState<BuyerOrderTabKey>("all");
   const buyerId = user?.id ?? "";
   const orders = useApiResource(
-    buyerId ? `buyer-orders:${buyerId}:${page}` : null,
+    buyerId ? `buyer-orders:${buyerId}:${page}:${pageSize}` : null,
     (signal) =>
       api
-        .get<ApiResponse<Paged<Order>> | Paged<Order>>(`/api/v1/orders?page=${page}&pageSize=20`, { signal })
+        .get<ApiResponse<Paged<Order>> | Paged<Order>>(`/api/v1/orders?page=${page}&pageSize=${pageSize}`, { signal })
         .then(unwrap),
   );
   const allItems = orders.data?.items ?? [];
@@ -1230,14 +1231,15 @@ export function OrdersScreen() {
           />
         )
       )}
-      {orders.data && orders.data.pagination.totalPages > 1 && (
+      {orders.data && (
         <AdminPagination
           page={page}
-          pageSize={orders.data.pagination.pageSize}
+          pageSize={pageSize}
           totalItems={orders.data.pagination.totalCount}
           totalPages={orders.data.pagination.totalPages}
           loading={orders.loading}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="đơn hàng"
         />
       )}

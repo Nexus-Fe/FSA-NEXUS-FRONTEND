@@ -63,6 +63,7 @@ function formatDate(iso?: string | null): string {
 
 export function StaffProductReportsScreen() {
   const [page, setPage] = useState(1);
+  const [selectedPageSize, setSelectedPageSize] = useState(10);
   const [status, setStatus] = useState("");
   const [reasonFilter, setReasonFilter] = useState("");
   const [keyword, setKeyword] = useState("");
@@ -75,12 +76,12 @@ export function StaffProductReportsScreen() {
   const [notice, setNotice] = useState("");
 
   const reports = useApiResource(
-    `staff-product-reports:${page}:${status}:${reasonFilter}`,
+    `staff-product-reports:${page}:${selectedPageSize}:${status}:${reasonFilter}`,
     (signal) =>
       productReportsService.list(
         {
           page,
-          pageSize: 20,
+          pageSize: selectedPageSize,
           status: status || undefined,
           reason: reasonFilter || undefined,
         },
@@ -134,7 +135,7 @@ export function StaffProductReportsScreen() {
 
   const pagination = reports.data?.pagination;
   const totalCount = pagination?.totalCount ?? items.length;
-  const pageSize = pagination?.pageSize ?? 20;
+  const pageSize = pagination?.pageSize ?? selectedPageSize;
 
   return (
     <div className="page-stack">
@@ -291,7 +292,7 @@ export function StaffProductReportsScreen() {
           !reports.error && <NoData title="Chưa có báo cáo phù hợp" />
         )}
 
-        {pagination && (pagination.totalPages ?? 1) > 1 && (
+        {pagination && (
           <AdminPagination
             page={page}
             pageSize={pageSize}
@@ -299,6 +300,7 @@ export function StaffProductReportsScreen() {
             totalPages={pagination.totalPages}
             loading={reports.loading}
             onPageChange={setPage}
+            onPageSizeChange={(size) => { setPage(1); setSelectedPageSize(size); }}
             itemLabel="báo cáo"
           />
         )}

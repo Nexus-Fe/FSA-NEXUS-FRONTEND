@@ -23,6 +23,7 @@ export function ProductFeedback({ productId, canReport }: { productId: string; c
   const isBuyer = (user?.roles ?? [user?.role]).some((role) => String(role ?? "").toLowerCase() === "buyer");
   const mine = useApiResource(isBuyer ? `my-product-reviews:${productId}` : null, (signal) => reviewService.myProductReviews(productId, signal));
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [reportOpen, setReportOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [description, setDescription] = useState("");
@@ -31,7 +32,7 @@ export function ProductFeedback({ productId, canReport }: { productId: string; c
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
   const rating = useApiResource(`product-rating:${productId}`, (signal) => api.get<ApiResponse<Rating> | Rating>(`/api/v1/products/${encodeURIComponent(productId)}/rating-summary`, { signal }).then(unwrap));
-  const reviews = useApiResource(`product-reviews:${productId}:${page}`, (signal) => api.get<ApiResponse<ReviewPage> | ReviewPage>(`/api/v1/products/${encodeURIComponent(productId)}/reviews?page=${page}&pageSize=5`, { signal }).then(unwrap));
+  const reviews = useApiResource(`product-reviews:${productId}:${page}:${pageSize}`, (signal) => api.get<ApiResponse<ReviewPage> | ReviewPage>(`/api/v1/products/${encodeURIComponent(productId)}/reviews?page=${page}&pageSize=${pageSize}`, { signal }).then(unwrap));
 
   async function report(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,11 +63,12 @@ export function ProductFeedback({ productId, canReport }: { productId: string; c
         {reviews.error && <ErrorState cause={reviews.error} onRetry={reviews.reload} />}
         <AdminPagination
           page={page}
-          pageSize={reviews.data?.pagination.pageSize ?? 5}
+          pageSize={pageSize}
           totalItems={reviews.data?.pagination.totalCount}
           totalPages={reviews.data?.pagination.totalPages ?? (reviews.data?.pagination.hasNextPage ? page + 1 : page)}
           loading={reviews.loading}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="đánh giá"
         />
       </Card>

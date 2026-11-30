@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { describeBuyNowFailure, canOfferBuyNow, buyNowSuccessText, buyNowConfirmText } from "../src/features/auction/buy-now-outcome.ts";
-import { validateAuctionPrices, parseOptionalAmount, describeAuctionPriceFailure } from "../src/features/auction/auction-prices.ts";
+import { validateAuctionPrices, validateBidStep, parseOptionalAmount, describeAuctionPriceFailure } from "../src/features/auction/auction-prices.ts";
 import { mayAnswerBelowReserve, declineConsequence, describeReserveApprovalFailure } from "../src/features/auction/reserve-approval.ts";
 import { canWatchAuction } from "../src/features/auction/watch.ts";
 import { successRateText } from "../src/features/auction/seller-stats.ts";
 import { computeAuctionMilestones } from "../src/features/auction/auction-milestones.ts";
+import { describeOutcome } from "../src/features/auction/auction-outcome.ts";
 
 const api = (status, errorCode) => ({ status, errorCode });
 
@@ -51,6 +52,14 @@ test("prices: reserve >= start, buy now above reserve (or above start without on
   assert.equal(parseOptionalAmount("1500000"), 1_500_000);
 });
 
+test("bid step must be a positive multiple of one thousand VND", () => {
+  assert.equal(validateBidStep(1_000), null);
+  assert.equal(validateBidStep(50_000), null);
+  assert.match(validateBidStep(1_234) ?? "", /1\.000/);
+  assert.ok(validateBidStep(0));
+  assert.ok(validateBidStep(1_000.5));
+});
+
 test("price refusals from the back end have their own text; other errors fall through", () => {
   assert.match(describeAuctionPriceFailure(api(422, "INVALID_PRICE_RELATION")) ?? "", /Quan hệ/);
   assert.match(describeAuctionPriceFailure(api(400, "VAL_INVALID_PRICE")) ?? "", /không hợp lệ/);
@@ -69,6 +78,13 @@ test("the third decline in a row is warned about as a 14 day lock", () => {
   assert.match(declineConsequence(1), /thứ 2/);
   assert.match(declineConsequence(2), /khóa 14 ngày/);
   assert.match(describeReserveApprovalFailure(api(409, "SELLER_APPROVAL_EXPIRED")), /quá hạn/);
+});
+
+test("runner-up invitation explains why the deposit remains held", () => {
+  const result = { phase: "SECOND_CHANCE_OFFERED", winnerId: "first", myDeposit: { status: "AUTHORIZED" }, secondChance: { bidderId: "second", status: "OFFERED" } };
+  const outcome = describeOutcome(result, "second");
+  assert.equal(outcome.hasOffer, true);
+  assert.match(outcome.nextStep, /cọc.*giữ.*lời mời người về nhì/i);
 });
 
 test("the watch button is for a signed-in bidder who is not the seller", () => {

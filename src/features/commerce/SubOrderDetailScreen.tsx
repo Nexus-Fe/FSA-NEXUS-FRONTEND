@@ -12,7 +12,7 @@ import { ErrorState, LoadingState } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
 import { ROUTES } from "@/constants/routes";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
-import { useApiResource } from "@/lib/api/use-api-resource";
+import { clearApiResourceCache, useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { normalizeStatus } from "@/lib/status-labels";
 import { canReportSubOrder, orderReportHref } from "@/features/commerce/order-report";
@@ -235,6 +235,7 @@ export function SubOrderDetailScreen({
   const [previewItem, setPreviewItem] = useState<OrderItemPreviewSnapshot | null>(null);
   const [confirmingReceipt, setConfirmingReceipt] = useState(false);
   const [awaitingReceiptConfirm, setAwaitingReceiptConfirm] = useState(false);
+  const [confirmedReceiptSubId, setConfirmedReceiptSubId] = useState<string | null>(null);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelModalError, setCancelModalError] = useState("");
   const [cancellingSubOrder, setCancellingSubOrder] = useState(false);
@@ -258,12 +259,14 @@ export function SubOrderDetailScreen({
 
   const effectiveOrderId = sub?.orderId || orderId;
   const statusKey = (sub?.status ?? "").replace(/[^a-z]/gi, "").toUpperCase();
-  const canConfirmReceipt = ["SHIPPING", "SHIPPED", "DELIVERED"].includes(statusKey);
-  const isCompleted = statusKey === "COMPLETED";
+  const isLocallyConfirmed = Boolean(sub && confirmedReceiptSubId === sub.subOrderId);
+  const isCompleted = isLocallyConfirmed || statusKey === "COMPLETED";
   const isRejected = statusKey === "SELLERREJECTED";
   const isCancelled = statusKey === "CANCELLED" || statusKey === "REFUNDED";
-  const canCancelSub = Boolean(sub && canCancelSubOrder(sub));
-  const showReceiptAction = Boolean(sub && !isCompleted && !isRejected && !isCancelled);
+  const isReturningOrFailed = ["RETURNING", "RETURNED", "DELIVERYFAILED"].includes(statusKey);
+  const canConfirmReceipt = !isLocallyConfirmed && statusKey === "DELIVERED";
+  const canCancelSub = Boolean(sub && !isLocallyConfirmed && canCancelSubOrder(sub));
+  const showReceiptAction = Boolean(sub && !isCompleted && !isRejected && !isCancelled && !isReturningOrFailed);
 
   async function handleConfirmReceipt() {
     if (!sub || !awaitingReceiptConfirm || confirmingReceipt) return;
@@ -272,8 +275,12 @@ export function SubOrderDetailScreen({
     setActionMessage("");
     try {
       await api.post(`/api/v1/sub-orders/${encodeURIComponent(sub.subOrderId)}/confirm-receipt`, {});
+      setConfirmedReceiptSubId(sub.subOrderId);
       setAwaitingReceiptConfirm(false);
-      setActionMessage("Đã xác nhận nhận hàng. Hệ thống đang cập nhật trạng thái giải ngân cho người bán.");
+      const message = "Đã xác nhận nhận hàng. Tiền hàng đã được giải ngân cho người bán và hệ thống.";
+      setActionMessage(message);
+      showToast(message, "success");
+      clearApiResourceCache();
       subResource.reload();
     } catch (reason) {
       setActionError(describeCartFailure(reason));
@@ -366,7 +373,7 @@ export function SubOrderDetailScreen({
                   <div className="suborder-address-shop">
                     <Icon name="store" size={16} />
                     <strong>{resolvedShopName}</strong>
-                    <Badge>{describeBuyerOrderStatus(sub.status, sub.paymentMethod)}</Badge>
+                    <Badge>{describeBuyerOrderStatus(isLocallyConfirmed ? "Completed" : sub.status, sub.paymentMethod)}</Badge>
                   </div>
                   <div className="suborder-address-line">
                     <Icon name="mapPin" size={15} />
@@ -392,7 +399,7 @@ export function SubOrderDetailScreen({
                     <p>
                       {canConfirmReceipt
                         ? "Chỉ xác nhận khi bạn đã thực sự nhận được hàng."
-                        : "Bạn có thể xác nhận sau khi đơn chuyển sang đang giao hoặc đã giao."}
+                        : "Bạn có thể xác nhận sau khi đơn hàng được giao thành công."}
                     </p>
                     {awaitingReceiptConfirm && (
                       <p role="alert" style={{ marginTop: 8 }}>

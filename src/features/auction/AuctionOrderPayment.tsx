@@ -7,11 +7,13 @@ import { useToast } from "@/components/ui/Toast";
 import { ROUTES } from "@/constants/routes";
 import { notifyNotificationsChanged } from "@/features/notification";
 import { auctionOrderService } from "./services/auction-order.service";
-import { useApiResource } from "@/lib/api/use-api-resource";
+import { clearApiResourceCache, useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney } from "@/lib/presentation";
 import { walletService } from "@/features/wallet/services/wallet.service";
 import { GhnLocationSelect } from "@/features/shipping/GhnLocationSelect";
 import { EMPTY_GHN_SELECTION, validateGhnSelection, type GhnSelection } from "@/features/shipping/ghn-address";
+import { SavedAddressPicker } from "@/features/profile/SavedAddressPicker";
+import { toGhnSelection } from "@/features/profile/address-rules";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { fulfillmentService, OrderProgressStepper, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
 import { PartnerReviewCard } from "@/features/reviews/PartnerReviewCard";
@@ -28,9 +30,12 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
   const order = useApiResource(`auction-order:${orderId}`, (signal) => auctionOrderService.detail(orderId, signal));
   const [shipping, setShipping] = useState<AddressForm>(initialAddress);
   const [ghn, setGhn] = useState<GhnSelection>(EMPTY_GHN_SELECTION);
+  const [selectedAddress, setSelectedAddress] = useState("");
+  const [addressPickerKey, setAddressPickerKey] = useState(0);
   const [ghnErrors, setGhnErrors] = useState<ReturnType<typeof validateGhnSelection>>({});
   const [busy, setBusy] = useState(false);
   const [confirmReceipt, setConfirmReceipt] = useState(false);
+  const [confirmedReceiptOrderId, setConfirmedReceiptOrderId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const status = order.data?.status.replace(/[^a-z]/gi, "").toUpperCase();
@@ -81,6 +86,8 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
     setBusy(true); setError(""); setSuccess("");
     try {
       await auctionOrderService.confirmReceipt(orderId);
+      setConfirmedReceiptOrderId(orderId);
+      clearApiResourceCache();
       setSuccess("Đã xác nhận nhận hàng."); setConfirmReceipt(false); order.reload(); onOrderChanged?.();
     } catch (cause) { setError(writeFailure(cause)); }
     finally { setBusy(false); }
@@ -113,6 +120,16 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
       <div className="info-row"><span>Trạng thái</span><strong>{auctionOrderStatusLabel(order.data.status)}</strong></div>
       {payable && order.data.totalAmount === null && <form className="auction-shipping-form" onSubmit={(event) => void saveShipping(event)}>
         <h3>Địa chỉ nhận hàng</h3>
+        <SavedAddressPicker key={addressPickerKey} disabled={busy} autoSelectDefault={addressPickerKey === 0} onPick={(saved) => {
+          setShipping({ fullName: saved.recipientName, phoneNumber: saved.phone, addressLine: saved.addressLine });
+          setGhn(toGhnSelection(saved));
+          setGhnErrors({});
+          setSelectedAddress(saved.recipientName);
+          setError("");
+        }} />
+        {selectedAddress && <div className="action-row"><p role="status">Đang dùng địa chỉ đã lưu của {selectedAddress}.</p><button type="button" className="button button-secondary button-small" disabled={busy} onClick={() => {
+          setShipping(initialAddress); setGhn(EMPTY_GHN_SELECTION); setGhnErrors({}); setSelectedAddress(""); setAddressPickerKey((key) => key + 1);
+        }}>Nhập địa chỉ khác</button></div>}
         {addressFields.map(([key, label]) => <label key={key} className="field-wrap">{label}<input className="field" required value={shipping[key]} onChange={(event) => setShipping((value) => ({ ...value, [key]: event.target.value }))} /></label>)}
         <GhnLocationSelect value={ghn} errors={ghnErrors} disabled={busy} onChange={(next) => { setGhn(next); setGhnErrors({}); }} />
         <button className="button button-secondary" disabled={busy}>{busy ? "Đang lưu…" : "Lưu địa chỉ và tính phí"}</button>
@@ -138,7 +155,7 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
           />
         </div>
       )}
-      {["SHIPPED", "DELIVERED"].includes(status ?? "") && <div className="auction-receipt"><p>Chỉ xác nhận sau khi bạn thực sự nhận hàng.</p>{confirmReceipt && <p role="alert">Xác nhận sẽ hoàn tất đơn và bắt đầu giải ngân cho người bán.</p>}<button type="button" className="button button-primary" disabled={busy} onClick={() => confirmReceipt ? void receive() : setConfirmReceipt(true)}>{confirmReceipt ? "Xác nhận đã nhận hàng" : "Tôi đã nhận hàng"}</button>{confirmReceipt && <button type="button" className="button button-secondary" onClick={() => setConfirmReceipt(false)}>Quay lại</button>}</div>}
+      {confirmedReceiptOrderId !== orderId && ["SHIPPED", "DELIVERED"].includes(status ?? "") && <div className="auction-receipt"><p>Chỉ xác nhận sau khi bạn thực sự nhận hàng.</p>{confirmReceipt && <p role="alert">Xác nhận sẽ hoàn tất đơn và bắt đầu giải ngân cho người bán.</p>}<button type="button" className="button button-primary" disabled={busy} onClick={() => confirmReceipt ? void receive() : setConfirmReceipt(true)}>{confirmReceipt ? "Xác nhận đã nhận hàng" : "Tôi đã nhận hàng"}</button>{confirmReceipt && <button type="button" className="button button-secondary" onClick={() => setConfirmReceipt(false)}>Quay lại</button>}</div>}
       {deadlinePassed && status === "PENDINGPAYMENT" && <p role="status">Đã quá hạn thanh toán.</p>}
       {status === "COMPLETED" && <PartnerReviewCard referenceType="Auction" referenceId={orderId} title="Đánh giá người bán" counterpart="người bán" />}
       {status === "COMPLETED" && order.data.productId && <ProductReviewCard productId={order.data.productId} productName={order.data.productName} subOrderId={orderId} />}

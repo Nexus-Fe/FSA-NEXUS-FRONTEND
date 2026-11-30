@@ -75,8 +75,8 @@ export const profileService = {
     unwrap(await api.get<ApiResponse<ReputationPolicy> | ReputationPolicy>("/api/v1/reputation/policy", { signal })),
   getMyReputation: async (signal?: AbortSignal) =>
     unwrap(await api.get<ApiResponse<MyReputation> | MyReputation>("/api/v1/me/reputation", { signal })),
-  getReceivedReviews: async (userId: string, page: number, rating: number | null, signal?: AbortSignal) => {
-    const params = new URLSearchParams({ page: String(page), pageSize: "10" });
+  getReceivedReviews: async (userId: string, page: number, rating: number | null, pageSize = 10, signal?: AbortSignal) => {
+    const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
     if (rating) params.set("rating", String(rating));
     return unwrap(await api.get<ApiResponse<ReceivedReviewsPage> | ReceivedReviewsPage>(`/api/v1/users/${encodeURIComponent(userId)}/reviews?${params}`, { signal }));
   },

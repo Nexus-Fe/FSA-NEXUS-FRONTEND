@@ -20,6 +20,7 @@ import "../seller/seller-portal.css";
 
 export function SellerWithdrawalList() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState("");
   const [oldestFirst, setOldestFirst] = useState(false);
   const [detailTarget, setDetailTarget] = useState<WithdrawalSummary | null>(null);
@@ -29,8 +30,8 @@ export function SellerWithdrawalList() {
   const [cancelMessage, setCancelMessage] = useState("");
   const [cancelError, setCancelError] = useState("");
   const requests = useApiResource(
-    `seller-withdrawals:${page}:${statusFilter}:${oldestFirst}`,
-    (signal) => withdrawalService.mine(page, 10, statusFilter || undefined, signal, oldestFirst),
+    `seller-withdrawals:${page}:${pageSize}:${statusFilter}:${oldestFirst}`,
+    (signal) => withdrawalService.mine(page, pageSize, statusFilter || undefined, signal, oldestFirst),
   );
 
   async function confirmCancel() {
@@ -93,15 +94,16 @@ export function SellerWithdrawalList() {
           </tr>;
         })}
       </tbody></table></div>
-      {requests.data.pagination.totalPages > 1 && <AdminPagination
+      <AdminPagination
         page={requests.data.pagination.pageIndex}
         pageSize={requests.data.pagination.pageSize}
         totalItems={requests.data.pagination.totalCount}
         totalPages={requests.data.pagination.totalPages}
         loading={requests.loading}
         onPageChange={setPage}
+        onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
         itemLabel="yêu cầu"
-      />}
+      />
     </Card> : !requests.error && <NoData title="Bạn chưa có yêu cầu rút nào." />}
     <Modal open={detailTarget !== null} title="Chi tiết yêu cầu rút tiền" onClose={() => setDetailTarget(null)}>
       {detailTarget && (() => {

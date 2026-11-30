@@ -28,11 +28,12 @@ export function SellerReviewsScreen() {
   const { user } = useSession();
   const userId = user?.id ?? null;
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [rating, setRating] = useState("");
   const reputation = useApiResource(userId ? "seller-reputation" : null, (signal) => reviewService.myReputation(signal));
   const reviews = useApiResource(
-    userId ? `received-reviews:${userId}:${page}:${rating}` : null,
-    (signal) => reviewService.received(userId as string, page, 10, rating ? Number(rating) : undefined, signal),
+    userId ? `received-reviews:${userId}:${page}:${pageSize}:${rating}` : null,
+    (signal) => reviewService.received(userId as string, page, pageSize, rating ? Number(rating) : undefined, signal),
   );
 
   return (
@@ -90,14 +91,15 @@ export function SellerReviewsScreen() {
         !reviews.error && <NoData title="Chưa có đánh giá nào." />
       )}
 
-      {reviews.data && reviews.data.pagination.totalPages > 1 && (
+      {reviews.data && (
         <AdminPagination
           page={reviews.data.pagination.pageIndex}
-          pageSize={reviews.data.pagination.pageSize}
+          pageSize={pageSize}
           totalItems={reviews.data.pagination.totalCount}
           totalPages={reviews.data.pagination.totalPages}
           loading={reviews.loading}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="đánh giá"
         />
       )}

@@ -3,7 +3,7 @@ import type { ProductListQuery, ProductListResponse } from "../types";
 import type { ProductSpecification } from "../types/product-specification";
 
 export type AuctionCatalogProduct = { productId: string; name: string; saleType?: string; status: string; skuCode?: string };
-export type AuctionCatalogVariant = { variantId: string; skuCode: string; name: string; price: number | null; status: string; isActive: boolean; attributes: Array<{ attrName: string; attrValue: string }>; primaryImageUrl?: string | null };
+export type AuctionCatalogVariant = { variantId: string; skuCode: string; name: string; price: number | null; status: string; isActive: boolean; attributes: Array<{ attrName: string; attrValue: string }>; primaryImageUrl?: string | null; totalQuantity?: number; availableQuantity?: number };
 
 export type SellerAuctionProductItem = {
   productId: string;
@@ -65,6 +65,8 @@ export type CatalogProductDetail = {
   variants: AuctionCatalogVariant[];
   images: Array<{ imageId: string; url: string; altText: string | null; isActive: boolean; sortOrder: number; variantId: string | null }>;
   rating: { avgRating: number | null; reviewCount: number };
+  totalQuantity?: number;
+  availableQuantity?: number;
 };
 export type AuctionCatalogDetail = CatalogProductDetail;
 export type AuctionCatalogPage = { items: AuctionCatalogProduct[]; pagination: { pageIndex: number; pageSize: number; totalCount: number; totalPages: number; hasNextPage: boolean } };

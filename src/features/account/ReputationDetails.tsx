@@ -101,9 +101,10 @@ export function ReputationHistoryBlock() {
   const { user } = useSession();
   const userId = user?.id ?? null;
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const history = useApiResource(
-    userId ? `reputation-history:${userId}:${page}` : null,
-    (signal) => accountService.reputationHistory(userId ?? "", page, signal),
+    userId ? `reputation-history:${userId}:${page}:${pageSize}` : null,
+    (signal) => accountService.reputationHistory(userId ?? "", page, pageSize, signal),
   );
   const rows = history.data ?? [];
   return (
@@ -150,10 +151,11 @@ export function ReputationHistoryBlock() {
       )}
       <AdminPagination
         page={page}
-        pageSize={20}
-        totalPages={rows.length === 20 ? page + 1 : page}
+        pageSize={pageSize}
+        totalPages={rows.length === pageSize ? page + 1 : page}
         loading={history.loading}
         onPageChange={setPage}
+        onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
         itemLabel="thay đổi"
       />
     </Card>

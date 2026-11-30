@@ -16,9 +16,10 @@ import { ErrorState, LoadingState } from "@/components/ui/States";
 /** The auctions the buyer follows: turn new-bid notices on or off, or stop following. */
 export function MyWatchlistScreen() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const list = useApiResource(`my-watchlist:${page}`, (signal) => auctionService.myWatchlist(page, signal));
+  const list = useApiResource(`my-watchlist:${page}:${pageSize}`, (signal) => auctionService.myWatchlist(page, signal, pageSize));
 
   async function run(id: string, action: () => Promise<unknown>) {
     if (busyId) return;
@@ -45,7 +46,7 @@ export function MyWatchlistScreen() {
         <div className="action-row"><button type="button" className="button button-secondary" disabled={busyId === item.auctionId} onClick={() => void run(item.auctionId, () => auctionService.unwatch(item.auctionId))}>Bỏ theo dõi</button></div>
       </Card>)}
     </div> : !list.error && <NoData title="Bạn chưa theo dõi phiên nào." />}
-    {list.data && list.data.pagination.totalPages > 1 && (
+    {list.data && (
       <AdminPagination
         page={list.data.pagination.pageIndex}
         pageSize={list.data.pagination.pageSize}
@@ -53,6 +54,7 @@ export function MyWatchlistScreen() {
         totalPages={list.data.pagination.totalPages}
         loading={list.loading}
         onPageChange={setPage}
+        onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
         itemLabel="phiên theo dõi"
       />
     )}

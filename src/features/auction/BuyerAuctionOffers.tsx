@@ -13,12 +13,13 @@ import { describeError, formatError } from "@/lib/errors/error-messages";
 
 export function BuyerAuctionOffers() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [now, setNow] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const pendingActions = useRef(new Map<string, string>());
-  const offers = useApiResource(`buyer-auction-offers:${page}`, (signal) => auctionService.myOffers(page, signal).then((response) => response.data));
+  const offers = useApiResource(`buyer-auction-offers:${page}:${pageSize}`, (signal) => auctionService.myOffers(page, signal, pageSize).then((response) => response.data));
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
 
   async function respond(auctionId: string, offerId: string, offerPrice: number, accept: boolean) {
@@ -46,6 +47,6 @@ export function BuyerAuctionOffers() {
       const pending = offer.status.toUpperCase() === "PENDING" && !expired;
       return <Card className="card-pad" key={offer.offerId}><div className="auction-offer-header"><h3>{offer.auctionTitle}</h3><Badge tone={pending ? "sky" : offer.status.toUpperCase() === "ACCEPTED" ? "green" : "slate"}>{pending ? "Chờ phản hồi" : expired && offer.status.toUpperCase() === "PENDING" ? "Đã hết hạn" : offerStatusLabel(offer.status)}</Badge></div><div className="info-row"><span>Giá đặt</span><strong className="tabular-nums">{formatMoney(offer.amount)}</strong></div><div className="info-row"><span>Hạn phản hồi</span><strong>{new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(offer.expiresAt))}</strong></div><div className="action-row"><ButtonLink href={ROUTES.buyer.auctionResult(offer.auctionId)} variant="secondary" small>Xem kết quả</ButtonLink>{pending && <><button type="button" className="button button-primary button-small" disabled={busy !== null} onClick={() => void respond(offer.auctionId, offer.offerId, offer.amount, true)}>{busy === offer.offerId ? "Đang xử lý…" : "Chấp nhận"}</button><button type="button" className="button button-secondary button-small" disabled={busy !== null} onClick={() => void respond(offer.auctionId, offer.offerId, offer.amount, false)}>Từ chối</button></>}</div></Card>;
     })}</div> : !offers.error && <p className="auction-empty-inline">Bạn chưa có lời mời nào.</p>}
-    {offers.data && offers.data.pagination.totalPages > 1 && <AdminPagination page={page} pageSize={offers.data.pagination.pageSize} totalItems={offers.data.pagination.totalCount} totalPages={offers.data.pagination.totalPages} onPageChange={setPage} itemLabel="lời mời" />}
+    {offers.data && <AdminPagination page={page} pageSize={offers.data.pagination.pageSize} totalItems={offers.data.pagination.totalCount} totalPages={offers.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="lời mời" />}
   </section>;
 }

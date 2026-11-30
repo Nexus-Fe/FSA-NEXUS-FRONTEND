@@ -24,9 +24,9 @@ export const movementLabel = (type: string) => MOVEMENT_LABEL[type.trim().toUppe
 export type LedgerFilter = { movementType?: string; fromDate?: string; toDate?: string; search?: string };
 
 /** The query shared by the list and the export, so the file always matches the screen. Empty values are left out. */
-export function ledgerQuery(filter: LedgerFilter, page?: number): string {
+export function ledgerQuery(filter: LedgerFilter, page?: number, pageSize = 20): string {
   const params = new URLSearchParams();
-  if (page) { params.set("page", String(page)); params.set("pageSize", "20"); }
+  if (page) { params.set("page", String(page)); params.set("pageSize", String(pageSize)); }
   if (filter.movementType) params.set("movementType", filter.movementType);
   if (filter.fromDate) params.set("fromDate", new Date(`${filter.fromDate}T00:00:00`).toISOString());
   if (filter.toDate) params.set("toDate", new Date(`${filter.toDate}T23:59:59`).toISOString());

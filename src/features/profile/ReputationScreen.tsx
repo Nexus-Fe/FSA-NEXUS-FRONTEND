@@ -29,10 +29,11 @@ const ROLE_LABEL: Record<string, string> = {
 
 export function ReputationScreen() {
   const [penaltyPage, setPenaltyPage] = useState(1);
+  const [penaltyPageSize, setPenaltyPageSize] = useState(10);
   const profile = useApiResource("reputation-profile", (signal) => profileService.getProfile(signal));
   const reputation = useApiResource("my-reputation", (signal) => profileService.getMyReputation(signal));
   const policy = useApiResource("reputation-policy", (signal) => profileService.getReputationPolicy(signal));
-  const penalties = useApiResource(`my-penalties:${penaltyPage}`, (signal) => profileService.getMyPenalties(penaltyPage, 10, signal));
+  const penalties = useApiResource(`my-penalties:${penaltyPage}:${penaltyPageSize}`, (signal) => profileService.getMyPenalties(penaltyPage, penaltyPageSize, signal));
   const score = reputation.data?.currentScore ?? profile.data?.reputationScore;
   const nextLevel = typeof score === "number"
     ? policy.data?.trustLevels.filter((tier) => tier.minScore > score).sort((a, b) => a.minScore - b.minScore)[0]
@@ -107,11 +108,12 @@ export function ReputationScreen() {
           {penalties.data.pagination.totalPages > 1 && (
             <AdminPagination
               page={penalties.data.pagination.currentPage}
-              pageSize={penalties.data.pagination.pageSize}
+              pageSize={penaltyPageSize}
               totalItems={penalties.data.pagination.totalCount}
               totalPages={penalties.data.pagination.totalPages}
               loading={penalties.loading}
               onPageChange={setPenaltyPage}
+              onPageSizeChange={(size) => { setPenaltyPage(1); setPenaltyPageSize(size); }}
               itemLabel="án phạt"
             />
           )}

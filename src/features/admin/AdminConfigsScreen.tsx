@@ -85,6 +85,7 @@ function formatDateTimeSplit(value?: string): { time: string; date: string } | n
 
 export function AdminConfigsScreen() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [keyword, setKeyword] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({ key: "", value: "", reason: "" });
@@ -99,8 +100,7 @@ export function AdminConfigsScreen() {
   const [saved, setSaved] = useState("");
   const [copiedTrace, setCopiedTrace] = useState(false);
 
-  const pageSize = 50;
-  const resource = useApiResource(`admin-configs:${page}`, async (signal) => adminConfigsService.list(page, pageSize, signal));
+  const resource = useApiResource(`admin-configs:${page}:${pageSize}`, async (signal) => adminConfigsService.list(page, pageSize, signal));
 
   const allItems = resource.data?.items ?? [];
   const filteredItems = keyword.trim()
@@ -342,6 +342,7 @@ export function AdminConfigsScreen() {
             totalItems={resource.data.total}
             loading={resource.loading}
             onPageChange={(nextPage) => setPage(nextPage)}
+            onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
             itemLabel="cấu hình"
           />
         )}

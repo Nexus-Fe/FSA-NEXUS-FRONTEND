@@ -24,7 +24,8 @@ export function DepositLabel({ bidder }: { bidder?: SellerAuctionParticipant }) 
 
 export function SellerAuctionRank({ auctionId, refreshSignal, onBidder }: { auctionId: string; refreshSignal?: number; onBidder: (value: BidderFilter) => void }) {
   const [page, setPage] = useState(1);
-  const rank = useApiResource(`seller-auction-rank:${auctionId}:${page}`, (signal) => sellerAuctionService.participants(auctionId, page, signal));
+  const [pageSize, setPageSize] = useState(10);
+  const rank = useApiResource(`seller-auction-rank:${auctionId}:${page}:${pageSize}`, (signal) => sellerAuctionService.participants(auctionId, page, signal, undefined, pageSize));
   const reloadRank = rank.reload;
   useEffect(() => {
     if (refreshSignal && refreshSignal > 0) reloadRank();
@@ -48,7 +49,7 @@ export function SellerAuctionRank({ auctionId, refreshSignal, onBidder }: { auct
         <td>{bidder.bidCount}</td><td>{bidder.reputation ?? "—"}</td><td><DepositLabel bidder={bidder} /></td>
       </tr>)}</tbody>
     </table></div>
-    <PaginationBar pagination={rank.data.pagination} page={page} setPage={setPage} />
+    <PaginationBar pagination={rank.data.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
   </Card>;
 }
 
@@ -59,9 +60,10 @@ export function SellerAuctionBidHistory({ auctionId, filter, refreshSignal, onCl
   onClear?: () => void;
 }) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [oldestFirst, setOldestFirst] = useState(false);
-  const bids = useApiResource(`seller-auction-bids:${auctionId}:${filter?.bidKey ?? ""}:${oldestFirst}:${page}`,
-    (signal) => sellerAuctionService.bids(auctionId, page, oldestFirst, filter?.bidKey, signal));
+  const bids = useApiResource(`seller-auction-bids:${auctionId}:${filter?.bidKey ?? ""}:${oldestFirst}:${page}:${pageSize}`,
+    (signal) => sellerAuctionService.bids(auctionId, page, oldestFirst, filter?.bidKey, signal, pageSize));
   const reloadBids = bids.reload;
   useEffect(() => {
     if (refreshSignal && refreshSignal > 0) reloadBids();
@@ -92,7 +94,7 @@ export function SellerAuctionBidHistory({ auctionId, filter, refreshSignal, onCl
           </Badge></td>
         </tr>)}</tbody>
       </table></div>
-      <PaginationBar pagination={bids.data.pagination} page={page} setPage={setPage} />
+      <PaginationBar pagination={bids.data.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
     </Card> : !bids.error && <NoData title="Chưa có lượt đặt giá" />}
   </div>;
 }

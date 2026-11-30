@@ -36,6 +36,7 @@ export function AdminPenaltiesScreen() {
   const [targetRole, setTargetRole] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [selected, setSelected] = useState("");
 
   // Revoke state
@@ -49,14 +50,14 @@ export function AdminPenaltiesScreen() {
 
   const query = {
     page,
-    limit: 20,
+    limit: pageSize,
     userId: userIdFilter || undefined,
     targetRole: targetRole || undefined,
     status: status || undefined,
   };
 
   const penalties = useApiResource(
-    `admin-penalties:${page}:${userIdFilter}:${targetRole}:${status}`,
+    `admin-penalties:${page}:${pageSize}:${userIdFilter}:${targetRole}:${status}`,
     (signal) => adminPenaltiesService.list(query, signal),
   );
 
@@ -312,9 +313,10 @@ export function AdminPenaltiesScreen() {
         {Boolean(penalties.data?.total) && (
           <AdminPagination
             page={page}
-            pageSize={20}
+            pageSize={pageSize}
             totalItems={penalties.data?.total}
             onPageChange={(nextPage) => setPage(nextPage)}
+            onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
             itemLabel="án phạt"
           />
         )}

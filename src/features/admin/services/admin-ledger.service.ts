@@ -1,4 +1,4 @@
-import { api, unwrap, type ApiResponse } from "@/lib/api/client";
+import { ApiError, api, unwrap, type ApiResponse } from "@/lib/api/client";
 
 export type ProcessWithdrawalPayload = {
   action: "Approve" | "Reject";
@@ -25,6 +25,20 @@ export type BalanceAdjustmentResponse = {
   amount: number;
   balanceAfter: number;
   createdAt: string;
+  adjustmentType?: string;
+  currency?: string;
+  availableBalance?: number;
+};
+
+export type AdminUserWalletResponse = {
+  walletId: string;
+  userId: string;
+  balance: number;
+  availableBalance: number;
+  lockedBalance: number;
+  currency: string;
+  status: string;
+  updatedAt: string;
 };
 
 export const adminLedgerService = {
@@ -41,18 +55,40 @@ export const adminLedgerService = {
     return unwrap(response);
   },
 
+  async getUserWallet(
+    userId: string,
+    signal?: AbortSignal,
+  ): Promise<AdminUserWalletResponse | null> {
+    try {
+      const response = await api.get<
+        ApiResponse<AdminUserWalletResponse> | AdminUserWalletResponse
+      >(`/api/v1/admin/wallets/${encodeURIComponent(userId)}`, { signal });
+      return unwrap(response);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 404) {
+        return null;
+      }
+      throw cause;
+    }
+  },
+
   async adjustBalance(
-    walletId: string,
+    userId: string,
     payload: BalanceAdjustmentPayload,
+    idempotencyKey?: string,
   ): Promise<BalanceAdjustmentResponse> {
     const response = await api.post<
       ApiResponse<BalanceAdjustmentResponse> | BalanceAdjustmentResponse
-    >(`/api/v1/admin/wallets/${encodeURIComponent(walletId)}/adjustments`, {
-      amount: payload.amount,
-      adjustmentType: payload.adjustmentType,
-      reason: payload.reason.trim(),
-      referenceId: payload.referenceId?.trim() || undefined,
-    });
+    >(
+      `/api/v1/admin/wallets/${encodeURIComponent(userId)}/adjustments`,
+      {
+        amount: payload.amount,
+        adjustmentType: payload.adjustmentType,
+        reason: payload.reason.trim(),
+        referenceId: payload.referenceId?.trim() || undefined,
+      },
+      idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : undefined,
+    );
     return unwrap(response);
   },
 };

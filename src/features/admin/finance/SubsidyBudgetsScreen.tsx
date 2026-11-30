@@ -21,8 +21,9 @@ type Pending = { kind: "approve" | "close"; budget: SubsidyBudget } | null;
 export function SubsidyBudgetsScreen() {
   const { user } = useSession();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState("");
-  const budgets = useApiResource(`admin-subsidy-budgets:${page}`, (signal) => financeService.budgets(page, 20, signal));
+  const budgets = useApiResource(`admin-subsidy-budgets:${page}:${pageSize}`, (signal) => financeService.budgets(page, pageSize, signal));
   const [creating, setCreating] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
   const [busy, setBusy] = useState(false);
@@ -96,7 +97,7 @@ export function SubsidyBudgetsScreen() {
             </table>
           </div>
         </DataState>
-        {budgets.data && budgets.data.pagination.totalPages > 1 && <AdminPagination page={page} pageSize={budgets.data.pagination.pageSize} totalItems={budgets.data.pagination.totalCount} totalPages={budgets.data.pagination.totalPages} onPageChange={setPage} itemLabel="ngân sách" />}
+        {budgets.data && <AdminPagination page={page} pageSize={budgets.data.pagination.pageSize} totalItems={budgets.data.pagination.totalCount} totalPages={budgets.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="ngân sách" />}
       </Card>
       {creating && <BudgetDialog onClose={() => setCreating(false)} onSaved={() => { setCreating(false); setNotice("Đã tạo ngân sách. Ngân sách chờ một quản trị viên khác duyệt."); budgets.reload(); }} />}
       <ConfirmDialog

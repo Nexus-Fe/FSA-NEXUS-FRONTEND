@@ -18,6 +18,7 @@ import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import type { ProductSpecification } from "./types/product-specification";
 import { ProductFeedback } from "./ProductFeedback";
 import { describeError, formatError } from "@/lib/errors/error-messages";
+import { isVariantChoiceAttribute, variantAttribute, variantSizesForColor } from "./variant-options";
 
 type ProductImage = {
   url: string;
@@ -72,7 +73,23 @@ type RelatedProduct = {
   saleType: string;
   minPrice: number | null;
   primaryImageUrl: string | null;
+  totalQuantity?: number;
+  availableQuantity?: number;
 };
+
+type InventoryLookupPayload =
+  | { availableQuantity?: number; totalQuantity?: number }
+  | Array<{ availableQuantity?: number; totalQuantity?: number }>;
+
+function extractAvailableQuantity(payload: InventoryLookupPayload | null | undefined): number | undefined {
+  if (!payload) return undefined;
+  if (Array.isArray(payload)) {
+    const valid = payload.filter((item) => typeof item?.availableQuantity === "number");
+    if (valid.length === 0) return undefined;
+    return valid.reduce((sum, item) => sum + (item.availableQuantity ?? 0), 0);
+  }
+  return typeof payload.availableQuantity === "number" ? payload.availableQuantity : undefined;
+}
 
 type RelatedPage = {
   items: RelatedProduct[];
@@ -93,17 +110,6 @@ function purchasableVariant(variant: ProductVariant): boolean {
   // Catalog uses isActive for the default SKU; purchasability follows status and price.
   return variant.status?.toUpperCase() === "ACTIVE" &&
     typeof variant.price === "number" && Number.isFinite(variant.price) && variant.price > 0;
-}
-
-function normalizedAttributeName(name: string): string {
-  return name.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-
-function variantAttribute(variant: ProductVariant, kind: "color" | "size"): string {
-  const names = kind === "color" ? ["color", "colour", "mau", "mau sac"] : ["size", "kich co"];
-  return variant.attributes?.find((attribute) =>
-    names.includes(normalizedAttributeName(attribute.attrName ?? "")),
-  )?.attrValue?.trim() ?? "";
 }
 
 function normalizeProduct(value: ProductDetail): ProductDetail {
@@ -201,6 +207,61 @@ export function ProductDetailScreen() {
     return () => window.clearTimeout(timeout);
   }, [cartNotice]);
 
+  // Pre-compute effective selected variant so we can run a fallback inventory lookup
+  // if the catalog product response did not include `availableQuantity` on the variant.
+  const preRegularProduct = Boolean(
+    product && product.saleType?.toUpperCase() === "REGULAR" && product.status?.toUpperCase() === "ACTIVE",
+  );
+  const preAvailableVariants = product && preRegularProduct ? product.variants.filter(purchasableVariant) : [];
+  const preColorChoice = product && selectionProductId === product.productId ? selectedColor : "";
+  const preSizeChoice = product && selectionProductId === product.productId ? selectedSize : "";
+  const preColors = [...new Set(preAvailableVariants.map((variant) => variantAttribute(variant, "color")).filter(Boolean))];
+  const preSizes = variantSizesForColor(preAvailableVariants, "");
+  const preCanChooseAttributes =
+    (preColors.length > 0 || preSizes.length > 0) &&
+    preAvailableVariants.every(
+      (variant) => (!preColors.length || variantAttribute(variant, "color")) && (!preSizes.length || variantAttribute(variant, "size")),
+    ) &&
+    new Set(preAvailableVariants.map((variant) => `${variantAttribute(variant, "color")}\u0000${variantAttribute(variant, "size")}`)).size ===
+      preAvailableVariants.length;
+  const preMatchingVariants = preCanChooseAttributes
+    ? preAvailableVariants.filter(
+        (variant) =>
+          (!preColorChoice || variantAttribute(variant, "color") === preColorChoice) &&
+          (!preSizeChoice || variantAttribute(variant, "size") === preSizeChoice),
+      )
+    : preAvailableVariants;
+  const preChosenVariant =
+    preCanChooseAttributes && (!preColors.length || preColorChoice) && (!preSizes.length || preSizeChoice)
+      ? preMatchingVariants[0]
+      : undefined;
+  const preEffectiveSkuId = preCanChooseAttributes
+    ? preChosenVariant?.variantId ?? ""
+    : preAvailableVariants.some((variant) => variant.variantId === selectedSkuId)
+      ? selectedSkuId
+      : preAvailableVariants.length === 1
+        ? preAvailableVariants[0].variantId
+        : "";
+  const preSelectedVariant = product?.variants.find((variant) => variant.variantId === preEffectiveSkuId);
+  const needsFallbackInventory = Boolean(
+    preSelectedVariant && typeof preSelectedVariant.availableQuantity !== "number",
+  );
+  const fallbackInventoryKey =
+    needsFallbackInventory && preSelectedVariant
+      ? `/api/v1/inventories/${encodeURIComponent(preSelectedVariant.variantId)}`
+      : null;
+  const fallbackInventoryResource = useApiResource(fallbackInventoryKey, async (signal) => {
+    if (!fallbackInventoryKey) return null;
+    try {
+      const payload = unwrap(
+        await api.get<ApiResponse<InventoryLookupPayload> | InventoryLookupPayload>(fallbackInventoryKey, { signal }),
+      );
+      return extractAvailableQuantity(payload) ?? null;
+    } catch {
+      return null;
+    }
+  });
+
   if (!product) {
     if (productResource.loading) return <SkeletonPage variant="detail" label="Đang tải sản phẩm…" />;
     const missing = !productResource.error || (productResource.error instanceof ApiError && productResource.error.status === 404);
@@ -212,25 +273,17 @@ export function ProductDetailScreen() {
     </>;
   }
 
-  const regularProduct = product.saleType?.toUpperCase() === "REGULAR" && product.status?.toUpperCase() === "ACTIVE";
-  const availableVariants = regularProduct ? product.variants.filter(purchasableVariant) : [];
-  const colorChoice = selectionProductId === product.productId ? selectedColor : "";
-  const sizeChoice = selectionProductId === product.productId ? selectedSize : "";
-  const colors = [...new Set(availableVariants.map((variant) => variantAttribute(variant, "color")).filter(Boolean))];
-  const sizes = [...new Set(availableVariants.map((variant) => variantAttribute(variant, "size")).filter(Boolean))];
-  const canChooseAttributes = (colors.length > 0 || sizes.length > 0) &&
-    availableVariants.every((variant) => (!colors.length || variantAttribute(variant, "color")) &&
-      (!sizes.length || variantAttribute(variant, "size"))) &&
-    new Set(availableVariants.map((variant) => `${variantAttribute(variant, "color")}\u0000${variantAttribute(variant, "size")}`)).size === availableVariants.length;
-  const matchingVariants = canChooseAttributes ? availableVariants.filter((variant) =>
-    (!colorChoice || variantAttribute(variant, "color") === colorChoice) &&
-    (!sizeChoice || variantAttribute(variant, "size") === sizeChoice)) : availableVariants;
-  const chosenVariant = canChooseAttributes && (!colors.length || colorChoice) && (!sizes.length || sizeChoice)
-    ? matchingVariants[0] : undefined;
-  const effectiveSkuId = canChooseAttributes ? chosenVariant?.variantId ?? "" : availableVariants.some((variant) => variant.variantId === selectedSkuId)
-    ? selectedSkuId
-    : availableVariants.length === 1 ? availableVariants[0].variantId : "";
-  const selectedVariant = product.variants.find((variant) => variant.variantId === effectiveSkuId);
+  const regularProduct = preRegularProduct;
+  const availableVariants = preAvailableVariants;
+  const colorChoice = preColorChoice;
+  const sizeChoice = preSizeChoice;
+  const colors = preColors;
+  const sizes = preSizes;
+  const visibleSizes = colors.length && !colorChoice ? [] : variantSizesForColor(availableVariants, colorChoice);
+  const canChooseAttributes = preCanChooseAttributes;
+  const matchingVariants = preMatchingVariants;
+  const effectiveSkuId = preEffectiveSkuId;
+  const selectedVariant = preSelectedVariant;
   const variantImages = activeImages(selectedVariant?.images);
   const productImages = activeImages(product.images);
   const gallery = uniqueImages(selectedVariant
@@ -246,11 +299,21 @@ export function ProductDetailScreen() {
   const validQuantity = Number.isInteger(parsedQuantity) && parsedQuantity > 0;
   const selectedVariantStock = typeof selectedVariant?.availableQuantity === "number"
     ? selectedVariant.availableQuantity
-    : undefined;
+    : typeof fallbackInventoryResource.data === "number"
+      ? fallbackInventoryResource.data
+      : selectedVariant && product.variants.length === 1 && typeof product.availableQuantity === "number"
+        ? product.availableQuantity
+        : undefined;
   const isSelectedOutOfStock = selectedVariantStock !== undefined && selectedVariantStock <= 0;
   const isProductOutOfStock =
     (typeof product.availableQuantity === "number" && product.availableQuantity <= 0) ||
     (availableVariants.length > 0 && availableVariants.every((variant) => typeof variant.availableQuantity === "number" && variant.availableQuantity <= 0));
+  const displayStock = selectedVariant
+    ? selectedVariantStock
+    : typeof product.availableQuantity === "number"
+      ? product.availableQuantity
+      : undefined;
+  const isDisplayOutOfStock = displayStock !== undefined && displayStock <= 0;
   const hasExceededStock = selectedVariantStock !== undefined && parsedQuantity > selectedVariantStock;
   const canAdd =
     regularProduct &&
@@ -258,6 +321,18 @@ export function ProductDetailScreen() {
     validQuantity &&
     !isSelectedOutOfStock &&
     !hasExceededStock;
+
+  function syncQuantityForVariant(nextVariant: ProductVariant | undefined) {
+    if (!nextVariant || typeof nextVariant.availableQuantity !== "number") return;
+    if (nextVariant.availableQuantity <= 0) {
+      setQuantity("1");
+      return;
+    }
+    const current = Number(quantity);
+    if (Number.isInteger(current) && current > nextVariant.availableQuantity) {
+      setQuantity(String(nextVariant.availableQuantity));
+    }
+  }
 
   let availabilityMessage = "";
   if (!regularProduct || availableVariants.length === 0) {
@@ -268,15 +343,15 @@ export function ProductDetailScreen() {
     } else if (isSelectedOutOfStock) {
       availabilityMessage = "Phiên bản này hiện đã hết hàng.";
     } else if (hasExceededStock) {
-      availabilityMessage = `Số lượng chọn vượt quá số lượng trong kho (còn ${selectedVariantStock} sản phẩm).`;
+      availabilityMessage = `Số lượng chọn vượt quá số lượng trong kho (còn ${selectedVariantStock.toLocaleString("vi-VN")} sản phẩm).`;
     } else if (selectedVariantStock !== undefined) {
-      availabilityMessage = `Kho khả dụng: còn ${selectedVariantStock} sản phẩm.`;
+      availabilityMessage = `Kho của gian hàng hiện có ${selectedVariantStock.toLocaleString("vi-VN")} sản phẩm có sẵn.`;
     }
   } else if (isProductOutOfStock) {
     availabilityMessage = "Sản phẩm hiện đã hết hàng.";
   } else {
     const productStockNote = typeof product.availableQuantity === "number"
-      ? `Tổng kho khả dụng: còn ${product.availableQuantity} sản phẩm. `
+      ? `Tổng kho khả dụng: ${product.availableQuantity.toLocaleString("vi-VN")} sản phẩm có sẵn. `
       : "";
     availabilityMessage = `${productStockNote}${canChooseAttributes ? "Chọn màu sắc và kích cỡ để thêm vào giỏ." : "Chọn phiên bản để thêm vào giỏ."}`;
   }
@@ -358,34 +433,66 @@ export function ProductDetailScreen() {
         <div className="product-detail-divider" />
         {canChooseAttributes ? <div className="product-detail-options">
           {colors.length > 0 && <fieldset className="product-detail-option-group"><legend>Màu sắc</legend>
-            <div className="product-detail-option-list">{colors.map((color) => <button key={color} type="button"
-              className={`product-detail-option${colorChoice === color ? " active" : ""}`} aria-pressed={colorChoice === color}
-              onClick={() => {
-                const nextColor = colorChoice === color ? "" : color;
-                setSelectionProductId(product.productId);
-                setSelectedColor(nextColor);
-                if (nextColor && sizeChoice && !availableVariants.some((variant) =>
-                  variantAttribute(variant, "color") === nextColor && variantAttribute(variant, "size") === sizeChoice)) setSelectedSize("");
-                else setSelectedSize(sizeChoice);
-                setSelectedImageUrl(""); setCartError("");
-              }}>{color}</button>)}</div>
+            <div className="product-detail-option-list">{colors.map((color) => {
+              const colorMatches = availableVariants.filter(
+                (variant) => variantAttribute(variant, "color") === color,
+              );
+              const isColorOut =
+                colorMatches.length > 0 &&
+                colorMatches.every((variant) => typeof variant.availableQuantity === "number" && variant.availableQuantity <= 0);
+              return <button key={color} type="button"
+                className={`product-detail-option${colorChoice === color ? " active" : ""}${isColorOut ? " is-out-of-stock" : ""}`}
+                aria-pressed={colorChoice === color}
+                onClick={() => {
+                  const nextColor = colorChoice === color ? "" : color;
+                  setSelectionProductId(product.productId);
+                  setSelectedColor(nextColor);
+                  const nextSize = nextColor && variantSizesForColor(availableVariants, nextColor).includes(sizeChoice)
+                    ? sizeChoice
+                    : "";
+                  setSelectedSize(nextSize);
+                  if ((!colors.length || nextColor) && (!sizes.length || nextSize)) {
+                    const nextVariant = availableVariants.find((variant) =>
+                      (!nextColor || variantAttribute(variant, "color") === nextColor) &&
+                      (!nextSize || variantAttribute(variant, "size") === nextSize));
+                    syncQuantityForVariant(nextVariant);
+                  }
+                  setSelectedImageUrl(""); setCartError("");
+                }}>{color}{isColorOut ? " (Hết hàng)" : ""}</button>;
+            })}</div>
           </fieldset>}
-          {sizes.length > 0 && <fieldset className="product-detail-option-group"><legend>Kích cỡ</legend>
-            <div className="product-detail-option-list">{sizes.map((size) => <button key={size} type="button"
-              className={`product-detail-option${sizeChoice === size ? " active" : ""}`} aria-pressed={sizeChoice === size}
-              onClick={() => {
-                const nextSize = sizeChoice === size ? "" : size;
-                setSelectionProductId(product.productId);
-                setSelectedSize(nextSize);
-                if (nextSize && colorChoice && !availableVariants.some((variant) =>
-                  variantAttribute(variant, "size") === nextSize && variantAttribute(variant, "color") === colorChoice)) setSelectedColor("");
-                else setSelectedColor(colorChoice);
-                setSelectedImageUrl(""); setCartError("");
-              }}>{size}</button>)}</div>
+          {visibleSizes.length > 0 && <fieldset className="product-detail-option-group"><legend>Kích cỡ</legend>
+            <div className="product-detail-option-list">{visibleSizes.map((size) => {
+              const sizeMatches = availableVariants.filter(
+                (variant) =>
+                  variantAttribute(variant, "size") === size &&
+                  (!colorChoice || variantAttribute(variant, "color") === colorChoice),
+              );
+              const isSizeOut =
+                sizeMatches.length > 0 &&
+                sizeMatches.every((variant) => typeof variant.availableQuantity === "number" && variant.availableQuantity <= 0);
+              return <button key={size} type="button"
+                className={`product-detail-option${sizeChoice === size ? " active" : ""}${isSizeOut ? " is-out-of-stock" : ""}`}
+                aria-pressed={sizeChoice === size}
+                onClick={() => {
+                  const nextSize = sizeChoice === size ? "" : size;
+                  setSelectionProductId(product.productId);
+                  setSelectedSize(nextSize);
+                  if (nextSize) {
+                    const nextVariant = availableVariants.find((variant) =>
+                      (!colorChoice || variantAttribute(variant, "color") === colorChoice) &&
+                      variantAttribute(variant, "size") === nextSize);
+                    syncQuantityForVariant(nextVariant);
+                  }
+                  setSelectedImageUrl(""); setCartError("");
+                }}>{size}{isSizeOut ? " (Hết hàng)" : ""}</button>;
+            })}</div>
           </fieldset>}
         </div> : <label className="field-wrap" htmlFor="product-detail-variant">Phiên bản
           <select id="product-detail-variant" className="select-field" value={effectiveSkuId} onChange={(event) => {
-            setSelectedSkuId(event.target.value);
+            const nextId = event.target.value;
+            setSelectedSkuId(nextId);
+            syncQuantityForVariant(product.variants.find((variant) => variant.variantId === nextId));
             setSelectedImageUrl("");
             setCartError("");
           }}>
@@ -395,7 +502,7 @@ export function ProductDetailScreen() {
           const stockLabel = isVariantOut
             ? " (Hết hàng)"
             : typeof variant.availableQuantity === "number"
-              ? ` (Còn ${variant.availableQuantity})`
+              ? ` (Còn ${variant.availableQuantity.toLocaleString("vi-VN")})`
               : "";
           return <option key={variant.variantId} value={variant.variantId} disabled={!regularProduct || !purchasableVariant(variant)}>
             {variant.name || variant.skuCode} ({variant.skuCode}) · {purchasableVariant(variant) ? `${formatMoney(variant.price)}${stockLabel}` : "Chưa thể mua"}
@@ -406,13 +513,14 @@ export function ProductDetailScreen() {
         {selectedVariant && <div className="product-detail-variant-facts">
           <span>Mã SKU: {selectedVariant.skuCode}</span>
           {selectedVariant.attributes?.filter((attribute) => attribute.attrName && attribute.attrValue &&
-            (!canChooseAttributes || !["color", "colour", "mau", "mau sac", "size", "kich co"].includes(
-              normalizedAttributeName(attribute.attrName)))).map((attribute) =>
+            (!canChooseAttributes || !isVariantChoiceAttribute(attribute))).map((attribute) =>
             <span key={`${attribute.attrName}-${attribute.attrValue}`}><strong>{attribute.attrName}:</strong> {attribute.attrValue}</span>)}
         </div>}
-        <p className={`product-detail-availability${isSelectedOutOfStock || (!selectedVariant && isProductOutOfStock) ? " is-out-of-stock" : ""}`} role="status">
-          {availabilityMessage}
-        </p>
+        {availabilityMessage && (
+          <p className={`product-detail-availability${isSelectedOutOfStock || (!selectedVariant && isProductOutOfStock) ? " is-out-of-stock" : ""}`} role="status">
+            {availabilityMessage}
+          </p>
+        )}
         <div className="field-wrap">
           <label htmlFor="product-detail-quantity">Số lượng</label>
           <div className="product-detail-quantity-row">
@@ -444,11 +552,13 @@ export function ProductDetailScreen() {
                 <span aria-hidden="true">+</span>
               </button>
             </div>
-            {selectedVariant && selectedVariantStock !== undefined && (
-              <span className={`product-detail-stock-badge${isSelectedOutOfStock ? " is-out" : ""}`}>
-                {isSelectedOutOfStock ? "Hết hàng" : `Còn ${selectedVariantStock} sản phẩm`}
+            {displayStock !== undefined ? (
+              <span className={`product-detail-stock-badge${isDisplayOutOfStock ? " is-out" : ""}`}>
+                {isDisplayOutOfStock ? "Hết hàng" : `${displayStock.toLocaleString("vi-VN")} sản phẩm có sẵn`}
               </span>
-            )}
+            ) : fallbackInventoryResource.loading ? (
+              <span className="product-detail-stock-badge">Đang kiểm tra tồn kho…</span>
+            ) : null}
           </div>
         </div>
         {!validQuantity && <p className="product-detail-field-error" role="alert">Nhập số lượng nguyên lớn hơn 0.</p>}
@@ -512,13 +622,16 @@ export function ProductDetailScreen() {
             action={<Link href={shopProductsHref}>Xem toàn bộ gian hàng →</Link>}
           />
           <div className="product-detail-related">
-            {shopMoreProducts.map((item) => (
-              <Link className="product-detail-related-item" href={ROUTES.catalog.product(item.productId)} key={item.productId}>
-                <div className="product-detail-related-image"><BackendImage src={resolveImageUrl(item.primaryImageUrl)} alt="" compact /></div>
-                <span><TruncatedText text={item.name} label="Sản phẩm của gian hàng" block /></span>
-                <strong>{formatMoney(item.minPrice)}</strong>
-              </Link>
-            ))}
+            {shopMoreProducts.map((item) => {
+              const itemOut = typeof item.availableQuantity === "number" && item.availableQuantity <= 0;
+              return (
+                <Link className="product-detail-related-item" href={ROUTES.catalog.product(item.productId)} key={item.productId}>
+                  <div className="product-detail-related-image"><BackendImage src={resolveImageUrl(item.primaryImageUrl)} alt="" compact /></div>
+                  <span><TruncatedText text={item.name} label="Sản phẩm của gian hàng" block /></span>
+                  <strong>{formatMoney(item.minPrice)}{itemOut ? " · Hết hàng" : ""}</strong>
+                </Link>
+              );
+            })}
           </div>
         </section>
       )}
@@ -526,10 +639,16 @@ export function ProductDetailScreen() {
         <SectionHeading id="related-products-title" title="Sản phẩm cùng danh mục" hint="Gợi ý từ các gian hàng trên Nexus" />
         {relatedResource.error && <Notice tone="danger" role="alert">Không tải được sản phẩm cùng danh mục.</Notice>}
         {relatedProducts.length > 0 ? <div className="product-detail-related">
-          {relatedProducts.map((item) => <Link className="product-detail-related-item" href={ROUTES.catalog.product(item.productId)} key={item.productId}>
-            <div className="product-detail-related-image"><BackendImage src={resolveImageUrl(item.primaryImageUrl)} alt="" compact /></div>
-            <span><TruncatedText text={item.name} label="Sản phẩm liên quan" block /></span><strong>{formatMoney(item.minPrice)}</strong>
-          </Link>)}
+          {relatedProducts.map((item) => {
+            const itemOut = typeof item.availableQuantity === "number" && item.availableQuantity <= 0;
+            return (
+              <Link className="product-detail-related-item" href={ROUTES.catalog.product(item.productId)} key={item.productId}>
+                <div className="product-detail-related-image"><BackendImage src={resolveImageUrl(item.primaryImageUrl)} alt="" compact /></div>
+                <span><TruncatedText text={item.name} label="Sản phẩm liên quan" block /></span>
+                <strong>{formatMoney(item.minPrice)}{itemOut ? " · Hết hàng" : ""}</strong>
+              </Link>
+            );
+          })}
         </div> : !relatedResource.error && <p className="product-detail-muted">{relatedResource.loading ? "Đang tìm sản phẩm cùng danh mục…" : "Chưa có sản phẩm cùng danh mục."}</p>}
       </section>}
     </div>

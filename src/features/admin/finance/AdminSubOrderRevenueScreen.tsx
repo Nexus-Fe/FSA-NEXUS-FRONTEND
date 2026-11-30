@@ -44,8 +44,8 @@ const PAYMENT_OPTIONS: readonly SelectBoxOption[] = [
 
 const SETTLED_OPTIONS: readonly SelectBoxOption[] = [
   { value: "", label: "Tất cả quyết toán" },
-  { value: "true", label: "Đã cộng vào hệ thống" },
-  { value: "false", label: "Chưa cộng vào hệ thống" },
+  { value: "true", label: "Đã quyết toán đơn" },
+  { value: "false", label: "Chưa quyết toán đơn" },
 ];
 
 function formatDateTime(iso?: string | null): string {
@@ -65,7 +65,7 @@ function paymentLabel(method?: string | null): string {
 
 function settlementBadge(subOrder: AdminSubOrderSummary): { label: string; tone: "green" | "amber" | "slate" } {
   if (subOrder.isEscrowSettled) {
-    return { label: "Đã cộng hệ thống", tone: "green" };
+    return { label: "Đã quyết toán đơn", tone: "green" };
   }
   const st = subOrder.status.toUpperCase();
   if (st === "CANCELLED" || st === "REFUNDED") {
@@ -80,7 +80,9 @@ function settlementBadge(subOrder: AdminSubOrderSummary): { label: string; tone:
 export function AdminSubOrderRevenueScreen() {
   const [activeTab, setActiveTab] = useState<"suborders" | "wallet-credits">("suborders");
   const [subOrderPage, setSubOrderPage] = useState(1);
+  const [subOrderPageSize, setSubOrderPageSize] = useState(10);
   const [walletPage, setWalletPage] = useState(1);
+  const [walletPageSize, setWalletPageSize] = useState(10);
 
   const [searchInput, setSearchInput] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
@@ -90,13 +92,17 @@ export function AdminSubOrderRevenueScreen() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
-  const [selectedSubOrderId, setSelectedSubOrderId] = useState<string | null>(null);
+  const [selectedSubOrderId, setSelectedSubOrderId] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const value = new URLSearchParams(window.location.search).get("subOrderId");
+    return value && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ? value : null;
+  });
   const [selectedSummary, setSelectedSummary] = useState<AdminSubOrderSummary | null>(null);
 
   const filter: SubOrderRevenueFilter = useMemo(
     () => ({
       page: subOrderPage,
-      pageSize: 20,
+      pageSize: subOrderPageSize,
       search: appliedSearch,
       status,
       paymentMethod,
@@ -104,13 +110,13 @@ export function AdminSubOrderRevenueScreen() {
       fromDate,
       toDate,
     }),
-    [subOrderPage, appliedSearch, status, paymentMethod, isEscrowSettled, fromDate, toDate],
+    [subOrderPage, subOrderPageSize, appliedSearch, status, paymentMethod, isEscrowSettled, fromDate, toDate],
   );
 
   const filterKey = `${appliedSearch}|${status}|${paymentMethod}|${isEscrowSettled}|${fromDate}|${toDate}`;
 
   const subOrdersRes = useApiResource(
-    `admin-suborders:${subOrderPage}:${filterKey}`,
+    `admin-suborders:${subOrderPage}:${subOrderPageSize}:${filterKey}`,
     (signal) => subOrderRevenueService.listSubOrders(filter, signal),
   );
 
@@ -120,10 +126,10 @@ export function AdminSubOrderRevenueScreen() {
   );
 
   const platformRevenueRes = useApiResource(
-    `admin-platform-revenue:${walletPage}:${fromDate}|${toDate}`,
+    `admin-platform-revenue:${walletPage}:${walletPageSize}:${fromDate}|${toDate}`,
     (signal) =>
       subOrderRevenueService.getPlatformRevenue(
-        { page: walletPage, pageSize: 20, fromDate, toDate },
+        { page: walletPage, pageSize: walletPageSize, fromDate, toDate },
         signal,
       ),
   );
@@ -169,7 +175,7 @@ export function AdminSubOrderRevenueScreen() {
       <PageHeading
         overline="Quản trị tài chính & đơn con"
         title="Đơn hàng con & Doanh thu hệ thống"
-        description="Theo dõi chi tiết từng SubOrder, tỷ lệ chiết khấu sàn và số dư ví thu nhập hệ thống thực nhận."
+        description="Đối chiếu tiền trên đơn con với phí đã ghi có vào ví sàn."
         action={
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <Link href={ROUTES.admin.platformFee} className="button button-secondary button-small">
@@ -193,24 +199,25 @@ export function AdminSubOrderRevenueScreen() {
       <div className="grid-4">
         <Card className="stat-card">
           <div className="stat-top">
-            <span>Ví Thu Nhập Hệ Thống</span>
+            <span>Ví doanh thu sàn</span>
             <span className="stat-icon">
               <Icon name="wallet" size={16} />
             </span>
           </div>
           <strong className="tabular-nums admin-suborders-stat-value is-primary">
-            {wallet ? formatMoney(wallet.currentBalance) : platformRevenueRes.loading ? "Đang tải…" : "—"}
+            {platformRevenueRes.error ? "Không tải được" : wallet?.systemWalletId ? formatMoney(wallet.currentBalance)
+              : platformRevenueRes.loading ? "Đang tải…" : wallet ? "Chưa có ví" : "—"}
           </strong>
           <small className="tabular-nums">
-            {wallet
-              ? `Tích lũy thực tế: ${formatMoney(wallet.allTimeCreditedAmount)} · ${wallet.totalTransactions} bút toán`
-              : "Số dư khả dụng tại ví hệ thống"}
+            {platformRevenueRes.error ? "Bấm Làm mới để thử lại."
+              : wallet?.systemWalletId ? `Phí từng ghi có: ${formatMoney(wallet.allTimeCreditedAmount)}`
+              : "Số dư của ví nhận phí sàn."}
           </small>
         </Card>
 
         <Card className="stat-card">
           <div className="stat-top">
-            <span>Tổng chiết khấu sàn</span>
+            <span>Phí sàn theo đơn</span>
             <span className="stat-icon">
               <Icon name="percent" size={16} />
             </span>
@@ -220,14 +227,14 @@ export function AdminSubOrderRevenueScreen() {
           </strong>
           <small className="tabular-nums">
             {summary
-              ? `${summary.settledSubOrders} đơn đã cộng · ${summary.pendingSettlementSubOrders} đơn chờ hoàn tất`
+              ? `${summary.settledSubOrders} đơn đã quyết toán · ${summary.pendingSettlementSubOrders} đơn chờ hoàn tất`
               : "Theo bộ lọc SubOrder hiện tại"}
           </small>
         </Card>
 
         <Card className="stat-card">
           <div className="stat-top">
-            <span>Doanh thu ròng hệ thống</span>
+            <span>Phí theo đơn sau voucher</span>
             <span className="stat-icon">
               <Icon name="coins" size={16} />
             </span>
@@ -238,13 +245,13 @@ export function AdminSubOrderRevenueScreen() {
           <small className="tabular-nums">
             {summary
               ? `Sau trợ giá voucher sàn (-${formatMoney(summary.totalSystemDiscountAmount)})`
-              : "Chiết khấu trừ trợ giá voucher sàn"}
+              : "Phí tính trên đơn trừ trợ giá voucher sàn"}
           </small>
         </Card>
 
         <Card className="stat-card">
           <div className="stat-top">
-            <span>Seller thực nhận & Giao vận</span>
+            <span>Tiền seller theo đơn</span>
             <span className="stat-icon">
               <Icon name="store" size={16} />
             </span>
@@ -255,7 +262,7 @@ export function AdminSubOrderRevenueScreen() {
           <small className="tabular-nums">
             {summary
               ? `Tiền hàng ${formatMoney(summary.totalItemsAmount)} · Ship ${formatMoney(summary.totalShippingFeeAmount)}`
-              : "Tổng tiền trả người bán và phí ship"}
+              : "Tiền seller và phí ship theo đơn"}
           </small>
         </Card>
       </div>
@@ -492,13 +499,14 @@ export function AdminSubOrderRevenueScreen() {
             </div>
           )}
 
-          {subOrderPaging && subOrderPaging.totalPages > 1 && (
+          {subOrderPaging && (
             <AdminPagination
               page={subOrderPage}
               pageSize={subOrderPaging.pageSize}
               totalItems={subOrderPaging.totalCount}
               totalPages={subOrderPaging.totalPages}
               onPageChange={setSubOrderPage}
+              onPageSizeChange={(size) => { setSubOrderPage(1); setSubOrderPageSize(size); }}
               itemLabel="SubOrder"
             />
           )}
@@ -510,7 +518,7 @@ export function AdminSubOrderRevenueScreen() {
               <span>
                 Số dư hiện tại:{" "}
                 <strong className="admin-suborders-fee-amount">
-                  {wallet ? formatMoney(wallet.currentBalance) : "—"}
+                  {wallet?.systemWalletId ? formatMoney(wallet.currentBalance) : wallet ? "Chưa có ví" : "—"}
                 </strong>
               </span>
               <span>
@@ -524,7 +532,7 @@ export function AdminSubOrderRevenueScreen() {
             </div>
             {wallet?.systemWalletId && (
               <div className="admin-suborders-subtext">
-                Ví Thu Nhập Hệ Thống: <CopyableId id={wallet.systemWalletId} />
+                Ví doanh thu sàn: <CopyableId id={wallet.systemWalletId} />
               </div>
             )}
           </div>
@@ -533,7 +541,7 @@ export function AdminSubOrderRevenueScreen() {
             loading={platformRevenueRes.loading && !platformRevenueRes.data}
             error={platformRevenueRes.error}
             empty={walletItems.length === 0}
-            emptyTitle="Chưa có giao dịch cộng chiết khấu nào vào Ví Hệ Thống"
+            emptyTitle="Chưa có giao dịch ghi có phí sàn theo bộ lọc"
             onRetry={platformRevenueRes.reload}
           >
             <div className="table-scroll">
@@ -587,13 +595,14 @@ export function AdminSubOrderRevenueScreen() {
             </div>
           </DataState>
 
-          {walletPaging && walletPaging.totalPages > 1 && (
+          {walletPaging && (
             <AdminPagination
               page={walletPage}
               pageSize={walletPaging.pageSize}
               totalItems={walletPaging.totalCount}
               totalPages={walletPaging.totalPages}
               onPageChange={setWalletPage}
+              onPageSizeChange={(size) => { setWalletPage(1); setWalletPageSize(size); }}
               itemLabel="giao dịch"
             />
           )}
@@ -641,6 +650,9 @@ function AdminSubOrderTrackingModal({
   const detail = detailRes.data;
   const breakdown = breakdownRes.data;
   const timeline = timelineRes.data;
+  const feeRes = useApiResource(open && subOrderId ? `admin-suborder-fee:${subOrderId}` : null, (signal) =>
+    subOrderRevenueService.getPlatformRevenue({ subOrderId: subOrderId!, pageSize: 1 }, signal),
+  );
   const displayNo = detail?.subOrderNo ?? breakdown?.subOrderNo ?? summaryHint?.subOrderNo ?? "";
   const displayStatus = detail?.status ?? breakdown?.status ?? summaryHint?.status ?? "";
   const displayPayment = detail?.paymentMethod ?? breakdown?.paymentMethod ?? summaryHint?.paymentMethod ?? "";
@@ -682,7 +694,7 @@ function AdminSubOrderTrackingModal({
               )}
               {displayPayment && <Badge tone="indigo">{paymentLabel(displayPayment)}</Badge>}
               <Badge tone={isSettled ? "green" : "amber"}>
-                {isSettled ? "Đã cộng chiết khấu vào ví hệ thống" : "Chưa quyết toán vào ví hệ thống"}
+                {isSettled ? "Đã quyết toán đơn" : "Chưa quyết toán đơn"}
               </Badge>
             </div>
             <span className="admin-suborders-subtext">
@@ -788,7 +800,7 @@ function AdminSubOrderTrackingModal({
 
           <div className="admin-suborders-modal-grid">
             <div className="admin-suborders-breakdown-card">
-              <h3>Phân rã dòng tiền & Chiết khấu hệ thống</h3>
+              <h3>Phân bổ tiền theo đơn</h3>
               {breakdown ? (
                 <>
                   <div className="info-row">
@@ -814,7 +826,7 @@ function AdminSubOrderTrackingModal({
                     </div>
                   )}
                   <div className="info-row">
-                    <span>Phí vận chuyển</span>
+                    <span>Phí vận chuyển tính trên đơn</span>
                     <strong className="tabular-nums">{formatMoney(breakdown.shippingFeeAmount)}</strong>
                   </div>
                   <div className="info-row">
@@ -823,13 +835,21 @@ function AdminSubOrderTrackingModal({
                   </div>
                   <div className="info-row admin-suborders-highlight-row">
                     <span>
-                      Chiết khấu sàn vào Ví Hệ Thống
+                      Phí sàn tính trên đơn
                       {breakdown.platformFeePercent != null ? ` (${breakdown.platformFeePercent}%)` : ""}
                     </span>
                     <strong className="tabular-nums">{formatMoney(breakdown.platformFeeAmount)}</strong>
                   </div>
+                  <div className="info-row">
+                    <span>Phí đã ghi có vào ví sàn</span>
+                    <strong className="tabular-nums">
+                      {feeRes.error ? "Không tải được" : feeRes.loading ? "Đang tải…"
+                        : feeRes.data?.totalTransactions ? formatMoney(feeRes.data.filteredCreditedAmount)
+                        : "Chưa có giao dịch ghi có"}
+                    </strong>
+                  </div>
                   <div className="info-row admin-suborders-green-row">
-                    <span>Seller thực nhận</span>
+                    <span>Tiền phân bổ cho seller</span>
                     <strong className="tabular-nums">{formatMoney(breakdown.sellerReceiveAmount)}</strong>
                   </div>
                 </>

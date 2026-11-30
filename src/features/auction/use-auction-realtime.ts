@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AuctionHubClient, type HubStatus } from "@/lib/realtime/hub-client";
 import { asBidPlaced, type BidPlacedEvent } from "./realtime-rules";
+import { refreshIntervalMs } from "./realtime-rules";
 
 let configPromise: Promise<string | null> | null = null;
 
@@ -51,5 +52,23 @@ export function useAuctionRealtime(auctionId: string | null, handlers: Handlers)
     };
   }, [auctionId]);
 
+  return status;
+}
+
+/** Shared detail-page refresh: SignalR first, with visible-tab polling if the hub is unavailable. */
+export function useAuctionStatusRefresh(auctionId: string | null, refresh: () => void): HubStatus {
+  const latestRefresh = useRef(refresh);
+  useEffect(() => { latestRefresh.current = refresh; });
+  const status = useAuctionRealtime(auctionId, {
+    onStatusChanged: () => latestRefresh.current(),
+    onCancelled: () => latestRefresh.current(),
+  });
+  useEffect(() => {
+    if (!auctionId) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") latestRefresh.current();
+    }, refreshIntervalMs(status === "connected"));
+    return () => window.clearInterval(timer);
+  }, [auctionId, status]);
   return status;
 }

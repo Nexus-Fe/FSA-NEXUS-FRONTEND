@@ -31,7 +31,8 @@ export function AuctionOpsScreen({ role }: { role: "admin" | "staff" }) {
 
 function AttentionTab({ role }: { role: "admin" | "staff" }) {
   const [page, setPage] = useState(1);
-  const list = useApiResource(`ops-attention:${page}`, (signal) => auctionOpsService.attention(page, signal));
+  const [pageSize, setPageSize] = useState(10);
+  const list = useApiResource(`ops-attention:${page}:${pageSize}`, (signal) => auctionOpsService.attention(page, signal, pageSize));
   return (
     <Card className="ap-table-card">
       <DataState loading={list.loading} error={list.error} empty={!list.data?.items.length} emptyTitle="Không có phiên nào cần chú ý" onRetry={list.reload}>
@@ -61,15 +62,16 @@ function AttentionTab({ role }: { role: "admin" | "staff" }) {
           </table>
         </div>
       </DataState>
-      {list.data && list.data.pagination.totalPages > 1 && <AdminPagination page={page} pageSize={list.data.pagination.pageSize} totalItems={list.data.pagination.totalCount} totalPages={list.data.pagination.totalPages} onPageChange={setPage} itemLabel="phiên" />}
+      {list.data && <AdminPagination page={page} pageSize={list.data.pagination.pageSize} totalItems={list.data.pagination.totalCount} totalPages={list.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="phiên" />}
     </Card>
   );
 }
 
 function ReportsTab() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [status, setStatus] = useState("");
-  const list = useApiResource(`ops-reports:${page}:${status}`, (signal) => auctionOpsService.reports(page, status, signal));
+  const list = useApiResource(`ops-reports:${page}:${pageSize}:${status}`, (signal) => auctionOpsService.reports(page, status, signal, pageSize));
   const [target, setTarget] = useState<AuctionReport | null>(null);
   const [note, setNote] = useState("");
   const [problem, setProblem] = useState("");
@@ -125,7 +127,7 @@ function ReportsTab() {
             </table>
           </div>
         </DataState>
-        {list.data && list.data.pagination.totalPages > 1 && <AdminPagination page={page} pageSize={list.data.pagination.pageSize} totalItems={list.data.pagination.totalCount} totalPages={list.data.pagination.totalPages} onPageChange={setPage} itemLabel="báo cáo" />}
+        {list.data && <AdminPagination page={page} pageSize={list.data.pagination.pageSize} totalItems={list.data.pagination.totalCount} totalPages={list.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="báo cáo" />}
         <ConfirmDialog open={target !== null} title="Bác các báo cáo của phiên này?" confirmLabel="Bác báo cáo" busy={busy} error={failure} onConfirm={() => void dismiss()} onClose={() => setTarget(null)}>
           <p>Mọi báo cáo đang chờ của phiên này bị bác và người gửi được thông báo. Chỉ làm khi không thấy vi phạm.</p>
           <label className="field-wrap ap-dialog-field">Ghi chú gửi người báo cáo (bắt buộc)<textarea className="field" rows={3} value={note} disabled={busy} aria-invalid={Boolean(problem)} onChange={(event) => setNote(event.target.value)} /></label>

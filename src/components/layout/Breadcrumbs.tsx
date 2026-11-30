@@ -37,7 +37,7 @@ const terminalLabels: Record<string, string> = {
 
 export function Breadcrumbs({ portal = false }: { portal?: boolean }) {
   const pathname = usePathname();
-  if (!pathname || pathname === "/" || pathname.startsWith("/catalog/") || pathname.startsWith("/shops/") || pathname === ROUTES.buyer.cart || pathname === ROUTES.buyer.checkout) return null;
+  if (!pathname || pathname === "/" || pathname.startsWith("/catalog/") || pathname.startsWith("/shops/") || pathname === ROUTES.buyer.cart || pathname === ROUTES.buyer.checkout || pathname === ROUTES.buyer.paymentResult) return null;
 
   const pieces = pathname.split("/").filter(Boolean);
   const root = portal ? `/${pieces[0]}` : ROUTES.home;

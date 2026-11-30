@@ -16,12 +16,13 @@ export function NotificationsScreen() {
   const { user } = useSession();
   const viewer = usePathname()?.startsWith("/seller") ? "seller" : "buyer";
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
   const [actionError, setActionError] = useState("");
-  const resource = useApiResource(user?.id ? `notifications:${user.id}:${page}:${unreadOnly}` : null,
-    (signal) => notificationService.getNotifications(page, 20, unreadOnly ? false : undefined, signal));
+  const resource = useApiResource(user?.id ? `notifications:${user.id}:${page}:${pageSize}:${unreadOnly}` : null,
+    (signal) => notificationService.getNotifications(page, pageSize, unreadOnly ? false : undefined, signal));
   const reloadNotifications = resource.reload;
 
   useEffect(() => {
@@ -98,14 +99,15 @@ export function NotificationsScreen() {
         </li>)}
       </ul> : resource.loading ? <LoadingState rows={4} label="Đang tải thông báo…" /> : resource.error ? null : <EmptyState title="Chưa có thông báo" description="Thông báo về đơn hàng, đấu giá và ví sẽ hiện ở đây." />}
     </Card>
-    {!!resource.data && resource.data.pagination.totalPages > 1 && (
+    {!!resource.data && (
       <AdminPagination
         page={page}
-        pageSize={20}
+        pageSize={pageSize}
         totalItems={resource.data.pagination.totalCount}
         totalPages={resource.data.pagination.totalPages}
         loading={resource.loading}
         onPageChange={setPage}
+        onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
         itemLabel="thông báo"
       />
     )}

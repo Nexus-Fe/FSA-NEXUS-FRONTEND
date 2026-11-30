@@ -37,9 +37,10 @@ export function WalletToolsScreen() {
 
 function WalletsTab() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
-  const wallets = useApiResource(`admin-wallets:${page}:${search}:${status}`, (signal) => walletToolsService.wallets({ page, search, status }, signal));
+  const wallets = useApiResource(`admin-wallets:${page}:${pageSize}:${search}:${status}`, (signal) => walletToolsService.wallets({ page, pageSize, search, status }, signal));
   return (
     <>
       <Card className="card-pad">
@@ -68,7 +69,7 @@ function WalletsTab() {
             </table>
           </div>
         </DataState>
-        {wallets.data && wallets.data.pagination.totalPages > 1 && <AdminPagination page={page} pageSize={wallets.data.pagination.pageSize} totalItems={wallets.data.pagination.totalCount} totalPages={wallets.data.pagination.totalPages} onPageChange={setPage} itemLabel="ví" />}
+        {wallets.data && <AdminPagination page={page} pageSize={wallets.data.pagination.pageSize} totalItems={wallets.data.pagination.totalCount} totalPages={wallets.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="ví" />}
       </Card>
     </>
   );
@@ -76,9 +77,10 @@ function WalletsTab() {
 
 function HoldsTab() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [status, setStatus] = useState("");
   const [userId, setUserId] = useState("");
-  const holds = useApiResource(`admin-holds:${page}:${status}:${userId}`, (signal) => walletToolsService.holds({ page, status, userId: userId.trim() || undefined }, signal));
+  const holds = useApiResource(`admin-holds:${page}:${pageSize}:${status}:${userId}`, (signal) => walletToolsService.holds({ page, pageSize, status, userId: userId.trim() || undefined }, signal));
   return (
     <>
       <Card className="card-pad">
@@ -107,7 +109,7 @@ function HoldsTab() {
             </table>
           </div>
         </DataState>
-        {holds.data && holds.data.pagination.totalPages > 1 && <AdminPagination page={page} pageSize={holds.data.pagination.pageSize} totalItems={holds.data.pagination.totalCount} totalPages={holds.data.pagination.totalPages} onPageChange={setPage} itemLabel="khoản giữ" />}
+        {holds.data && <AdminPagination page={page} pageSize={holds.data.pagination.pageSize} totalItems={holds.data.pagination.totalCount} totalPages={holds.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="khoản giữ" />}
       </Card>
     </>
   );
@@ -115,7 +117,8 @@ function HoldsTab() {
 
 function StripeTab() {
   const [page, setPage] = useState(1);
-  const attempts = useApiResource(`admin-stripe-attempts:${page}`, (signal) => walletToolsService.stripeAttempts(page, signal));
+  const [pageSize, setPageSize] = useState(10);
+  const attempts = useApiResource(`admin-stripe-attempts:${page}:${pageSize}`, (signal) => walletToolsService.stripeAttempts(page, signal, pageSize));
   const [target, setTarget] = useState<{ attempt: StripeAttempt; resolution: "Failed" | "Expired" } | null>(null);
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState("");
@@ -192,7 +195,7 @@ function StripeTab() {
           </table>
         </div>
       </DataState>
-      {attempts.data && attempts.data.pagination.totalPages > 1 && <AdminPagination page={page} pageSize={attempts.data.pagination.pageSize} totalItems={attempts.data.pagination.totalCount} totalPages={attempts.data.pagination.totalPages} onPageChange={setPage} itemLabel="lượt" />}
+      {attempts.data && <AdminPagination page={page} pageSize={attempts.data.pagination.pageSize} totalItems={attempts.data.pagination.totalCount} totalPages={attempts.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="lượt" />}
       <ConfirmDialog
         open={target !== null}
         title={target?.resolution === "Failed" ? "Đánh dấu lượt thanh toán thất bại?" : "Đánh dấu lượt thanh toán hết hạn?"}

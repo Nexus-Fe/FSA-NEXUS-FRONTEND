@@ -29,9 +29,10 @@ const statuses = [
 export function SellerAuctionOrders() {
   const router = useRouter();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState("");
-  const orders = useApiResource(`seller-auction-orders:${page}:${statusFilter}`,
-    (signal) => auctionOrderService.sellerList(page, signal, { status: statusFilter }));
+  const orders = useApiResource(`seller-auction-orders:${page}:${pageSize}:${statusFilter}`,
+    (signal) => auctionOrderService.sellerList(page, signal, { status: statusFilter }, pageSize));
   const data = orders.data;
 
   return <div className="auction-surface">
@@ -65,8 +66,8 @@ export function SellerAuctionOrders() {
           </tr>;
         })}</tbody>
       </table></div>
-      {data.totalPages > 1 && <AdminPagination page={page} pageSize={data.pageSize} totalItems={data.totalCount}
-        totalPages={data.totalPages} onPageChange={setPage} itemLabel="đơn đấu giá" />}
+      <AdminPagination page={page} pageSize={data.pageSize} totalItems={data.totalCount}
+        totalPages={data.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="đơn đấu giá" />
     </Card> : !orders.error && <NoData title="Chưa có đơn đấu giá" />}
   </div>;
 }
