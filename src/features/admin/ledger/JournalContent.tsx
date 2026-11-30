@@ -85,7 +85,9 @@ export function JournalContent() {
   const balance = trial.data;
   const metrics = [
     { key: "seller", label: "Đã trả người bán", amount: orders.data?.settledSellerWalletAmount, resource: orders, hint: "Đơn con đã hoàn tất và quyết toán qua ví.", href: ROUTES.admin.subOrders },
-    { key: "fee", label: "Phí sàn đã nhận", amount: platform.data?.allTimeCreditedAmount, resource: platform, hint: "Tổng phí đã ghi có vào ví doanh thu của sàn.", href: ROUTES.admin.subOrders },
+    { key: "fee", label: "Phí đã ghi có vào ví sàn", amount: platform.data?.allTimeCreditedAmount, resource: platform, hint: platform.data && !platform.data.systemWalletId
+      ? "Wallet chưa có ví doanh thu sàn."
+      : "Chỉ tính các giao dịch phí đã ghi có thành công.", href: ROUTES.admin.subOrders },
     {
       key: "voucher", label: "Tiền giảm từ voucher sàn", amount: orders.data?.platformVoucherDiscountAmount, resource: orders,
       hint: orders.data?.platformVoucherBuyerCount != null && orders.data.platformVoucherUseCount != null
