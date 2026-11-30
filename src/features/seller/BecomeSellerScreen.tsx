@@ -375,6 +375,36 @@ export function BecomeSellerScreen() {
   }, [isSellerRole, ready, router, syncOnboardingState, user]);
 
   useEffect(() => {
+    if (isSellerRole || (currentStatus !== "PENDING" && currentStatus !== "PENDING_APPROVAL")) return;
+
+    let checking = false;
+    let disposed = false;
+    const checkApproval = async () => {
+      if (checking || document.visibilityState !== "visible") return;
+      checking = true;
+      try {
+        const response = await api.get<ApiResponse<Record<string, unknown>>>("/api/v1/me");
+        const profile = unwrap(response);
+        if (!disposed && Array.isArray(profile.roles) && profile.roles.some((role) => String(role).toLowerCase() === "seller")) {
+          await refreshUser();
+        }
+      } catch {
+        // A temporary failure is retried on the next check.
+      } finally {
+        checking = false;
+      }
+    };
+
+    const interval = window.setInterval(() => void checkApproval(), 10_000);
+    document.addEventListener("visibilitychange", checkApproval);
+    return () => {
+      disposed = true;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", checkApproval);
+    };
+  }, [currentStatus, isSellerRole, refreshUser]);
+
+  useEffect(() => {
     if (!otpOpen) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     otpInputRef.current?.focus();
