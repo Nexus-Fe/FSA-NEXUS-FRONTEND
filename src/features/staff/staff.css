@@ -13,7 +13,7 @@
 .page-heading:has(.staff-page-actions) > .page-heading-copy { flex: 1 1 360px; }
 /* Labels read the same whether or not their text is wrapped in a span. */
 :is(.staff-filters, .staff-form) .field-wrap { color: var(--muted); font-size: 13px; font-weight: 600; }
-:root:root :is(.staff-filters, .staff-form) .field-wrap :is(.field, .select-field, .textarea-field) { color: var(--ink); font-size: 14px; font-weight: 400; }
+:root[data-design="nexus"] :is(.staff-filters, .staff-form) .field-wrap :is(.field, .select-field, .textarea-field) { color: var(--ink); font-size: 14px; font-weight: 400; }
 
 .staff-search { position: relative; display: flex; align-items: center; }
 .staff-search .field { width: 100%; padding-right: 40px; }

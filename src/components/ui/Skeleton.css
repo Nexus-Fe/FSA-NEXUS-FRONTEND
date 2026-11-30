@@ -51,7 +51,7 @@
 .skeleton-card {
   border: 1px solid var(--line, var(--line));
   border-radius: var(--radius-surface);
-  background: var(--surface, #ffffff);
+  background: var(--surface, var(--surface));
   overflow: hidden;
   display: flex;
   flex-direction: column;

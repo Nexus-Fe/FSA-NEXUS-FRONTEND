@@ -1,4 +1,4 @@
-﻿.row-actions-wrap{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;white-space:nowrap}
+.row-actions-wrap{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;white-space:nowrap}
 .row-actions-more{
   width:32px;height:32px;padding:0;border:1px solid var(--line,var(--line));border-radius:var(--radius-control);
   display:inline-grid;place-items:center;background:var(--surface);color:var(--ink,var(--ink));cursor:pointer;

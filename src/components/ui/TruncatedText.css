@@ -94,7 +94,7 @@
   padding: 0;
   border: 1px solid var(--line, var(--line));
   border-radius: var(--radius-control);
-  background: var(--surface, #fff);
+  background: var(--surface, var(--surface));
   color: var(--muted, var(--muted));
   font-size: 13px;
   line-height: 1;

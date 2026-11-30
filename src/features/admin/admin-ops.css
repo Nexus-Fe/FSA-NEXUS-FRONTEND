@@ -197,11 +197,11 @@
 }
 
 /* Labels inside dialogs match the portal forms. */
-:root:root .modal-panel label.admin-ops-field { color: var(--muted); font-size: 13px; font-weight: 600; }
-:root:root .modal-panel label.admin-ops-field > :is(input, textarea) { color: var(--ink); font-size: 14px; font-weight: 400; }
+:root[data-design="nexus"] .modal-panel label.admin-ops-field { color: var(--muted); font-size: 13px; font-weight: 600; }
+:root[data-design="nexus"] .modal-panel label.admin-ops-field > :is(input, textarea) { color: var(--ink); font-size: 14px; font-weight: 400; }
 
 /* The template editor needs more room than a plain question. */
-:root:root .modal-panel.modal-sm:has(.admin-ops-template) {
+:root[data-design="nexus"] .modal-panel.modal-sm:has(.admin-ops-template) {
   width: min(100%, 640px);
 }
 

@@ -7,12 +7,10 @@
   overflow-x: auto;
   padding: 6px;
   margin-bottom: 18px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--line);
   border-radius: var(--radius-surface);
-  background: var(--glass-surface);
-  box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--surface);
+  box-shadow: none;
   scrollbar-width: none;
 }
 
@@ -45,7 +43,7 @@
 
 .order-tab.is-active {
   background: var(--primary);
-  color: #fff;
+  color: var(--surface);
   box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.24);
 }
 
@@ -66,18 +64,16 @@
 
 .order-tab.is-active .order-tab-count {
   background: rgba(255, 255, 255, 0.22);
-  color: #fff;
+  color: var(--surface);
 }
 
 /* Horizontal Progress Stepper */
 .shipment-stepper-card {
   padding: 18px 22px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--line);
   border-radius: var(--radius-surface);
-  background: var(--glass-surface);
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(10px) saturate(120%);
-  backdrop-filter: blur(10px) saturate(120%);
+  background: var(--surface);
+  box-shadow: none;
   margin-bottom: 18px;
 }
 
@@ -147,7 +143,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--line);
   color: var(--muted);
   transition: transform 0.18s ease, opacity 0.18s ease;
@@ -162,7 +158,7 @@
 .shipment-step.is-current .shipment-step-icon {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--surface);
   box-shadow: 0 0 0 4px rgba(var(--primary-rgb), 0.16);
 }
 
@@ -242,7 +238,7 @@
   padding: 3px 9px;
   border-radius: var(--radius-control);
   background: var(--primary);
-  color: #fff;
+  color: var(--surface);
   font-size: var(--text-min);
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -270,7 +266,7 @@
   padding: 6px 11px;
   border: 1px solid var(--primary-border);
   border-radius: var(--radius-control);
-  background: #fff;
+  background: var(--surface);
   color: var(--primary);
   font: inherit;
   font-size: 12.5px;
@@ -282,7 +278,7 @@
 
 .tracking-icon-btn:hover:not(:disabled) {
   background: var(--primary);
-  color: #fff;
+  color: var(--surface);
   border-color: var(--primary);
 }
 
@@ -362,7 +358,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--line);
   color: var(--muted);
 }
@@ -370,20 +366,20 @@
 .shipment-timeline-item.is-latest .shipment-timeline-dot {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--surface);
   box-shadow: 0 0 0 4px rgba(var(--primary-rgb), 0.16);
 }
 
 .shipment-timeline-item.is-danger .shipment-timeline-dot {
   background: var(--red);
   border-color: var(--red);
-  color: #fff;
+  color: var(--surface);
 }
 
 .shipment-timeline-item.is-success .shipment-timeline-dot {
   background: var(--green);
   border-color: var(--green);
-  color: #fff;
+  color: var(--surface);
 }
 
 .shipment-timeline-body {

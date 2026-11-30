@@ -13,7 +13,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
           <p style={{ margin: 0, maxWidth: 460, color: "var(--muted)", lineHeight: 1.6 }}>
             Trang không thể hiển thị. Dữ liệu của bạn không bị ảnh hưởng. Hãy thử lại sau ít phút.
           </p>
-          <button type="button" onClick={() => retry()} style={{ padding: "10px 18px", borderRadius: "var(--radius-control)", border: 0, background: "var(--success)", color: "#fff", fontSize: 15, cursor: "pointer" }}>
+          <button type="button" onClick={() => retry()} style={{ padding: "10px 18px", borderRadius: "var(--radius-control)", border: 0, background: "var(--success)", color: "var(--surface)", fontSize: 15, cursor: "pointer" }}>
             Thử lại
           </button>
         </main>

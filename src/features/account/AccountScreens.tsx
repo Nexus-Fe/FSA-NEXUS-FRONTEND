@@ -198,7 +198,7 @@ function PreferenceToggle({
             width: 18,
             height: 18,
             borderRadius: "50%",
-            background: "#fff",
+            background: "var(--surface)",
             boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
             transition: "left 0.18s ease",
           }}

@@ -5,7 +5,6 @@ import { Card } from "@/components/ui/Primitives";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Notice } from "@/components/ui/Notice";
 import { ApiError } from "@/lib/api/client";
-import { describeError, formatError } from "@/lib/errors/error-messages";
 import { useFeature } from "@/lib/features/FeatureProvider";
 import { actionAllowed, buildTimeRequest, timeControlsService, type TimeAction } from "./time-controls";
 import "./auction-portal.css";
@@ -86,7 +85,6 @@ export function TimeControlsPanel({ auctionId, status, onApplied }: { auctionId:
         <p>Thao tác đổi thời gian của phiên {auctionId.slice(0, 8)} và không hoàn tác được.</p>
         <label className="field-wrap ap-dialog-field">Lý do (bắt buộc)<textarea className="field" rows={2} value={reason} disabled={busy} aria-invalid={Boolean(problem)} onChange={(event) => setReason(event.target.value)} /></label>
         {problem && <Notice tone="danger" role="alert">{problem}</Notice>}
-        {failure != null && <Notice tone="danger" role="alert">{formatError(describeError(failure, { operation: "write" }))}</Notice>}
       </ConfirmDialog>
     </Card>
   );

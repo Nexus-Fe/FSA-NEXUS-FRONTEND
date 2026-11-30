@@ -64,7 +64,7 @@ export function WalletScreen() {
   const isReady = balance.data?.status?.toUpperCase() === "ACTIVE";
 
   return (
-    <div className="color-indigo">
+    <div>
       <PageHeading title="Ví & lịch sử giao dịch" />
 
       <Card className="card-pad wallet-status">

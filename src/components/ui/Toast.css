@@ -18,7 +18,7 @@
   gap: 12px;
   padding: 12px 14px;
   border-radius: var(--radius-md, 10px);
-  background: var(--surface, #ffffff);
+  background: var(--surface, var(--surface));
   color: var(--ink, var(--ink));
   border: 1px solid var(--line, var(--line));
   box-shadow: var(--shadow-overlay);

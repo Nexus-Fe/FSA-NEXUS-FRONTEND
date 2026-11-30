@@ -38,7 +38,7 @@
 .select-box-popover {
   position: fixed;
   z-index: 1250;
-  background: var(--surface, #ffffff);
+  background: var(--surface, var(--surface));
   border: 1px solid var(--line, var(--line));
   border-radius: var(--radius-md, 10px);
   box-shadow: var(--shadow-overlay);

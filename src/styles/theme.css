@@ -1,10 +1,10 @@
 /**
  * NEXUS theme: design tokens for every screen and every role.
  * Change a value here and every component that reads the token follows.
- * Component rules live in ui.css (loaded last) and in the component stylesheets.
+ * Component rules live in globals.css, shell.css and the feature stylesheets.
  */
 :root {
-  /* Type: one family. Headings are uppercase (see ui.css). */
+  /* Type: one family. Heading styles live in globals.css. */
   --font-ui: var(--font-plus-jakarta-sans, "Plus Jakarta Sans"), "Segoe UI", Arial, sans-serif;
   --text-min: 12px;
 
@@ -40,6 +40,7 @@
   --danger-bg: #fdede8;
   --danger-line: #f2bfb2;
   --info: #1f4e80;
+  --rating-star: #f59e0b;
 
   /* Shape and depth. */
   --radius-control: 2px;
@@ -54,13 +55,6 @@
   --primary-accent-light: var(--mist);
   --primary-accent-rgb: 189, 211, 234;
   --hero-bg-deep: var(--ink);
-  --forest-mid: var(--ink);
-  --mint: var(--mist-strong);
-  --mint-light: var(--mist);
-  --sky: var(--primary);
-  --sky-dark: var(--primary-hover);
-  --sky-soft: var(--mist);
-  --sky-border: var(--mist-strong);
   --border: var(--line);
   --surface-muted: var(--canvas);
   --brand: var(--info);
@@ -72,10 +66,4 @@
   --amber: var(--warning);
   --amber-soft: var(--warning-bg);
   --indigo: var(--info);
-  --glass-surface: var(--surface);
-  --dialog-glass-surface: var(--surface);
-  --glass-border: var(--line);
-  --glass-shadow: none;
-  --page-bg: var(--canvas);
-  --site-background-image: none;
 }

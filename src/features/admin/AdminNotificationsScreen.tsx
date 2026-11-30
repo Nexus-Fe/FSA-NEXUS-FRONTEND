@@ -40,11 +40,9 @@ export function AdminNotificationsScreen() {
 
   // Resource: Notifications
   const notifResource = useApiResource(
-    `admin-notifications:${notifPage}:${notifPageSize}:${notifUserId}:${notifType}:${notifStatus}`,
+    activeTab === "notifications" ? `admin-notifications:${notifPage}:${notifPageSize}:${notifUserId}:${notifType}:${notifStatus}` : null,
     async (signal) => {
-      if (activeTab !== "notifications") return null;
-      try {
-        return await adminNotificationsService.searchNotifications(
+      return adminNotificationsService.searchNotifications(
           {
             page: notifPage,
             pageSize: notifPageSize,
@@ -54,29 +52,14 @@ export function AdminNotificationsScreen() {
           },
           signal,
         );
-      } catch {
-        return {
-          items: [],
-          pagination: {
-            pageIndex: 1,
-            pageSize: notifPageSize,
-            totalCount: 0,
-            totalPages: 1,
-            hasPreviousPage: false,
-            hasNextPage: false,
-          },
-        };
-      }
     },
   );
 
   // Resource: Event Logs
   const eventLogsResource = useApiResource(
-    `admin-event-logs:${eventPage}:${eventPageSize}:${sourceService}:${eventType}`,
+    activeTab === "event-logs" ? `admin-event-logs:${eventPage}:${eventPageSize}:${sourceService}:${eventType}` : null,
     async (signal) => {
-      if (activeTab !== "event-logs") return null;
-      try {
-        return await adminNotificationsService.listEventLogs(
+      return adminNotificationsService.listEventLogs(
           {
             page: eventPage,
             pageSize: eventPageSize,
@@ -85,25 +68,12 @@ export function AdminNotificationsScreen() {
           },
           signal,
         );
-      } catch {
-        return {
-          items: [],
-          pagination: {
-            pageIndex: 1,
-            pageSize: eventPageSize,
-            totalCount: 0,
-            totalPages: 1,
-            hasPreviousPage: false,
-            hasNextPage: false,
-          },
-        };
-      }
     },
   );
 
   // Resource: Event Log Detail
   const eventDetailResource = useApiResource(
-    `admin-event-log-detail:${selectedEventId}`,
+    selectedEventId ? `admin-event-log-detail:${selectedEventId}` : null,
     async (signal) => {
       if (!selectedEventId) return null;
       try {

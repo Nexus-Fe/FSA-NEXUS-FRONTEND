@@ -2,11 +2,11 @@
 
 /* Auction product detail ------------------------------------------------ */
 .seller-ap-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-:root:root .seller-ap-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin: 0; }
+:root[data-design="nexus"] .seller-ap-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin: 0; }
 .seller-ap-banner > div { flex: 1 1 320px; min-width: 0; }
 .seller-ap-banner h3 { margin: 0 0 4px; font-size: 16px; }
 .seller-ap-banner p { margin: 0; font-size: 14px; }
-:root:root .seller-ap-banner > .button { align-self: center; max-width: 100%; height: auto; white-space: normal; text-align: center; }
+:root[data-design="nexus"] .seller-ap-banner > .button { align-self: center; max-width: 100%; height: auto; white-space: normal; text-align: center; }
 .seller-ap-split { align-items: flex-start; }
 .seller-ap-split h2 { margin: 0 0 16px; font-size: 18px; }
 .seller-ap-section { margin-top: 20px; }
@@ -24,12 +24,12 @@
 .seller-ap-muted { color: var(--muted); }
 
 /* Auction product list -------------------------------------------------- */
-:root:root .seller-ap-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+:root[data-design="nexus"] .seller-ap-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .seller-ap-search { position: relative; display: flex; flex: 1; align-items: center; min-width: 220px; }
 .seller-ap-search .field { width: 100%; }
 .seller-ap-search .field.has-clear { padding-right: 40px; }
-:root:root .seller-ap-clear { position: absolute; right: 6px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); font-size: 14px; cursor: pointer; }
-:root:root .seller-ap-clear:hover { background: var(--mist); color: var(--ink); }
+:root[data-design="nexus"] .seller-ap-clear { position: absolute; right: 6px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); font-size: 14px; cursor: pointer; }
+:root[data-design="nexus"] .seller-ap-clear:hover { background: var(--mist); color: var(--ink); }
 .seller-ap-status { min-width: 180px; }
 .seller-ap-status .select-field { width: 100%; }
 .seller-products-list > :is(.notice, .state-loading) { margin: 16px 20px; }

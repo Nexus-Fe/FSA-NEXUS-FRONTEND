@@ -51,7 +51,7 @@ export const writeMessage = (error: Error | null) => error instanceof ApiError &
 /** Text for a failed load: the dictionary wording, never the back end's own message. */
 export const message = (error: Error | null) => error instanceof ApiError && error.status === 503 ? "Dịch vụ đấu giá hiện không khả dụng. Vui lòng thử lại sau." : error ? formatError(describeError(error, { operation: "read" })) : "";
 
-export function PaginationBar({ pagination, page, setPage, onPageSizeChange }: { pagination?: Pagination; page: number; setPage: (page: number) => void; onPageSizeChange?: (pageSize: number) => void }) {
+export function PaginationBar({ pagination, page, setPage, onPageSizeChange, itemLabel = "phiên đấu giá" }: { pagination?: Pagination; page: number; setPage: (page: number) => void; onPageSizeChange?: (pageSize: number) => void; itemLabel?: string }) {
   if (!pagination) return null;
   return (
     <AdminPagination
@@ -61,7 +61,7 @@ export function PaginationBar({ pagination, page, setPage, onPageSizeChange }: {
       totalPages={pagination.totalPages}
       onPageChange={setPage}
       onPageSizeChange={onPageSizeChange}
-      itemLabel="phiên đấu giá"
+        itemLabel={itemLabel}
     />
   );
 }

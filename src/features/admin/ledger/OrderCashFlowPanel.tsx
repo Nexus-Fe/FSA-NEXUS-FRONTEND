@@ -68,9 +68,9 @@ function OrderChildren({ orderId }: { orderId: string }) {
 }
 
 const series = [
-  { key: "buyerReceipts", label: "Tổng thu", color: "#23775b" },
-  { key: "totalExpense", label: "Tổng chi", color: "#a85c21" },
-  { key: "netPlatformRevenue", label: "Thực nhận của sàn", color: "#3d61aa" },
+  { key: "buyerReceipts", label: "Tổng thu", color: "var(--success)" },
+  { key: "totalExpense", label: "Tổng chi", color: "var(--warning)" },
+  { key: "netPlatformRevenue", label: "Thực nhận của sàn", color: "var(--info)" },
 ] as const;
 
 function CashFlowChart({ points, bucket }: {

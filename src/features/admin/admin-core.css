@@ -68,8 +68,8 @@
 .admin-core-form > * { min-width: 0; }
 .admin-core-form > .notice { margin: 0; }
 .admin-core-form .field-wrap { margin: 0; }
-:root:root .admin-core-form :is(.field-wrap, .u434-lb, .admin-core-label) { color: var(--muted); font-size: 13px; font-weight: 600; }
-:root:root:root .admin-core-form .field-wrap :is(.field, .select-field, .textarea-field) { color: var(--ink); font-size: 14px; font-weight: 400; }
+:root[data-design="nexus"] .admin-core-form :is(.field-wrap, .u434-lb, .admin-core-label) { color: var(--muted); font-size: 13px; font-weight: 600; }
+:root[data-design="nexus"][data-surface="flat"] .admin-core-form .field-wrap :is(.field, .select-field, .textarea-field) { color: var(--ink); font-size: 14px; font-weight: 400; }
 .admin-core-form .form-grid { align-items: start; gap: 14px; }
 .admin-core-form .action-row { margin: 0; }
 .admin-core-required { color: var(--danger); }
@@ -123,11 +123,11 @@
 .admin-core-panel-head .admin-modal-close-btn { flex: none; background: var(--surface); }
 
 /* Chosen tab or toggle: ink. */
-:root:root:root .button.admin-core-toggle[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
-:root:root:root .button.button-danger.admin-core-toggle[aria-pressed="true"] { border-color: var(--danger); background: var(--danger); color: var(--surface); }
-:root:root:root .button.button-secondary.admin-core-delta.is-up { border-color: var(--success-line); background: var(--success-bg); color: var(--success); }
-:root:root:root .button.button-secondary.admin-core-delta.is-down { border-color: var(--danger-line); background: var(--danger-bg); color: var(--danger); }
-:root:root:root .button.button-secondary.admin-core-delta[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+:root[data-design="nexus"][data-surface="flat"] .button.admin-core-toggle[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+:root[data-design="nexus"][data-surface="flat"] .button.button-danger.admin-core-toggle[aria-pressed="true"] { border-color: var(--danger); background: var(--danger); color: var(--surface); }
+:root[data-design="nexus"][data-surface="flat"] .button.button-secondary.admin-core-delta.is-up { border-color: var(--success-line); background: var(--success-bg); color: var(--success); }
+:root[data-design="nexus"][data-surface="flat"] .button.button-secondary.admin-core-delta.is-down { border-color: var(--danger-line); background: var(--danger-bg); color: var(--danger); }
+:root[data-design="nexus"][data-surface="flat"] .button.button-secondary.admin-core-delta[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
 
 /* Reputation: history entries and the before / change / after preview. */
 .admin-core-log-list { display: grid; gap: 6px; max-height: 220px; margin: 0; overflow-y: auto; }

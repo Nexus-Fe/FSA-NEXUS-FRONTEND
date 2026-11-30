@@ -46,9 +46,8 @@ export function AdminAuctionConfigsScreen() {
   );
 
   const historyResource = useApiResource(
-    `admin-auction-config-history:${selectedConfigKey}:${historyPage}`,
+    historyModalOpen ? `admin-auction-config-history:${selectedConfigKey}:${historyPage}` : null,
     async (signal) => {
-      if (!historyModalOpen) return null;
       return adminAuctionConfigsService.history(selectedConfigKey, historyPage, 10, signal);
     },
   );

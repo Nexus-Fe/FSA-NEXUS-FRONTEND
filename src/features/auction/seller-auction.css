@@ -74,11 +74,11 @@
 .seller-auction-print-heading { display: none; }
 
 /* Card titles on the seller auction screens, and the spacing inside the cards. */
-:root:root :is(.seller-auction-detail-grid .card, .seller-auction-card, .auction-order-seller) h2 { font-size: 18px; }
+:root[data-design="nexus"] :is(.seller-auction-detail-grid .card, .seller-auction-card, .auction-order-seller) h2 { font-size: 18px; }
 .seller-auction-card > h2 { margin-top: 0; }
 .seller-auction-detail-grid .card-pad > h2:not(:first-child) { margin: 0 0 8px; }
 .seller-auction-detail-grid .toolbar h2 { margin: 0; }
-:root:root .seller-auction-detail-grid .shipment-stepper-title { margin: 0; }
+:root[data-design="nexus"] .seller-auction-detail-grid .shipment-stepper-title { margin: 0; }
 .seller-auction-detail-grid .page-stack > .card > .action-row:last-child { margin-bottom: 0; }
 .seller-auction-badges.action-row { margin: 0 0 12px; }
 .seller-auction-card-head.action-row { justify-content: space-between; margin: 0 0 12px; }

@@ -13,7 +13,7 @@
 .u062-go.is-busy .u062-spin{opacity:1}
 .u062-go .u062-check{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .u062-go .u062-check path{stroke-dasharray:26;stroke-dashoffset:26;transition:stroke-dashoffset .4s var(--ux-ease) .1s}
-.u062-go.is-ok{background:var(--ux-mint)!important;color:#fff}
+.u062-go.is-ok{background:var(--ux-mint)!important;color:var(--surface)}
 .u062-go.is-ok .u062-check path{stroke-dashoffset:0}
 @keyframes u062-spin{to{transform:rotate(360deg)}}
 

@@ -718,7 +718,7 @@ export function AdminUsersScreen() {
                     )}
                     {(detail.data.isSeller || detail.data.sellerReputationScore != null) && (
                       <div className="info-row">
-                        <span>Điém uy tín Seller</span>
+                        <span>Điểm uy tín Seller</span>
                         <strong>
                           {detail.data.sellerReputationScore ?? 50} ({detail.data.sellerTrustLevel ?? "Standard"})
                         </strong>

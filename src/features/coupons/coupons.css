@@ -12,7 +12,7 @@
 .coupon-required { color: var(--danger); }
 
 /* Sample codes at checkout: the chosen one is ink, crimson stays for actions. */
-:root:root .checkout-voucher-heading span { color: var(--muted); }
-:root:root .checkout-voucher-chip { border-color: var(--control-border); color: var(--ink); }
-:root:root .checkout-voucher-chip.is-selected { border-color: var(--ink); background: var(--ink); color: var(--surface); box-shadow: none; }
-:root:root .checkout-voucher-estimate strong { color: var(--ink); }
+:root[data-design="nexus"] .checkout-voucher-heading span { color: var(--muted); }
+:root[data-design="nexus"] .checkout-voucher-chip { border-color: var(--control-border); color: var(--ink); }
+:root[data-design="nexus"] .checkout-voucher-chip.is-selected { border-color: var(--ink); background: var(--ink); color: var(--surface); box-shadow: none; }
+:root[data-design="nexus"] .checkout-voucher-estimate strong { color: var(--ink); }
