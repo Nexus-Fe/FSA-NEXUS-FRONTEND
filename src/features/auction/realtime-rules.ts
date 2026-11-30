@@ -27,3 +27,26 @@ export function refreshIntervalMs(connected: boolean): number {
 export function extensionChanged(previousCount: number, event: Pick<BidPlacedEvent, "extensionCount">): boolean {
   return event.extensionCount > previousCount;
 }
+
+/** Minimum valid next bid matching BE `BidRules.MinNextBid`: `(currentPrice ?? startPrice) + bidStep`. */
+export function minNextBidAmount(
+  startPrice: number,
+  bidStep: number,
+  currentPrice: number | null | undefined,
+): number {
+  return (currentPrice ?? startPrice) + bidStep;
+}
+
+/** Quick-bid options (+1, +2, +5 bid steps from the current price, or from startPrice on the first bid). */
+export function quickBidChoices(
+  startPrice: number,
+  bidStep: number,
+  currentPrice: number | null | undefined,
+): { label: string; value: number }[] {
+  const base = currentPrice ?? startPrice;
+  return [
+    { label: "+1 bước giá", value: base + bidStep },
+    { label: "+2 bước giá", value: base + 2 * bidStep },
+    { label: "+5 bước giá", value: base + 5 * bidStep },
+  ];
+}

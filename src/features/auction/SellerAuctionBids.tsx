@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge, Card, NoData } from "@/components/ui/Primitives";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
@@ -22,9 +22,13 @@ export function DepositLabel({ bidder }: { bidder?: SellerAuctionParticipant }) 
     {bidder.depositRate != null && <small> · {bidder.depositRate}%</small>}</>;
 }
 
-export function SellerAuctionRank({ auctionId, onBidder }: { auctionId: string; onBidder: (value: BidderFilter) => void }) {
+export function SellerAuctionRank({ auctionId, refreshSignal, onBidder }: { auctionId: string; refreshSignal?: number; onBidder: (value: BidderFilter) => void }) {
   const [page, setPage] = useState(1);
   const rank = useApiResource(`seller-auction-rank:${auctionId}:${page}`, (signal) => sellerAuctionService.participants(auctionId, page, signal));
+  const reloadRank = rank.reload;
+  useEffect(() => {
+    if (refreshSignal && refreshSignal > 0) reloadRank();
+  }, [refreshSignal, reloadRank]);
   if (rank.error) return <ErrorState cause={rank.error} onRetry={rank.reload} />;
   if (rank.loading && !rank.data) return <LoadingState label="Đang tải bảng xếp hạng…" />;
   if (!rank.data?.items.length) return <NoData title="Chưa có người đặt giá hợp lệ" />;
@@ -48,15 +52,20 @@ export function SellerAuctionRank({ auctionId, onBidder }: { auctionId: string; 
   </Card>;
 }
 
-export function SellerAuctionBidHistory({ auctionId, filter, onClear }: {
+export function SellerAuctionBidHistory({ auctionId, filter, refreshSignal, onClear }: {
   auctionId: string;
   filter: BidderFilter | null;
+  refreshSignal?: number;
   onClear?: () => void;
 }) {
   const [page, setPage] = useState(1);
   const [oldestFirst, setOldestFirst] = useState(false);
   const bids = useApiResource(`seller-auction-bids:${auctionId}:${filter?.bidKey ?? ""}:${oldestFirst}:${page}`,
     (signal) => sellerAuctionService.bids(auctionId, page, oldestFirst, filter?.bidKey, signal));
+  const reloadBids = bids.reload;
+  useEffect(() => {
+    if (refreshSignal && refreshSignal > 0) reloadBids();
+  }, [refreshSignal, reloadBids]);
 
   function reload() {
     setPage(1);

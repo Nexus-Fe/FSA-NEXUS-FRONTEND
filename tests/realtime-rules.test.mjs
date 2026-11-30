@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { asBidPlaced, extensionChanged, isOutbid, outbidText, refreshIntervalMs } from "../src/features/auction/realtime-rules.ts";
+import { asBidPlaced, extensionChanged, isOutbid, minNextBidAmount, outbidText, quickBidChoices, refreshIntervalMs } from "../src/features/auction/realtime-rules.ts";
 
 test("an event is accepted only with the fields the room needs", () => {
   assert.ok(asBidPlaced({ auctionId: "a", bidId: "b", amount: 5 }));
@@ -26,4 +26,17 @@ test("a live connection slows the safety refresh; no connection keeps the 5 seco
 test("an extension is noticed when the count goes up", () => {
   assert.equal(extensionChanged(0, { extensionCount: 1 }), true);
   assert.equal(extensionChanged(2, { extensionCount: 2 }), false);
+});
+
+test("first bid must be at least startPrice + bidStep, matching BE BidRules.MinNextBid", () => {
+  assert.equal(minNextBidAmount(1_000_000, 50_000, null), 1_050_000);
+  assert.equal(minNextBidAmount(0, 50_000, null), 50_000);
+  assert.equal(minNextBidAmount(1_000_000, 50_000, 1_200_000), 1_250_000);
+
+  const firstChoices = quickBidChoices(1_000_000, 50_000, null);
+  assert.deepEqual(firstChoices.map((c) => c.value), [1_050_000, 1_100_000, 1_250_000]);
+  assert.equal(firstChoices.some((c) => c.value === 1_000_000), false);
+
+  const nextChoices = quickBidChoices(1_000_000, 50_000, 1_200_000);
+  assert.deepEqual(nextChoices.map((c) => c.value), [1_250_000, 1_300_000, 1_450_000]);
 });

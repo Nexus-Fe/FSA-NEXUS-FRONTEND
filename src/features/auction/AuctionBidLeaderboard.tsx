@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Badge, Card, NoData } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -8,12 +9,17 @@ import { rankBidders } from "./bid-leaderboard";
 import { auctionService } from "./services/auction.service";
 import type { BidItem } from "./types";
 
-export function AuctionBidLeaderboard({ auctionId, recentBids = [], inRoom = false }: {
+export function AuctionBidLeaderboard({ auctionId, recentBids = [], inRoom = false, refreshSignal }: {
   auctionId: string;
   recentBids?: BidItem[];
   inRoom?: boolean;
+  refreshSignal?: number;
 }) {
   const resource = useApiResource(`bid-leaderboard:${auctionId}`, (signal) => auctionService.allBids(auctionId, signal));
+  const reloadLeaderboard = resource.reload;
+  useEffect(() => {
+    if (refreshSignal && refreshSignal > 0) reloadLeaderboard();
+  }, [refreshSignal, reloadLeaderboard]);
   const ranking = resource.data ? rankBidders([...resource.data, ...recentBids]) : null;
   return <Card className={inRoom ? "auction-bid-leaderboard auction-room-table-card" : "card-pad auction-bid-leaderboard"}>
     <div className={inRoom ? "toolbar auction-room-table-heading" : "auction-history-heading"}>

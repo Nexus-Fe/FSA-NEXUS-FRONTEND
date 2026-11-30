@@ -1,18 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Badge, ButtonLink, Card, NoData, PageHeading } from "@/components/ui/Primitives";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
 import { BackendImage } from "@/components/ui/BackendImage";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
-import { Icon, type IconName } from "@/components/ui/Icon";
+import { Icon } from "@/components/ui/Icon";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { auctionStatusTone, dateText, normalizeAuctionStatus, PaginationBar, statusLabel } from "./AuctionPages";
+import { computeAuctionMilestones } from "./auction-milestones";
+import { useAuctionRealtime } from "./use-auction-realtime";
+import { refreshIntervalMs } from "./realtime-rules";
+import { isAuctionId } from "./validation";
 import { SellerAuctionBidHistory, SellerAuctionRank, type BidderFilter } from "./SellerAuctionBids";
 import { SellerAuctionWinners } from "./SellerAuctionWinners";
 import { SellerAuctionEditDialog } from "./SellerAuctionEditDialog";
@@ -30,46 +34,31 @@ const tabs = [
   { value: "winner", label: "Người thắng cuộc" },
 ];
 
-const milestones: { label: string; icon: IconName }[] = [
-  { label: "Chờ staff duyệt", icon: "clock" },
-  { label: "Đang diễn ra", icon: "gavel" },
-  { label: "Đã kết thúc", icon: "flag" },
-  { label: "Chờ thanh toán", icon: "wallet" },
-  { label: "Đã thanh toán", icon: "receiptText" },
-];
-
 function AuctionMilestones({ workspace, orders, result }: {
   workspace: SellerAuctionWorkspace; orders?: AuctionOrderSummary[]; result?: AuctionResult | null;
 }) {
   const status = normalizeAuctionStatus(workspace.detail.status);
-  const paid = orders?.some((order) => Boolean(order.paidAt)) || status === "SETTLED" || result?.phase === "WINNER_PAID_AWAITING_SELLER";
-  const waiting = orders?.some((order) => order.status.toLowerCase() === "pendingpayment")
-    || ["AWAITING_WINNER_PAYMENT", "AWAITING_RUNNER_UP_PAYMENT"].includes(result?.phase ?? "");
-  const settledEnd = status === "ENDED" || status === "FAILED" || status === "SETTLED";
-  const stage = paid ? 4 : settledEnd ? (waiting ? 3 : 2) : status === "RUNNING" ? 1 : 0;
-  let label = milestones[stage].label;
-  if (status === "SCHEDULED") label = "Đã duyệt, chờ bắt đầu";
-  if (status === "CANCELLED") label = workspace.rejected ? "Bị staff từ chối" : "Đã hủy";
-  if (status === "DRAFT") label = "Bản nháp";
-  if (status === "ENDED" && workspace.secondChance?.status.toLowerCase() === "pending") label = "Chờ người kế tiếp nhận lời";
-  if (status === "FAILED") label = orders?.some((order) => order.paymentFailed) ? "Thanh toán thất bại" :
-    !workspace.approvedAt && !workspace.detail.startedAt ? "Không được duyệt" : "Phiên không thành công";
-  const interrupted = status === "CANCELLED" || status === "DRAFT" || status === "FAILED";
-  const scheduled = status === "SCHEDULED";
+  const { badgeLabel, steps } = computeAuctionMilestones({
+    status: workspace.detail.status,
+    approvedAt: workspace.approvedAt,
+    startedAt: workspace.detail.startedAt,
+    endedAt: workspace.detail.endedAt,
+    rejected: workspace.rejected,
+    secondChanceStatus: workspace.secondChance?.status,
+    orders,
+    resultPhase: result?.phase,
+  });
   return <Card className="card-pad">
     <div className="shipment-stepper-head">
       <span className="shipment-stepper-title"><Icon name="gavel" size={18} />Tiến trình phiên đấu giá</span>
-      <Badge tone={auctionStatusTone(status)}>{label}</Badge>
+      <Badge tone={auctionStatusTone(status)}>{badgeLabel}</Badge>
     </div>
-    <ol className="shipment-stepper" aria-label="Các mốc của phiên đấu giá">{milestones.map((step, index) => {
-      const current = index === stage && !interrupted && !scheduled;
-      const complete = !current && (index < stage || (index === 0 && (scheduled || Boolean(workspace.detail.startedAt))));
-      return <li key={step.label} aria-current={current ? "step" : undefined}
-        className={`shipment-step${current ? " is-current" : complete ? " is-done" : ""}`}>
-        <span className="shipment-step-icon"><Icon name={complete ? "check" : step.icon} size={18} /></span>
-        <span className="shipment-step-label">{step.label}</span>
-      </li>;
-    })}</ol>
+    <ol className="shipment-stepper" aria-label="Các mốc của phiên đấu giá">{steps.map((step) => <li key={step.label}
+      aria-current={step.isCurrent ? "step" : undefined}
+      className={`shipment-step${step.isCurrent ? " is-current" : step.isDone ? " is-done" : ""}`}>
+      <span className="shipment-step-icon"><Icon name={step.isDone ? "check" : step.icon} size={18} /></span>
+      <span className="shipment-step-label">{step.label}</span>
+    </li>)}</ol>
   </Card>;
 }
 
@@ -82,6 +71,7 @@ export function SellerAuctionDetailScreen({ auctionId, requestedEdit = false }: 
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<unknown>(null);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
+  const [refreshSignal, setRefreshSignal] = useState(0);
   const workspace = useApiResource(`seller-auction-workspace:${auctionId}`, (signal) => sellerAuctionService.detail(auctionId, signal));
   const detail = workspace.data?.detail;
   const status = normalizeAuctionStatus(detail?.status);
@@ -92,11 +82,29 @@ export function SellerAuctionDetailScreen({ auctionId, requestedEdit = false }: 
   const orders = useApiResource(ended ? `seller-auction-workspace-orders:${auctionId}` : null,
     (signal) => auctionOrderService.sellerList(1, signal, { auctionId }));
 
-  function refresh() {
-    workspace.reload();
-    result.reload();
-    orders.reload();
-  }
+  const reloadWorkspace = workspace.reload;
+  const reloadResult = result.reload;
+  const reloadOrders = orders.reload;
+  const refresh = useCallback(() => {
+    reloadWorkspace();
+    reloadResult();
+    reloadOrders();
+    setRefreshSignal((current) => current + 1);
+  }, [reloadWorkspace, reloadResult, reloadOrders]);
+
+  const realtime = useAuctionRealtime(isAuctionId(auctionId) ? auctionId : null, {
+    onBid: refresh,
+    onStatusChanged: refresh,
+    onCancelled: refresh,
+  });
+  const liveConnected = realtime === "connected";
+  useEffect(() => {
+    if (!isAuctionId(auctionId)) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") refresh();
+    }, refreshIntervalMs(liveConnected));
+    return () => window.clearInterval(timer);
+  }, [auctionId, liveConnected, refresh]);
   async function cancelAuction() {
     if (cancelling) return;
     setCancelling(true);
@@ -130,9 +138,9 @@ export function SellerAuctionDetailScreen({ auctionId, requestedEdit = false }: 
       <FluidChoiceBar mode="tabs" ariaLabel="Chi tiết phiên đấu giá" options={tabs} value={tab}
         onChange={(value) => { if (value === "history" && tab !== "history") setBidder(null); setTab(value); }} />
       <AuctionMilestones workspace={workspace.data} orders={orders.data?.items} result={result.data} />
-      {tab === "general" && <SellerAuctionGeneral workspace={workspace.data} onEdit={() => setEdit(true)} onCancel={() => { setCancelError(null); setCancelReason(""); setCancel(true); }} onBidder={openBidder} />}
-      {tab === "rank" && <SellerAuctionRank auctionId={auctionId} onBidder={openBidder} />}
-      {tab === "history" && <SellerAuctionBidHistory key={bidder?.bidKey ?? "all"} auctionId={auctionId} filter={bidder} onClear={() => setBidder(null)} />}
+      {tab === "general" && <SellerAuctionGeneral workspace={workspace.data} refreshSignal={refreshSignal} onEdit={() => setEdit(true)} onCancel={() => { setCancelError(null); setCancelReason(""); setCancel(true); }} onBidder={openBidder} />}
+      {tab === "rank" && <SellerAuctionRank auctionId={auctionId} refreshSignal={refreshSignal} onBidder={openBidder} />}
+      {tab === "history" && <SellerAuctionBidHistory key={bidder?.bidKey ?? "all"} auctionId={auctionId} filter={bidder} refreshSignal={refreshSignal} onClear={() => setBidder(null)} />}
       {tab === "winner" && <>
         {orders.error && <ErrorState cause={orders.error} onRetry={orders.reload} />}
         {result.error && <ErrorState cause={result.error} onRetry={result.reload} />}
@@ -157,14 +165,18 @@ export function SellerAuctionDetailScreen({ auctionId, requestedEdit = false }: 
   </div>;
 }
 
-function SellerAuctionGeneral({ workspace, onEdit, onCancel, onBidder }: {
-  workspace: SellerAuctionWorkspace; onEdit: () => void; onCancel: () => void; onBidder: (value: BidderFilter) => void;
+function SellerAuctionGeneral({ workspace, refreshSignal, onEdit, onCancel, onBidder }: {
+  workspace: SellerAuctionWorkspace; refreshSignal?: number; onEdit: () => void; onCancel: () => void; onBidder: (value: BidderFilter) => void;
 }) {
   const { detail, approvedAt, reservePriceAmount } = workspace;
   const auctionId = detail.auctionId;
   const [page, setPage] = useState(1);
   const history = useApiResource(`seller-auction-changes:${auctionId}:${page}`,
     (signal) => auctionService.history(auctionId, page, signal).then((response) => response.data));
+  const reloadHistory = history.reload;
+  useEffect(() => {
+    if (refreshSignal && refreshSignal > 0) reloadHistory();
+  }, [refreshSignal, reloadHistory]);
   const leader = useApiResource(detail.bidCount ? `seller-auction-leader:${auctionId}:${detail.rowVersion}` : null,
     (signal) => sellerAuctionService.topBidder(auctionId, signal));
   const highest = leader.data?.items[0];
