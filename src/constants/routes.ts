@@ -124,5 +124,6 @@ export const ROUTES = {
     subsidyBudgets: "/admin/subsidy-budgets",
     notifications: "/admin/notifications",
     shipments: "/admin/shipments",
+    subOrders: "/admin/sub-orders",
   },
 } as const;

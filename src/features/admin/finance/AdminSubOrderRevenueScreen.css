@@ -1,0 +1,196 @@
+.admin-suborders-page {
+  font-family: var(--font-ui);
+}
+
+.admin-suborders-stat-value {
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 760;
+  line-height: 1.25;
+}
+
+.admin-suborders-stat-value.is-primary {
+  color: var(--primary);
+}
+
+.admin-suborders-stat-value.is-green {
+  color: var(--green);
+}
+
+.admin-suborders-filter-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.admin-suborders-filter-actions .button {
+  min-height: 42px;
+}
+
+.admin-suborders-code-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.admin-suborders-code-btn:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
+
+.admin-suborders-subtext {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.admin-suborders-fee-amount {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.admin-suborders-summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--canvas);
+}
+
+.admin-suborders-summary-strip-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.admin-suborders-summary-strip-metrics strong {
+  color: var(--ink);
+}
+
+.admin-suborders-modal-panel.modal-panel {
+  width: min(100%, 920px);
+  border-radius: 16px;
+}
+
+.admin-suborders-modal-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.admin-suborders-head-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-suborders-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.admin-suborders-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
+.admin-suborders-kv-full {
+  grid-column: 1 / -1;
+}
+
+.admin-suborders-modal-block {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-suborders-modal-block h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.admin-suborders-product-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-suborders-product-link:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
+
+.admin-suborders-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.admin-suborders-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.admin-suborders-breakdown-card {
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  display: grid;
+  gap: 4px;
+}
+
+.admin-suborders-breakdown-card h3 {
+  margin: 0 0 6px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.admin-suborders-breakdown-card .info-row:last-child {
+  border-bottom: 0;
+}
+
+.admin-suborders-highlight-row strong {
+  color: var(--primary);
+  font-size: 15px;
+}
+
+.admin-suborders-green-row strong {
+  color: var(--green);
+}
+
+@media (max-width: 900px) {
+  .admin-suborders-modal-grid,
+  .admin-suborders-kv-grid {
+    grid-template-columns: 1fr;
+  }
+}

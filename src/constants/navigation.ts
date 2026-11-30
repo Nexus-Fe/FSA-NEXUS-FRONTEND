@@ -271,7 +271,7 @@ export const adminNavigationSections: NavigationSection[] = [
       items: [
         { label: "Phiên đấu giá", href: ROUTES.admin.auctions, icon: "gavel" },
         { label: "Sản phẩm đấu giá", href: ROUTES.admin.auctionProducts, icon: "package" },
-        { label: "Giám sát đấu giá", href: ROUTES.admin.auctions, icon: "gavel" },
+        { label: "Giám sát đấu giá", href: ROUTES.admin.auctions, icon: "eye" },
         { label: "Vận hành đấu giá", href: ROUTES.admin.auctionOps, icon: "activity" },
         { label: "Cài đặt đấu giá", href: ROUTES.admin.auctionConfigs, icon: "slidersHorizontal" },
         { label: "Quyết toán đấu giá", href: ROUTES.admin.auctionSettlements, icon: "checkSquare" },
@@ -286,6 +286,7 @@ export const adminNavigationSections: NavigationSection[] = [
       label: "Đơn hàng & Vận chuyển",
       icon: "bag",
       items: [
+        { label: "Đơn hàng con & Doanh thu", href: ROUTES.admin.subOrders, icon: "receiptText" },
         { label: "Hoàn tiền", href: ROUTES.admin.refunds, icon: "rotateCcw", feature: "refunds" },
         { label: "Vận đơn & Giả lập GHN", href: ROUTES.admin.shipments, icon: "truck" },
       ],

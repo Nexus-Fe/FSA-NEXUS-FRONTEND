@@ -24,6 +24,7 @@ export const AuditLogsScreenClient = dynamic(() => import("@/features/admin/oper
 export const SecurityAlertsScreenClient = dynamic(() => import("@/features/admin/operations/OperationsScreens").then((module) => module.SecurityAlertsScreen), { ssr: false, loading: ScreenLoading });
 export const SystemHealthScreenClient = dynamic(() => import("@/features/admin/operations/OperationsScreens").then((module) => module.SystemHealthScreen), { ssr: false, loading: ScreenLoading });
 export const AdminShipmentsScreenClient = dynamic(() => import("@/features/admin/AdminShipmentsScreen").then((module) => module.AdminShipmentsScreen), { ssr: false, loading: ScreenLoading });
+export const AdminSubOrderRevenueScreenClient = dynamic(() => import("@/features/admin/finance/AdminSubOrderRevenueScreen").then((module) => module.AdminSubOrderRevenueScreen), { ssr: false, loading: ScreenLoading });
 export const NotificationCenterScreenClient = dynamic(() => import("@/features/admin/notifications/NotificationCenterScreen").then((module) => module.NotificationCenterScreen), { ssr: false, loading: ScreenLoading });
 export const LedgerTransactionsScreenClient = dynamic(() => import("@/features/admin/ledger/LedgerScreens").then((module) => module.LedgerTransactionsScreen), { ssr: false, loading: ScreenLoading });
 export const LedgerBalancesScreenClient = dynamic(() => import("@/features/admin/ledger/LedgerScreens").then((module) => module.LedgerBalancesScreen), { ssr: false, loading: ScreenLoading });

@@ -30,6 +30,7 @@ const adminWorkspaces = [
   ["Điều chỉnh số dư ví", "Ghi nhận bút toán tăng hoặc giảm số dư ví kèm lý do đối soát", ROUTES.admin.ledger],
   ["Duyệt rút tiền", "Xem xét và phê duyệt các yêu cầu rút tiền trong phân hệ quản trị", ROUTES.admin.withdrawals],
   ["Thông báo & Event Logs", "Tra cứu lịch sử thông báo và nhật ký sự kiện đồng bộ", ROUTES.admin.notifications],
+  ["Đơn hàng con & Doanh thu", "Theo dõi SubOrder, chiết khấu sàn và thống kê ví thu nhập hệ thống", ROUTES.admin.subOrders],
   ["Vận đơn & Giả lập GHN", "Quản lý vận đơn, kiểm tra mã GHN và mô phỏng trạng thái giao hàng", ROUTES.admin.shipments],
 ] as const;
 

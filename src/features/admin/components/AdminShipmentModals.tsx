@@ -54,6 +54,7 @@ function voucherScopeLabel(scopeType?: string | null): string {
 function paymentMethodLabel(method?: string | null): string {
   const key = (method ?? "").toUpperCase();
   if (key === "WALLET") return "Ví Nexus";
+  if (key === "STRIPE") return "Thẻ quốc tế (Stripe)";
   if (key === "COD") return "Thanh toán khi nhận hàng (COD)";
   return method || "—";
 }
@@ -761,6 +762,24 @@ export function OrderSubOrderDetailModal({
                 <span>Tổng thanh toán</span>
                 <strong className="tabular-nums">{formatMoney(subOrder.totalAmount)}</strong>
               </div>
+              {(subOrder.platformFeeAmount != null || subOrder.sellerReceiveAmount != null) && (
+                <>
+                  <div className="info-row">
+                    <span>
+                      Chiết khấu sàn{subOrder.platformFeePercent != null ? ` (${subOrder.platformFeePercent}%)` : ""}
+                    </span>
+                    <strong className="tabular-nums">
+                      {formatMoney(subOrder.platformFeeAmount ?? 0)}
+                    </strong>
+                  </div>
+                  <div className="info-row">
+                    <span>Seller thực nhận</span>
+                    <strong className="tabular-nums">
+                      {formatMoney(subOrder.sellerReceiveAmount ?? 0)}
+                    </strong>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -850,6 +869,15 @@ export function OrderSubOrderDetailModal({
                       <span>Ship: <strong className="tabular-nums">{formatMoney(sub.shippingFeeAmount)}</strong></span>
                       {sub.discountAmount > 0 && (
                         <span>Giảm giá: <strong className="tabular-nums admin-shipment-discount">-{formatMoney(sub.discountAmount)}</strong></span>
+                      )}
+                      {sub.platformFeeAmount != null && (
+                        <span>
+                          Phí sàn{sub.platformFeePercent != null ? ` (${sub.platformFeePercent}%)` : ""}:{" "}
+                          <strong className="tabular-nums">{formatMoney(sub.platformFeeAmount)}</strong>
+                        </span>
+                      )}
+                      {sub.sellerReceiveAmount != null && (
+                        <span>Seller nhận: <strong className="tabular-nums">{formatMoney(sub.sellerReceiveAmount)}</strong></span>
                       )}
                       <span>Tổng: <strong className="tabular-nums">{formatMoney(sub.totalAmount)}</strong></span>
                     </div>

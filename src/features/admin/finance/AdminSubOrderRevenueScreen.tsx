@@ -1,0 +1,867 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState, type FormEvent } from "react";
+import { AdminPagination, Badge, Card, clickableRowProps, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
+import { CopyableId } from "@/components/ui/CopyableId";
+import { DatePicker } from "@/components/ui/DatePicker";
+import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
+import { Icon } from "@/components/ui/Icon";
+import { Modal } from "@/components/ui/Modal";
+import { SelectBox, type SelectBoxOption } from "@/components/ui/SelectBox";
+import { TableSkeleton } from "@/components/ui/Skeleton";
+import { DataState } from "@/components/ui/States";
+import { ROUTES } from "@/constants/routes";
+import { OrderProgressStepper, ShipmentTimelineList } from "@/features/fulfillment";
+import { useApiResource } from "@/lib/api/use-api-resource";
+import { describeError, formatError } from "@/lib/errors/error-messages";
+import { formatMoney } from "@/lib/presentation";
+import { SUB_ORDER_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
+import {
+  subOrderRevenueService,
+  type AdminSubOrderSummary,
+  type SubOrderRevenueFilter,
+} from "./suborder-revenue.service";
+import "./AdminSubOrderRevenueScreen.css";
+
+const STATUS_OPTIONS: readonly SelectBoxOption[] = [
+  { value: "", label: "Tất cả trạng thái" },
+  { value: "PendingPayment", label: "Chờ thanh toán" },
+  { value: "Paid", label: "Đã thanh toán" },
+  { value: "Confirmed", label: "Chờ lấy hàng" },
+  { value: "Shipping", label: "Đang giao hàng" },
+  { value: "Delivered", label: "Đã giao hàng" },
+  { value: "Completed", label: "Hoàn tất" },
+  { value: "Cancelled", label: "Đã hủy" },
+  { value: "Refunded", label: "Đã hoàn tiền" },
+];
+
+const PAYMENT_OPTIONS: readonly SelectBoxOption[] = [
+  { value: "", label: "Tất cả phương thức" },
+  { value: "Wallet", label: "Ví Nexus" },
+  { value: "Cod", label: "Thanh toán khi nhận hàng (COD)" },
+  { value: "Stripe", label: "Thẻ quốc tế (Stripe)" },
+];
+
+const SETTLED_OPTIONS: readonly SelectBoxOption[] = [
+  { value: "", label: "Tất cả quyết toán" },
+  { value: "true", label: "Đã cộng vào hệ thống" },
+  { value: "false", label: "Chưa cộng vào hệ thống" },
+];
+
+function formatDateTime(iso?: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString("vi-VN");
+}
+
+function paymentLabel(method?: string | null): string {
+  const key = (method ?? "").toUpperCase();
+  if (key === "WALLET") return "Ví Nexus";
+  if (key === "STRIPE") return "Stripe";
+  if (key === "COD") return "COD";
+  return method || "—";
+}
+
+function settlementBadge(subOrder: AdminSubOrderSummary): { label: string; tone: "green" | "amber" | "slate" } {
+  if (subOrder.isEscrowSettled) {
+    return { label: "Đã cộng hệ thống", tone: "green" };
+  }
+  const st = subOrder.status.toUpperCase();
+  if (st === "CANCELLED" || st === "REFUNDED") {
+    return { label: "Không thu (đã hủy/hoàn)", tone: "slate" };
+  }
+  if (subOrder.paymentMethod.toUpperCase() === "COD" && subOrder.platformFeeAmount === 0) {
+    return { label: "COD · phí 0%", tone: "slate" };
+  }
+  return { label: "Chờ hoàn tất", tone: "amber" };
+}
+
+export function AdminSubOrderRevenueScreen() {
+  const [activeTab, setActiveTab] = useState<"suborders" | "wallet-credits">("suborders");
+  const [subOrderPage, setSubOrderPage] = useState(1);
+  const [walletPage, setWalletPage] = useState(1);
+
+  const [searchInput, setSearchInput] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [status, setStatus] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("");
+  const [isEscrowSettled, setIsEscrowSettled] = useState<"" | "true" | "false">("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+
+  const [selectedSubOrderId, setSelectedSubOrderId] = useState<string | null>(null);
+  const [selectedSummary, setSelectedSummary] = useState<AdminSubOrderSummary | null>(null);
+
+  const filter: SubOrderRevenueFilter = useMemo(
+    () => ({
+      page: subOrderPage,
+      pageSize: 20,
+      search: appliedSearch,
+      status,
+      paymentMethod,
+      isEscrowSettled,
+      fromDate,
+      toDate,
+    }),
+    [subOrderPage, appliedSearch, status, paymentMethod, isEscrowSettled, fromDate, toDate],
+  );
+
+  const filterKey = `${appliedSearch}|${status}|${paymentMethod}|${isEscrowSettled}|${fromDate}|${toDate}`;
+
+  const subOrdersRes = useApiResource(
+    `admin-suborders:${subOrderPage}:${filterKey}`,
+    (signal) => subOrderRevenueService.listSubOrders(filter, signal),
+  );
+
+  const revenueSummaryRes = useApiResource(
+    `admin-suborders-summary:${filterKey}`,
+    (signal) => subOrderRevenueService.getRevenueSummary(filter, signal),
+  );
+
+  const platformRevenueRes = useApiResource(
+    `admin-platform-revenue:${walletPage}:${fromDate}|${toDate}`,
+    (signal) =>
+      subOrderRevenueService.getPlatformRevenue(
+        { page: walletPage, pageSize: 20, fromDate, toDate },
+        signal,
+      ),
+  );
+
+  function reloadAll() {
+    subOrdersRes.reload();
+    revenueSummaryRes.reload();
+    platformRevenueRes.reload();
+  }
+
+  function applySearch(event: FormEvent) {
+    event.preventDefault();
+    setAppliedSearch(searchInput.trim());
+    setSubOrderPage(1);
+  }
+
+  function resetFilters() {
+    setSearchInput("");
+    setAppliedSearch("");
+    setStatus("");
+    setPaymentMethod("");
+    setIsEscrowSettled("");
+    setFromDate("");
+    setToDate("");
+    setSubOrderPage(1);
+    setWalletPage(1);
+  }
+
+  function openSubOrderModal(subOrderId: string, summary?: AdminSubOrderSummary) {
+    setSelectedSubOrderId(subOrderId);
+    setSelectedSummary(summary ?? null);
+  }
+
+  const summary = revenueSummaryRes.data;
+  const wallet = platformRevenueRes.data;
+  const subOrderItems = subOrdersRes.data?.items ?? [];
+  const subOrderPaging = subOrdersRes.data?.pagination;
+  const walletItems = wallet?.transactions.items ?? [];
+  const walletPaging = wallet?.transactions.pagination;
+
+  return (
+    <div className="page-stack admin-suborders-page">
+      <PageHeading
+        overline="Quản trị tài chính & đơn con"
+        title="Đơn hàng con & Doanh thu hệ thống"
+        description="Theo dõi chi tiết từng SubOrder, tỷ lệ chiết khấu sàn và số dư ví thu nhập hệ thống thực nhận."
+        action={
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <Link href={ROUTES.admin.platformFee} className="button button-secondary button-small">
+              <Icon name="percent" size={14} />
+              Cài đặt phí sàn
+            </Link>
+            <button
+              type="button"
+              className="button button-secondary button-small"
+              onClick={reloadAll}
+              disabled={subOrdersRes.loading || revenueSummaryRes.loading || platformRevenueRes.loading}
+            >
+              <Icon name="refreshCw" size={14} />
+              Làm mới
+            </button>
+          </div>
+        }
+      />
+
+      {/* System Revenue Summary Cards */}
+      <div className="grid-4">
+        <Card className="stat-card">
+          <div className="stat-top">
+            <span>Ví Thu Nhập Hệ Thống</span>
+            <span className="stat-icon">
+              <Icon name="wallet" size={16} />
+            </span>
+          </div>
+          <strong className="tabular-nums admin-suborders-stat-value is-primary">
+            {wallet ? formatMoney(wallet.currentBalance) : platformRevenueRes.loading ? "Đang tải…" : "—"}
+          </strong>
+          <small className="tabular-nums">
+            {wallet
+              ? `Tích lũy thực tế: ${formatMoney(wallet.allTimeCreditedAmount)} · ${wallet.totalTransactions} bút toán`
+              : "Số dư khả dụng tại ví hệ thống"}
+          </small>
+        </Card>
+
+        <Card className="stat-card">
+          <div className="stat-top">
+            <span>Tổng chiết khấu sàn</span>
+            <span className="stat-icon">
+              <Icon name="percent" size={16} />
+            </span>
+          </div>
+          <strong className="tabular-nums admin-suborders-stat-value">
+            {summary ? formatMoney(summary.totalPlatformFeeAmount) : revenueSummaryRes.loading ? "Đang tải…" : "—"}
+          </strong>
+          <small className="tabular-nums">
+            {summary
+              ? `${summary.settledSubOrders} đơn đã cộng · ${summary.pendingSettlementSubOrders} đơn chờ hoàn tất`
+              : "Theo bộ lọc SubOrder hiện tại"}
+          </small>
+        </Card>
+
+        <Card className="stat-card">
+          <div className="stat-top">
+            <span>Doanh thu ròng hệ thống</span>
+            <span className="stat-icon">
+              <Icon name="coins" size={16} />
+            </span>
+          </div>
+          <strong className="tabular-nums admin-suborders-stat-value is-green">
+            {summary ? formatMoney(summary.netPlatformRevenueAmount) : revenueSummaryRes.loading ? "Đang tải…" : "—"}
+          </strong>
+          <small className="tabular-nums">
+            {summary
+              ? `Sau trợ giá voucher sàn (-${formatMoney(summary.totalSystemDiscountAmount)})`
+              : "Chiết khấu trừ trợ giá voucher sàn"}
+          </small>
+        </Card>
+
+        <Card className="stat-card">
+          <div className="stat-top">
+            <span>Seller thực nhận & Giao vận</span>
+            <span className="stat-icon">
+              <Icon name="store" size={16} />
+            </span>
+          </div>
+          <strong className="tabular-nums admin-suborders-stat-value">
+            {summary ? formatMoney(summary.totalSellerReceiveAmount) : revenueSummaryRes.loading ? "Đang tải…" : "—"}
+          </strong>
+          <small className="tabular-nums">
+            {summary
+              ? `Tiền hàng ${formatMoney(summary.totalItemsAmount)} · Ship ${formatMoney(summary.totalShippingFeeAmount)}`
+              : "Tổng tiền trả người bán và phí ship"}
+          </small>
+        </Card>
+      </div>
+
+      {/* Filters Card */}
+      <Card className="card-pad">
+        <form className="ops-filters" style={{ margin: 0 }} onSubmit={applySearch}>
+          <label>
+            Tìm mã SubOrder / Vận đơn
+            <input
+              className="field"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Ví dụ: SUB-2026... hoặc mã GHN"
+            />
+          </label>
+          <label>
+            Trạng thái SubOrder
+            <SelectBox
+              ariaLabel="Trạng thái SubOrder"
+              value={status}
+              options={STATUS_OPTIONS}
+              onChange={(v) => {
+                setStatus(v);
+                setSubOrderPage(1);
+              }}
+            />
+          </label>
+          <label>
+            Thanh toán
+            <SelectBox
+              ariaLabel="Phương thức thanh toán"
+              value={paymentMethod}
+              options={PAYMENT_OPTIONS}
+              onChange={(v) => {
+                setPaymentMethod(v);
+                setSubOrderPage(1);
+              }}
+            />
+          </label>
+          <label>
+            Quyết toán hệ thống
+            <SelectBox
+              ariaLabel="Trạng thái cộng hệ thống"
+              value={isEscrowSettled}
+              options={SETTLED_OPTIONS}
+              onChange={(v) => {
+                setIsEscrowSettled(v as "" | "true" | "false");
+                setSubOrderPage(1);
+              }}
+            />
+          </label>
+          <label>
+            Từ ngày
+            <DatePicker
+              value={fromDate}
+              allowPast
+              placeholder="Từ ngày"
+              onChange={(v) => {
+                setFromDate(v);
+                setSubOrderPage(1);
+                setWalletPage(1);
+              }}
+            />
+          </label>
+          <label>
+            Đến ngày
+            <DatePicker
+              value={toDate}
+              allowPast
+              placeholder="Đến ngày"
+              onChange={(v) => {
+                setToDate(v);
+                setSubOrderPage(1);
+                setWalletPage(1);
+              }}
+            />
+          </label>
+          <div className="admin-suborders-filter-actions">
+            <button type="submit" className="button button-primary">
+              <Icon name="search" size={15} />
+              Tìm kiếm
+            </button>
+            <button type="button" className="button button-secondary" onClick={resetFilters}>
+              Đặt lại
+            </button>
+          </div>
+        </form>
+      </Card>
+
+      <FluidChoiceBar
+        ariaLabel="Chế độ xem SubOrder và Ví Hệ Thống"
+        mode="tabs"
+        value={activeTab}
+        onChange={setActiveTab}
+        options={[
+          { value: "suborders", label: `Danh sách SubOrder (${summary?.totalSubOrders ?? subOrderPaging?.totalCount ?? 0})` },
+          { value: "wallet-credits", label: `Lịch sử cộng tiền Ví Hệ Thống (${wallet?.totalTransactions ?? 0})` },
+        ]}
+      />
+
+      {activeTab === "suborders" ? (
+        <Card>
+          {summary && (
+            <div className="admin-suborders-summary-strip">
+              <div className="admin-suborders-summary-strip-metrics tabular-nums">
+                <span>
+                  Tổng SubOrder: <strong>{summary.totalSubOrders}</strong>
+                </span>
+                <span>
+                  Hoàn tất: <strong>{summary.completedSubOrders}</strong>
+                </span>
+                <span>
+                  Đã cộng ví hệ thống: <strong>{summary.settledSubOrders}</strong>
+                </span>
+                <span>
+                  Tổng chiết khấu: <strong className="admin-suborders-fee-amount">{formatMoney(summary.totalPlatformFeeAmount)}</strong>
+                </span>
+              </div>
+              {wallet?.systemWalletId && (
+                <div className="admin-suborders-subtext">
+                  ID Ví hệ thống: <CopyableId id={wallet.systemWalletId} />
+                </div>
+              )}
+            </div>
+          )}
+
+          {subOrdersRes.loading && !subOrdersRes.data ? (
+            <div style={{ padding: 24 }}>
+              <TableSkeleton rows={6} cols={9} label="Đang tải danh sách SubOrder…" />
+            </div>
+          ) : subOrdersRes.error ? (
+            <div style={{ padding: 24 }}>
+              <p className="notice" role="alert">
+                {formatError(describeError(subOrdersRes.error, { operation: "read" }))}
+              </p>
+            </div>
+          ) : subOrderItems.length === 0 ? (
+            <div style={{ padding: 24 }}>
+              <NoData title="Không có SubOrder nào phù hợp bộ lọc" />
+            </div>
+          ) : (
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Mã SubOrder</th>
+                    <th>Gian hàng / Seller</th>
+                    <th>Trạng thái</th>
+                    <th>Thanh toán</th>
+                    <th className="text-right">Tiền hàng & Ship</th>
+                    <th className="text-right">Chiết khấu sàn</th>
+                    <th className="text-right">Seller nhận</th>
+                    <th>Cộng hệ thống</th>
+                    <th>Thời gian</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {subOrderItems.map((item) => {
+                    const settle = settlementBadge(item);
+                    return (
+                      <tr
+                        key={item.subOrderId}
+                        {...clickableRowProps(
+                          () => openSubOrderModal(item.subOrderId, item),
+                          "Nhấn để theo dõi chi tiết SubOrder và phân rã tài chính",
+                        )}
+                      >
+                        <td>
+                          <button
+                            type="button"
+                            className="admin-suborders-code-btn mono"
+                            onClick={() => openSubOrderModal(item.subOrderId, item)}
+                          >
+                            {item.subOrderNo}
+                          </button>
+                          <span className="admin-suborders-subtext tabular-nums">
+                            {item.itemCount} sản phẩm{item.trackingCode ? ` · ${item.trackingCode}` : ""}
+                          </span>
+                        </td>
+                        <td>
+                          <strong>
+                            <TruncatedText
+                              text={item.shopName || `Shop ${item.sellerId.slice(0, 8)}`}
+                              label="Tên gian hàng"
+                              maxWidth={180}
+                            />
+                          </strong>
+                          <span className="admin-suborders-subtext">
+                            <CopyableId id={item.sellerId} />
+                          </span>
+                        </td>
+                        <td>
+                          <Badge tone={semanticStatusTone(item.status)}>
+                            {statusLabel(SUB_ORDER_STATUS, item.status)}
+                          </Badge>
+                        </td>
+                        <td>
+                          <Badge tone={item.paymentMethod.toUpperCase() === "COD" ? "amber" : "indigo"}>
+                            {paymentLabel(item.paymentMethod)}
+                          </Badge>
+                        </td>
+                        <td className="text-right tabular-nums">
+                          <strong>{formatMoney(item.itemsAmount)}</strong>
+                          <span className="admin-suborders-subtext">
+                            Ship: {formatMoney(item.shippingFeeAmount)}
+                          </span>
+                        </td>
+                        <td className="text-right tabular-nums">
+                          <span className="admin-suborders-fee-amount">
+                            {formatMoney(item.platformFeeAmount)}
+                          </span>
+                          <span className="admin-suborders-subtext">
+                            {item.platformFeePercent != null ? `${item.platformFeePercent}%` : "—"}
+                          </span>
+                        </td>
+                        <td className="text-right tabular-nums">
+                          <strong>{formatMoney(item.sellerReceiveAmount)}</strong>
+                          {item.systemDiscountAmount > 0 && (
+                            <span className="admin-suborders-subtext">
+                              Trợ giá: {formatMoney(item.systemDiscountAmount)}
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          <Badge tone={settle.tone}>{settle.label}</Badge>
+                        </td>
+                        <td className="tabular-nums" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+                          {formatDateTime(item.createdAt)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {subOrderPaging && subOrderPaging.totalPages > 1 && (
+            <AdminPagination
+              page={subOrderPage}
+              pageSize={subOrderPaging.pageSize}
+              totalItems={subOrderPaging.totalCount}
+              totalPages={subOrderPaging.totalPages}
+              onPageChange={setSubOrderPage}
+              itemLabel="SubOrder"
+            />
+          )}
+        </Card>
+      ) : (
+        <Card>
+          <div className="admin-suborders-summary-strip">
+            <div className="admin-suborders-summary-strip-metrics tabular-nums">
+              <span>
+                Số dư hiện tại:{" "}
+                <strong className="admin-suborders-fee-amount">
+                  {wallet ? formatMoney(wallet.currentBalance) : "—"}
+                </strong>
+              </span>
+              <span>
+                Tổng cộng theo bộ lọc ngày:{" "}
+                <strong>{wallet ? formatMoney(wallet.filteredCreditedAmount) : "—"}</strong>
+              </span>
+              <span>
+                Tổng cộng mọi thời điểm:{" "}
+                <strong>{wallet ? formatMoney(wallet.allTimeCreditedAmount) : "—"}</strong>
+              </span>
+            </div>
+            {wallet?.systemWalletId && (
+              <div className="admin-suborders-subtext">
+                Ví Thu Nhập Hệ Thống: <CopyableId id={wallet.systemWalletId} />
+              </div>
+            )}
+          </div>
+
+          <DataState
+            loading={platformRevenueRes.loading && !platformRevenueRes.data}
+            error={platformRevenueRes.error}
+            empty={walletItems.length === 0}
+            emptyTitle="Chưa có giao dịch cộng chiết khấu nào vào Ví Hệ Thống"
+            onRetry={platformRevenueRes.reload}
+          >
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Thời điểm cộng</th>
+                    <th>Mã giao dịch</th>
+                    <th>SubOrder đối chiếu</th>
+                    <th className="text-right">Tiền cộng hệ thống</th>
+                    <th className="text-right">Số dư trước → sau</th>
+                    <th>Ghi chú</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {walletItems.map((tx) => (
+                    <tr key={tx.transactionId}>
+                      <td className="tabular-nums" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+                        {formatDateTime(tx.createdAt)}
+                      </td>
+                      <td>
+                        <CopyableId id={tx.transactionId} />
+                      </td>
+                      <td>
+                        {tx.subOrderId ? (
+                          <button
+                            type="button"
+                            className="admin-suborders-code-btn mono"
+                            onClick={() => openSubOrderModal(tx.subOrderId!)}
+                          >
+                            {tx.subOrderId.slice(0, 8)}…
+                            <Icon name="externalLink" size={12} />
+                          </button>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="text-right tabular-nums">
+                        <span className="admin-suborders-fee-amount">+{formatMoney(tx.amount)}</span>
+                      </td>
+                      <td className="text-right tabular-nums">
+                        {formatMoney(tx.balanceBefore)} → <strong>{formatMoney(tx.balanceAfter)}</strong>
+                      </td>
+                      <td>
+                        <TruncatedText text={tx.note ?? "PlatformFeeCredit"} label="Ghi chú" maxWidth={260} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </DataState>
+
+          {walletPaging && walletPaging.totalPages > 1 && (
+            <AdminPagination
+              page={walletPage}
+              pageSize={walletPaging.pageSize}
+              totalItems={walletPaging.totalCount}
+              totalPages={walletPaging.totalPages}
+              onPageChange={setWalletPage}
+              itemLabel="giao dịch"
+            />
+          )}
+        </Card>
+      )}
+
+      <AdminSubOrderTrackingModal
+        open={selectedSubOrderId !== null}
+        subOrderId={selectedSubOrderId}
+        summaryHint={selectedSummary}
+        onClose={() => {
+          setSelectedSubOrderId(null);
+          setSelectedSummary(null);
+        }}
+      />
+    </div>
+  );
+}
+
+function AdminSubOrderTrackingModal({
+  open,
+  subOrderId,
+  summaryHint,
+  onClose,
+}: {
+  open: boolean;
+  subOrderId: string | null;
+  summaryHint: AdminSubOrderSummary | null;
+  onClose: () => void;
+}) {
+  const detailKey = open && subOrderId ? `admin-suborder-detail:${subOrderId}` : null;
+  const breakdownKey = open && subOrderId ? `admin-suborder-breakdown:${subOrderId}` : null;
+  const timelineKey = open && subOrderId ? `admin-suborder-timeline:${subOrderId}` : null;
+
+  const detailRes = useApiResource(detailKey, (signal) =>
+    subOrderRevenueService.getSubOrderDetail(subOrderId!, signal),
+  );
+  const breakdownRes = useApiResource(breakdownKey, (signal) =>
+    subOrderRevenueService.getFinancialBreakdown(subOrderId!, signal),
+  );
+  const timelineRes = useApiResource(timelineKey, (signal) =>
+    subOrderRevenueService.getShipmentTimeline(subOrderId!, signal),
+  );
+
+  const detail = detailRes.data;
+  const breakdown = breakdownRes.data;
+  const timeline = timelineRes.data;
+  const displayNo = detail?.subOrderNo ?? breakdown?.subOrderNo ?? summaryHint?.subOrderNo ?? "";
+  const displayStatus = detail?.status ?? breakdown?.status ?? summaryHint?.status ?? "";
+  const displayPayment = detail?.paymentMethod ?? breakdown?.paymentMethod ?? summaryHint?.paymentMethod ?? "";
+  const isSettled = breakdown?.isEscrowSettled ?? summaryHint?.isEscrowSettled ?? false;
+
+  return (
+    <Modal
+      open={open}
+      title={`Theo dõi SubOrder${displayNo ? `: ${displayNo}` : ""}`}
+      onClose={onClose}
+      panelClassName="admin-suborders-modal-panel"
+      footer={
+        <div className="admin-suborders-modal-footer">
+          {detail?.trackingCode && (
+            <Link
+              href={`${ROUTES.admin.shipments}?code=${encodeURIComponent(detail.trackingCode)}`}
+              className="button button-secondary button-small"
+            >
+              <Icon name="truck" size={14} />
+              Mở trong Giả lập GHN
+            </Link>
+          )}
+          <button type="button" className="button button-primary button-small" onClick={onClose}>
+            Đóng
+          </button>
+        </div>
+      }
+    >
+      {detailRes.loading && breakdownRes.loading && !detail && !breakdown ? (
+        <NoData title="Đang tải chi tiết theo dõi SubOrder…" />
+      ) : (
+        <div className="admin-suborders-modal-stack">
+          <div className="admin-suborders-head-strip">
+            <div className="admin-suborders-badges">
+              {displayStatus && (
+                <Badge tone={semanticStatusTone(displayStatus)}>
+                  {statusLabel(SUB_ORDER_STATUS, displayStatus)}
+                </Badge>
+              )}
+              {displayPayment && <Badge tone="indigo">{paymentLabel(displayPayment)}</Badge>}
+              <Badge tone={isSettled ? "green" : "amber"}>
+                {isSettled ? "Đã cộng chiết khấu vào ví hệ thống" : "Chưa quyết toán vào ví hệ thống"}
+              </Badge>
+            </div>
+            <span className="admin-suborders-subtext">
+              Tạo lúc: {formatDateTime(detail?.createdAt ?? summaryHint?.createdAt)}
+            </span>
+          </div>
+
+          {displayStatus && (
+            <OrderProgressStepper
+              status={displayStatus}
+              orderNo={displayNo}
+              createdAt={detail?.createdAt ?? summaryHint?.createdAt}
+              shippedAt={detail?.shippedAt ?? summaryHint?.shippedAt}
+              deliveredAt={detail?.deliveredAt ?? summaryHint?.deliveredAt}
+              completedAt={breakdown?.completedAt ?? summaryHint?.completedAt}
+            />
+          )}
+
+          {detail && (
+            <div className="admin-suborders-kv-grid">
+              <div className="info-row">
+                <span>SubOrder ID</span>
+                <strong><CopyableId id={detail.subOrderId} showFull /></strong>
+              </div>
+              <div className="info-row">
+                <span>Order cha</span>
+                <strong><CopyableId id={detail.orderId} showFull /></strong>
+              </div>
+              <div className="info-row">
+                <span>Gian hàng (Shop)</span>
+                <strong>{detail.shopName || summaryHint?.shopName || "—"}</strong>
+              </div>
+              <div className="info-row">
+                <span>Mã vận đơn GHN</span>
+                <strong className="mono">{detail.trackingCode ?? "Chưa tạo"}</strong>
+              </div>
+              <div className="info-row">
+                <span>Seller ID</span>
+                <strong><CopyableId id={detail.sellerId} showFull /></strong>
+              </div>
+              <div className="info-row">
+                <span>Buyer ID</span>
+                <strong><CopyableId id={detail.buyerId} showFull /></strong>
+              </div>
+              <div className="info-row admin-suborders-kv-full">
+                <span>Địa chỉ nhận hàng</span>
+                <strong>
+                  {detail.shippingAddress?.fullAddressText ||
+                    [
+                      detail.shippingAddress?.receiverName,
+                      detail.contactPhone || detail.shippingAddress?.contactPhone,
+                      detail.shippingAddress?.street,
+                      detail.shippingAddress?.ward,
+                      detail.shippingAddress?.district,
+                      detail.shippingAddress?.province,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") ||
+                    "—"}
+                </strong>
+              </div>
+            </div>
+          )}
+
+          {detail && detail.items.length > 0 && (
+            <div className="admin-suborders-modal-block">
+              <h3>Sản phẩm trong SubOrder ({detail.items.length})</h3>
+              <div className="table-scroll">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Sản phẩm</th>
+                      <th>SKU</th>
+                      <th className="text-right">SL</th>
+                      <th className="text-right">Đơn giá</th>
+                      <th className="text-right">Thành tiền</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {detail.items.map((item) => (
+                      <tr key={item.orderItemId}>
+                        <td>
+                          <Link href={ROUTES.catalog.product(item.productId)} className="admin-suborders-product-link">
+                            <TruncatedText text={item.productName} label="Tên sản phẩm" maxWidth={240} />
+                            <Icon name="externalLink" size={12} />
+                          </Link>
+                        </td>
+                        <td>
+                          {item.skuCode ? <span className="mono">{item.skuCode}</span> : <CopyableId id={item.skuId} />}
+                        </td>
+                        <td className="text-right tabular-nums">{item.quantity}</td>
+                        <td className="text-right tabular-nums">{formatMoney(item.unitPrice)}</td>
+                        <td className="text-right tabular-nums">
+                          <strong>{formatMoney(item.lineTotal)}</strong>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          <div className="admin-suborders-modal-grid">
+            <div className="admin-suborders-breakdown-card">
+              <h3>Phân rã dòng tiền & Chiết khấu hệ thống</h3>
+              {breakdown ? (
+                <>
+                  <div className="info-row">
+                    <span>Tiền hàng gốc</span>
+                    <strong className="tabular-nums">{formatMoney(breakdown.itemsAmount)}</strong>
+                  </div>
+                  {breakdown.productDiscountAmount > 0 && (
+                    <div className="info-row">
+                      <span>Giảm giá sản phẩm</span>
+                      <strong className="tabular-nums">-{formatMoney(breakdown.productDiscountAmount)}</strong>
+                    </div>
+                  )}
+                  {breakdown.shopDiscountAmount > 0 && (
+                    <div className="info-row">
+                      <span>Voucher của Shop</span>
+                      <strong className="tabular-nums">-{formatMoney(breakdown.shopDiscountAmount)}</strong>
+                    </div>
+                  )}
+                  {breakdown.systemDiscountAmount > 0 && (
+                    <div className="info-row">
+                      <span>Trợ giá Voucher Sàn</span>
+                      <strong className="tabular-nums">-{formatMoney(breakdown.systemDiscountAmount)}</strong>
+                    </div>
+                  )}
+                  <div className="info-row">
+                    <span>Phí vận chuyển</span>
+                    <strong className="tabular-nums">{formatMoney(breakdown.shippingFeeAmount)}</strong>
+                  </div>
+                  <div className="info-row">
+                    <span>Khách thanh toán (Tổng đơn)</span>
+                    <strong className="tabular-nums">{formatMoney(breakdown.totalAmount)}</strong>
+                  </div>
+                  <div className="info-row admin-suborders-highlight-row">
+                    <span>
+                      Chiết khấu sàn vào Ví Hệ Thống
+                      {breakdown.platformFeePercent != null ? ` (${breakdown.platformFeePercent}%)` : ""}
+                    </span>
+                    <strong className="tabular-nums">{formatMoney(breakdown.platformFeeAmount)}</strong>
+                  </div>
+                  <div className="info-row admin-suborders-green-row">
+                    <span>Seller thực nhận</span>
+                    <strong className="tabular-nums">{formatMoney(breakdown.sellerReceiveAmount)}</strong>
+                  </div>
+                </>
+              ) : breakdownRes.error ? (
+                <p className="notice" role="alert">
+                  {formatError(describeError(breakdownRes.error, { operation: "read" }))}
+                </p>
+              ) : (
+                <p className="admin-suborders-subtext">Đang tải phân rã tài chính…</p>
+              )}
+            </div>
+
+            <div className="admin-suborders-breakdown-card">
+              <ShipmentTimelineList
+                title="Hành trình giao hàng"
+                events={timeline?.timeline ?? []}
+                loading={timelineRes.loading}
+                refreshing={timelineRes.loading}
+                onRefresh={timelineRes.reload}
+              />
+              {timelineRes.error && (
+                <p className="admin-suborders-subtext">
+                  Chưa có hành trình vận đơn GHN hoặc đơn chưa bàn giao vận chuyển.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}

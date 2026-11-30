@@ -25,7 +25,7 @@ const labels: Record<string, string> = {
   "/admin/ledger": "Điều chỉnh số dư ví", "/admin/withdrawals": "Duyệt rút tiền", "/admin/ledger/transactions": "Sổ giao dịch", "/admin/ledger/balances": "Đối soát số dư ví", "/admin/reconciliation": "Đối soát tiền", "/admin/ledger/journal": "Sổ bóng",
   "/admin/wallet-tools": "Công cụ ví", "/admin/platform-fee": "Phí nền tảng", "/admin/subsidy-budgets": "Ngân sách trợ giá",
   "/admin/auctions": "Phiên đấu giá", "/admin/auction-products": "Sản phẩm đấu giá", "/admin/auction-ops": "Vận hành đấu giá", "/admin/auction-configs": "Cài đặt đấu giá", "/admin/auction-configs/deposit-policy": "Chính sách đặt cọc", "/admin/auction-settlements": "Quyết toán đấu giá",
-  "/admin/coupons": "Mã giảm giá", "/admin/refunds": "Hoàn tiền", "/admin/shipments": "Vận đơn & Giả lập GHN",
+  "/admin/coupons": "Mã giảm giá", "/admin/refunds": "Hoàn tiền", "/admin/shipments": "Vận đơn & Giả lập GHN", "/admin/sub-orders": "Đơn hàng con & Doanh thu",
   "/admin/configs": "Cài đặt hệ thống", "/admin/notifications": "Nhật ký & Thông báo", "/admin/notification-center": "Trung tâm thông báo",
   "/admin/audit-logs": "Nhật ký kiểm toán", "/admin/security-alerts": "Cảnh báo bảo mật", "/admin/system-health": "Sức khỏe hệ thống",
   "/account/profile": "Hồ sơ cá nhân", "/account/addresses": "Sổ địa chỉ", "/account/change-password": "Đổi mật khẩu", "/account/sessions": "Phiên đăng nhập", "/account/notification-preferences": "Tuỳ chọn thông báo", "/account/seller-documents": "Giấy tờ đăng ký bán hàng",
