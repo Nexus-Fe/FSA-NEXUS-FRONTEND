@@ -943,7 +943,7 @@ export function CheckoutScreen() {
             </div>
             <div className="info-row">
               <span>Trạng thái đơn hàng</span>
-              <Badge>Đã thanh toán · Đã chuyển đến Seller</Badge>
+              <Badge>Đã thanh toán - Chờ xác nhận đơn</Badge>
             </div>
           </div>
           <div className="action-row" style={{ marginTop: 22 }}>
