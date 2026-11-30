@@ -34,6 +34,7 @@ import { AuctionReportModal } from "./components/AuctionReportModal";
 import { canOfferBuyNow } from "./buy-now-outcome";
 import { canWatchAuction } from "./watch";
 import { useAuctionRealtime, useAuctionStatusRefresh } from "./use-auction-realtime";
+import { auctionOutcomeNoticeKey, useAuctionOutcomeNotice } from "./use-auction-outcome-notice";
 import { accumulateQuickBid, describeBidIncrement, latestOutbid, minNextBidAmount, parsePositiveBidInput, QUICK_BID_STEPS, refreshIntervalMs, type BidPlacedEvent } from "./realtime-rules";
 import { describeOutcome } from "./auction-outcome";
 import { auctionService } from "./services/auction.service";
@@ -162,10 +163,11 @@ export function AuctionRoomScreen() {
   const outcome = result.data ? describeOutcome(result.data, user?.id) : null;
   const offerKey = outcome?.hasOffer ? result.data?.secondChance?.offerId : null;
   const outcomeKey = (closing || ended) && user?.id && canBid && auction?.sellerId !== user.id
-    ? offerKey ? `${id}:${user.id}:offer:${offerKey}` : `${id}:${user.id}:ended`
+    ? auctionOutcomeNoticeKey(id, user.id, offerKey)
     : "";
-  const [dismissedOutcome, setDismissedOutcome] = useState<string[]>([]);
-  const outcomeOpen = Boolean(outcomeKey && !dismissedOutcome.includes(outcomeKey));
+  const outcomeNotice = useAuctionOutcomeNotice(outcomeKey);
+  const outcomeOpen = outcomeNotice.open;
+  const dismissOutcome = result.data ? outcomeNotice.dismiss : outcomeNotice.closePreview;
   const reloadResult = result.reload;
   const active = Boolean(!ended && now && currentStatus === "RUNNING" && Date.parse(scheduledEndAt) > now);
   const [bidPage, setBidPage] = useState(1);
@@ -438,8 +440,8 @@ export function AuctionRoomScreen() {
         </aside>
       </div>
       {outcomeOpen && <Modal open title={outcome?.hasOffer ? "Bạn có lời mời mua" : ended ? "Phiên đấu giá đã kết thúc" : "Đang chốt phiên đấu giá"}
-        onClose={() => setDismissedOutcome((keys) => [...keys, outcomeKey])}
-        footer={<button type="button" className="button button-secondary" onClick={() => setDismissedOutcome((keys) => [...keys, outcomeKey])}>Đóng thông báo</button>}>
+        onClose={dismissOutcome}
+        footer={<button type="button" className="button button-secondary" onClick={dismissOutcome}>Đóng thông báo</button>}>
         {outcome && result.data
           ? <BuyerAuctionOutcomePanel result={result.data} outcome={outcome} now={now} reload={refreshAuction} />
           : result.error && !resultPending
@@ -491,6 +493,10 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
   const resource = useApiResource(isAuctionId(id) ? `result:${id}:${user?.id ?? "guest"}` : null, (signal) => auctionService.result(id, signal).then((response) => response.data));
   const result = resource.data;
   const outcome = result ? describeOutcome(result, user?.id) : null;
+  const noticeKey = !payment && result && outcome && user?.id
+    ? auctionOutcomeNoticeKey(id, user.id, outcome.hasOffer ? result.secondChance?.offerId : null)
+    : "";
+  const resultNotice = useAuctionOutcomeNotice(noticeKey);
   const won = Boolean(outcome?.won);
   const orderId = won ? result?.orderId : null;
   const order = useApiResource(orderId ? `auction-order:${orderId}` : null, (signal) => auctionOrderService.detail(orderId ?? "", signal));
@@ -517,6 +523,13 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
   const deadlinePassed = Boolean(now && result?.paymentDeadlineAt && new Date(result.paymentDeadlineAt).getTime() < now);
   return <div className="auction-surface">
     <PageHeading title={payment ? "Thanh toán đơn đấu giá" : "Kết quả đấu giá"} description={`Phiên ${id}`} action={<button type="button" className="button button-secondary button-small" onClick={() => { resource.reload(); order.reload(); }} disabled={resource.loading || order.loading}>Kiểm tra lại</button>} />
+    {result && outcome && resultNotice.open && <Modal open
+      title={outcome.hasOffer ? "Bạn có lời mời mua" : "Phiên đấu giá đã kết thúc"}
+      onClose={resultNotice.dismiss}
+      footer={<button type="button" className="button button-secondary" onClick={resultNotice.dismiss}>Đóng thông báo</button>}>
+      <BuyerAuctionOutcomePanel result={result} outcome={outcome} now={now} orderClosed={orderClosed}
+        reload={() => { resource.reload(); order.reload(); }} />
+    </Modal>}
     {resource.error && <p role="alert" className="notice">{message(resource.error)}</p>}
     {resource.loading && !result ? <SkeletonPage variant="detail" label="Đang tải kết quả…" /> : result && outcome ? <div className="split">
       <Card className="card-pad">
@@ -530,8 +543,8 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
         {checkingOrder ? <p role={order.error ? "alert" : "status"}>{order.error ? "Chưa kiểm tra được trạng thái đơn đấu giá. " + message(order.error) : "Đang đối chiếu trạng thái đơn đấu giá…"}</p> : <AuctionResultExtras result={result} showPrivate={won || outcome.hasOffer} won={won} orderStatus={order.data?.status} />}
       </Card>
       <Card className="card-pad">
-        <BuyerAuctionOutcomePanel result={result} outcome={outcome} now={now} paymentPage={payment} orderClosed={orderClosed}
-          reload={() => { resource.reload(); order.reload(); }} />
+        {!resultNotice.open && <BuyerAuctionOutcomePanel result={result} outcome={outcome} now={now} paymentPage={payment} orderClosed={orderClosed}
+          reload={() => { resource.reload(); order.reload(); }} />}
         {won && result.orderId ? <>
           <p>{orderClosed ? `Đơn đấu giá ${closedOrderText}. Mở chi tiết để xem trạng thái và khoản cọc.` : "Đơn hàng thắng đấu giá đã được tạo. Kiểm tra số tiền, trạng thái và phương thức thanh toán trong chi tiết đơn hàng."}</p>
           {payment && <>
