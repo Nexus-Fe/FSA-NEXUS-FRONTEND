@@ -44,8 +44,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (message: string, tone: ToastTone = "info") => {
       const id = nextId.current++;
       setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
-      // On buyer screens an error stays until the person closes it.
-      if (tone === "error" && document.querySelector(".buyer-ui")) return;
+      // An error stays until the person closes it.
+      if (tone === "error") return;
       const timer = window.setTimeout(() => dismiss(id), 4000);
       timers.current.set(id, timer);
     },
@@ -60,7 +60,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const release = useCallback((id: number, tone: ToastTone) => {
-    if (timers.current.has(id) || (tone === "error" && document.querySelector(".buyer-ui"))) return;
+    if (timers.current.has(id) || tone === "error") return;
     timers.current.set(id, window.setTimeout(() => dismiss(id), 4000));
   }, [dismiss]);
 

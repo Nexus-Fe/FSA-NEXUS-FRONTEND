@@ -44,7 +44,7 @@ function Track({
   ineligibleText: string;
 }) {
   const pct = Math.max(0, Math.min(100, score));
-  const barColor = eligible ? "var(--bu-ok,#16a34a)" : "var(--bu-warn,#d97706)";
+  const barColor = eligible ? "var(--success)" : "var(--warning)";
 
   return (
     <Card className="card-pad" style={{ display: "grid", gap: "16px", alignContent: "start" }}>
@@ -70,8 +70,8 @@ function Track({
           aria-hidden="true"
           style={{
             height: 8,
-            borderRadius: "var(--bu-rc,999px)",
-            background: "var(--surface-muted, var(--bu-line,#e2e8f0))",
+            borderRadius: "var(--radius-control)",
+            background: "var(--surface-muted, var(--line))",
             overflow: "hidden",
           }}
         >
@@ -79,7 +79,7 @@ function Track({
             style={{
               width: `${pct}%`,
               height: "100%",
-              borderRadius: "var(--bu-rc,999px)",
+              borderRadius: "var(--radius-control)",
               background: barColor,
               transition: "width 0.4s ease",
             }}
@@ -100,17 +100,17 @@ function Track({
           gap: "10px",
         }}
       >
-        <div style={{ padding: "10px 12px", borderRadius: "var(--bu-rc,10px)", background: "var(--bu-ok-bg,#f0fdf4)", border: "1px solid var(--bu-ok-line,#bbf7d0)" }}>
-          <span style={{ display: "block", fontSize: "var(--bu-fs-min,11.5px)", color: "var(--bu-ok,#166534)", fontWeight: 600 }}>Tích cực</span>
-          <strong style={{ fontSize: "20px", color: "var(--bu-ok,#15803d)", fontVariantNumeric: "tabular-nums" }}>{positive}</strong>
+        <div style={{ padding: "10px 12px", borderRadius: "var(--radius-control)", background: "var(--success-bg)", border: "1px solid var(--success-line)" }}>
+          <span style={{ display: "block", fontSize: "var(--text-min)", color: "var(--success)", fontWeight: 600 }}>Tích cực</span>
+          <strong style={{ fontSize: "20px", color: "var(--success)", fontVariantNumeric: "tabular-nums" }}>{positive}</strong>
         </div>
-        <div style={{ padding: "10px 12px", borderRadius: "var(--bu-rc,10px)", background: "var(--bu-bad-bg,#fef2f2)", border: "1px solid var(--bu-bad-line,#fecaca)" }}>
-          <span style={{ display: "block", fontSize: "var(--bu-fs-min,11.5px)", color: "var(--bu-bad,#991b1b)", fontWeight: 600 }}>Tiêu cực</span>
-          <strong style={{ fontSize: "20px", color: "var(--bu-bad,#b91c1c)", fontVariantNumeric: "tabular-nums" }}>{negative}</strong>
+        <div style={{ padding: "10px 12px", borderRadius: "var(--radius-control)", background: "var(--danger-bg)", border: "1px solid var(--danger-line)" }}>
+          <span style={{ display: "block", fontSize: "var(--text-min)", color: "var(--danger)", fontWeight: 600 }}>Tiêu cực</span>
+          <strong style={{ fontSize: "20px", color: "var(--danger)", fontVariantNumeric: "tabular-nums" }}>{negative}</strong>
         </div>
-        <div style={{ padding: "10px 12px", borderRadius: "var(--bu-rc,10px)", background: "var(--bu-warn-bg,#fffbeb)", border: "1px solid var(--bu-warn-line,#fde68a)" }}>
-          <span style={{ display: "block", fontSize: "var(--bu-fs-min,11.5px)", color: "var(--bu-warn,#92400e)", fontWeight: 600 }}>Bị phạt</span>
-          <strong style={{ fontSize: "20px", color: "var(--bu-warn,#b45309)", fontVariantNumeric: "tabular-nums" }}>{penalties}</strong>
+        <div style={{ padding: "10px 12px", borderRadius: "var(--radius-control)", background: "var(--warning-bg)", border: "1px solid var(--warning-line)" }}>
+          <span style={{ display: "block", fontSize: "var(--text-min)", color: "var(--warning)", fontWeight: 600 }}>Bị phạt</span>
+          <strong style={{ fontSize: "20px", color: "var(--warning)", fontVariantNumeric: "tabular-nums" }}>{penalties}</strong>
         </div>
       </div>
     </Card>

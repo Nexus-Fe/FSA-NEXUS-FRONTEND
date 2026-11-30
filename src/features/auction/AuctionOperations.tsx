@@ -285,7 +285,7 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
             <Card style={{ padding: "18px 20px" }}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: "16px", textAlign: "center" }}>
                 <div style={{ borderRight: "1px solid var(--line)", paddingRight: "12px" }}>
-                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "var(--bu-tt,uppercase)" as "uppercase", fontWeight: 600 }}>
+                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "none", fontWeight: 600 }}>
                     Trạng thái
                   </span>
                   <div style={{ marginTop: "6px" }}>
@@ -293,7 +293,7 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
                   </div>
                 </div>
                 <div style={{ borderRight: "1px solid var(--line)", paddingRight: "12px" }}>
-                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "var(--bu-tt,uppercase)" as "uppercase", fontWeight: 600 }}>
+                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "none", fontWeight: 600 }}>
                     Giá hiện tại
                   </span>
                   <div style={{ fontSize: "18px", fontWeight: 700, color: "var(--primary)", marginTop: "4px" }}>
@@ -301,7 +301,7 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
                   </div>
                 </div>
                 <div>
-                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "var(--bu-tt,uppercase)" as "uppercase", fontWeight: 600 }}>
+                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "none", fontWeight: 600 }}>
                     Lượt đặt giá
                   </span>
                   <div style={{ fontSize: "18px", fontWeight: 700, color: "var(--ink)", marginTop: "4px" }}>
@@ -434,12 +434,12 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
               <Card
                 className="card-pad"
                 style={{
-                  borderRadius: "var(--bu-rc,10px)",
-                  border: isPrivileged ? "1px solid var(--bu-bad-line,#fecaca)" : undefined,
+                  borderRadius: "var(--radius-control)",
+                  border: isPrivileged ? "1px solid var(--danger-line)" : undefined,
                   background: isPrivileged ? "#fffafa" : undefined,
                 }}
               >
-                <h2 style={{ fontSize: "15px", fontWeight: 700, margin: "0 0 6px 0", color: isPrivileged ? "var(--bu-bad,#b91c1c)" : "inherit" }}>
+                <h2 style={{ fontSize: "15px", fontWeight: 700, margin: "0 0 6px 0", color: isPrivileged ? "var(--danger)" : "inherit" }}>
                   {isPrivileged ? "Cưỡng chế hủy phiên" : "Hủy phiên"}
                 </h2>
                 <p style={{ fontSize: "12px", color: "var(--muted)", margin: "0 0 12px 0", lineHeight: 1.4 }}>

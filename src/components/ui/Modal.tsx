@@ -96,7 +96,7 @@ export function Modal({
         <h2 id={titleId}>{title}</h2>
         {children}
         {footer && <div className="voucher-dialog-actions">{footer}</div>}
-        {document.querySelector(".buyer-ui") && <button type="button" className="modal-close" aria-label="Đóng" disabled={busy} onClick={onClose}>×</button>}
+        <button type="button" className="modal-close" aria-label="Đóng" disabled={busy} onClick={onClose}>×</button>
       </div>
     </div>,
     document.body,

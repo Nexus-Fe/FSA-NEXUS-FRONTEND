@@ -32,16 +32,16 @@ function PolicyMetric({
 }) {
   const palette =
     tone === "green"
-      ? { bg: "var(--bu-ok-bg,#f0fdf4)", border: "var(--bu-ok-line,#bbf7d0)", color: "var(--bu-ok,#15803d)" }
+      ? { bg: "var(--success-bg)", border: "var(--success-line)", color: "var(--success)" }
       : tone === "red"
-        ? { bg: "var(--bu-bad-bg,#fef2f2)", border: "var(--bu-bad-line,#fecaca)", color: "var(--bu-bad,#b91c1c)" }
-        : { bg: "var(--bu-wash,#f8fafc)", border: "var(--line, var(--bu-line,#e2e8f0))", color: "var(--ink)" };
+        ? { bg: "var(--danger-bg)", border: "var(--danger-line)", color: "var(--danger)" }
+        : { bg: "var(--canvas)", border: "var(--line, var(--line))", color: "var(--ink)" };
 
   return (
     <div
       style={{
         padding: "12px 14px",
-        borderRadius: "var(--bu-rc,10px)",
+        borderRadius: "var(--radius-control)",
         background: palette.bg,
         border: `1px solid ${palette.border}`,
         display: "grid",

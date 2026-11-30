@@ -62,7 +62,7 @@ export function ImageLightbox({
         onClick={(e) => e.stopPropagation()}
         style={{
           background: "#fff",
-          borderRadius: "var(--bu-rs,12px)",
+          borderRadius: "var(--radius-surface)",
           maxWidth: "92vw",
           maxHeight: "90vh",
           width: "min(760px, 92vw)",
@@ -100,8 +100,8 @@ export function ImageLightbox({
         <div
           style={{
             position: "relative",
-            background: "var(--bu-ink,#0f172a)",
-            borderRadius: "var(--bu-rc,8px)",
+            background: "var(--ink)",
+            borderRadius: "var(--radius-control)",
             display: "grid",
             placeItems: "center",
             minHeight: "280px",
@@ -133,7 +133,7 @@ export function ImageLightbox({
                   transform: "translateY(-50%)",
                   background: "rgba(255,255,255,0.9)",
                   border: "none",
-                  borderRadius: "var(--bu-rc,999px)",
+                  borderRadius: "var(--radius-control)",
                   width: "36px",
                   height: "36px",
                   cursor: "pointer",
@@ -153,7 +153,7 @@ export function ImageLightbox({
                   transform: "translateY(-50%)",
                   background: "rgba(255,255,255,0.9)",
                   border: "none",
-                  borderRadius: "var(--bu-rc,999px)",
+                  borderRadius: "var(--radius-control)",
                   width: "36px",
                   height: "36px",
                   cursor: "pointer",
@@ -176,7 +176,7 @@ export function ImageLightbox({
                 style={{
                   padding: 0,
                   border: idx === index ? "2px solid var(--primary)" : "1px solid var(--line)",
-                  borderRadius: "var(--bu-rc,6px)",
+                  borderRadius: "var(--radius-control)",
                   overflow: "hidden",
                   width: "52px",
                   height: "52px",
@@ -237,7 +237,7 @@ export function EvidenceThumbnailGrid({
               style={{
                 padding: 0,
                 border: "1px solid var(--line)",
-                borderRadius: "var(--bu-rc,8px)",
+                borderRadius: "var(--radius-control)",
                 overflow: "hidden",
                 width: size,
                 height: size,

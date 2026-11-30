@@ -150,7 +150,7 @@ export function AuctionReportModal({
               if (error) setError("");
             }}
           />
-          <small style={{ color: "var(--muted)", fontSize: "var(--bu-fs-min,11.5px)", marginTop: 2 }}>
+          <small style={{ color: "var(--muted)", fontSize: "var(--text-min)", marginTop: 2 }}>
             {description.trim().length}/1000 ký tự (tối thiểu 10 ký tự)
           </small>
         </label>

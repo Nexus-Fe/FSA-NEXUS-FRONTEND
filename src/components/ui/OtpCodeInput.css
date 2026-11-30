@@ -1,10 +1,10 @@
 ﻿/* Lucian UX/UI Prompt #406 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#406 */
 .u406{
-  --ux-accent:var(--primary,var(--bu-primary,#6e1e2b));
-  --ux-accent-soft:color-mix(in srgb,var(--primary,var(--bu-primary,#6e1e2b)) 14%,transparent);
+  --ux-accent:var(--primary,var(--primary));
+  --ux-accent-soft:color-mix(in srgb,var(--primary,var(--primary)) 14%,transparent);
   --ux-surface:#FFFFFF;
-  --ux-ink:var(--ink,var(--bu-ink,#1f2024));
-  --ux-ink-3:var(--bu-subtle,#94A3B8);
+  --ux-ink:var(--ink,var(--ink));
+  --ux-ink-3:var(--subtle);
   --ux-line-2:rgba(var(--primary-rgb,110,30,43),.22);
   --ux-mint:#119C72;
   --ux-danger:#D93A55;
@@ -17,11 +17,11 @@
 .u406-row{position:relative;display:grid;grid-template-columns:repeat(6,minmax(36px,42px));gap:8px}
 .u406-row.is-shake{animation:u406-shake .45s cubic-bezier(.36,.07,.19,.97)}
 @keyframes u406-shake{15%{transform:translateX(-8px)}35%{transform:translateX(7px)}55%{transform:translateX(-4px)}75%{transform:translateX(2px)}}
-.u406-b{position:relative;height:54px;border-radius:var(--bu-rs,12px);background:var(--ux-surface);box-shadow:inset 0 0 0 1px var(--ux-line-2);transition:box-shadow .2s,background .3s,transform .55s var(--ux-spring),opacity .3s;transition-delay:0s,0s,calc(var(--d,0) * 35ms),calc(var(--d,0) * 35ms)}
+.u406-b{position:relative;height:54px;border-radius:var(--radius-surface);background:var(--ux-surface);box-shadow:inset 0 0 0 1px var(--ux-line-2);transition:box-shadow .2s,background .3s,transform .55s var(--ux-spring),opacity .3s;transition-delay:0s,0s,calc(var(--d,0) * 35ms),calc(var(--d,0) * 35ms)}
 .u406-b:hover{box-shadow:inset 0 0 0 1px var(--ux-ink-3)}
 .u406-b.is-fill{box-shadow:inset 0 0 0 1px var(--ux-ink-3)}
 .u406-b.is-cur{box-shadow:inset 0 0 0 1.5px var(--ux-accent),0 0 0 4px var(--ux-accent-soft)}
-.u406-in{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:var(--bu-rs,12px);background:none;text-align:center;font-size:22px;color:transparent;caret-color:var(--ux-accent);outline:none}
+.u406-in{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:var(--radius-surface);background:none;text-align:center;font-size:22px;color:transparent;caret-color:var(--ux-accent);outline:none}
 .u406-g{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ux-ink);pointer-events:none}
 .u406-g.is-pop{animation:u406-pop .45s var(--ux-spring)}
 @keyframes u406-pop{from{opacity:0;transform:translateY(10px) scale(.4)}}

@@ -330,7 +330,7 @@ export function SubOrderDetailScreen({
                 <button
                   type="button"
                   className="button button-secondary"
-                  style={{ borderColor: "var(--danger, var(--bu-bad,#dc2626))", color: "var(--danger, var(--bu-bad,#dc2626))" }}
+                  style={{ borderColor: "var(--danger, var(--danger))", color: "var(--danger, var(--danger))" }}
                   disabled={cancellingSubOrder}
                   onClick={() => {
                     setCancelModalError("");

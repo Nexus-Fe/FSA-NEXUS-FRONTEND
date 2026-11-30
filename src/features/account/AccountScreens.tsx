@@ -169,8 +169,8 @@ function PreferenceToggle({
           display: "inline-block",
           width: 38,
           height: 22,
-          borderRadius: "var(--bu-rc,999px)",
-          background: enabled ? "var(--primary, var(--bu-primary,#6e1e2b))" : "var(--bu-line,#cbd5e1)",
+          borderRadius: "var(--radius-control)",
+          background: enabled ? "var(--primary, var(--primary))" : "var(--line)",
           transition: "background-color 0.18s ease",
           flexShrink: 0,
         }}

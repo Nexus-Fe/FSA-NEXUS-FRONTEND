@@ -1,6 +1,5 @@
 "use client";
 
-import { BuyerScope } from "@/components/layout/BuyerScope";
 import Link from "next/link";
 import { useEffect } from "react";
 
@@ -39,7 +38,6 @@ export function RouteNotFound({
   homeLabel?: string;
 }) {
   return (
-    <BuyerScope>
     <div className="route-state" role="status">
       <span className="route-state-code" aria-hidden="true">404</span>
       <h1>{title}</h1>
@@ -48,6 +46,5 @@ export function RouteNotFound({
         <Link className="button button-primary" href={homeHref}>{homeLabel}</Link>
       </div>
     </div>
-    </BuyerScope>
   );
 }

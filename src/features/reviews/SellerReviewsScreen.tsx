@@ -76,7 +76,7 @@ export function SellerReviewsScreen() {
                   key={review.reviewId}
                   style={{
                     padding: "12px 14px",
-                    borderRadius: "var(--bu-rs,14px)",
+                    borderRadius: "var(--radius-surface)",
                     background: "#f5f8f6",
                     boxShadow: "inset 0 0 0 1px rgba(31, 32, 36, 0.09)",
                     display: "grid",
@@ -89,7 +89,7 @@ export function SellerReviewsScreen() {
                       <strong style={{ fontSize: 13 }}>{review.reviewerDisplayNameMasked ?? "Người mua"}</strong>
                       <Badge tone="slate">{SOURCE[review.referenceType] ?? review.referenceType}</Badge>
                     </span>
-                    <span style={{ fontSize: 12, color: "var(--bu-muted,#64748b)" }}>{DATE.format(new Date(review.createdAt))}</span>
+                    <span style={{ fontSize: 12, color: "var(--muted)" }}>{DATE.format(new Date(review.createdAt))}</span>
                   </header>
                   <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, color: "var(--ink)" }}>
                     {review.comment || "Không có nhận xét."}

@@ -91,7 +91,7 @@ export function ReputationScreen() {
                       </td>
                       <td>
                         <span>{PENALTY_TYPE_LABEL[item.penaltyApplied] ?? item.penaltyApplied}</span>
-                        {item.pointsDeducted > 0 && <strong style={{ display: "block", color: "var(--bu-bad,#dc2626)" }}>-{item.pointsDeducted} điểm</strong>}
+                        {item.pointsDeducted > 0 && <strong style={{ display: "block", color: "var(--danger)" }}>-{item.pointsDeducted} điểm</strong>}
                       </td>
                       <td><Badge tone={statusInfo.tone}>{statusInfo.label}</Badge></td>
                       <td>

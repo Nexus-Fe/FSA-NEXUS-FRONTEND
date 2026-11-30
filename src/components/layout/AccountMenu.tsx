@@ -133,7 +133,7 @@ export function AccountMenu({
         {subtitle && <span>{subtitle}</span>}
         {rolePill && (
           <div style={{ marginTop: 4 }}>
-            <span className={`role-pill role-pill-${rolePill.tone}`} style={{ fontSize: "var(--bu-fs-min,9.5px)", padding: "2px 7px" }}>
+            <span className={`role-pill role-pill-${rolePill.tone}`} style={{ fontSize: "var(--text-min)", padding: "2px 7px" }}>
               {rolePill.label}
             </span>
           </div>

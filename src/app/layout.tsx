@@ -3,7 +3,8 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import "@/styles/theme.css";
 import "@/styles/globals.css";
 import "@/styles/home-glass.css";
-import "@/styles/buyer-ui.css";
+import "@/styles/ui.css";
+import { FormHints } from "@/components/ui/FormHints";
 import { SessionProvider } from "@/components/auth/SessionProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import { FeatureProvider } from "@/lib/features/FeatureProvider";
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className={plusJakartaSans.variable}>
-      <body><FeatureProvider><SessionProvider><ToastProvider>{children}</ToastProvider></SessionProvider></FeatureProvider></body>
+      <body><FeatureProvider><SessionProvider><ToastProvider>{children}<FormHints /></ToastProvider></SessionProvider></FeatureProvider></body>
     </html>
   );
 }

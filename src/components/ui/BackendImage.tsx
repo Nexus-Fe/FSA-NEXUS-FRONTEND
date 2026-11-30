@@ -28,7 +28,7 @@ export function ThumbnailBox({
       style={{
         width: size,
         height: size,
-        borderRadius: "var(--bu-rc,8px)",
+        borderRadius: "var(--radius-control)",
         overflow: "hidden",
         border: "1px solid var(--line)",
         background: "var(--canvas)",

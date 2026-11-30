@@ -100,7 +100,7 @@ export function ProductReviewCard({ productId, productName, subOrderId }: { prod
     {notice && <p className="form-success" role="status">{notice}</p>}
     {error && <Notice tone="danger" role="alert">{error}</Notice>}
 
-    {existing && !editing && <div style={{ display: "grid", gap: "8px", padding: "12px 14px", borderRadius: "var(--bu-rs,12px)", background: "var(--bu-wash,#f8fafc)", border: "1px solid rgba(31,32,36,0.09)" }}>
+    {existing && !editing && <div style={{ display: "grid", gap: "8px", padding: "12px 14px", borderRadius: "var(--radius-surface)", background: "var(--canvas)", border: "1px solid rgba(31,32,36,0.09)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <StarDisplay rating={existing.rating} />
