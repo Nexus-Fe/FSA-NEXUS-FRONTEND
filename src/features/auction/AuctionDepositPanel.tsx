@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { Modal } from "@/components/ui/Modal";
 import { ButtonLink, Card } from "@/components/ui/Primitives";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -58,7 +59,7 @@ function resolveActiveDepositTierKey(standing: DepositRequirement["buyerStanding
 export function AuctionDepositPanel({ auctionId, userId, requirement, deposit, loading, error, reload, wallet: sharedWallet }: Props) {
   const localWallet = useApiResource(sharedWallet ? null : `auction-wallet:${userId}`, (signal) => walletService.getBalance(signal));
   const wallet = sharedWallet ?? localWallet;
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const rateWrapRef = useRef<HTMLDivElement>(null);
   const pendingKey = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -101,7 +102,7 @@ export function AuctionDepositPanel({ auctionId, userId, requirement, deposit, l
     try {
       await auctionService.createDeposit(auctionId, requirement.policyVersion, amount, key);
       pendingKey.current = null;
-      dialog.current?.close();
+      setConfirmOpen(false);
       setNotice("Đã gửi yêu cầu giữ cọc. Hệ thống đang cập nhật quyền đặt giá của bạn.");
       reload();
       wallet.reload();
@@ -111,7 +112,7 @@ export function AuctionDepositPanel({ auctionId, userId, requirement, deposit, l
       if (!failure.keepKey) pendingKey.current = null;
       setActionError(failure.message);
       setNeedsTopUp(failure.needsTopUp);
-      if (failure.reloadTerms) dialog.current?.close();
+      if (failure.reloadTerms) setConfirmOpen(false);
       reload();
       wallet.reload();
     } finally {
@@ -191,16 +192,26 @@ export function AuctionDepositPanel({ auctionId, userId, requirement, deposit, l
     {actionError && <p className="notice" role="alert">{actionError}</p>}
     {notice && <p className="form-success" role="status">{notice}</p>}
     <div className="action-row">
-      {canCreate && <button type="button" className="button button-primary" disabled={busy || loading || available === undefined || available < amount} onClick={() => { setActionError(""); dialog.current?.showModal(); }}>Đặt cọc để tham gia</button>}
+      {canCreate && <button type="button" className="button button-primary" disabled={busy || loading || available === undefined || available < amount} onClick={() => { setActionError(""); setConfirmOpen(true); }}>Đặt cọc để tham gia</button>}
       {((available !== undefined && available < amount) || needsTopUp) && <ButtonLink href={ROUTES.buyer.topUp} variant="secondary">Nạp tiền vào ví</ButtonLink>}
       <button type="button" className="button button-secondary" onClick={() => { reload(); wallet.reload(); }} disabled={loading || busy}>Kiểm tra lại</button>
     </div>
-    <dialog ref={dialog} className="auction-deposit-dialog" aria-labelledby="auction-deposit-confirm-title">
-      <h2 id="auction-deposit-confirm-title">Xác nhận đặt cọc</h2>
-      <p>Ví Nexus sẽ giữ {formatMoney(amount)} cho phiên đấu giá này. Số tiền đang giữ không thể dùng để thanh toán hoặc rút.</p>
+    <Modal
+      open={confirmOpen}
+      title="Xác nhận đặt cọc"
+      busy={busy}
+      panelClassName="auction-deposit-modal"
+      onClose={() => setConfirmOpen(false)}
+      footer={
+        <>
+          <button type="button" className="button button-secondary" disabled={busy} onClick={() => setConfirmOpen(false)}>Quay lại</button>
+          <button type="button" className="button button-primary" disabled={busy} onClick={() => void createDeposit()}>{busy ? "Đang giữ cọc…" : "Xác nhận đặt cọc"}</button>
+        </>
+      }
+    >
+      <p>Ví Nexus sẽ giữ <strong>{formatMoney(amount)}</strong> cho phiên đấu giá này. Số tiền đang giữ không thể dùng để thanh toán hoặc rút.</p>
       <p>Chính sách phiên bản {requirement?.policyVersion}: nếu vi phạm nghĩa vụ thanh toán, cọc có thể được phân bổ {requirement?.forfeiturePolicy.sellerPercent}% cho người bán và {requirement?.forfeiturePolicy.platformPercent}% cho nền tảng.</p>
       {actionError && <p className="notice" role="alert">{actionError}</p>}
-      <div className="action-row"><button type="button" className="button button-secondary" disabled={busy} onClick={() => dialog.current?.close()}>Quay lại</button><button type="button" className="button button-primary" disabled={busy} onClick={() => void createDeposit()}>{busy ? "Đang giữ cọc…" : "Xác nhận đặt cọc"}</button></div>
-    </dialog>
+    </Modal>
   </Card>;
 }

@@ -187,7 +187,11 @@
 .auction-deposit-tier-row.is-active .auction-deposit-tier-name { color:#065f46 !important; }
 .auction-deposit-tier-row.is-active .auction-deposit-tier-info small { color:#047857; }
 .auction-deposit-tier-row.is-active .auction-deposit-tier-rate { color:#065f46; }
-.auction-deposit-dialog { width:min(520px,calc(100vw - 32px)); padding:24px; color:#0f172a; background:#fff; border:1px solid #e2e8f0; border-radius:12px; box-shadow:0 16px 42px rgba(15,23,42,.16); }
+.auction-deposit-dialog { position:fixed; inset:0; margin:auto; width:min(520px,calc(100vw - 32px)); padding:24px; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:0 16px 42px rgba(15,23,42,.16); }
+.auction-deposit-modal { width:min(520px,calc(100% - 32px)); }
+.auction-deposit-modal p { margin:0; color:var(--muted); font-size:13.5px; line-height:1.6; }
+.auction-deposit-modal p strong { color:var(--ink); font-variant-numeric:tabular-nums; }
+.auction-deposit-modal .notice { margin:0; }
 .auction-deposit-dialog::backdrop { background:rgba(15,23,42,.5); }
 .auction-deposit-dialog h2 { margin:0 0 14px; }
 .auction-deposit-dialog .action-row { justify-content:flex-end; margin-top:22px; }
@@ -233,6 +237,14 @@
 .auction-reputation { margin:14px 0 0; color:#475569; font-size:12px; line-height:1.5; }
 .auction-quick-bids { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-top:14px; }
 .auction-quick-bids .button { padding-inline:10px; font-size:12px; }
+.auction-quick-bid-btn { display:grid; gap:2px; justify-items:center; padding-block:8px; line-height:1.25; font-variant-numeric:tabular-nums; }
+.auction-quick-bid-btn small { font-size:11px; font-weight:500; color:var(--muted); }
+.auction-bid-delta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:10px; padding:10px 12px; border:1px solid var(--primary-border); border-radius:10px; background:var(--primary-soft); }
+.auction-bid-delta-info { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:12.5px; line-height:1.45; color:var(--ink); font-variant-numeric:tabular-nums; }
+.auction-bid-delta-info strong { color:var(--primary); }
+.auction-bid-reset { appearance:none; border:1px solid var(--primary-border); border-radius:8px; background:#fff; color:var(--primary); padding:4px 9px; font:inherit; font-size:11.5px; font-weight:650; cursor:pointer; white-space:nowrap; }
+.auction-bid-reset:hover:not(:disabled) { background:var(--primary); border-color:var(--primary); color:#fff; }
+.auction-bid-reset:disabled { opacity:.55; cursor:not-allowed; }
 .auction-bid-panel form { margin-top:14px; }
 .auction-field-error { color:#9f2f2c; }
 .auction-action-note { margin:14px 0 0; color:#64748b; font-size:12px; line-height:1.55; }

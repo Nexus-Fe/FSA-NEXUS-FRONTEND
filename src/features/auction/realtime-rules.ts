@@ -50,3 +50,69 @@ export function quickBidChoices(
     { label: "+5 bước giá", value: base + 5 * bidStep },
   ];
 }
+
+export const QUICK_BID_STEPS = [1, 2, 5, 10] as const;
+
+export function parsePositiveBidInput(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return Number.isSafeInteger(value) ? value : null;
+}
+
+/**
+ * Accumulates quick-bid steps onto the current draft amount when it is already >= basePrice,
+ * or starts from basePrice + stepsToAdd * bidStep otherwise.
+ */
+export function accumulateQuickBid({
+  currentInputAmount,
+  basePrice,
+  bidStep,
+  stepsToAdd,
+}: {
+  currentInputAmount: number | null | undefined;
+  basePrice: number;
+  bidStep: number;
+  stepsToAdd: number;
+}): number {
+  const anchor =
+    currentInputAmount != null && Number.isFinite(currentInputAmount) && currentInputAmount >= basePrice
+      ? currentInputAmount
+      : basePrice;
+  return anchor + stepsToAdd * bidStep;
+}
+
+export type BidIncrementSummary = {
+  addedAmount: number;
+  steps: number;
+  isExactStep: boolean;
+  stepsLabel: string;
+};
+
+/** Describes how many bid steps and how much VND the current draft bid adds above basePrice. */
+export function describeBidIncrement({
+  inputAmount,
+  basePrice,
+  bidStep,
+}: {
+  inputAmount: number | null | undefined;
+  basePrice: number;
+  bidStep: number;
+}): BidIncrementSummary | null {
+  if (inputAmount == null || !Number.isFinite(inputAmount) || inputAmount <= basePrice) return null;
+  const addedAmount = inputAmount - basePrice;
+  if (bidStep <= 0) {
+    return { addedAmount, steps: 0, isExactStep: false, stepsLabel: "Tùy chỉnh" };
+  }
+  const isExactStep = addedAmount % bidStep === 0;
+  const steps = addedAmount / bidStep;
+  const formattedSteps = isExactStep
+    ? String(steps)
+    : new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 }).format(steps);
+  return {
+    addedAmount,
+    steps,
+    isExactStep,
+    stepsLabel: isExactStep ? `+${formattedSteps} bước giá` : `~+${formattedSteps} bước giá`,
+  };
+}

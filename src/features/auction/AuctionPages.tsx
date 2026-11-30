@@ -31,7 +31,7 @@ import { AuctionReportModal } from "./components/AuctionReportModal";
 import { canOfferBuyNow } from "./buy-now-outcome";
 import { canWatchAuction } from "./watch";
 import { useAuctionRealtime } from "./use-auction-realtime";
-import { isOutbid, minNextBidAmount, outbidText, quickBidChoices, refreshIntervalMs } from "./realtime-rules";
+import { accumulateQuickBid, describeBidIncrement, isOutbid, minNextBidAmount, outbidText, parsePositiveBidInput, QUICK_BID_STEPS, refreshIntervalMs } from "./realtime-rules";
 import { describeOutcome } from "./auction-outcome";
 import { auctionService } from "./services/auction.service";
 import { normalizeAuctionStatus, statusLabel, auctionStatusTone } from "./contract";
@@ -178,7 +178,8 @@ export function AuctionRoomScreen() {
   const hasBids = Boolean(useLatestBid || auction?.currentPriceAmount != null);
   const currentPrice = useLatestBid ? latestBid!.currentPriceAmount : auction?.currentPriceAmount ?? startPrice;
   const minimumBid = minNextBidAmount(startPrice, bidStep, hasBids ? currentPrice : null);
-  const quickBidOptions = quickBidChoices(startPrice, bidStep, hasBids ? currentPrice : null);
+  const parsedInputAmount = parsePositiveBidInput(amount);
+  const bidIncrement = describeBidIncrement({ inputAmount: parsedInputAmount, basePrice: currentPrice, bidStep });
   const amountValue = Number(amount); const validAmount = /^\d+$/.test(amount) && Number.isSafeInteger(amountValue) && amountValue >= minimumBid;
   const images = auction ? [...(auction.images ?? []).map((image) => image.url), auction.primaryImageUrl].filter((url, index, all): url is string => Boolean(url) && all.indexOf(url) === index) : [];
   const currentVersion = useLatestBid ? String(latestBid!.rowVersion) : detail.data?.version;
@@ -257,13 +258,46 @@ export function AuctionRoomScreen() {
                 </div>
               )}
               <p className="auction-reputation">Hệ thống kiểm tra điểm uy tín khi đặt giá.</p>
-              <div className="auction-quick-bids">
-                {quickBidOptions.map((option) => (
-                  <button key={option.label} type="button" className="button button-secondary" disabled={!canBid || auction.sellerId === user?.id || busy} onClick={() => setAmount(String(option.value))}>
-                    {option.label}
+              <div className="auction-quick-bids" role="group" aria-label="Cộng nhanh bước giá">
+                {QUICK_BID_STEPS.map((stepsToAdd) => (
+                  <button
+                    key={stepsToAdd}
+                    type="button"
+                    className="button button-secondary auction-quick-bid-btn"
+                    disabled={!canBid || auction.sellerId === user?.id || busy || bidStep <= 0}
+                    onClick={() => {
+                      const next = accumulateQuickBid({
+                        currentInputAmount: parsedInputAmount,
+                        basePrice: currentPrice,
+                        bidStep,
+                        stepsToAdd,
+                      });
+                      setAmount(String(next));
+                    }}
+                  >
+                    <span>+{stepsToAdd} bước giá</span>
+                    {bidStep > 0 && <small>+{formatMoney(stepsToAdd * bidStep)}</small>}
                   </button>
                 ))}
               </div>
+              {bidIncrement && (
+                <div className="auction-bid-delta" role="status" aria-live="polite">
+                  <div className="auction-bid-delta-info">
+                    <Badge tone="sky">{bidIncrement.stepsLabel}</Badge>
+                    <span>
+                      Đang cộng <strong>+{formatMoney(bidIncrement.addedAmount)}</strong> so với {hasBids ? "giá hiện tại" : "giá khởi điểm"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="auction-bid-reset"
+                    disabled={busy}
+                    onClick={() => setAmount("")}
+                  >
+                    Đặt lại
+                  </button>
+                </div>
+              )}
               <form onSubmit={(event) => void submit(event)}>
               <label className="field-wrap" htmlFor="auction-bid-amount">Mức giá bạn muốn đặt<input id="auction-bid-amount" className="field" type="number" inputMode="numeric" min={minimumBid} step="1" placeholder={`Tối thiểu ${formatMoney(minimumBid)}`} required value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
               {amount && !validAmount && <small className="auction-field-error">Giá tối thiểu là {formatMoney(minimumBid)}.</small>}
