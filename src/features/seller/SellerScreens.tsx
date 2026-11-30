@@ -59,6 +59,7 @@ import { InventoryLedgerPanel } from "./components/InventoryLedgerPanel";
 import { describeCategoryError, leafCategoryOptions } from "./services/category-options";
 import { canSellerAccept, describeSellerOrderStatus, isCodPayment, paymentMethodLabel, sellerOrderStatusTone } from "./seller-order-rules";
 import { expandNewSkuSizes } from "@/features/catalog/variant-options";
+import { SellerVariantMatrix, type SellerVariantDraft } from "./components/SellerVariantMatrix";
 
 export { BecomeSellerScreen } from "./BecomeSellerScreen";
 
@@ -77,18 +78,7 @@ type DraftImageItem = {
   isPrimary: boolean;
 };
 
-type DraftVariantItem = {
-  id: string;
-  variantId?: string;
-  skuCode: string;
-  name: string;
-  price: string;
-  weightGrams: string;
-  currency: string;
-  isActive: boolean;
-  hasOrder?: boolean;
-  attributes: Array<{ attrName: string; attrValue: string }>;
-};
+type DraftVariantItem = SellerVariantDraft;
 
 function canEditProductSku(product?: SellerProductDetail): boolean {
   if (!product) return true;
@@ -153,6 +143,9 @@ export function SellerProductsScreen() {
   const [q, setQ] = useState("");
   const [keyword, setKeyword] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+  const { showToast } = useToast();
 
   const prevQRef = useRef(q);
   const rowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map());
@@ -161,6 +154,56 @@ export function SellerProductsScreen() {
     `seller-products:${page}:${pageSize}:${keyword}:${statusFilter}`,
     (signal) => sellerCatalogService.list(page, keyword, signal, pageSize, statusFilter || undefined),
   );
+
+  const handleLockProduct = async (product: { productId: string; name: string }) => {
+    if (!window.confirm(`Khóa (tạm ngừng bán) sản phẩm "${product.name}"? Sản phẩm sẽ bị ẩn khỏi sàn cho đến khi được gửi duyệt mở bán lại.`)) return;
+    setActionBusyId(product.productId);
+    setActionError("");
+    try {
+      await sellerCatalogService.changeStatus(product.productId, "INACTIVE");
+      showToast(`Đã khóa sản phẩm "${product.name}".`, "success");
+      resource.reload();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Không khóa được sản phẩm.";
+      setActionError(message);
+      showToast(message, "error");
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const handleSubmitForApproval = async (product: { productId: string; name: string }) => {
+    setActionBusyId(product.productId);
+    setActionError("");
+    try {
+      await sellerCatalogService.changeStatus(product.productId, "PENDING_APPROVAL");
+      showToast(`Đã gửi duyệt sản phẩm "${product.name}".`, "success");
+      resource.reload();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Không gửi duyệt được sản phẩm.";
+      setActionError(message);
+      showToast(message, "error");
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const handleDeleteProduct = async (product: { productId: string; name: string }) => {
+    if (!window.confirm(`Xóa sản phẩm "${product.name}"? Thao tác sẽ ẩn sản phẩm và các biến thể khỏi sàn.`)) return;
+    setActionBusyId(product.productId);
+    setActionError("");
+    try {
+      await sellerCatalogService.deleteProduct(product.productId);
+      showToast(`Đã xóa sản phẩm "${product.name}".`, "success");
+      resource.reload();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Không xóa được sản phẩm.";
+      setActionError(message);
+      showToast(message, "error");
+    } finally {
+      setActionBusyId(null);
+    }
+  };
 
   // Sync URL when page is restored from sessionStorage and not yet present in URL query
   useEffect(() => {
@@ -372,6 +415,11 @@ export function SellerProductsScreen() {
             {msg(resource.error)}
           </p>
         )}
+        {actionError && (
+          <p role="alert" className="notice">
+            {actionError}
+          </p>
+        )}
         {sortedItems.length ? (
           <div className="table-scroll">
             <table className="data-table seller-products-table">
@@ -444,18 +492,65 @@ export function SellerProductsScreen() {
                         })()}
                       </td>
                       <td>
-                        <ButtonLink
-                          href={`${ROUTES.seller.editProduct(p.productId)}?fromPage=${page}`}
-                          variant="secondary"
-                          onClick={() => {
-                            if (typeof window !== "undefined") {
-                              sessionStorage.setItem("seller_products_last_page", String(page));
-                              sessionStorage.setItem("seller_products_highlight_id", p.productId);
-                            }
-                          }}
-                        >
-                          Điều chỉnh
-                        </ButtonLink>
+                        {(() => {
+                          const statusKey = (p.status ?? "").toUpperCase().replace(/[^A-Z]/g, "");
+                          const reasonKey = (p.statusReason ?? "").toUpperCase().replace(/[^A-Z]/g, "");
+                          const isRowBusy = actionBusyId === p.productId;
+                          const canLock = statusKey === "ACTIVE";
+                          const canSubmitApproval =
+                            statusKey === "DRAFT" || (statusKey === "INACTIVE" && reasonKey !== "ADMINLOCKED");
+                          const canDelete = !["BANNED", "INAUCTION", "AUCTIONED"].includes(statusKey);
+
+                          const items = [
+                            {
+                              label: "Xem chi tiết",
+                              href: `${ROUTES.seller.product(p.productId)}?fromPage=${page}`,
+                            },
+                            ...(canLock
+                              ? [
+                                  {
+                                    label: isRowBusy ? "Đang xử lý…" : "Khóa sản phẩm",
+                                    disabled: isRowBusy,
+                                    onClick: () => void handleLockProduct(p),
+                                  },
+                                ]
+                              : canSubmitApproval
+                                ? [
+                                    {
+                                      label: isRowBusy
+                                        ? "Đang xử lý…"
+                                        : statusKey === "INACTIVE"
+                                          ? "Gửi duyệt mở bán lại"
+                                          : "Gửi duyệt mở bán",
+                                      disabled: isRowBusy,
+                                      onClick: () => void handleSubmitForApproval(p),
+                                    },
+                                  ]
+                                : []),
+                            ...(canDelete
+                              ? [
+                                  {
+                                    label: isRowBusy ? "Đang xử lý…" : "Xóa sản phẩm",
+                                    danger: true,
+                                    dividerBefore: true,
+                                    disabled: isRowBusy,
+                                    onClick: () => void handleDeleteProduct(p),
+                                  },
+                                ]
+                              : []),
+                          ];
+
+                          return (
+                            <RowActionsMenu
+                              ariaLabel={`Thao tác sản phẩm ${p.name}`}
+                              primary={{
+                                label: "Điều chỉnh",
+                                href: `${ROUTES.seller.editProduct(p.productId)}?fromPage=${page}`,
+                              }}
+                              items={items}
+                            />
+                          );
+                        })()}
                       </td>
                     </tr>
                   );
@@ -573,6 +668,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
   const [progressNote, setProgressNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [generatingSkuIdx, setGeneratingSkuIdx] = useState<number | null>(null);
+  const [variantMatrixDirty, setVariantMatrixDirty] = useState(false);
 
   async function handleGenerateSku(vIdx: number) {
     if (generatingSkuIdx !== null) return;
@@ -848,7 +944,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
         brand: brand.trim() || undefined,
         weightGrams: shippingWeight,
         specifications,
-        variants: preparedVariants,
+        variants: [...preparedVariants].sort((a, b) => Number(b.isActive) - Number(a.isActive)),
       });
 
       const productId = created.id || created.productId;
@@ -893,7 +989,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
   const maxPreviewPrice = validPrices.length ? Math.max(...validPrices) : null;
   const isBasicReady = Boolean(name.trim() && categoryId && Number.isSafeInteger(Number(weightGrams)) && Number(weightGrams) > 0);
   const isVariantsReady =
-    variants.length > 0 &&
+    !variantMatrixDirty && variants.length > 0 &&
     variants.every(
       (v) =>
         Number.isFinite(Number(v.price)) &&
@@ -1175,9 +1271,19 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                 <span className="seller-section-step">4</span>
                 <div>
                   <h2>Biến thể SKU ({variants.length}/10)</h2>
-                  <p>Ở biến thể mới, nhập các kích cỡ cách nhau bằng dấu phẩy để tạo từng SKU. Nhập số lượng cho mỗi SKU tại Quản lý kho.</p>
+                  <p>Tạo tổ hợp theo thuộc tính. Nhập tồn kho cho mỗi SKU tại Quản lý kho.</p>
                 </div>
               </div>
+            </div>
+            <SellerVariantMatrix variants={variants} onApply={setVariants} onDirtyChange={setVariantMatrixDirty} />
+            {!variantMatrixDirty && variants.length === 1 && !variants[0].attributes.some(({ attrValue }) => attrValue.trim()) && (
+              <label className="field-wrap">Giá bán (₫)
+                <input type="number" min="1" className="field" value={variants[0].price}
+                  onChange={(event) => updateVariantField(0, "price", event.target.value)} />
+              </label>
+            )}
+            <details className="seller-variant-stack">
+              <summary>Chi tiết từng SKU ({variants.length})</summary>
               {variants.length < 10 && (
                 <button
                   type="button"
@@ -1187,7 +1293,6 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                   <Icon name="plus" size={14} /> Thêm biến thể SKU
                 </button>
               )}
-            </div>
 
             {/* Variants List */}
             <div className="seller-variant-stack">
@@ -1365,6 +1470,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                 </div>
               ))}
             </div>
+            </details>
           </Card>
         </div>
 
@@ -1439,7 +1545,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                 </span>
                 <span>
                   <strong>Biến thể & Giá bán:</strong>{" "}
-                  {isVariantsReady
+                  {variantMatrixDirty ? "Bấm Dùng các tổ hợp này để cập nhật SKU." : isVariantsReady
                     ? `${variants.length} SKU hợp lệ`
                     : "Nhập giá bán lớn hơn 0"}
                 </span>
@@ -1483,6 +1589,59 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
               >
                 Quay lại danh sách
               </button>
+
+              {initialProduct && (() => {
+                const statusKey = initialProduct.status.toUpperCase().replace(/[^A-Z]/g, "");
+                const canLock = statusKey === "ACTIVE";
+                const canDelete = !["BANNED", "INAUCTION", "AUCTIONED"].includes(statusKey);
+                return (
+                  <>
+                    {canLock && (
+                      <button
+                        type="button"
+                        className="button button-secondary"
+                        disabled={busy}
+                        onClick={async () => {
+                          if (!window.confirm(`Khóa (tạm ngừng bán) sản phẩm "${initialProduct.name}"?`)) return;
+                          setBusy(true);
+                          setError("");
+                          try {
+                            await sellerCatalogService.changeStatus(initialProduct.productId, "INACTIVE");
+                            router.push(ROUTES.seller.product(initialProduct.productId));
+                          } catch (ex) {
+                            setError(describeCategoryError(msg(ex as Error)));
+                            setBusy(false);
+                          }
+                        }}
+                      >
+                        Khóa sản phẩm
+                      </button>
+                    )}
+                    {canDelete && (
+                      <button
+                        type="button"
+                        className="button button-secondary"
+                        style={{ color: "var(--red-dark)", borderColor: "#fecaca" }}
+                        disabled={busy}
+                        onClick={async () => {
+                          if (!window.confirm(`Xóa sản phẩm "${initialProduct.name}"? Thao tác sẽ ẩn sản phẩm và các biến thể khỏi sàn.`)) return;
+                          setBusy(true);
+                          setError("");
+                          try {
+                            await sellerCatalogService.deleteProduct(initialProduct.productId);
+                            router.replace(ROUTES.seller.products);
+                          } catch (ex) {
+                            setError(describeCategoryError(msg(ex as Error)));
+                            setBusy(false);
+                          }
+                        }}
+                      >
+                        Xóa sản phẩm
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </Card>
         </aside>

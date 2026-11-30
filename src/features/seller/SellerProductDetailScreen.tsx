@@ -511,26 +511,34 @@ export function SellerProductDetailScreen() {
                     disabled={busy}
                     onClick={() => void changeStatus("INACTIVE")}
                   >
-                    Tạm ngừng bán
+                    Khóa sản phẩm
                   </button>
                 ) : (
                   <button
                     type="button"
                     className="button button-primary"
-                    disabled={busy || !canActivate}
+                    disabled={busy || !canActivate || data.statusReason?.toUpperCase() === "ADMINLOCKED"}
+                    title={
+                      data.statusReason?.toUpperCase() === "ADMINLOCKED"
+                        ? "Sản phẩm đã bị quản trị viên khóa, không thể tự gửi duyệt mở lại."
+                        : undefined
+                    }
                     onClick={() => void changeStatus("PENDING_APPROVAL")}
                   >
                     {data.status.toUpperCase() === "INACTIVE" ? "Gửi duyệt để mở bán lại" : "Gửi sản phẩm để staff duyệt"}
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  disabled={busy}
-                  onClick={() => void deleteProduct()}
-                >
-                  Xóa sản phẩm
-                </button>
+                {!["BANNED", "INAUCTION", "AUCTIONED"].includes(data.status.toUpperCase().replace(/[^A-Z]/g, "")) && (
+                  <button
+                    type="button"
+                    className="button button-secondary"
+                    style={{ color: "var(--red-dark)", borderColor: "#fecaca" }}
+                    disabled={busy}
+                    onClick={() => void deleteProduct()}
+                  >
+                    Xóa sản phẩm
+                  </button>
+                )}
               </div>
             </div>
           </Card>
