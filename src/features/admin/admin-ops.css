@@ -200,12 +200,6 @@
 :root:root .modal-panel label.admin-ops-field { color: var(--muted); font-size: 13px; font-weight: 600; }
 :root:root .modal-panel label.admin-ops-field > :is(input, textarea) { color: var(--ink); font-size: 14px; font-weight: 400; }
 
-/* A question without a body needs only the line under its title. */
-:root:root .modal-panel.modal-sm > h2 + .voucher-dialog-actions {
-  padding-top: 0;
-  border-top: 0;
-}
-
 /* The template editor needs more room than a plain question. */
 :root:root .modal-panel.modal-sm:has(.admin-ops-template) {
   width: min(100%, 640px);

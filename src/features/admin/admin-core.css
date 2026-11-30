@@ -47,7 +47,7 @@
 .admin-core-dialog > * { min-width: 0; }
 .admin-core-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .admin-core-meta strong { color: var(--ink); }
-.admin-core-meta button { white-space: normal !important; overflow-wrap: anywhere; text-align: left; }
+.admin-core-meta button { white-space: normal; overflow-wrap: anywhere; text-align: left; }
 .admin-core-code {
   padding: 2px 6px;
   border: 1px solid var(--line);

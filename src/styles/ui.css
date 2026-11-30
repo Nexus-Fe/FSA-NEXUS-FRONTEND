@@ -38,6 +38,24 @@
 :root:root .button-danger { background: #fff; border-color: var(--danger); color: var(--danger); }
 :root:root .button-danger:hover:not(:disabled) { background: var(--danger-bg); border-color: var(--danger); }
 
+/* Copyable ID chip. Wrapping stays at low specificity so a narrow layout can let a long ID break. */
+.copyable-id { white-space: nowrap; }
+:root:root button.copyable-id {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-min);
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+:root:root button.copyable-id:hover { border-color: var(--control-border); }
+:root:root button.copyable-id.is-copied { border-color: var(--success-line); background: var(--success-bg); color: var(--success); }
+
 /* Form controls and surfaces -------------------------------------------- */
 :root:root :is(input:not([type="radio"], [type="checkbox"], [type="range"]), select, textarea) { border-radius: var(--radius-control); }
 :root:root :is(.field, .select-field, .textarea-field) { border-color: var(--control-border); }
@@ -73,6 +91,8 @@
 }
 :root:root .modal-panel > h2 { padding-right: 40px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 :root:root .modal-panel > .voucher-dialog-actions { padding-top: 14px; border-top: 1px solid var(--line); }
+/* A question without a body needs only the line under its title. */
+:root:root .modal-panel > h2 + .voucher-dialog-actions { padding-top: 0; border-top: 0; }
 :root:root .modal-close {
   position: absolute;
   top: 16px;

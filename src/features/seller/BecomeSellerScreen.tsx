@@ -583,7 +583,7 @@ export function BecomeSellerScreen() {
                 </ul>
               )}
               {(classifiedError.errorCode || classifiedError.status || classifiedError.traceId) && (
-                <p style={{ margin: "10px 0 0", fontSize: "var(--text-min)", color: "#7f1d1d" }}>
+                <p style={{ margin: "10px 0 0", fontSize: "var(--text-min)", color: "var(--danger)" }}>
                   {classifiedError.status ? `HTTP ${classifiedError.status}` : ""}
                   {classifiedError.errorCode ? ` · Mã lỗi: ${classifiedError.errorCode}` : ""}
                   {classifiedError.traceId ? ` · Trace ID: ${classifiedError.traceId}` : ""}
@@ -675,7 +675,7 @@ export function BecomeSellerScreen() {
 
           {/* REJECTED STATE: Show Rejection Reason clearly & allow resubmission */}
           {effectiveStatus === "REJECTED" && (
-            <Card className="card-pad" style={{ marginBottom: 24, borderColor: "#f1c8c6" }}>
+            <Card className="card-pad" style={{ marginBottom: 24, borderColor: "var(--danger-line)" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
                 <h2 style={{ margin: 0, fontSize: 20, color: "var(--danger)" }}>Hồ sơ mở gian hàng bị từ chối</h2>
                 <Badge tone="red">REJECTED</Badge>
@@ -685,7 +685,7 @@ export function BecomeSellerScreen() {
               </p>
               <Notice as="div" tone="danger"
                 role="alert"
-                style={{ marginBottom: 16, borderColor: "#f1c8c6", background: "#fff1f0", color: "var(--danger)" }}
+                style={{ marginBottom: 16 }}
               >
                 <strong>Lý do từ chối từ Staff:</strong>{" "}
                 {rejectionReason || "Hệ thống chưa cung cấp lý do từ chối. Vui lòng liên hệ hỗ trợ để được giải thích."}

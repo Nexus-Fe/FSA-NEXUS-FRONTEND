@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useState, type FormEvent } from "react";
 import { Card } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
@@ -46,9 +47,9 @@ export function SellerWarehouseGate({ readiness, warehouse, onSaved }: {
 
   if (readiness === "ready") return null;
   if (readiness === "none" || !warehouse) {
-    return <p className="notice" role="alert" id="warehouse-gate" style={{ marginBottom: 16 }}>
+    return <Notice tone="danger" role="alert" id="warehouse-gate" style={{ marginBottom: 16 }}>
       Gian hàng chưa có kho. Nhân viên cần khôi phục kho cho gian hàng của bạn, hãy liên hệ hỗ trợ. Trong lúc đó bạn chưa nhận được đơn hàng.
-    </p>;
+    </Notice>;
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -83,7 +84,7 @@ export function SellerWarehouseGate({ readiness, warehouse, onSaved }: {
 
   return <Card className="card-pad" style={{ marginBottom: 16 }}>
     <h2>Hoàn thiện địa chỉ kho</h2>
-    <p className="notice" role="status">Kho của bạn chưa có đủ quận và phường lấy hàng nên chưa giao được đơn. Chọn địa chỉ rồi lưu.</p>
+    <Notice tone="warning" role="status">Kho của bạn chưa có đủ quận và phường lấy hàng nên chưa giao được đơn. Chọn địa chỉ rồi lưu.</Notice>
     <form className="auth-fields" onSubmit={(event) => void submit(event)} noValidate>
       <label className="field-wrap">Tên kho<input className="field" maxLength={150} disabled={busy} value={name} onChange={(event) => { setTouched(true); setName(event.target.value); }} /></label>
       <label className="field-wrap">Số điện thoại kho<input className="field" inputMode="tel" maxLength={20} disabled={busy} value={phone} onChange={(event) => { setTouched(true); setPhone(event.target.value); }} /></label>

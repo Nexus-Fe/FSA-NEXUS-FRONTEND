@@ -215,7 +215,7 @@
   /* The shared ID chip keeps one line by default. */
   .admin-suborders-kv-grid .info-row button {
     max-width: 100%;
-    white-space: normal !important;
+    white-space: normal;
     word-break: break-all;
     text-align: left;
   }

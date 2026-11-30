@@ -1,11 +1,11 @@
 ﻿/* Lucian UX/UI Prompt #074 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#074 */
 .u074{
-  --ux-surface:#FFFFFF;
-  --ux-surface-2:#f6f0e8;
+  --ux-surface:var(--surface);
+  --ux-surface-2:var(--mist);
   --ux-ink:var(--ink,var(--ink));
   --ux-ink-2:var(--muted);
   --ux-ink-3:var(--muted);
-  --ux-line:rgba(var(--ink-rgb,31,32,36),.09);
+  --ux-line:var(--line);
   --ux-accent:var(--primary,var(--primary));
   --ux-shadow-strong:rgba(var(--ink-rgb,31,32,36),.26);
   --ux-ease:cubic-bezier(.2,.8,.2,1);
@@ -20,7 +20,7 @@
 .u074-bell svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform-origin:50% 15%}
 .u074-bell.ring svg{animation:u074-ring .9s var(--ux-ease)}
 @keyframes u074-ring{10%{transform:rotate(18deg)}25%{transform:rotate(-16deg)}40%{transform:rotate(12deg)}55%{transform:rotate(-8deg)}70%{transform:rotate(4deg)}}
-.u074-badge{position:absolute;right:-2px;top:-2px;min-width:17px;height:17px;padding:0 4px;border-radius:var(--radius-control);background:#FF5A6E;color:#fff;font-size:var(--text-min);font-weight:850;line-height:17px;text-align:center;box-shadow:0 0 0 2px var(--ux-surface);font-variant-numeric:tabular-nums;transition:transform .4s var(--ux-spring)}
+.u074-badge{position:absolute;right:-2px;top:-2px;min-width:17px;height:17px;padding:0 4px;border-radius:var(--radius-control);background:var(--primary);color:#fff;font-size:var(--text-min);font-weight:850;line-height:17px;text-align:center;box-shadow:0 0 0 2px var(--ux-surface);font-variant-numeric:tabular-nums;transition:transform .4s var(--ux-spring)}
 .u074-badge.zero{transform:scale(0)}
 .u074-badge.is-pop{animation:u074-pop .45s cubic-bezier(.34,1.5,.64,1)}
 @keyframes u074-pop{50%{transform:scale(1.45)}}

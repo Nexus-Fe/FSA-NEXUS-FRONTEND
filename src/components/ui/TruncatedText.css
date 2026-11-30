@@ -29,10 +29,10 @@
   min-width: 24px;
   height: 20px;
   padding: 0 6px;
-  border: 1px solid var(--primary-border, var(--mist-strong));
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-control);
-  background: var(--primary-soft, var(--mist));
-  color: var(--primary, var(--primary));
+  background: var(--surface);
+  color: var(--ink);
   font-family: inherit;
   font-size: var(--text-min);
   font-weight: 800;
