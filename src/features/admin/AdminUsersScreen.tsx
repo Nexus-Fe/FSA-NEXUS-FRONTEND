@@ -26,6 +26,8 @@ import {
 
 type Action = "ban" | "unban" | "delete" | "editProfile" | "reputation" | "roles" | "suspendShop" | "reactivateShop";
 
+const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function sellerShopStatusTone(status?: string | null): "amber" | "green" | "sky" | "slate" {
   if (!status) return "slate";
   const s = status.toUpperCase();
@@ -56,6 +58,9 @@ export function AdminUsersScreen() {
   });
   const [keyword, setKeyword] = useState("");
   const [search, setSearch] = useState("");
+  const [userIdInput, setUserIdInput] = useState("");
+  const [userIdFilter, setUserIdFilter] = useState("");
+  const [filterError, setFilterError] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
@@ -111,9 +116,9 @@ export function AdminUsersScreen() {
   const [saved, setSaved] = useState("");
   const [copiedTrace, setCopiedTrace] = useState(false);
 
-  const query = { page, limit: pageSize, keyword: search, role, status };
+  const query = { page, limit: pageSize, keyword: search, userId: userIdFilter, role, status };
   const users = useApiResource(
-    `admin-users:${page}:${pageSize}:${search}:${role}:${status}`,
+    `admin-users:${page}:${pageSize}:${search}:${userIdFilter}:${role}:${status}`,
     (signal) => adminUsersService.list(query, signal),
   );
   const detail = useApiResource(selected ? `admin-user:${selected}` : null, (signal) =>
@@ -217,8 +222,15 @@ export function AdminUsersScreen() {
 
   function applySearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const trimmedUserId = userIdInput.trim();
+    if (trimmedUserId && !GUID_REGEX.test(trimmedUserId)) {
+      setFilterError("User ID phải là định dạng UUID hợp lệ (ví dụ: 12345678-1234-1234-1234-123456789abc).");
+      return;
+    }
+    setFilterError("");
     setPage(1);
     setSearch(keyword.trim());
+    setUserIdFilter(trimmedUserId);
   }
 
   async function submitAction(event: FormEvent<HTMLFormElement>) {
@@ -428,17 +440,30 @@ export function AdminUsersScreen() {
           onSubmit={applySearch}
           style={{ display: "flex", alignItems: "flex-end", gap: "14px", flexWrap: "wrap" }}
         >
-          <label className="field-wrap" style={{ flex: "1 1 240px", minWidth: 200 }}>
+          <label className="field-wrap" style={{ flex: "1 1 220px", minWidth: 190 }}>
             <span>Tìm tên hoặc email</span>
             <input
               className="field"
               type="search"
-              placeholder="Nhập tên, email hoặc SĐT..."
+              placeholder="Nhập tên, email, SĐT hoặc User ID..."
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
             />
           </label>
-          <label className="field-wrap" style={{ flex: "1 1 200px", minWidth: 160 }}>
+          <label className="field-wrap" style={{ flex: "1 1 220px", minWidth: 190 }}>
+            <span>Lọc theo User ID</span>
+            <input
+              className="field"
+              type="search"
+              placeholder="Nhập User ID (UUID)..."
+              value={userIdInput}
+              onChange={(event) => {
+                setUserIdInput(event.target.value);
+                if (filterError) setFilterError("");
+              }}
+            />
+          </label>
+          <label className="field-wrap" style={{ flex: "1 1 170px", minWidth: 150 }}>
             <span>Vai trò</span>
             <select
               className="select-field"
@@ -455,7 +480,7 @@ export function AdminUsersScreen() {
               <option value="Admin">Admin</option>
             </select>
           </label>
-          <label className="field-wrap" style={{ flex: "1 1 200px", minWidth: 160 }}>
+          <label className="field-wrap" style={{ flex: "1 1 170px", minWidth: 150 }}>
             <span>Trạng thái</span>
             <select
               className="select-field"
@@ -476,12 +501,16 @@ export function AdminUsersScreen() {
             <button type="submit" className="button button-primary" style={{ minWidth: 100 }}>
               Tìm kiếm
             </button>
-            {(keyword || role || status) && (
+            {(keyword || search || userIdInput || userIdFilter || role || status || filterError) && (
               <button
                 type="button"
                 className="button button-secondary"
                 onClick={() => {
                   setKeyword("");
+                  setSearch("");
+                  setUserIdInput("");
+                  setUserIdFilter("");
+                  setFilterError("");
                   setRole("");
                   setStatus("");
                   setPage(1);
@@ -492,6 +521,12 @@ export function AdminUsersScreen() {
             )}
           </div>
         </form>
+
+        {filterError && (
+          <p role="alert" className="notice" style={{ marginTop: "10px", color: "var(--red)" }}>
+            {filterError}
+          </p>
+        )}
 
         {users.error && (
           <p role="alert" className="notice">
