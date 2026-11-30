@@ -27,13 +27,13 @@ export function NotificationCenterScreen({ canWrite }: { canWrite: boolean }) {
   </div>;
 }
 
-function Pager({ page, setPage, info }: { page: number; setPage: (page: number) => void; info: { totalPages: number; hasPreviousPage: boolean; hasNextPage: boolean } }) {
-  if (info.totalPages <= 1) return null;
-  return <AdminPagination page={page} totalPages={info.totalPages} onPageChange={setPage} itemLabel="mục" />;
+function Pager({ page, pageSize, setPage, setPageSize, info }: { page: number; pageSize: number; setPage: (page: number) => void; setPageSize: (pageSize: number) => void; info: { totalPages: number; hasPreviousPage: boolean; hasNextPage: boolean } }) {
+  return <AdminPagination page={page} pageSize={pageSize} totalPages={info.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="mục" />;
 }
 
 function Deliveries({ canWrite }: { canWrite: boolean }) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [status, setStatus] = useState("");
   const [channel, setChannel] = useState("");
   const [logsFor, setLogsFor] = useState<string | null>(null);
@@ -44,7 +44,7 @@ function Deliveries({ canWrite }: { canWrite: boolean }) {
   const [failure, setFailure] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
   const requestId = useRef("");
-  const list = useApiResource(`notif-deliveries:${page}:${status}:${channel}`, (signal) => notificationAdminService.deliveries({ page, status, channel }, signal));
+  const list = useApiResource(`notif-deliveries:${page}:${pageSize}:${status}:${channel}`, (signal) => notificationAdminService.deliveries({ page, pageSize, status, channel }, signal));
   const logs = useApiResource(logsFor ? `notif-logs:${logsFor}` : null, (signal) => notificationAdminService.logs(logsFor ?? "", signal));
 
   function openRetry(row: Delivery) { requestId.current = newRequestId(); setRetrying(row); setReason(""); setProblem(""); setFailure(null); }
@@ -88,7 +88,7 @@ function Deliveries({ canWrite }: { canWrite: boolean }) {
           </div></td>
         </tr>)}</tbody>
       </table></div> : !list.error && <NoData title="Chưa có lượt gửi nào." />}
-      {list.data && <Pager page={page} setPage={setPage} info={list.data.pagination} />}
+      {list.data && <Pager page={page} pageSize={pageSize} setPage={setPage} setPageSize={setPageSize} info={list.data.pagination} />}
     </Card>
     {logsFor && <Card className="card-pad">
       <h3>Nhật ký lượt gửi</h3>
@@ -105,6 +105,7 @@ function Deliveries({ canWrite }: { canWrite: boolean }) {
 
 function Templates({ canWrite }: { canWrite: boolean }) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [code, setCode] = useState("");
   const [editing, setEditing] = useState<Template | null>(null);
   const [subject, setSubject] = useState("");
@@ -113,7 +114,7 @@ function Templates({ canWrite }: { canWrite: boolean }) {
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
-  const list = useApiResource(`notif-templates:${page}:${code}`, (signal) => notificationAdminService.templates({ page, code }, signal));
+  const list = useApiResource(`notif-templates:${page}:${pageSize}:${code}`, (signal) => notificationAdminService.templates({ page, pageSize, code }, signal));
 
   function open(row: Template) { setEditing(row); setSubject(row.subjectTemplate ?? ""); setBody(row.bodyTemplate ?? ""); setActive(row.isActive); setProblem(""); setFailure(null); }
 
@@ -148,7 +149,7 @@ function Templates({ canWrite }: { canWrite: boolean }) {
           <td>{canWrite ? <button type="button" className="button button-secondary button-small" onClick={() => open(row)}>Sửa</button> : "—"}</td>
         </tr>)}</tbody>
       </table></div> : !list.error && <NoData title="Không có mẫu phù hợp." />}
-      {list.data && <Pager page={page} setPage={setPage} info={list.data.pagination} />}
+      {list.data && <Pager page={page} pageSize={pageSize} setPage={setPage} setPageSize={setPageSize} info={list.data.pagination} />}
     </Card>
     <ConfirmDialog open={editing !== null} title={`Sửa mẫu ${editing?.code ?? ""}`} confirmLabel="Lưu mẫu" busy={busy} error={failure} onConfirm={() => void save()} onClose={() => setEditing(null)}>
       <label className="field-wrap">Tiêu đề<input className="field" maxLength={MAX_SUBJECT} value={subject} onChange={(event) => setSubject(event.target.value)} /></label>

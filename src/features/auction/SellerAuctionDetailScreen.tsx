@@ -172,8 +172,9 @@ function SellerAuctionGeneral({ workspace, refreshSignal, onEdit, onCancel, onBi
   const { detail, approvedAt, reservePriceAmount } = workspace;
   const auctionId = detail.auctionId;
   const [page, setPage] = useState(1);
-  const history = useApiResource(`seller-auction-changes:${auctionId}:${page}:${detail.rowVersion}`,
-    (signal) => auctionService.history(auctionId, page, signal).then((response) => response.data));
+  const [pageSize, setPageSize] = useState(10);
+  const history = useApiResource(`seller-auction-changes:${auctionId}:${page}:${pageSize}:${detail.rowVersion}`,
+    (signal) => auctionService.history(auctionId, page, signal, pageSize).then((response) => response.data));
   const reloadHistory = history.reload;
   useEffect(() => {
     if (refreshSignal && refreshSignal > 0) reloadHistory();
@@ -229,7 +230,7 @@ function SellerAuctionGeneral({ workspace, refreshSignal, onEdit, onCancel, onBi
             <tbody>{history.data.items.map((entry) => <tr key={entry.historyId}><td>{dateText(entry.changedAt)}</td>
               <td>{statusLabel(entry.toStatus)}</td><td>{entry.reason ?? "—"}</td></tr>)}</tbody></table></div>
             : !history.error && <NoData title="Chưa có lịch sử trạng thái" />}
-        <PaginationBar pagination={history.data?.pagination} page={page} setPage={setPage} />
+        <PaginationBar pagination={history.data?.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
       </Card>
     </div>
     <Card className="card-pad seller-auction-product">

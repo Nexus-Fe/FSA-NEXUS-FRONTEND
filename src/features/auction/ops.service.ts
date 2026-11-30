@@ -22,11 +22,11 @@ function page<T>(raw: unknown, what: string): Page<T> {
 }
 
 export const auctionOpsService = {
-  async attention(pageNumber: number, signal?: AbortSignal): Promise<Page<AttentionAuction>> {
-    return page(unwrap(await api.get<Envelope<Page<AttentionAuction>>>(`/api/v1/admin/auctions/attention-required?page=${pageNumber}&pageSize=20`, { signal })), "phiên cần chú ý");
+  async attention(pageNumber: number, signal?: AbortSignal, pageSize = 20): Promise<Page<AttentionAuction>> {
+    return page(unwrap(await api.get<Envelope<Page<AttentionAuction>>>(`/api/v1/admin/auctions/attention-required?page=${pageNumber}&pageSize=${pageSize}`, { signal })), "phiên cần chú ý");
   },
-  async reports(pageNumber: number, status: string, signal?: AbortSignal): Promise<Page<AuctionReport>> {
-    const query = new URLSearchParams({ page: String(pageNumber), pageSize: "20" });
+  async reports(pageNumber: number, status: string, signal?: AbortSignal, pageSize = 20): Promise<Page<AuctionReport>> {
+    const query = new URLSearchParams({ page: String(pageNumber), pageSize: String(pageSize) });
     if (status) query.set("status", status);
     return page(unwrap(await api.get<Envelope<Page<AuctionReport>>>(`/api/v1/admin/auction-reports?${query}`, { signal })), "báo cáo đấu giá");
   },

@@ -25,6 +25,7 @@ type Pending = { kind: "status"; item: DiscountSummary; next: DiscountStatus } |
 
 function VoucherManagerContent({ scope }: { scope: "admin" | "seller" }) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [scopeType, setScopeType] = useState("");
@@ -34,7 +35,7 @@ function VoucherManagerContent({ scope }: { scope: "admin" | "seller" }) {
   const [failure, setFailure] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
   const { showToast } = useToast();
-  const resource = useApiResource(`vouchers:${scope}:${page}:${search}:${status}:${scopeType}`, (signal) => discountService.list({ page, pageSize: 20, search, status, scopeType }, signal));
+  const resource = useApiResource(`vouchers:${scope}:${page}:${pageSize}:${search}:${status}:${scopeType}`, (signal) => discountService.list({ page, pageSize, search, status, scopeType }, signal));
   const scopeOptions = Object.entries(scopeName).filter(([key]) => scope === "admin" || key !== "System");
 
   async function runPending() {
@@ -115,7 +116,7 @@ function VoucherManagerContent({ scope }: { scope: "admin" | "seller" }) {
             </table>
           </div>
         </DataState>
-        {resource.data && resource.data.pagination.totalPages > 1 && <AdminPagination page={page} pageSize={resource.data.pagination.pageSize} totalItems={resource.data.pagination.totalCount} totalPages={resource.data.pagination.totalPages} onPageChange={setPage} itemLabel="mã" />}
+        {resource.data && <AdminPagination page={page} pageSize={pageSize} totalItems={resource.data.pagination.totalCount} totalPages={resource.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="mã" />}
       </Card>
       {editing && <VoucherFormDialog scope={scope} item={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={(message) => { setEditing(null); setNotice(message); showToast(message, "success"); resource.reload(); }} />}
       <ConfirmDialog

@@ -49,8 +49,8 @@ export const writeMessage = (error: Error | null) => error instanceof ApiError &
 /** Text for a failed load: the dictionary wording, never the back end's own message. */
 export const message = (error: Error | null) => error instanceof ApiError && error.status === 503 ? "Dịch vụ đấu giá hiện không khả dụng. Vui lòng thử lại sau." : error ? formatError(describeError(error, { operation: "read" })) : "";
 
-export function PaginationBar({ pagination, page, setPage }: { pagination?: Pagination; page: number; setPage: (page: number) => void }) {
-  if (!pagination || pagination.totalPages <= 1) return null;
+export function PaginationBar({ pagination, page, setPage, onPageSizeChange }: { pagination?: Pagination; page: number; setPage: (page: number) => void; onPageSizeChange?: (pageSize: number) => void }) {
+  if (!pagination) return null;
   return (
     <AdminPagination
       page={page}
@@ -58,6 +58,7 @@ export function PaginationBar({ pagination, page, setPage }: { pagination?: Pagi
       totalItems={pagination.totalCount}
       totalPages={pagination.totalPages}
       onPageChange={setPage}
+      onPageSizeChange={onPageSizeChange}
       itemLabel="phiên đấu giá"
     />
   );
@@ -101,13 +102,14 @@ export function AuctionTile({ auction, href }: { auction: AuctionSummary; href: 
 export function AuctionListScreen() {
   const [status, setStatus] = useState<AuctionStatus | "ALL">("RUNNING");
   const [page, setPage] = useState(1);
-  const auctions = useApiResource(`public-auctions:${status}:${page}`, (signal) => auctionService.list(page, 20, status, signal).then((response) => response.data));
+  const [pageSize, setPageSize] = useState(10);
+  const auctions = useApiResource(`public-auctions:${status}:${page}:${pageSize}`, (signal) => auctionService.list(page, pageSize, status, signal).then((response) => response.data));
   return <div className="auction-surface auction-market-list">
     <PageHeading title="Đấu giá" description="Khám phá các phiên đang diễn ra và sắp bắt đầu." />
     <StatusFilter status={status} setStatus={(next) => { setStatus(next); setPage(1); }} options={["RUNNING", "SCHEDULED", "ENDED", "SETTLED"]} />
     {auctions.error && <div className="notice" role="alert">{message(auctions.error)} <button type="button" className="button button-secondary button-small" onClick={auctions.reload}>Tải lại</button></div>}
     {auctions.loading && !auctions.data ? <SkeletonCards count={6} /> : auctions.data?.items.length ? <div className="auction-list-grid">{auctions.data.items.map((auction) => <AuctionTile key={auction.auctionId} auction={auction} href={ROUTES.auction.room(auction.auctionId)} />)}</div> : !auctions.error && <NoData title="Chưa có phiên phù hợp" />}
-    <PaginationBar pagination={auctions.data?.pagination} page={page} setPage={setPage} />
+    <PaginationBar pagination={auctions.data?.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
   </div>;
 }
 
@@ -133,7 +135,8 @@ export function AuctionRoomScreen() {
   const wallet = useApiResource(isAuctionId(id) && user?.id && canBid ? `auction-wallet:${user.id}` : null, (signal) => walletService.getBalance(signal));
   const now = useClock(detail.data?.clockOffsetMs ?? 0);
   const [bidPage, setBidPage] = useState(1);
-  const bids = useApiResource(isAuctionId(id) ? `bids:${id}:${bidPage}` : null, (signal) => auctionService.bids(id, bidPage, signal).then((response) => response.data));
+  const [bidPageSize, setBidPageSize] = useState(10);
+  const bids = useApiResource(isAuctionId(id) ? `bids:${id}:${bidPage}:${bidPageSize}` : null, (signal) => auctionService.bids(id, bidPage, signal, bidPageSize).then((response) => response.data));
   const recentBids = useApiResource(isAuctionId(id) && bidPage > 1 ? `recent-bids:${id}` : null, (signal) => auctionService.bids(id, 1, signal).then((response) => response.data));
   const reloadDetail = detail.reload; const reloadBids = bids.reload; const reloadRecentBids = recentBids.reload;
   const reloadRequirement = requirement.reload; const reloadDeposit = deposit.reload; const reloadWallet = wallet.reload;
@@ -347,8 +350,8 @@ export function AuctionRoomScreen() {
                 </table>
               </div>
             ) : <NoData title={bids.error ? "Không tải được lịch sử đặt giá" : "Chưa có lượt đặt giá"} />}
-            {bids.data && bids.data.pagination.totalPages > 1 && <div className="auction-room-table-footer">
-              <PaginationBar pagination={bids.data.pagination} page={bidPage} setPage={setBidPage} />
+            {bids.data && <div className="auction-room-table-footer">
+              <PaginationBar pagination={bids.data.pagination} page={bidPage} setPage={setBidPage} onPageSizeChange={(size) => { setBidPage(1); setBidPageSize(size); }} />
             </div>}
           </Card>
         </aside>
@@ -370,7 +373,8 @@ export function AuctionRoomScreen() {
 
 export function MyAuctionsScreen() {
   const [page, setPage] = useState(1);
-  const resource = useApiResource(`my-bids:${page}`, (signal) => auctionService.myBids(page, signal).then((response) => response.data));
+  const [pageSize, setPageSize] = useState(10);
+  const resource = useApiResource(`my-bids:${page}:${pageSize}`, (signal) => auctionService.myBids(page, signal, pageSize).then((response) => response.data));
   return <div className="auction-surface">
     <PageHeading title="Lượt đặt giá của tôi" description="Mỗi thẻ là một lượt đặt giá. Mở kết quả để biết bạn có thắng cả phiên hay không." />
     <BuyerAuctionOffers />
@@ -386,7 +390,7 @@ export function MyAuctionsScreen() {
       </dl>
       <div className="action-row"><ButtonLink href={ROUTES.auction.room(item.auctionId)} small>Xem phiên</ButtonLink><ButtonLink href={ROUTES.buyer.auctionResult(item.auctionId)} variant="secondary" small>Kết quả</ButtonLink></div>
     </Card>)}</div> : !resource.error && <NoData title="Bạn chưa đặt giá phiên nào" />}
-    <PaginationBar pagination={resource.data?.pagination} page={page} setPage={setPage} />
+    <PaginationBar pagination={resource.data?.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
   </div>;
 }
 

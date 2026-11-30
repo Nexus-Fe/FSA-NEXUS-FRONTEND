@@ -29,8 +29,9 @@ const FILTERS = [["", "Tất cả"], ["Authorized", "Đang giữ"], ["Captured",
 /** The deposits the buyer has put on auctions, with their state. View only. */
 export function MyDepositsScreen() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [status, setStatus] = useState("");
-  const deposits = useApiResource(`my-deposits:${page}:${status}`, (signal) => auctionService.myDeposits(page, status, signal));
+  const deposits = useApiResource(`my-deposits:${page}:${pageSize}:${status}`, (signal) => auctionService.myDeposits(page, status, signal, pageSize));
   return <div className="auction-surface">
     <PageHeading title="Cọc của tôi" description="Khoản cọc giữ trong Ví Nexus cho từng phiên đấu giá. Màn này chỉ để xem." />
     <FluidChoiceBar mode="filter" ariaLabel="Lọc theo trạng thái cọc" options={FILTERS.map(([value, label]) => ({ value, label }))} value={status} onChange={(next) => { setStatus(next); setPage(1); }} />
@@ -46,7 +47,7 @@ export function MyDepositsScreen() {
           <td><small>Giữ: {when(item.authorizedAt)}<br />Hoàn: {when(item.releasedAt)}<br />Trừ: {when(item.capturedAt)}</small></td>
         </tr>)}
       </tbody></table></div>
-      {deposits.data.pagination.totalPages > 1 && (
+      {deposits.data && (
         <AdminPagination
           page={deposits.data.pagination.pageIndex}
           pageSize={deposits.data.pagination.pageSize}
@@ -54,6 +55,7 @@ export function MyDepositsScreen() {
           totalPages={deposits.data.pagination.totalPages}
           loading={deposits.loading}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="khoản cọc"
         />
       )}

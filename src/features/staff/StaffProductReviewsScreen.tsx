@@ -39,6 +39,7 @@ export function StaffProductReviewsScreen() {
   const [productIdInput, setProductIdInput] = useState("");
   const [appliedProductId, setAppliedProductId] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const [selectedReview, setSelectedReview] = useState<AdminProductReviewItem | null>(null);
   const [moderateAction, setModerateAction] = useState<"HIDE" | "PUBLISH">("HIDE");
@@ -48,12 +49,12 @@ export function StaffProductReviewsScreen() {
   const [feedback, setFeedback] = useState("");
 
   const resource = useApiResource(
-    `admin-product-reviews:${page}:${status}:${rating}:${appliedProductId}`,
+    `admin-product-reviews:${page}:${pageSize}:${status}:${rating}:${appliedProductId}`,
     (signal) =>
       reviewModerationService.list(
         {
           page,
-          pageSize: 20,
+          pageSize,
           status: status || undefined,
           rating: rating ? Number(rating) : undefined,
           productId: appliedProductId || undefined,
@@ -313,13 +314,14 @@ export function StaffProductReviewsScreen() {
         )}
       </Card>
 
-      {totalPages > 1 && resource.data && (
+      {resource.data && (
         <AdminPagination
           page={page}
           pageSize={resource.data.pageSize}
           totalItems={resource.data.total}
           totalPages={totalPages}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="đánh giá"
         />
       )}

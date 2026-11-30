@@ -123,6 +123,7 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Single-Select Primary Role Assignment State (1-User 1-Primary-Role)
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
@@ -163,14 +164,14 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
 
   const usersQuery = {
     page,
-    limit: 20,
+    limit: pageSize,
     keyword: search,
     role: currentRole?.code ?? "Admin",
     status,
   };
 
   const usersResource = useApiResource(
-    `admin-role-users:${currentRole?.code}:${page}:${search}:${status}`,
+    `admin-role-users:${currentRole?.code}:${page}:${pageSize}:${search}:${status}`,
     async (signal) => adminUsersService.list(usersQuery, signal),
   );
 
@@ -572,6 +573,7 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
                 totalItems={totalUsers}
                 loading={usersResource.loading}
                 onPageChange={(nextPage) => setPage(nextPage)}
+                onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
                 itemLabel="tài khoản"
               />
             )}

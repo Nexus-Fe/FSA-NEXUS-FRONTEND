@@ -37,7 +37,8 @@ type Panel = { id: string; action: WithdrawalAction } | null;
 export function StaffWithdrawalsScreen() {
   const [status, setStatus] = useState("Pending");
   const [page, setPage] = useState(1);
-  const list = useApiResource(`staff-withdrawals:${status}:${page}`, (signal) => withdrawalService.adminList(page, 20, status || undefined, signal));
+  const [pageSize, setPageSize] = useState(10);
+  const list = useApiResource(`staff-withdrawals:${status}:${page}:${pageSize}`, (signal) => withdrawalService.adminList(page, pageSize, status || undefined, signal));
   const [panel, setPanel] = useState<Panel>(null);
   const [historyId, setHistoryId] = useState("");
   const [success, setSuccess] = useState("");
@@ -100,7 +101,7 @@ export function StaffWithdrawalsScreen() {
           </Fragment>;
         })}
       </tbody></table></div>
-      {list.data && list.data.pagination.totalPages > 1 && (
+      {list.data && (
         <AdminPagination
           page={list.data.pagination.pageIndex}
           pageSize={list.data.pagination.pageSize}
@@ -108,6 +109,7 @@ export function StaffWithdrawalsScreen() {
           totalPages={list.data.pagination.totalPages}
           loading={list.loading}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="yêu cầu"
         />
       )}

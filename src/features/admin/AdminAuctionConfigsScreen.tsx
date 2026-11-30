@@ -20,6 +20,7 @@ import { extractAdminError } from "./services/admin-helpers";
 
 export function AdminAuctionConfigsScreen() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [selectedConfigKey, setSelectedConfigKey] = useState<string>("DEFAULT_AUCTION_POLICY");
@@ -36,8 +37,8 @@ export function AdminAuctionConfigsScreen() {
   const [saved, setSaved] = useState("");
 
   const configsResource = useApiResource(
-    `admin-auction-configs:${page}`,
-    (signal) => adminAuctionConfigsService.list(page, 20, signal),
+    `admin-auction-configs:${page}:${pageSize}`,
+    (signal) => adminAuctionConfigsService.list(page, pageSize, signal),
   );
 
   const historyResource = useApiResource(
@@ -244,9 +245,10 @@ export function AdminAuctionConfigsScreen() {
 
         <AdminPagination
           page={configsResource.data?.pagination?.pageIndex ?? page}
-          pageSize={configsResource.data?.pagination?.pageSize ?? 20}
+          pageSize={configsResource.data?.pagination?.pageSize ?? pageSize}
           totalItems={configsResource.data?.pagination?.totalCount ?? items.length}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           loading={configsResource.loading}
         />
       </Card>

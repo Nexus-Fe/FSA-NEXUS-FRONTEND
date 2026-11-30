@@ -41,7 +41,6 @@ const accountNames: Record<string, string> = {
   OPENING_BALANCE: "Số dư đầu kỳ",
 };
 
-const pageSize = 20;
 const walletReasons: Record<string, string> = {
   "The epoch has no opening event.": "Thiếu bút toán đầu kỳ.",
   "The opening event is still being posted.": "Bút toán đầu kỳ đang chờ ghi.",
@@ -76,10 +75,11 @@ function JournalChart({ balance }: { balance: TrialBalance }) {
 export function JournalContent() {
   const [view, setView] = useState<(typeof views)[number]["value"]>("overview");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [transactionId, setTransactionId] = useState("");
   const status = useApiResource("ledger-status", ledgerService.status);
   const trial = useApiResource("trial-balance", ledgerService.trialBalance);
-  const journal = useApiResource(`journal:${transactionId}:${page}`, (signal) => ledgerService.journal({ transactionId, page, pageSize }, signal));
+  const journal = useApiResource(`journal:${transactionId}:${page}:${pageSize}`, (signal) => ledgerService.journal({ transactionId, page, pageSize }, signal));
   const orders = useApiResource("ledger-order-finance", (signal) => subOrderRevenueService.getRevenueSummary({}, signal));
   const platform = useApiResource("ledger-platform-fees", (signal) => subOrderRevenueService.getPlatformRevenue({ pageSize: 1 }, signal));
   const balance = trial.data;
@@ -214,9 +214,9 @@ export function JournalContent() {
                   <td>{new Date(row.createdAt).toLocaleString("vi-VN")}</td>
                 </tr>)}</tbody>
               </table></div>}
-            {journalPage && journalPage.pagination.totalPages > 1 && <AdminPagination
+            {journalPage && <AdminPagination
               page={page} pageSize={pageSize} totalItems={journalPage.pagination.totalCount}
-              totalPages={journalPage.pagination.totalPages} onPageChange={setPage} itemLabel="dòng" />}
+              totalPages={journalPage.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="dòng" />}
           </Card>
         </div>
       </details>

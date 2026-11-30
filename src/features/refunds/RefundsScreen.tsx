@@ -29,6 +29,7 @@ type Decision = { row: RefundRow; kind: "approve" | "reject" } | null;
 /** Refund requests. The buyer only reads; seller, admin and staff approve (the wallet refund runs once) or reject with a reason. */
 export function RefundsScreen({ role }: { role: Role }) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [status, setStatus] = useState("");
   const [decision, setDecision] = useState<Decision>(null);
   const [reason, setReason] = useState("");
@@ -36,7 +37,7 @@ export function RefundsScreen({ role }: { role: Role }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
-  const refunds = useApiResource(`refunds:${role}:${page}:${status}`, (signal) => refundService.list(page, status, signal));
+  const refunds = useApiResource(`refunds:${role}:${page}:${pageSize}:${status}`, (signal) => refundService.list(page, status, pageSize, signal));
 
   function open(row: RefundRow, kind: "approve" | "reject") { setDecision({ row, kind }); setReason(""); setProblem(""); setFailure(null); }
 
@@ -84,7 +85,7 @@ export function RefundsScreen({ role }: { role: Role }) {
           </div> : "—"}</td>}
         </tr>)}</tbody>
       </table></div>
-      {data && data.pagination.totalPages > 1 && (
+      {data && (
         <AdminPagination
           page={data.pagination.pageIndex}
           pageSize={data.pagination.pageSize}
@@ -92,6 +93,7 @@ export function RefundsScreen({ role }: { role: Role }) {
           totalPages={data.pagination.totalPages}
           loading={refunds.loading}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="yêu cầu"
         />
       )}

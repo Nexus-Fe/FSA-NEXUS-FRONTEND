@@ -19,10 +19,11 @@ import { describeError, formatError } from "@/lib/errors/error-messages";
 export function WalletTopUpHistory() {
   const router = useRouter();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState("");
   const [resumingId, setResumingId] = useState("");
   const [resumeError, setResumeError] = useState("");
-  const result = useApiResource(`stripe-topups:${page}:${statusFilter}`, (signal) => walletService.topups(page, 10, signal, statusFilter || undefined));
+  const result = useApiResource(`stripe-topups:${page}:${pageSize}:${statusFilter}`, (signal) => walletService.topups(page, pageSize, signal, statusFilter || undefined));
   async function resume(id: string) {
     if (resumingId) return;
     setResumingId(id); setResumeError("");
@@ -64,11 +65,12 @@ export function WalletTopUpHistory() {
     {result.loading ? <TableSkeleton rows={5} cols={4} label="Đang tải lịch sử nạp…" /> : result.data?.items.length ? <Card><div className="table-scroll"><table className="data-table"><thead><tr><th>Thời gian</th><th>Số tiền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{result.data.items.map((item) => <tr key={item.transactionId} {...clickableRowProps(() => router.push(ROUTES.buyer.topUpDetail(item.transactionId)), "Nhấn để xem chi tiết giao dịch")}><td>{transactionDate(item.createdAt)}</td><td className="seller-money-amount">{formatMoney(item.amount)}</td><td><TopupBadge status={item.status} /></td><td>{item.canResume || item.status.toUpperCase() === "PENDING" ? <RowActionsMenu ariaLabel={`Thao tác giao dịch ${item.transactionId}`} primary={item.canResume ? { label: resumingId === item.transactionId ? "Đang kiểm tra…" : "Tiếp tục thanh toán", variant: "primary", disabled: Boolean(resumingId), onClick: () => void resume(item.transactionId) } : { label: "Kiểm tra lại", variant: "secondary", onClick: result.reload }} items={item.canResume && item.status.toUpperCase() === "PENDING" ? [{ label: "Kiểm tra lại", onClick: result.reload }] : []} /> : <span style={{ color: "var(--muted)" }}>—</span>}</td></tr>)}</tbody></table></div>{result.data?.items.length ? (
       <AdminPagination
         page={page}
-        pageSize={result.data.pagination?.pageSize ?? 20}
+        pageSize={pageSize}
         totalItems={result.data.pagination?.totalCount}
         totalPages={result.data.pagination?.totalPages ?? (result.data.pagination?.hasNextPage ? page + 1 : page)}
         loading={result.loading}
         onPageChange={setPage}
+        onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
         itemLabel="lượt nạp"
       />
     ) : null}</Card> : !result.error && <NoData title="Chưa có lượt nạp" />}

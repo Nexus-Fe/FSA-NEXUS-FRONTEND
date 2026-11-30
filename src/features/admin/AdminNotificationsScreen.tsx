@@ -22,6 +22,7 @@ export function AdminNotificationsScreen() {
 
   // Notifications state
   const [notifPage, setNotifPage] = useState(1);
+  const [notifPageSize, setNotifPageSize] = useState(10);
   const [notifUserId, setNotifUserId] = useState("");
   const [notifType, setNotifType] = useState("");
   const [notifStatus, setNotifStatus] = useState("");
@@ -29,20 +30,21 @@ export function AdminNotificationsScreen() {
 
   // Event Logs state
   const [eventPage, setEventPage] = useState(1);
+  const [eventPageSize, setEventPageSize] = useState(10);
   const [sourceService, setSourceService] = useState("");
   const [eventType, setEventType] = useState("");
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
 
   // Resource: Notifications
   const notifResource = useApiResource(
-    `admin-notifications:${notifPage}:${notifUserId}:${notifType}:${notifStatus}`,
+    `admin-notifications:${notifPage}:${notifPageSize}:${notifUserId}:${notifType}:${notifStatus}`,
     async (signal) => {
       if (activeTab !== "notifications") return null;
       try {
         return await adminNotificationsService.searchNotifications(
           {
             page: notifPage,
-            pageSize: 20,
+            pageSize: notifPageSize,
             userId: notifUserId || undefined,
             notificationType: notifType || undefined,
             status: notifStatus || undefined,
@@ -54,7 +56,7 @@ export function AdminNotificationsScreen() {
           items: [],
           pagination: {
             pageIndex: 1,
-            pageSize: 20,
+            pageSize: notifPageSize,
             totalCount: 0,
             totalPages: 1,
             hasPreviousPage: false,
@@ -67,14 +69,14 @@ export function AdminNotificationsScreen() {
 
   // Resource: Event Logs
   const eventLogsResource = useApiResource(
-    `admin-event-logs:${eventPage}:${sourceService}:${eventType}`,
+    `admin-event-logs:${eventPage}:${eventPageSize}:${sourceService}:${eventType}`,
     async (signal) => {
       if (activeTab !== "event-logs") return null;
       try {
         return await adminNotificationsService.listEventLogs(
           {
             page: eventPage,
-            pageSize: 20,
+            pageSize: eventPageSize,
             sourceService: sourceService || undefined,
             eventType: eventType || undefined,
           },
@@ -85,7 +87,7 @@ export function AdminNotificationsScreen() {
           items: [],
           pagination: {
             pageIndex: 1,
-            pageSize: 20,
+            pageSize: eventPageSize,
             totalCount: 0,
             totalPages: 1,
             hasPreviousPage: false,
@@ -263,9 +265,10 @@ export function AdminNotificationsScreen() {
 
           <AdminPagination
             page={notifResource.data?.pagination?.pageIndex ?? notifPage}
-            pageSize={notifResource.data?.pagination?.pageSize ?? 20}
+            pageSize={notifResource.data?.pagination?.pageSize ?? notifPageSize}
             totalItems={notifResource.data?.pagination?.totalCount ?? 0}
             onPageChange={setNotifPage}
+            onPageSizeChange={(size) => { setNotifPage(1); setNotifPageSize(size); }}
             loading={notifResource.loading}
           />
         </Card>
@@ -379,9 +382,10 @@ export function AdminNotificationsScreen() {
 
           <AdminPagination
             page={eventLogsResource.data?.pagination?.pageIndex ?? eventPage}
-            pageSize={eventLogsResource.data?.pagination?.pageSize ?? 20}
+            pageSize={eventLogsResource.data?.pagination?.pageSize ?? eventPageSize}
             totalItems={eventLogsResource.data?.pagination?.totalCount ?? 0}
             onPageChange={setEventPage}
+            onPageSizeChange={(size) => { setEventPage(1); setEventPageSize(size); }}
             loading={eventLogsResource.loading}
           />
         </Card>

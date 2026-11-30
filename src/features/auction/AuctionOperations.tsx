@@ -50,7 +50,8 @@ export function OperationsListScreen({ role }: { role: Role }) {
   const [lookup, setLookup] = useState("");
   const [lookupError, setLookupError] = useState("");
   const [status, setStatus] = useState<AuctionStatus | "ALL">("ALL"); const [page, setPage] = useState(1);
-  const resource = useApiResource(`${role}-auctions:${page}:${status}`, (signal) => (role === "seller" ? auctionService.sellerList(page, status, signal) : auctionService.adminList(page, 20, status, signal)).then((response) => response.data));
+  const [pageSize, setPageSize] = useState(10);
+  const resource = useApiResource(`${role}-auctions:${page}:${pageSize}:${status}`, (signal) => (role === "seller" ? auctionService.sellerList(page, status, signal, pageSize) : auctionService.adminList(page, pageSize, status, signal)).then((response) => response.data));
   const reloadAuctions = resource.reload;
 
   useEffect(() => {
@@ -181,7 +182,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
       ) : (
         <NoData title={resource.error ? "Không tải được danh sách" : "Chưa có phiên phù hợp"} />
       )}
-      <PaginationBar pagination={resource.data?.pagination} page={page} setPage={setPage} />
+      <PaginationBar pagination={resource.data?.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
     </div>
   );
 }
@@ -529,7 +530,8 @@ export { SellerAuctionResultScreen } from "./SellerAuctionResultScreen";
 
 function SellerBidHistory({ id, refreshSignal }: { id: string; refreshSignal?: number }) {
   const [page, setPage] = useState(1);
-  const bids = useApiResource(`seller-bids:${id}:${page}`, (signal) => auctionService.bids(id, page, signal).then((response) => response.data));
+  const [pageSize, setPageSize] = useState(10);
+  const bids = useApiResource(`seller-bids:${id}:${page}:${pageSize}`, (signal) => auctionService.bids(id, page, signal, pageSize).then((response) => response.data));
   const reloadBids = bids.reload;
   useEffect(() => {
     if (refreshSignal && refreshSignal > 0) reloadBids();
@@ -539,7 +541,7 @@ function SellerBidHistory({ id, refreshSignal }: { id: string; refreshSignal?: n
     <p className="auction-history-note">Một người có thể có nhiều lượt trong lịch sử; bảng xếp hạng phía trên chỉ giữ một vị trí cho mỗi người.</p>
     {bids.error && <p role="alert" className="notice">{message(bids.error)}</p>}
     {bids.loading && !bids.data ? <NoData title="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>#</th><th>Người đặt</th><th>Giá đặt</th><th>Trạng thái</th><th>Thời điểm</th></tr></thead><tbody>{bids.data.items.map((bid) => <tr key={bid.bidId}><td>{bid.sequenceNo}</td><td><strong>{bid.bidderDisplayName}</strong></td><td>{formatMoney(bid.amount)}</td><td><Badge tone={bid.isInvalidated ? "red" : bid.isWinning ? "green" : "slate"}>{bid.isInvalidated ? "Không hợp lệ" : bid.isWinning ? "Dẫn đầu" : bid.isOutbid ? "Đã bị vượt" : "Hợp lệ"}</Badge></td><td>{dateText(bid.placedAt)}</td></tr>)}</tbody></table></div> : <NoData title="Chưa có lượt đặt giá" />}
-    <PaginationBar pagination={bids.data?.pagination} page={page} setPage={setPage} />
+    <PaginationBar pagination={bids.data?.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
   </Card>;
 }
 

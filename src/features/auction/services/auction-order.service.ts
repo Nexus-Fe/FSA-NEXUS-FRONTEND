@@ -48,14 +48,14 @@ const path = (id: string) => `/api/v1/auction-orders/${encodeURIComponent(id)}`;
 
 export const auctionOrderService = {
   detail: async (id: string, signal?: AbortSignal) => unwrap(await api.get<ApiResponse<AuctionOrderDetail> | AuctionOrderDetail>(path(id), { signal })),
-  buyerList: async (page = 1, status?: string, signal?: AbortSignal) => {
-    const query = new URLSearchParams({ page: String(page), pageSize: "10" });
+  buyerList: async (page = 1, status?: string, signal?: AbortSignal, pageSize = 10) => {
+    const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
     if (status) query.set("status", status);
     const raw = unwrap(await api.get<ApiResponse<RawOrdersPage> | RawOrdersPage>(`/api/v1/auction-orders/me?${query}`, { signal }));
     return normalizeOrdersPage(raw, page, 10);
   },
-  sellerList: async (page = 1, signal?: AbortSignal, filters?: { status?: string; auctionId?: string }) => {
-    const query = new URLSearchParams({ page: String(page), pageSize: "10" });
+  sellerList: async (page = 1, signal?: AbortSignal, filters?: { status?: string; auctionId?: string }, pageSize = 10) => {
+    const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
     if (filters?.status) query.set("status", filters.status);
     if (filters?.auctionId) query.set("auctionId", filters.auctionId);
     const raw = unwrap(await api.get<ApiResponse<RawOrdersPage> | RawOrdersPage>(`/api/v1/auction-orders/seller?${query}`, { signal }));

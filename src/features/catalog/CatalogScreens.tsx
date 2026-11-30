@@ -342,15 +342,10 @@ export function CatalogScreen({ sellerId = "", title = "Danh sách sản phẩm"
           <>
             <div className="section-heading catalog-results-heading">
               <div><h2>{sellerId && !showHeading ? "Sản phẩm của gian hàng" : "Sản phẩm đang bán"}</h2><p aria-live="polite">{products.loading ? "Đang tải…" : `Hiển thị ${firstItem}–${lastItem} / ${pagination?.totalCount ?? 0} sản phẩm${categoryName ? ` · ${categoryName}` : ""}`}</p></div>
-              <label className="catalog-page-size" htmlFor="catalog-page-size">Sản phẩm / trang
-                <select id="catalog-page-size" className="select-field" value={pageSize} onChange={(event) => router.push(catalogHref(filters, 1, Number(event.target.value), basePath), { scroll: false })}>
-                  {pageSizes.map((size) => <option key={size} value={size}>{size}</option>)}
-                </select>
-              </label>
             </div>
             {products.error && <ErrorState cause={products.error} onRetry={products.reload} />}
             {products.loading && !productRows.length ? <CardGridSkeleton count={8} label="Đang tải sản phẩm…" /> : <div className="product-grid catalog-products">{productRows.length ? productRows.map((product) => <ProductCard key={product.id} product={product} />) : products.error ? null : <EmptyState className="empty-grid" title="Không tìm thấy sản phẩm" description="Thử bỏ bớt bộ lọc hoặc dùng từ khoá khác." actionLabel="Xoá bộ lọc" actionHref={basePath} />}</div>}
-            {totalPages > 1 && (
+            {pagination && (
               <AdminPagination
                 page={pageIndex}
                 pageSize={pageSize}
@@ -358,6 +353,7 @@ export function CatalogScreen({ sellerId = "", title = "Danh sách sản phẩm"
                 totalPages={totalPages}
                 loading={products.loading}
                 onPageChange={goToPage}
+                onPageSizeChange={(size) => router.push(`${catalogHref(filters, 1, size, basePath)}#catalog-results`, { scroll: false })}
                 itemLabel="sản phẩm"
               />
             )}

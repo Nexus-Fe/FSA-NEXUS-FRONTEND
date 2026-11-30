@@ -80,6 +80,7 @@ export function StaffProductModerationScreen() {
   const [keyword, setKeyword] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Modal / Action state
   const [selectedProduct, setSelectedProduct] = useState<AdminProductItem | null>(null);
@@ -90,12 +91,12 @@ export function StaffProductModerationScreen() {
   const [success, setSuccess] = useState("");
 
   const resource = useApiResource(
-    `staff-products:${tab}:${page}:${status}:${keyword}`,
+    `staff-products:${tab}:${page}:${pageSize}:${status}:${keyword}`,
     (signal) =>
       productModerationService.list(
         {
           page,
-          pageSize: 20,
+          pageSize,
           saleType: tab,
           status: status || undefined,
           keyword: keyword || undefined,
@@ -350,13 +351,14 @@ export function StaffProductModerationScreen() {
           />
         )}
 
-        {resource.data && resource.data.total > resource.data.pageSize && (
+        {resource.data && (
           <AdminPagination
             page={page}
             pageSize={resource.data.pageSize}
             totalItems={resource.data.total}
             loading={resource.loading}
             onPageChange={(p) => setPage(p)}
+            onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
             itemLabel="sản phẩm"
           />
         )}

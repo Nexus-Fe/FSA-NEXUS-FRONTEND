@@ -32,7 +32,6 @@ import { useSession } from "@/components/auth/SessionProvider";
 import { Icon } from "@/components/ui/Icon";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { AdminPagination, Badge, ButtonLink, Card, clickableRowProps, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
-import { PaginationBar } from "@/components/ui/PaginationBar";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
@@ -474,29 +473,12 @@ export function SellerProductsScreen() {
             }
           />
         )}
-        {resource.data && <div className="seller-products-pagination">
-          <label className="seller-products-page-size">Hiển thị
-            <select
-              className="select-field"
-              value={pageSize}
-              onChange={(event) => {
-                const newSize = Number(event.target.value);
-                const currentParams = new URLSearchParams(searchParams.toString());
-                currentParams.set("page", "1");
-                currentParams.set("pageSize", String(newSize));
-                router.push(`${ROUTES.seller.products}?${currentParams.toString()}`);
-              }}
-            >
-              <option value={10}>10</option>
-              <option value={30}>30</option>
-              <option value={50}>50</option>
-            </select>
-            sản phẩm/trang
-          </label>
-          <nav className="seller-products-page-controls" aria-label="Phân trang sản phẩm">
-            <PaginationBar page={page} totalPages={Math.max(1, resource.data.pagination.totalPages)} onPageChange={handlePageChange} disabled={resource.loading} />
-          </nav>
-        </div>}
+        {resource.data && <AdminPagination page={page} pageSize={pageSize} totalItems={resource.data.pagination.totalCount} totalPages={resource.data.pagination.totalPages} onPageChange={handlePageChange} onPageSizeChange={(size) => {
+          const params = new URLSearchParams(searchParams.toString());
+          params.set("page", "1");
+          params.set("pageSize", String(size));
+          router.push(`${ROUTES.seller.products}?${params.toString()}`);
+        }} loading={resource.loading} itemLabel="sản phẩm" />}
       </Card>
     </>
   );
@@ -2322,10 +2304,11 @@ function matchesSellerShipmentTab(status: string, tab: SellerShipmentTabKey): bo
 export function SellerShipmentsScreen() {
   const router = useRouter();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [activeTab, setActiveTab] = useState<SellerShipmentTabKey>("all");
   const resource = useApiResource(
-    `seller-shipments-list:${page}`,
-    (signal) => sellerOrdersService.list<SellerPaged<SellerSubOrderSummary>>(page, signal, 20),
+    `seller-shipments-list:${page}:${pageSize}`,
+    (signal) => sellerOrdersService.list<SellerPaged<SellerSubOrderSummary>>(page, signal, pageSize),
   );
   const trackableRows = (resource.data?.items ?? []).filter((sub) => hasShipmentToTrack(sub.status));
   const rows = trackableRows.filter((sub) => matchesSellerShipmentTab(sub.status, activeTab));
@@ -2423,7 +2406,7 @@ export function SellerShipmentsScreen() {
             }
           />
         )}
-        {resource.data && resource.data.pagination.totalPages > 1 && (
+        {resource.data && (
           <AdminPagination
             page={page}
             pageSize={resource.data.pagination.pageSize}
@@ -2431,6 +2414,7 @@ export function SellerShipmentsScreen() {
             totalPages={resource.data.pagination.totalPages}
             loading={resource.loading}
             onPageChange={setPage}
+            onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
             itemLabel="đơn hàng"
           />
         )}
@@ -2730,32 +2714,7 @@ export function SellerOrdersScreen() {
             }
           />
         )}
-        {resource.data && (
-          <div className="seller-products-pagination seller-orders-pagination">
-            <label className="seller-products-page-size">
-              <span>Hiển thị</span>
-              <select
-                className="field"
-                aria-label="Số đơn mỗi trang"
-                value={pageSize}
-                onChange={(event) => {
-                  setPage(1);
-                  setPageSize(Number(event.target.value));
-                }}
-              >
-                {[10, 30, 50].map((size) => (
-                  <option key={size} value={size}>{size}</option>
-                ))}
-              </select>
-            </label>
-            <PaginationBar
-              page={page}
-              totalPages={resource.data.pagination.totalPages}
-              onPageChange={setPage}
-              disabled={resource.loading}
-            />
-          </div>
-        )}
+        {resource.data && <AdminPagination page={page} pageSize={pageSize} totalItems={resource.data.pagination.totalCount} totalPages={resource.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} loading={resource.loading} itemLabel="đơn bán" />}
       </Card>
     </>
   );

@@ -38,6 +38,7 @@ export function StaffReportsScreen() {
   const [status, setStatus] = useState("");
   const [violationType, setViolationType] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [selectedReport, setSelectedReport] = useState<AdminReportItem | null>(null);
   const [refundBusy, setRefundBusy] = useState(false);
   const [refundFailure, setRefundFailure] = useState<unknown>(null);
@@ -73,13 +74,13 @@ export function StaffReportsScreen() {
 
   const query = {
     page,
-    pageSize: 20,
+    pageSize,
     status: status || undefined,
     violationType: violationType || undefined,
   };
 
   const reports = useApiResource(
-    `staff-reports:${page}:${status}:${violationType}`,
+    `staff-reports:${page}:${pageSize}:${status}:${violationType}`,
     (signal) => adminReportsService.list(query, signal),
   );
 
@@ -368,9 +369,10 @@ export function StaffReportsScreen() {
 
         <AdminPagination
           page={reports.data?.page ?? page}
-          pageSize={reports.data?.pageSize ?? 20}
+          pageSize={reports.data?.pageSize ?? pageSize}
           totalItems={reports.data?.total ?? 0}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           loading={reports.loading}
         />
       </Card>

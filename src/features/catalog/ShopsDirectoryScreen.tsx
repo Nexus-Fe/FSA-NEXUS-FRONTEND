@@ -14,12 +14,11 @@ import { useApiResource } from "@/lib/api/use-api-resource";
 import { resolveImageUrl } from "@/lib/presentation";
 import { catalogService, toShopSearchPath, type PublicSellerSummary } from "./services/catalog.service";
 
-const pageSize = 12;
-
-function shopsHref(search: string, page: number): string {
+function shopsHref(search: string, page: number, pageSize: number): string {
   const params = new URLSearchParams();
   if (search.trim()) params.set("search", search.trim());
   if (page > 1) params.set("page", String(page));
+  params.set("pageSize", String(pageSize));
   return `${ROUTES.catalog.shops}${params.size ? `?${params}` : ""}`;
 }
 
@@ -90,6 +89,8 @@ export function ShopsDirectoryScreen() {
   const search = (searchParams.get("search") ?? "").trim();
   const requestedPage = Number(searchParams.get("page"));
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const requestedPageSize = Number(searchParams.get("pageSize"));
+  const pageSize = [10, 30, 50].includes(requestedPageSize) ? requestedPageSize : 10;
 
   const key = toShopSearchPath({ search, page, pageSize });
   const shops = useApiResource(key, async (signal) =>
@@ -112,7 +113,7 @@ export function ShopsDirectoryScreen() {
         <ShopSearchForm
           key={search}
           initialSearch={search}
-          onSearch={(keyword) => router.push(shopsHref(keyword, 1), { scroll: false })}
+          onSearch={(keyword) => router.push(shopsHref(keyword, 1, pageSize), { scroll: false })}
           onClear={() => router.push(ROUTES.catalog.shops, { scroll: false })}
         />
         <p className="shop-directory-count" aria-live="polite">
@@ -140,14 +141,15 @@ export function ShopsDirectoryScreen() {
         />
       )}
 
-      {totalPages > 1 && (
+      {pagination && (
         <AdminPagination
           page={pageIndex}
           pageSize={pageSize}
           totalItems={pagination?.totalCount}
           totalPages={totalPages}
           loading={shops.loading}
-          onPageChange={(target) => router.push(shopsHref(search, target))}
+          onPageChange={(target) => router.push(shopsHref(search, target, pageSize))}
+          onPageSizeChange={(size) => router.push(shopsHref(search, 1, size), { scroll: false })}
           itemLabel="gian hàng"
         />
       )}

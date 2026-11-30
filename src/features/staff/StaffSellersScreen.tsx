@@ -201,8 +201,9 @@ export function StaffSellersScreen() {
   const isAdmin = usePathname().startsWith("/admin/");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
-  const registrations = useApiResource(`seller-registrations:${status}:${page}`, (signal) => sellerRegistrationsService.list({ page, limit: 20, status }, signal));
+  const registrations = useApiResource(`seller-registrations:${status}:${page}:${pageSize}`, (signal) => sellerRegistrationsService.list({ page, limit: pageSize, status }, signal));
   const records = registrations.data?.items ?? [];
 
   return <>
@@ -284,6 +285,7 @@ export function StaffSellersScreen() {
           totalItems={registrations.data.total}
           loading={registrations.loading}
           onPageChange={(nextPage) => setPage(nextPage)}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="hồ sơ"
         />
       )}

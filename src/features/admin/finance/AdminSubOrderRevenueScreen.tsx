@@ -81,7 +81,9 @@ function settlementBadge(subOrder: AdminSubOrderSummary): { label: string; tone:
 export function AdminSubOrderRevenueScreen() {
   const [activeTab, setActiveTab] = useState<"suborders" | "wallet-credits">("suborders");
   const [subOrderPage, setSubOrderPage] = useState(1);
+  const [subOrderPageSize, setSubOrderPageSize] = useState(10);
   const [walletPage, setWalletPage] = useState(1);
+  const [walletPageSize, setWalletPageSize] = useState(10);
 
   const [searchInput, setSearchInput] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
@@ -97,7 +99,7 @@ export function AdminSubOrderRevenueScreen() {
   const filter: SubOrderRevenueFilter = useMemo(
     () => ({
       page: subOrderPage,
-      pageSize: 20,
+      pageSize: subOrderPageSize,
       search: appliedSearch,
       status,
       paymentMethod,
@@ -105,13 +107,13 @@ export function AdminSubOrderRevenueScreen() {
       fromDate,
       toDate,
     }),
-    [subOrderPage, appliedSearch, status, paymentMethod, isEscrowSettled, fromDate, toDate],
+    [subOrderPage, subOrderPageSize, appliedSearch, status, paymentMethod, isEscrowSettled, fromDate, toDate],
   );
 
   const filterKey = `${appliedSearch}|${status}|${paymentMethod}|${isEscrowSettled}|${fromDate}|${toDate}`;
 
   const subOrdersRes = useApiResource(
-    `admin-suborders:${subOrderPage}:${filterKey}`,
+    `admin-suborders:${subOrderPage}:${subOrderPageSize}:${filterKey}`,
     (signal) => subOrderRevenueService.listSubOrders(filter, signal),
   );
 
@@ -121,10 +123,10 @@ export function AdminSubOrderRevenueScreen() {
   );
 
   const platformRevenueRes = useApiResource(
-    `admin-platform-revenue:${walletPage}:${fromDate}|${toDate}`,
+    `admin-platform-revenue:${walletPage}:${walletPageSize}:${fromDate}|${toDate}`,
     (signal) =>
       subOrderRevenueService.getPlatformRevenue(
-        { page: walletPage, pageSize: 20, fromDate, toDate },
+        { page: walletPage, pageSize: walletPageSize, fromDate, toDate },
         signal,
       ),
   );
@@ -495,13 +497,14 @@ export function AdminSubOrderRevenueScreen() {
             </div>
           )}
 
-          {subOrderPaging && subOrderPaging.totalPages > 1 && (
+          {subOrderPaging && (
             <AdminPagination
               page={subOrderPage}
               pageSize={subOrderPaging.pageSize}
               totalItems={subOrderPaging.totalCount}
               totalPages={subOrderPaging.totalPages}
               onPageChange={setSubOrderPage}
+              onPageSizeChange={(size) => { setSubOrderPage(1); setSubOrderPageSize(size); }}
               itemLabel="SubOrder"
             />
           )}
@@ -590,13 +593,14 @@ export function AdminSubOrderRevenueScreen() {
             </div>
           </DataState>
 
-          {walletPaging && walletPaging.totalPages > 1 && (
+          {walletPaging && (
             <AdminPagination
               page={walletPage}
               pageSize={walletPaging.pageSize}
               totalItems={walletPaging.totalCount}
               totalPages={walletPaging.totalPages}
               onPageChange={setWalletPage}
+              onPageSizeChange={(size) => { setWalletPage(1); setWalletPageSize(size); }}
               itemLabel="giao dịch"
             />
           )}

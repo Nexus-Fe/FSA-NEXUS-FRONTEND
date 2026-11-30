@@ -35,8 +35,8 @@ export const accountService = {
   async reputationPolicy(signal?: AbortSignal): Promise<ReputationPolicy> {
     return unwrap(await api.get<ReputationPolicy>("/api/v1/reputation/policy", { signal }));
   },
-  async reputationHistory(userId: string, page: number, signal?: AbortSignal): Promise<ReputationHistoryRow[]> {
-    return asList<ReputationHistoryRow>(unwrap(await api.get<unknown>(`/api/v1/users/${encodeURIComponent(userId)}/reputation/history?page=${page}&pageSize=20`, { signal })));
+  async reputationHistory(userId: string, page: number, pageSize = 10, signal?: AbortSignal): Promise<ReputationHistoryRow[]> {
+    return asList<ReputationHistoryRow>(unwrap(await api.get<unknown>(`/api/v1/users/${encodeURIComponent(userId)}/reputation/history?page=${page}&pageSize=${pageSize}`, { signal })));
   },
   async sellerStatus(signal?: AbortSignal): Promise<SellerStatusSnapshot | null> {
     try {

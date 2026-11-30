@@ -331,6 +331,7 @@ export function AdminShipmentsScreen() {
   const [modalState, setModalState] = useState<ActiveModalState>(null);
 
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [searchInput, setSearchInput] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
@@ -343,12 +344,12 @@ export function AdminShipmentsScreen() {
   const statusQuery = selectedStatuses.join(",");
 
   const shipmentsResource = useApiResource(
-    `admin-shipments:${page}:${appliedSearch}:${statusQuery}:${sortOption}:${refreshTrigger}`,
+    `admin-shipments:${page}:${pageSize}:${appliedSearch}:${statusQuery}:${sortOption}:${refreshTrigger}`,
     (signal) =>
       fulfillmentService.listShipments(
         {
           page,
-          pageSize: 10,
+          pageSize,
           search: appliedSearch || undefined,
           status: statusQuery || undefined,
           sortBy: activeSort.sortBy,
@@ -1518,7 +1519,7 @@ export function AdminShipmentsScreen() {
               </table>
             </div>
 
-            {pagedData.pagination.totalPages > 1 && (
+            {pagedData && (
               <div className="admin-shipments-pagination-wrap">
                 <AdminPagination
                   page={page}
@@ -1527,6 +1528,7 @@ export function AdminShipmentsScreen() {
                   totalPages={pagedData.pagination.totalPages}
                   loading={shipmentsResource.loading}
                   onPageChange={setPage}
+                  onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
                   itemLabel="vận đơn"
                 />
               </div>

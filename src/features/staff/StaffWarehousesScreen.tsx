@@ -71,6 +71,7 @@ export function StaffWarehousesScreen() {
   const [keyword, setKeyword] = useState(searchParams.get("keyword") ?? "");
   const [provinceFilter, setProvinceFilter] = useState(searchParams.get("province") ?? "");
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") ?? "");
+  const [pageSize, setPageSize] = useState(10);
 
   const prevQRef = useRef(q);
 
@@ -91,11 +92,11 @@ export function StaffWarehousesScreen() {
   const isActiveParam = statusFilter === "active" ? "true" : statusFilter === "inactive" ? "false" : undefined;
 
   const resource = useApiResource(
-    `staff-warehouses:${page}:${keyword}:${provinceFilter}:${statusFilter}`,
+    `staff-warehouses:${page}:${pageSize}:${keyword}:${provinceFilter}:${statusFilter}`,
     async (signal) => {
       const params = new URLSearchParams({
         page: String(page),
-        pageSize: "15",
+        pageSize: String(pageSize),
       });
       if (keyword.trim()) params.set("keyword", keyword.trim());
       if (provinceFilter) params.set("provinceName", provinceFilter);
@@ -154,7 +155,6 @@ export function StaffWarehousesScreen() {
   };
 
   const rawItems = resource.data?.items;
-  const totalPages = resource.data?.pagination?.totalPages ?? 1;
 
   // Filter warehouses in memory by shop name or seller name if keyword is provided and matched seller
   const displayItems = useMemo(() => {
@@ -379,14 +379,15 @@ export function StaffWarehousesScreen() {
               </table>
             </div>
 
-            {totalPages > 1 && (
+            {resource.data && (
               <div style={{ marginTop: 16 }}>
                 <AdminPagination
                   page={page}
-                  pageSize={resource.data?.pagination?.pageSize ?? 15}
+                  pageSize={resource.data?.pagination?.pageSize ?? pageSize}
                   totalItems={resource.data?.pagination?.totalCount ?? 0}
                   loading={resource.loading}
                   onPageChange={handlePageChange}
+                  onPageSizeChange={(size) => { handlePageChange(1); setPageSize(size); }}
                   itemLabel="kho hàng"
                 />
               </div>
