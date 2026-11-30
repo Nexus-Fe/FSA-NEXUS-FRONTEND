@@ -17,6 +17,7 @@ import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import type { ProductSpecification } from "./types/product-specification";
 import { ProductFeedback } from "./ProductFeedback";
 import { describeError, formatError } from "@/lib/errors/error-messages";
+import { isVariantChoiceAttribute, variantAttribute, variantSizesForColor } from "./variant-options";
 
 type ProductImage = {
   url: string;
@@ -108,17 +109,6 @@ function purchasableVariant(variant: ProductVariant): boolean {
   // Catalog uses isActive for the default SKU; purchasability follows status and price.
   return variant.status?.toUpperCase() === "ACTIVE" &&
     typeof variant.price === "number" && Number.isFinite(variant.price) && variant.price > 0;
-}
-
-function normalizedAttributeName(name: string): string {
-  return name.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-
-function variantAttribute(variant: ProductVariant, kind: "color" | "size"): string {
-  const names = kind === "color" ? ["color", "colour", "mau", "mau sac"] : ["size", "kich co"];
-  return variant.attributes?.find((attribute) =>
-    names.includes(normalizedAttributeName(attribute.attrName ?? "")),
-  )?.attrValue?.trim() ?? "";
 }
 
 function normalizeProduct(value: ProductDetail): ProductDetail {
@@ -225,7 +215,7 @@ export function ProductDetailScreen() {
   const preColorChoice = product && selectionProductId === product.productId ? selectedColor : "";
   const preSizeChoice = product && selectionProductId === product.productId ? selectedSize : "";
   const preColors = [...new Set(preAvailableVariants.map((variant) => variantAttribute(variant, "color")).filter(Boolean))];
-  const preSizes = [...new Set(preAvailableVariants.map((variant) => variantAttribute(variant, "size")).filter(Boolean))];
+  const preSizes = variantSizesForColor(preAvailableVariants, "");
   const preCanChooseAttributes =
     (preColors.length > 0 || preSizes.length > 0) &&
     preAvailableVariants.every(
@@ -288,6 +278,7 @@ export function ProductDetailScreen() {
   const sizeChoice = preSizeChoice;
   const colors = preColors;
   const sizes = preSizes;
+  const visibleSizes = colors.length && !colorChoice ? [] : variantSizesForColor(availableVariants, colorChoice);
   const canChooseAttributes = preCanChooseAttributes;
   const matchingVariants = preMatchingVariants;
   const effectiveSkuId = preEffectiveSkuId;
@@ -443,9 +434,7 @@ export function ProductDetailScreen() {
           {colors.length > 0 && <fieldset className="product-detail-option-group"><legend>Màu sắc</legend>
             <div className="product-detail-option-list">{colors.map((color) => {
               const colorMatches = availableVariants.filter(
-                (variant) =>
-                  variantAttribute(variant, "color") === color &&
-                  (!sizeChoice || variantAttribute(variant, "size") === sizeChoice),
+                (variant) => variantAttribute(variant, "color") === color,
               );
               const isColorOut =
                 colorMatches.length > 0 &&
@@ -457,14 +446,10 @@ export function ProductDetailScreen() {
                   const nextColor = colorChoice === color ? "" : color;
                   setSelectionProductId(product.productId);
                   setSelectedColor(nextColor);
-                  let nextSize = sizeChoice;
-                  if (nextColor && sizeChoice && !availableVariants.some((variant) =>
-                    variantAttribute(variant, "color") === nextColor && variantAttribute(variant, "size") === sizeChoice)) {
-                    nextSize = "";
-                    setSelectedSize("");
-                  } else {
-                    setSelectedSize(sizeChoice);
-                  }
+                  const nextSize = nextColor && variantSizesForColor(availableVariants, nextColor).includes(sizeChoice)
+                    ? sizeChoice
+                    : "";
+                  setSelectedSize(nextSize);
                   if ((!colors.length || nextColor) && (!sizes.length || nextSize)) {
                     const nextVariant = availableVariants.find((variant) =>
                       (!nextColor || variantAttribute(variant, "color") === nextColor) &&
@@ -475,8 +460,8 @@ export function ProductDetailScreen() {
                 }}>{color}{isColorOut ? " (Hết hàng)" : ""}</button>;
             })}</div>
           </fieldset>}
-          {sizes.length > 0 && <fieldset className="product-detail-option-group"><legend>Kích cỡ</legend>
-            <div className="product-detail-option-list">{sizes.map((size) => {
+          {visibleSizes.length > 0 && <fieldset className="product-detail-option-group"><legend>Kích cỡ</legend>
+            <div className="product-detail-option-list">{visibleSizes.map((size) => {
               const sizeMatches = availableVariants.filter(
                 (variant) =>
                   variantAttribute(variant, "size") === size &&
@@ -492,18 +477,10 @@ export function ProductDetailScreen() {
                   const nextSize = sizeChoice === size ? "" : size;
                   setSelectionProductId(product.productId);
                   setSelectedSize(nextSize);
-                  let nextColor = colorChoice;
-                  if (nextSize && colorChoice && !availableVariants.some((variant) =>
-                    variantAttribute(variant, "size") === nextSize && variantAttribute(variant, "color") === colorChoice)) {
-                    nextColor = "";
-                    setSelectedColor("");
-                  } else {
-                    setSelectedColor(colorChoice);
-                  }
-                  if ((!colors.length || nextColor) && (!sizes.length || nextSize)) {
+                  if (nextSize) {
                     const nextVariant = availableVariants.find((variant) =>
-                      (!nextColor || variantAttribute(variant, "color") === nextColor) &&
-                      (!nextSize || variantAttribute(variant, "size") === nextSize));
+                      (!colorChoice || variantAttribute(variant, "color") === colorChoice) &&
+                      variantAttribute(variant, "size") === nextSize);
                     syncQuantityForVariant(nextVariant);
                   }
                   setSelectedImageUrl(""); setCartError("");
@@ -535,8 +512,7 @@ export function ProductDetailScreen() {
         {selectedVariant && <div className="product-detail-variant-facts">
           <span>Mã SKU: {selectedVariant.skuCode}</span>
           {selectedVariant.attributes?.filter((attribute) => attribute.attrName && attribute.attrValue &&
-            (!canChooseAttributes || !["color", "colour", "mau", "mau sac", "size", "kich co"].includes(
-              normalizedAttributeName(attribute.attrName)))).map((attribute) =>
+            (!canChooseAttributes || !isVariantChoiceAttribute(attribute))).map((attribute) =>
             <span key={`${attribute.attrName}-${attribute.attrValue}`}><strong>{attribute.attrName}:</strong> {attribute.attrValue}</span>)}
         </div>}
         {availabilityMessage && (

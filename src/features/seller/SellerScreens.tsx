@@ -58,6 +58,7 @@ import { InventoryAlertsPanel } from "./components/InventoryAlertsPanel";
 import { InventoryLedgerPanel } from "./components/InventoryLedgerPanel";
 import { describeCategoryError, leafCategoryOptions } from "./services/category-options";
 import { canSellerAccept, describeSellerOrderStatus, isCodPayment, paymentMethodLabel, sellerOrderStatusTone } from "./seller-order-rules";
+import { expandNewSkuSizes } from "@/features/catalog/variant-options";
 
 export { BecomeSellerScreen } from "./BecomeSellerScreen";
 
@@ -754,7 +755,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
         .map((row) => ({ name: row.key.trim(), value: row.value.trim() }))
         .filter((row) => row.name && row.value);
       // Validate and normalize variants
-      const preparedVariants = variants.map((v, idx) => {
+      const preparedVariants = variants.flatMap((v, idx) => {
         const sku = v.skuCode.trim();
         const variantLabel = sku ? `Biến thể #${idx + 1} (${sku})` : `Biến thể #${idx + 1}`;
         const parsedPrice = Number(v.price);
@@ -769,7 +770,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
           .map((a) => ({ attrName: a.attrName.trim(), attrValue: a.attrValue.trim() }))
           .filter((a) => a.attrName && a.attrValue);
 
-        return {
+        const variant = {
           variantId: v.variantId,
           skuCode: sku || undefined,
           name: v.name.trim() || name.trim(),
@@ -780,7 +781,11 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
           weightGrams: variantWeight,
           attributes: cleanAttrs,
         };
+        return v.variantId ? [variant] : expandNewSkuSizes(variant);
       });
+      if (preparedVariants.length > 10) {
+        throw new Error(`Sản phẩm có ${preparedVariants.length} SKU sau khi tách kích cỡ. Tối đa 10 SKU cho mỗi sản phẩm.`);
+      }
 
       if (initialProduct) {
         setProgressNote("Đang cập nhật thông tin và biến thể sản phẩm…");
@@ -1170,7 +1175,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                 <span className="seller-section-step">4</span>
                 <div>
                   <h2>Biến thể SKU ({variants.length}/10)</h2>
-                  <p>Tạo SKU và giá bán. Số lượng được nhập riêng theo từng kho tại Quản lý kho.</p>
+                  <p>Ở biến thể mới, nhập các kích cỡ cách nhau bằng dấu phẩy để tạo từng SKU. Nhập số lượng cho mỗi SKU tại Quản lý kho.</p>
                 </div>
               </div>
               {variants.length < 10 && (
