@@ -15,6 +15,7 @@ import { SellerWithdrawalForm } from "./SellerWithdrawalForm";
 import { SellerWithdrawalList } from "./SellerWithdrawalList";
 import { BankAccountsPanel } from "./BankAccountsPanel";
 import { bankAccountService } from "./bank-accounts";
+import { SellerRevenueReport } from "./SellerRevenueReport";
 
 function sellerTransactionStatus(status: string): string {
   return ({ PENDING: "Đang xử lý", SUCCESS: "Thành công", COMPLETED: "Hoàn tất", FAILED: "Thất bại",
@@ -65,6 +66,7 @@ export function SellerWalletScreen() {
         balance.reload();
         transactions.reload();
       }} /></div>
+    <SellerRevenueReport />
     <SectionHeading title="Lịch sử doanh thu & giao dịch ví" />
     {transactions.error && <ErrorState title="Không tải được giao dịch" cause={transactions.error} onRetry={transactions.reload} />}
     {transactions.data?.length ? (
