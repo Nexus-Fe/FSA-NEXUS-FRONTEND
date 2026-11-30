@@ -20,6 +20,12 @@ import { Breadcrumbs } from "./Breadcrumbs";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { categoryGroups, loadCategories } from "@/features/catalog/categories";
 import {
+  CART_CHANGED_EVENT,
+  ensureCartFetchedOnEntry,
+  getCachedCartCount,
+  resetCartBootstrap,
+} from "@/features/commerce/services/commerce.service";
+import {
   getNormalizedUserRoles,
   getPortalHomeRoute,
   getPrimaryPortalRole,
@@ -343,6 +349,47 @@ function BuyerHeaderNav({ isSeller }: { isSeller: boolean }) {
   );
 }
 
+function HeaderCartLink() {
+  const { user, ready } = useSession();
+  const [cartCount, setCartCount] = useState<number | null>(() => getCachedCartCount());
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!user?.id) {
+      resetCartBootstrap();
+      return;
+    }
+    void ensureCartFetchedOnEntry(user.id);
+  }, [ready, user?.id]);
+
+  useEffect(() => {
+    const onCartChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ count?: number | null }>).detail;
+      if (detail && detail.count !== undefined) {
+        setCartCount(detail.count);
+      } else {
+        setCartCount(getCachedCartCount());
+      }
+    };
+    window.addEventListener(CART_CHANGED_EVENT, onCartChanged);
+    return () => window.removeEventListener(CART_CHANGED_EVENT, onCartChanged);
+  }, []);
+
+  const displayCount = user?.id ? cartCount : null;
+
+  return (
+    <Link href={ROUTES.buyer.cart} className="header-action-pill header-cart-link">
+      <Icon name="bag" size={16} />
+      <span>Giỏ hàng</span>
+      {displayCount !== null && displayCount > 0 && (
+        <span className="header-cart-count" aria-label={`${displayCount} sản phẩm trong giỏ`}>
+          {displayCount}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 const SiteFooter = memo(function SiteFooter() {
   return (
     <footer className="site-footer">
@@ -421,10 +468,7 @@ export function BuyerShell({ children }: { children: ReactNode }) {
               <Icon name="orders" size={16} />
               <span>Đơn mua</span>
             </Link>
-            <Link href={ROUTES.buyer.cart} className="header-action-pill">
-              <Icon name="bag" size={16} />
-              <span>Giỏ hàng</span>
-            </Link>
+            <HeaderCartLink />
             <NotificationBell href={ROUTES.buyer.notifications} />
             <AccountNavigation />
           </div>

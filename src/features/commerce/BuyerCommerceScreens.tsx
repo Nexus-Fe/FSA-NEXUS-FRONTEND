@@ -47,9 +47,10 @@ import { toGhnSelection } from "@/features/profile/address-rules";
 import { EMPTY_GHN_SELECTION, buildShippingAddress, formatAddressLine, ghnWriteBlock, parseGhnSelection, validateGhnSelection, type GhnCheck, type GhnSelection } from "@/features/shipping/ghn-address";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { notifyNotificationsChanged } from "@/features/notification";
+import { notifyCartChanged } from "@/features/commerce/services/commerce.service";
 
 
-type CartItem = { id: string; productId: string; skuId: string; sellerId: string; productName: string; quantity: number; unitPriceSnapshot: number };
+type CartItem = { id: string; productId: string; skuId: string; sellerId: string; productName: string; quantity: number; unitPriceSnapshot: number; isAvailable?: boolean; disabledReason?: string | null };
 type Cart = { id: string; buyerId: string; status: string; itemCount: number; subtotalAmount: number; items: CartItem[] };
 type AppliedVoucherDetail = { code: string; scopeType: string; ownerSellerId?: string | null; discountAmount: number };
 type SubOrderItem = { orderItemId?: string; itemId?: string; productId: string; skuId: string; productName: string; skuCode?: string | null; quantity: number; unitPrice: number; lineTotal: number; unitPriceAfterDiscount?: number | null };
@@ -218,6 +219,12 @@ export function CartScreen() {
   const [clearOpen, setClearOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const itemIds = items.map((item) => item.id);
+  const selectableItems = items.filter((item) => {
+    const available = stock.data?.[item.skuId];
+    return item.isAvailable !== false && !(stock.data !== null && (available === undefined || available <= 0));
+  });
+  const selectableItemIds = selectableItems.map((item) => item.id);
+  const selectableItemIdSet = new Set(selectableItemIds);
   const storageKey = cart.data ? getCartSelectionStorageKey(cart.data.buyerId, cart.data.id) : null;
   const storedSelection =
     storageKey === null
@@ -226,7 +233,14 @@ export function CartScreen() {
         ? selectionState.record
         : readCartSelection(getBrowserCartStorage(), storageKey);
   const reconciledSelection = storageKey !== null ? reconcileCartSelection(storedSelection, itemIds) : null;
-  const activeSelectedIds = new Set(reconciledSelection?.selectedIds ?? []);
+  const activeSelectedIds = new Set(
+    (reconciledSelection?.selectedIds ?? []).filter((id) => selectableItemIdSet.has(id)),
+  );
+
+  useEffect(() => {
+    if (!cart.data) return;
+    notifyCartChanged(cart.data.items?.length ?? cart.data.itemCount ?? 0);
+  }, [cart.data]);
 
   useEffect(() => {
     if (!storageKey || !reconciledSelection) return;
@@ -236,8 +250,8 @@ export function CartScreen() {
     }
   }, [storageKey, reconciledSelection]);
 
-  const selectedItems = items.filter((item) => activeSelectedIds.has(item.id));
-  const allSelected = items.length > 0 && selectedItems.length === items.length;
+  const selectedItems = selectableItems.filter((item) => activeSelectedIds.has(item.id));
+  const allSelected = selectableItems.length > 0 && selectedItems.length === selectableItems.length;
   const someSelected = selectedItems.length > 0 && !allSelected;
   const selectedTotal = selectedItems.reduce((sum, item) => sum + item.unitPriceSnapshot * item.quantity, 0);
   const sellerGroups = items.reduce<Record<string, CartItem[]>>((groups, item) => {
@@ -260,12 +274,15 @@ export function CartScreen() {
   }
 
   function toggleAll() {
-    commitSelection(toggleAllCartSelection(reconciledSelection?.selectedIds ?? [], itemIds));
+    commitSelection(toggleAllCartSelection(reconciledSelection?.selectedIds ?? [], selectableItemIds));
   }
   function toggleShop(shopItemIds: string[]) {
-    commitSelection(toggleCartShopSelection(reconciledSelection?.selectedIds ?? [], itemIds, shopItemIds));
+    const shopSelectableIds = shopItemIds.filter((id) => selectableItemIdSet.has(id));
+    if (!shopSelectableIds.length) return;
+    commitSelection(toggleCartShopSelection(reconciledSelection?.selectedIds ?? [], itemIds, shopSelectableIds));
   }
   function toggleItem(itemId: string) {
+    if (!selectableItemIdSet.has(itemId)) return;
     commitSelection(toggleCartItemSelection(reconciledSelection?.selectedIds ?? [], itemIds, itemId));
   }
   function validateQuantity(item: CartItem, raw: string): number | null {
@@ -448,8 +465,9 @@ export function CartScreen() {
           {Object.entries(sellerGroups).map(([sellerId, group], groupIndex) => {
             const shopTitle = shops.data?.[sellerId] ?? `Gian hàng #${sellerId.slice(0, 8)}`;
             const shopItemIds = group.map((item) => item.id);
-            const shopSelectedCount = shopItemIds.filter((id) => activeSelectedIds.has(id)).length;
-            const shopAllSelected = shopItemIds.length > 0 && shopSelectedCount === shopItemIds.length;
+            const shopSelectableIds = shopItemIds.filter((id) => selectableItemIdSet.has(id));
+            const shopSelectedCount = shopSelectableIds.filter((id) => activeSelectedIds.has(id)).length;
+            const shopAllSelected = shopSelectableIds.length > 0 && shopSelectedCount === shopSelectableIds.length;
             const shopPartial = shopSelectedCount > 0 && !shopAllSelected;
             return <section className="cart-seller-group" key={sellerId} aria-label={`Gian hàng ${groupIndex + 1}`}>
             <div className="cart-shop-header">
@@ -458,6 +476,7 @@ export function CartScreen() {
                   type="checkbox"
                   className="cart-shop-check"
                   checked={shopAllSelected}
+                  disabled={shopSelectableIds.length === 0}
                   ref={(el) => {
                     if (el) el.indeterminate = shopPartial;
                   }}
@@ -477,31 +496,48 @@ export function CartScreen() {
             {group.map((item) => {
               const draft = draftQuantities[item.id] ?? String(item.quantity);
               const available = stock.data?.[item.skuId];
+              const isOutOfStock = item.isAvailable === false || (stock.data !== null && (available === undefined || available <= 0));
+              const outReasonLabel = item.disabledReason === "PRODUCT_INACTIVE" || item.disabledReason === "PRODUCT_NOT_FOUND"
+                ? "Ngừng bán"
+                : "Hết hàng";
               const desiredQuantity = Number(draft);
-              const quantityError = quantityErrors[item.id] || (stock.data && !Number.isInteger(desiredQuantity) ? "Nhập số lượng nguyên hợp lệ." : stock.data && desiredQuantity < 1 ? "Số lượng phải từ 1 trở lên." : available !== undefined && desiredQuantity > available ? `Kho chỉ còn ${available} sản phẩm.` : stock.data && available === undefined ? "Sản phẩm hiện không có tồn kho." : "");
+              const quantityError = isOutOfStock
+                ? (item.disabledReason === "PRODUCT_INACTIVE" || item.disabledReason === "PRODUCT_NOT_FOUND"
+                  ? "Sản phẩm hiện ngừng bán."
+                  : "Sản phẩm trong kho đã hết hàng.")
+                : (quantityErrors[item.id] || (stock.data && !Number.isInteger(desiredQuantity) ? "Nhập số lượng nguyên hợp lệ." : stock.data && desiredQuantity < 1 ? "Số lượng phải từ 1 trở lên." : available !== undefined && desiredQuantity > available ? `Kho chỉ còn ${available} sản phẩm.` : ""));
               const detail = productDetails.data?.[item.productId];
               const variant = detail?.variants?.find((entry) => entry.variantId === item.skuId);
               const image = variant?.primaryImageUrl ?? variant?.images?.find((entry) => entry.isActive !== false)?.url ?? detail?.images?.find((entry) => entry.isActive !== false)?.url ?? null;
-              return <article className="cart-product" key={item.id}>
-                <input className="cart-product-check" type="checkbox" checked={activeSelectedIds.has(item.id)} onChange={() => toggleItem(item.id)} aria-label={`Chọn ${item.productName}`} />
+              return <article className={`cart-product${isOutOfStock ? " is-out-of-stock" : ""}`} key={item.id}>
+                <input className="cart-product-check" type="checkbox" checked={!isOutOfStock && activeSelectedIds.has(item.id)} disabled={isOutOfStock} onChange={() => toggleItem(item.id)} aria-label={`Chọn ${item.productName}`} />
                 <Link className="cart-product-image" href={ROUTES.catalog.product(item.productId)} aria-label={`Xem ${item.productName}`}><ThumbnailBox src={resolveImageUrl(image)} alt="" size={52} /></Link>
                 <div className="cart-product-info">
-                  <Link className="cart-product-title" href={ROUTES.catalog.product(item.productId)}><TruncatedText text={item.productName} label="Tên sản phẩm" block /></Link>
+                  <div className="cart-product-title-row">
+                    <Link className="cart-product-title" href={ROUTES.catalog.product(item.productId)}><TruncatedText text={item.productName} label="Tên sản phẩm" block /></Link>
+                    {isOutOfStock && <Badge tone="red">{outReasonLabel}</Badge>}
+                  </div>
                   {(detail?.variants?.length ?? 0) > 1
                     ? <label className="field-wrap">Phiên bản<select className="field" value={item.skuId} disabled={busyId !== null} onChange={(event) => void changeVariant(item, event.target.value)}>{detail?.variants?.map((entry) => <option key={entry.variantId} value={entry.variantId}>{entry.name ?? entry.skuCode ?? entry.variantId}</option>)}</select></label>
                     : variant?.name && <p>Phiên bản: {variant.name}</p>}
-                  <p>Mã SKU: {variant?.skuCode ?? item.skuId}</p>
+                  <p>Mã SKU: {variant?.skuCode ?? item.skuId}{!isOutOfStock && available !== undefined ? ` · Còn ${available} sản phẩm` : ""}</p>
                   <div className="cart-product-actions"><span className="cart-quantity-label">Số lượng</span><div className="cart-quantity-control" role="group" aria-label={`Số lượng ${item.productName}`}>
-                    <button type="button" disabled={busyId !== null || stock.loading} aria-label={item.quantity === 1 ? `Xóa ${item.productName} khỏi giỏ hàng` : `Giảm số lượng ${item.productName}`} onClick={() => void (item.quantity === 1 ? removeItem(item) : updateQuantity(item, item.quantity - 1))}>
+                    <button type="button" disabled={busyId !== null || stock.loading || (isOutOfStock && item.quantity > 1)} aria-label={item.quantity === 1 ? `Xóa ${item.productName} khỏi giỏ hàng` : `Giảm số lượng ${item.productName}`} onClick={() => void (item.quantity === 1 ? removeItem(item) : updateQuantity(item, item.quantity - 1))}>
                       {item.quantity === 1 ? <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg> : <span aria-hidden="true">−</span>}
                     </button>
-                    <input type="text" inputMode="numeric" pattern="[0-9]*" value={draft} disabled={busyId !== null} aria-label={`Nhập số lượng ${item.productName}`} aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? `cart-quantity-error-${item.id}` : undefined} onChange={(event) => setDraft(item, event.target.value)} onBlur={() => commitDraft(item)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
-                    <button type="button" disabled={busyId !== null || stock.loading} aria-label={`Tăng số lượng ${item.productName}`} onClick={() => {
+                    <input type="text" inputMode="numeric" pattern="[0-9]*" value={draft} disabled={busyId !== null || isOutOfStock} aria-label={`Nhập số lượng ${item.productName}`} aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? `cart-quantity-error-${item.id}` : undefined} onChange={(event) => setDraft(item, event.target.value)} onBlur={() => commitDraft(item)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
+                    <button type="button" disabled={busyId !== null || stock.loading || isOutOfStock || (available !== undefined && item.quantity >= available)} aria-label={`Tăng số lượng ${item.productName}`} onClick={() => {
                       const next = item.quantity + 1;
                       if (stock.data && next > (stock.data[item.skuId] ?? 0)) setDraft(item, String(next));
                       else void updateQuantity(item, next);
                     }}><span aria-hidden="true">+</span></button>
-                  </div></div>
+                  </div>
+                  {isOutOfStock && (
+                    <button type="button" className="button button-secondary button-small" disabled={busyId !== null} onClick={() => void removeItem(item)}>
+                      Xóa khỏi giỏ
+                    </button>
+                  )}
+                  </div>
                   {quantityError && <p className="cart-quantity-error" id={`cart-quantity-error-${item.id}`} role="alert">{quantityError}</p>}
                 </div>
                 <div className="cart-product-price"><strong>{formatMoney(item.unitPriceSnapshot * item.quantity)}</strong><span>{formatMoney(item.unitPriceSnapshot)} / sản phẩm</span></div>
@@ -792,12 +828,14 @@ export function CheckoutScreen() {
 
       if (created.paymentUrl && new URL(created.paymentUrl).protocol === "https:") {
         clearUnknownOrderMarker(window.sessionStorage);
+        notifyCartChanged(Math.max(0, allItems.length - items.length));
         window.location.assign(created.paymentUrl);
         return;
       }
 
       if (created.status.replace(/[^a-z]/gi, "").toUpperCase() !== "PAID") {
         clearUnknownOrderMarker(window.sessionStorage);
+        notifyCartChanged(Math.max(0, allItems.length - items.length));
         router.push(ROUTES.buyer.order(created.orderId));
         return;
       }

@@ -38,6 +38,9 @@ export type SellerProduct = {
   minPrice?: number | null;
   primaryImageUrl?: string | null;
   variantCount: number;
+  totalQuantity?: number;
+  availableQuantity?: number;
+  reservedQuantity?: number;
 };
 
 export type ProductVariant = {

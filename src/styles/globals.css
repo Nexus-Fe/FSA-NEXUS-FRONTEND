@@ -1036,6 +1036,22 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
 .cart-shop-link { font-size:12px; font-weight:650; color:var(--primary-hover); text-decoration:none; white-space:nowrap; }
 .cart-shop-link:hover { text-decoration:underline; }
 .cart-product { display:grid; grid-template-columns:18px 52px minmax(0,1fr) auto; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); }
+.cart-product.is-out-of-stock { background:color-mix(in srgb,var(--canvas) 75%,var(--surface)); }
+.cart-product.is-out-of-stock .cart-product-image img { filter:grayscale(100%); opacity:.65; }
+.cart-product.is-out-of-stock .cart-product-title,
+.cart-product.is-out-of-stock .cart-product-info p,
+.cart-product.is-out-of-stock .cart-product-price { opacity:.62; }
+.cart-product.is-out-of-stock .cart-product-check { cursor:not-allowed; opacity:.5; }
+.cart-product-title-row { display:flex; align-items:center; flex-wrap:wrap; gap:6px 8px; margin-bottom:3px; }
+.cart-product-title-row .cart-product-title { margin:0; }
+.product-detail-availability.is-out-of-stock,.product-seller.is-out-of-stock { color:var(--red-dark); font-weight:650; }
+.product-detail-quantity-row { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.product-detail-stock-badge { font-size:13px; color:var(--muted); font-weight:600; font-variant-numeric:tabular-nums; }
+.product-detail-stock-badge.is-out { color:var(--red-dark); }
+.product-card.is-out-of-stock .product-media img { filter:grayscale(45%); opacity:.82; }
+.header-cart-link { position:relative; }
+.header-cart-count { display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:var(--primary); color:#fff; font-size:11px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+@media (max-width: 720px) { .header-cart-count { position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; font-size:10px; } }
 .cart-product:last-child { border-bottom:0; }
 .cart-product-check { margin-top:0; align-self:center; }
 .cart-product-image { width:52px; height:52px; display:grid; place-items:center; overflow:hidden; border-radius:8px; flex:none; }

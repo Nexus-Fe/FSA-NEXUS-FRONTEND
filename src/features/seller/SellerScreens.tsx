@@ -38,7 +38,7 @@ import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { ApiError, unwrap } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
-import { describeProductStatus, formatMoney, resolveImageUrl, sellerProductStatusBadge } from "@/lib/presentation";
+import { formatMoney, resolveImageUrl, sellerProductStatusBadge } from "@/lib/presentation";
 import { countFailedAttempts, fulfillmentService, hasShipmentToTrack, OrderProgressStepper, shipmentStatusLabel, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
 import "@/features/fulfillment/components/shipping-tracking.css";
 import { loadSafeRegistrationDraft, sellerService } from "./services/seller.service";
@@ -381,6 +381,7 @@ export function SellerProductsScreen() {
                   <th>Danh mục</th>
                   <th className="seller-product-price">Giá bán</th>
                   <th>Biến thể SKU</th>
+                  <th>Tồn kho</th>
                   <th>Trạng thái</th>
                   <th>Thao tác</th>
                 </tr>
@@ -416,6 +417,20 @@ export function SellerProductsScreen() {
                         <strong>{formatMoney(p.minPrice ?? null)}</strong>
                       </td>
                       <td>{p.variantCount} SKU</td>
+                      <td>
+                        {typeof p.availableQuantity === "number" ? (
+                          <div className="tabular-nums" style={{ fontSize: 12.5 }}>
+                            <strong style={{ color: p.availableQuantity <= 0 ? "var(--red-dark)" : "var(--green)" }}>
+                              {p.availableQuantity.toLocaleString("vi-VN")} khả dụng
+                            </strong>
+                            {typeof p.reservedQuantity === "number" && p.reservedQuantity > 0 && (
+                              <div style={{ fontSize: 11.5, color: "var(--amber)" }}>
+                                Giữ: {p.reservedQuantity.toLocaleString("vi-VN")}
+                              </div>
+                            )}
+                          </div>
+                        ) : "—"}
+                      </td>
                       <td>
                         {(() => {
                           const badge = sellerProductStatusBadge(p.status, p.statusReason);
@@ -1708,6 +1723,10 @@ export function SellerInventoryScreen() {
       setIntakeError("Vui lòng chọn biến thể SKU trong kho riêng của bạn để nhập hàng.");
       return;
     }
+    if (activeRow?.product.status.toUpperCase() !== "ACTIVE") {
+      setIntakeError("Sản phẩm chưa được Staff phê duyệt (Active). Không thể nhập hàng vào kho.");
+      return;
+    }
     if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > MAX_INVENTORY_QUANTITY) {
       setIntakeError(`Nhập số nguyên từ 1 đến ${MAX_INVENTORY_QUANTITY.toLocaleString("vi-VN")}.`);
       return;
@@ -1914,8 +1933,11 @@ export function SellerInventoryScreen() {
                     >
                       <td>
                         <strong><TruncatedText text={product.name} label="Tên sản phẩm" maxWidth={240} /></strong>
-                        <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
-                          Trạng thái SP: {product.status}
+                        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
+                          <span>Trạng thái SP: {product.status}</span>
+                          {product.status.toUpperCase() !== "ACTIVE" && (
+                            <Badge tone="amber">Chưa duyệt</Badge>
+                          )}
                         </div>
                       </td>
                       <td>
@@ -1944,7 +1966,8 @@ export function SellerInventoryScreen() {
                           <button
                             type="button"
                             className="button button-small button-primary"
-                            disabled={!isOwnWarehouse || batchBalances.loading}
+                            disabled={!isOwnWarehouse || batchBalances.loading || product.status.toUpperCase() !== "ACTIVE"}
+                            title={product.status.toUpperCase() !== "ACTIVE" ? "Sản phẩm cần được Staff duyệt (Active) trước khi có thể nhập hàng vào kho." : undefined}
                             onClick={() => openIntakeModal(variant.variantId)}
                           >
                             + Nhập hàng
