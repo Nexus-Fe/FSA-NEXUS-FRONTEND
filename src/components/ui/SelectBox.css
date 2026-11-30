@@ -41,7 +41,7 @@
   background: var(--surface, #ffffff);
   border: 1px solid var(--line, var(--line));
   border-radius: var(--radius-md, 10px);
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  box-shadow: var(--shadow-overlay);
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -60,7 +60,7 @@
 }
 
 .select-box-search:focus {
-  outline: 2px solid var(--primary, var(--success));
+  outline: 2px solid var(--ink);
   outline-offset: -1px;
 }
 
@@ -77,7 +77,7 @@
   font-size: var(--text-min);
   font-weight: 700;
   text-transform: none;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   color: var(--muted, var(--muted));
 }
 
@@ -105,8 +105,8 @@
 
 .select-box-option.is-selected {
   font-weight: 600;
-  color: var(--primary, var(--success));
-  background: var(--primary-soft, #eef7f1);
+  color: var(--ink);
+  background: var(--mist);
 }
 
 .select-box-option:disabled {

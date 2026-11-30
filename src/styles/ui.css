@@ -422,6 +422,66 @@
   :root:root:root .auth-split-left .auth-trust-badges { margin-top: 24px; }
 }
 
+/* Portal frame (Seller, Staff, Admin). ----------------------------------- */
+:root:root :is(.portal-sidebar, .mobile-menu) { background: var(--surface); }
+:root:root .mobile-menu > summary { color: var(--ink); }
+:root:root .mobile-menu-panel > .side-nav { padding-inline: 0; }
+:root:root:root .portal-account-row .u074-badge { background: var(--primary); color: #fff; }
+:root:root .site-breadcrumb-separator { color: var(--subtle); }
+
+/* Tables: a firmer line under the headers, rows react to the pointer. */
+:root:root .portal-main .data-table thead th { border-bottom: 1px solid var(--mist-strong); }
+:root:root .portal-main .data-table tbody tr:not(.table-empty):hover > td { background-color: var(--canvas); }
+:root:root .portal-main .data-table tbody tr[aria-selected="true"] > td,
+:root:root .portal-main .data-table tbody tr.is-selected > td { background-color: var(--mist); }
+:root:root .portal-main :is(.table-scroll, .card) { max-width: 100%; }
+
+/* Tabs and filter bars. */
+:root:root .fluid-choice-bar .fluid-choice[data-active="false"]:hover { background: var(--mist); }
+
+/* Older dialog classes share the surface of the shared Modal. */
+:root:root .seller-inventory-modal { border: 1px solid var(--line); border-radius: var(--radius-surface); background: var(--surface); box-shadow: var(--shadow-overlay); }
+
+/* Notification bell and its panel: flat, and wide enough inside the narrow sidebar. */
+:root:root .u074 { --ux-surface: var(--surface); --ux-surface-2: var(--mist); --ux-line: var(--line); }
+:root:root .u074-bell { background: transparent; box-shadow: none; }
+:root:root .u074-bell:hover { background: var(--mist); }
+:root:root .u074-pan { box-shadow: 0 0 0 1px var(--line), var(--shadow-overlay); }
+:root:root .u074-tab { white-space: nowrap; }
+:root:root .u074-tab[aria-selected="true"] { background: var(--ink); color: #fff; }
+:root:root .u074-all { white-space: nowrap; }
+@media (min-width: 781px) {
+  :root:root:root .portal-sidebar .notification-bell-portal .u074-pan { right: auto; left: -190px; width: 340px; transform-origin: 210px calc(100% + 10px); }
+  :root:root:root .portal-sidebar .notification-bell-portal .u074-pan::before { right: auto; left: 202px; }
+}
+
+@media (max-width: 780px) {
+  /* The menu scrolls on its own, so the notification panel is pinned to the screen instead of being clipped. */
+  :root:root:root .mobile-menu .notification-bell-portal .u074-pan { position: fixed; top: auto; right: 12px; bottom: 12px; left: 12px; width: auto; max-height: 70dvh; }
+  :root:root:root .mobile-menu .notification-bell-portal .u074-pan::before { display: none; }
+}
+
+/* Form labels in portal filter bars and older dialogs share one size. */
+:root:root :is(.portal-main, .admin-modal, .admin-modal-dialog) label.field-wrap { color: var(--muted); font-size: 13px; font-weight: 600; }
+:root:root :is(.portal-main, .admin-modal, .admin-modal-dialog) label.field-wrap > :is(input, select, textarea) { color: var(--ink); font-size: 14px; font-weight: 400; }
+
+/* Shared rules requested by the Staff and Seller work. */
+:root:root :is(.notice[role="alert"], .notice-danger, .state-error) { border-color: var(--danger-line); border-left-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+:root:root .notice.notice-warning { border-color: var(--warning-line); border-left-color: var(--warning); background: var(--warning-bg); color: var(--warning); }
+:root:root .notice.notice-success { border-color: var(--success-line); border-left-color: var(--success); background: var(--success-bg); color: var(--success); }
+:root:root .notice.notice-info[role="alert"] { border-color: var(--mist-strong); border-left-color: var(--info); background: var(--mist); color: var(--ink); }
+:root:root .timeline li { border-left-color: var(--line); }
+:root:root .timeline li::before { background: var(--ink); }
+:root:root .app-notification { border-color: var(--success-line); box-shadow: var(--shadow-overlay); }
+:root:root .app-notification-mark { background: var(--success-bg); }
+:root:root .shop-voucher-hero { border-color: var(--line); background: var(--mist); }
+:root:root .seller-image-preview-card.is-primary { border-color: var(--ink); background: var(--mist); box-shadow: none; }
+:root:root .seller-variant-card { background: var(--surface); }
+:root:root :is(.seller-image-dropzone strong, .seller-preview-price, .product-detail-seller-facts, .seller-wallet-balances strong, .seller-withdrawal-balance > strong) { color: var(--ink); }
+:root:root .seller-product-price strong { color: var(--ink); font-size: clamp(12px, 1vw, 14px); }
+:root:root .seller-preview-brand { color: var(--muted); }
+:root:root :is(.seller-section-step, .seller-showcase-order-num) { background: var(--mist); color: var(--ink); }
+
 /* States that must win over the general field, tab and button rules above. Keep this block last. */
 :root:root:root :is(.field, .select-field, .textarea-field):is(:disabled, [readonly]) { background: var(--canvas); }
 :root:root:root :is(input, select, textarea)[aria-invalid="true"]:is(input, select, textarea) { border-color: var(--danger); }

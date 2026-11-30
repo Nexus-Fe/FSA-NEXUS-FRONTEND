@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useMemo, useState } from "react";
+import { Notice } from "@/components/ui/Notice";
 import { Card, SectionHeading } from "@/components/ui/Primitives";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -49,7 +50,7 @@ export function SellerRevenueReport() {
     <p className="seller-revenue-legend"><span className="wallet-amount-badge wallet-amount-credit">+ Tiền nhận</span><span className="wallet-amount-badge wallet-amount-debit">− Phí sàn đã trừ</span></p>
     {report.error && <ErrorState title="Không tải được báo cáo" cause={report.error} onRetry={report.reload} />}
     {report.loading && !report.data ? <LoadingState rows={3} label="Đang tổng hợp đơn bán và đấu giá…" /> : report.data && <>
-      {!report.data.complete && <p className="notice" role="status">{report.data.problems.join(" ")} <button className="button button-secondary button-small" type="button" onClick={report.reload}>Thử lại</button></p>}
+      {!report.data.complete && <Notice tone="warning" role="status">{report.data.problems.join(" ")} <button className="button button-secondary button-small" type="button" onClick={report.reload}>Thử lại</button></Notice>}
       <RevenuePeriodControl period={period} onChange={setPeriod} rows={report.data.rows} now={now} />
       <div className="seller-revenue-metrics"><Metric label={`${report.data.complete ? "" : "Đã tải · "}Thực nhận bán thường`} amount={totals.regular} direction="credit" /><Metric label={`${report.data.complete ? "" : "Đã tải · "}Thực nhận đấu giá`} amount={totals.auction} direction="credit" /><Metric label={`${report.data.complete ? "" : "Đã tải · "}Phí sàn đã trừ`} amount={totals.fee} direction="debit" /><Metric label={`${report.data.complete ? "" : "Đã tải · "}Tổng thực nhận`} amount={totals.regular + totals.auction} direction="credit" detail={`Giá trị trước phí: ${formatMoney(totals.gross)}`} /></div>
       <div className="seller-revenue-outcomes"><span>Phiên đấu giá đã chốt: <strong>{outcomes.succeeded}</strong></span><span>Phiên thất bại: <strong>{outcomes.failed}</strong></span><small>Tính theo thời điểm kết thúc dự kiến của phiên trong kỳ đã chọn.</small></div>

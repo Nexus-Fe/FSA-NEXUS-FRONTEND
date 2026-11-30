@@ -1,16 +1,16 @@
 ﻿/* Lucian UX/UI Prompt #432 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#432 */
 .u432{
-  --ux-accent:var(--primary,var(--primary));
+  --ux-accent:var(--ink);
   --ux-accent-soft:color-mix(in srgb,var(--primary,var(--primary)) 14%,transparent);
-  --ux-surface:#FFFFFF;
-  --ux-surface-3:#E3ECE5;
-  --ux-ink:var(--ink,var(--ink));
+  --ux-surface:var(--surface);
+  --ux-surface-3:var(--mist-strong);
+  --ux-ink:var(--ink);
   --ux-ink-2:var(--muted);
   --ux-ink-3:var(--muted);
-  --ux-line:rgba(var(--ink-rgb,31,32,36),.09);
-  --ux-line-2:rgba(var(--primary-rgb,110,30,43),.24);
-  --ux-mint:#119C72;
-  --ux-danger:#D93A55;
+  --ux-line:var(--line);
+  --ux-line-2:var(--control-border);
+  --ux-mint:var(--success);
+  --ux-danger:var(--danger);
   --ux-shadow-strong:rgba(var(--ink-rgb,31,32,36),.22);
   --ux-ease:cubic-bezier(.2,.8,.2,1);
   position:relative;width:100%;

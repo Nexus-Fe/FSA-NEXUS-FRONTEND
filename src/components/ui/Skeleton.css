@@ -1,7 +1,7 @@
 .skeleton-shimmer {
   position: relative;
   overflow: hidden;
-  background: var(--surface-alt, #eef2f6);
+  background: var(--mist);
   border-radius: var(--radius-control);
 }
 
@@ -13,7 +13,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.55) 50%,
+    color-mix(in srgb, var(--surface) 55%, transparent) 50%,
     transparent 100%
   );
   animation: skeleton-wave 1.4s ease-in-out infinite;
@@ -50,7 +50,7 @@
 
 .skeleton-card {
   border: 1px solid var(--line, var(--line));
-  border-radius: var(--radius-md, 12px);
+  border-radius: var(--radius-surface);
   background: var(--surface, #ffffff);
   overflow: hidden;
   display: flex;

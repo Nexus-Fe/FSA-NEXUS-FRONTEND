@@ -1,14 +1,14 @@
 ﻿/* Lucian UX/UI Prompt #431 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#431 */
 .u431{
-  --ux-accent:var(--primary,var(--primary));
-  --ux-accent-ink:#FFFFFF;
-  --ux-surface:#FFFFFF;
-  --ux-surface-2:#f6f0e8;
-  --ux-ink:var(--ink,var(--ink));
+  --ux-accent:var(--ink);
+  --ux-accent-ink:var(--surface);
+  --ux-surface:var(--surface);
+  --ux-surface-2:var(--mist);
+  --ux-ink:var(--ink);
   --ux-ink-2:var(--muted);
   --ux-ink-3:var(--subtle);
-  --ux-line:rgba(var(--ink-rgb,31,32,36),.09);
-  --ux-line-2:rgba(var(--primary-rgb,110,30,43),.22);
+  --ux-line:var(--line);
+  --ux-line-2:var(--control-border);
   --ux-shadow-strong:rgba(var(--ink-rgb,31,32,36),.25);
   --ux-ease:cubic-bezier(.2,.8,.2,1);
   position:relative;width:100%;
@@ -18,7 +18,7 @@
 .u431-trigger:disabled{cursor:not-allowed}
 .u431-trigger .is-empty{color:var(--ux-ink-3)}
 .u431-trigger svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--ux-ink-2)}
-.u431-c{width:100%;max-width:292px;margin-top:8px;padding:12px 12px 10px;border-radius:var(--radius-surface);background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line-2),0 20px 44px -22px var(--ux-shadow-strong)}
+.u431-c{width:100%;max-width:292px;margin-top:8px;padding:12px 12px 10px;border-radius:var(--radius-surface);background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),var(--shadow-overlay)}
 .u431-hd{display:flex;align-items:center;height:32px;padding:0 2px 0 8px}
 .u431-hd b{flex:1;font-size:15px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ux-ink)}
 .u431-nav{width:30px;height:30px;padding:0;border:0;border-radius:var(--radius-control);display:grid;place-items:center;background:none;color:var(--ux-ink-2);cursor:pointer;transform:scale(var(--k,1));transition:background-color .15s,color .15s,opacity .15s,transform .4s cubic-bezier(.34,1.7,.5,1)}
@@ -35,7 +35,7 @@
 .u431-g.is-r{animation:u431-r .42s cubic-bezier(.25,1,.4,1)}
 @keyframes u431-l{from{opacity:0;transform:translateX(44px)}}
 @keyframes u431-r{from{opacity:0;transform:translateX(-44px)}}
-.u431-sel{position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--ux-accent);box-shadow:0 6px 14px -6px var(--ux-accent);transform:translate(var(--sx,0px),var(--sy,0px)) scale(var(--ss,0));transition:transform .5s cubic-bezier(.3,1.45,.5,1);pointer-events:none}
+.u431-sel{position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--ux-accent);box-shadow:none;transform:translate(var(--sx,0px),var(--sy,0px)) scale(var(--ss,0));transition:transform .5s cubic-bezier(.3,1.45,.5,1);pointer-events:none}
 .u431-sel.is-jump{transition:none}
 .u431-d{position:relative;z-index:1;justify-self:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--ux-ink);cursor:pointer;transition:color .2s var(--ux-ease),background-color .15s}
 .u431-d:hover:not(:disabled):not([aria-selected="true"]){background:color-mix(in srgb,var(--ux-ink) 7%,transparent)}

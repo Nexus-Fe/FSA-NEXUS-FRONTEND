@@ -1,0 +1,139 @@
+/* Staff screens: layout pieces on top of the NEXUS theme (tokens in theme.css). */
+
+/* Filter bars: fields share one row and wrap; buttons line up with the inputs. */
+.staff-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; min-width: 0; }
+.staff-filters > * { min-width: 0; }
+.staff-filters > .field-wrap { flex: 1 1 180px; margin: 0; }
+.staff-filters > .staff-grow { flex: 3 1 260px; }
+.staff-filters > .button { min-height: 42px; }
+.staff-filter-card { display: grid; gap: 12px; }
+.staff-filter-card.card > * { margin: 0; }
+.staff-page-actions.action-row { margin: 0; }
+.page-heading:has(.staff-page-actions) { flex-wrap: wrap; }
+.page-heading:has(.staff-page-actions) > .page-heading-copy { flex: 1 1 360px; }
+/* Labels read the same whether or not their text is wrapped in a span. */
+:is(.staff-filters, .staff-form) .field-wrap { color: var(--muted); font-size: 13px; font-weight: 600; }
+:root:root :is(.staff-filters, .staff-form) .field-wrap :is(.field, .select-field, .textarea-field) { color: var(--ink); font-size: 14px; font-weight: 400; }
+
+.staff-search { position: relative; display: flex; align-items: center; }
+.staff-search .field { width: 100%; padding-right: 40px; }
+.staff-search-clear {
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+.staff-search-clear:hover { background: var(--mist); color: var(--ink); }
+
+/* Tables keep readable columns and scroll inside .table-scroll when the screen is narrower. */
+.table-scroll > .data-table.staff-table { min-width: 640px; }
+.table-scroll > .data-table.staff-table-wide { min-width: 920px; }
+.data-table.staff-table :is(th, td) { padding: 12px 10px; }
+.data-table.staff-table td { overflow-wrap: break-word; }
+.data-table .staff-break { overflow-wrap: anywhere; }
+.data-table .staff-nowrap { white-space: nowrap; }
+.data-table .staff-end { text-align: right; }
+.data-table .staff-muted { color: var(--muted); }
+
+.staff-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.staff-link { display: inline-flex; align-items: center; gap: 4px; color: var(--info); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.staff-code {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.staff-clamp { display: -webkit-box; margin: 0; overflow: hidden; font-size: 13px; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.staff-comment { margin: 0; white-space: pre-wrap; }
+.staff-evidence { display: grid; gap: 6px; }
+
+/* Dialog bodies: long identifiers wrap instead of widening the panel. */
+.modal-panel.staff-dialog { grid-template-columns: minmax(0, 1fr); }
+.staff-dialog > * { min-width: 0; }
+.staff-dialog-meta { margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.staff-dialog-actions-end { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+
+.staff-facts { display: grid; min-width: 0; }
+.staff-facts .info-row { min-width: 0; }
+.staff-facts .info-row > * { min-width: 0; overflow-wrap: anywhere; }
+.staff-facts .info-row > :last-child { text-align: right; }
+.staff-facts .info-row > .badge { flex: none; }
+.staff-facts .info-row.staff-wrap { flex-wrap: wrap; }
+.staff-facts .info-row.staff-wrap > .state-error { flex-basis: 100%; text-align: left; }
+.staff-inline { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+
+.staff-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.staff-summary > .staff-facts { flex: 1 1 200px; }
+.staff-hero-image { display: flex; justify-content: center; }
+
+.staff-block { display: grid; gap: 6px; min-width: 0; }
+.staff-label { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; }
+.staff-quote {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+  background: var(--canvas);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.staff-record.notice { display: grid; gap: 4px; margin: 0; }
+.staff-record p { margin: 0; }
+
+/* Decision forms. */
+.staff-form { display: grid; gap: 12px; min-width: 0; }
+.staff-form > .field-wrap { margin: 0; }
+.staff-form > .action-row { margin: 0; }
+.staff-form > .notice { margin: 0; }
+.staff-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 600px) { .staff-pair { grid-template-columns: minmax(0, 1fr); } }
+.staff-section { display: grid; gap: 12px; min-width: 0; padding-top: 16px; border-top: 1px solid var(--line); }
+.staff-section :is(h2, h3) { margin: 0; font-size: 14px; }
+.staff-section p { margin: 0; }
+.staff-hint { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.staff-required { color: var(--danger); }
+.staff-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.45; cursor: pointer; }
+.staff-check input { flex: none; margin-top: 2px; accent-color: var(--ink); }
+.staff-check-danger { color: var(--danger); }
+.staff-radios { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+
+/* Detail page cards. */
+.staff-card-body { display: grid; gap: 16px; min-width: 0; }
+.staff-card-body > .action-row { margin: 0; }
+.staff-card-body > .field-wrap { margin: 0; }
+
+/* Document preview. */
+.staff-doc-frame {
+  display: grid;
+  place-items: center;
+  min-height: 360px;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+  background: var(--canvas);
+}
+.staff-doc-frame img { max-width: 100%; max-height: 62vh; object-fit: contain; }
+
+/* The inline decision and history rows of the withdrawal table. */
+.data-table tbody tr.staff-panel-row > td { background: var(--canvas); }
+.staff-panel-row h3 { margin: 0; font-size: 14px; }
+/* The panel stays inside the visible part of a table that scrolls sideways. */
+.table-scroll.staff-scroll { container-type: inline-size; }
+.staff-panel-row > td > * { position: sticky; left: 10px; max-width: min(720px, calc(100cqw - 20px)); }
+.staff-panel-row p { margin: 0; }
+.staff-panel-row .timeline li { border-left-color: var(--line); }
+.staff-panel-row .timeline li::before { background: var(--ink); }
+.staff-panel-row .timeline li:last-child { padding-bottom: 0; }

@@ -29,7 +29,7 @@
   padding: 4px 8px;
   border-radius: var(--radius-surface);
   background: var(--canvas);
-  border: 1px solid rgba(31, 32, 36, 0.09);
+  border: 1px solid var(--line);
 }
 
 .rating-picker-star {
@@ -55,12 +55,12 @@
 }
 
 .rating-picker-star:hover {
-  background: rgba(245, 158, 11, 0.12);
+  background: var(--warning-bg);
   transform: scale(1.12);
 }
 
 .rating-picker-star.is-selected {
-  color: #f59e0b;
+  color: var(--warning);
 }
 
 .rating-picker-star:has(input:focus-visible) {

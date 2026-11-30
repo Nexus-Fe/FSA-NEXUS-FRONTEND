@@ -34,15 +34,15 @@ export function CopyableId({
       style={{
         display: "inline-flex",
         alignItems: "center",
-        background: copied ? "var(--success-bg)" : "rgba(var(--primary-rgb, 25, 40, 65), 0.06)",
-        border: `1px solid ${copied ? "var(--success-line)" : "rgba(var(--primary-rgb, 25, 40, 65), 0.18)"}`,
+        background: copied ? "var(--success-bg)" : "var(--canvas)",
+        border: `1px solid ${copied ? "var(--success-line)" : "var(--line)"}`,
         padding: "2px 8px",
         borderRadius: "var(--radius-control)",
         whiteSpace: "nowrap",
         cursor: "pointer",
         fontFamily: "var(--font-mono, monospace)",
         fontSize: "12px",
-        color: copied ? "var(--success)" : "var(--primary)",
+        color: copied ? "var(--success)" : "var(--ink)",
         transition: "all 0.15s ease",
       }}
     >

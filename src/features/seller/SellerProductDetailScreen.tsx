@@ -5,6 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Badge, Card, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
 import { BackendImage } from "@/components/ui/BackendImage";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Notice } from "@/components/ui/Notice";
+import { ErrorState } from "@/components/ui/States";
 import { useSession } from "@/components/auth/SessionProvider";
 import { ROUTES } from "@/constants/routes";
 import { unwrap } from "@/lib/api/client";
@@ -18,6 +21,7 @@ import {
   type SellerProductDetail,
 } from "./services/catalog.service";
 import type { ProductSpecification } from "@/features/catalog/types/product-specification";
+import "./seller-portal.css";
 
 const maxImageBytes = 5 * 1024 * 1024;
 const imageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -88,15 +92,8 @@ function ProductDetailsForm({ product, onSaved }: { product: SellerProductDetail
         </label>
 
         <div>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 10,
-            }}
-          >
-            <strong style={{ fontSize: 13 }}>Thông số kỹ thuật (Specifications JSON)</strong>
+          <div className="seller-spec-heading">
+            <h3>Thông số kỹ thuật (Specifications JSON)</h3>
             <button
               type="button"
               className="button button-secondary button-small"
@@ -131,7 +128,7 @@ function ProductDetailsForm({ product, onSaved }: { product: SellerProductDetail
                   />
                   <button
                     type="button"
-                    className="button button-secondary button-small"
+                    className="button button-danger button-small"
                     onClick={() => setSpecRows((prev) => prev.filter((_, i) => i !== idx))}
                   >
                     Xóa
@@ -140,16 +137,16 @@ function ProductDetailsForm({ product, onSaved }: { product: SellerProductDetail
               ))}
             </div>
           ) : (
-            <p className="status-note" style={{ marginTop: 0 }}>
+            <p className="status-note seller-spec-empty">
               Chưa có thông số kỹ thuật nào. Bấm &quot;+ Thêm thông số&quot; để bổ sung.
             </p>
           )}
         </div>
 
         {error && (
-          <p className="notice" role="alert">
+          <Notice tone="danger" role="alert">
             {error}
-          </p>
+          </Notice>
         )}
         <div>
           <button className="button button-primary" disabled={busy}>
@@ -217,6 +214,8 @@ export function SellerProductDetailScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  // The delete that waits for the seller's answer in the confirmation dialog.
+  const [confirming, setConfirming] = useState<{ title: string; message: string; run: () => Promise<void> } | null>(null);
 
   const data = product.data;
   const generalImageCount = data?.images.filter((image) => !image.variantId).length ?? 0;
@@ -326,7 +325,6 @@ export function SellerProductDetailScreen() {
   }
 
   async function handleDeleteVariant(variant: ProductVariant) {
-    if (!window.confirm(`Xóa biến thể SKU "${variant.skuCode}"?`)) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -402,7 +400,6 @@ export function SellerProductDetailScreen() {
   }
 
   async function deleteProduct() {
-    if (!window.confirm("Xóa sản phẩm này? Thao tác sẽ ẩn sản phẩm và các biến thể khỏi sàn.")) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -431,7 +428,6 @@ export function SellerProductDetailScreen() {
   }
 
   async function deleteImage(imageId: string) {
-    if (!window.confirm("Xóa ảnh này khỏi sản phẩm?")) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -449,20 +445,16 @@ export function SellerProductDetailScreen() {
   return (
     <>
       <PageHeading title={data?.name ?? "Chi tiết sản phẩm"} />
-      {product.error && (
-        <p className="notice" role="alert">
-          {product.error.message}
-        </p>
-      )}
+      {product.error && <ErrorState cause={product.error} onRetry={product.reload} />}
       {error && (
-        <p className="notice" role="alert">
+        <Notice tone="danger" role="alert">
           {error}
-        </p>
+        </Notice>
       )}
       {notice && (
-        <p className="form-success" role="status">
+        <Notice tone="success" role="status">
           {notice}
-        </p>
+        </Notice>
       )}
       {!data ? (
         <Card>
@@ -473,23 +465,23 @@ export function SellerProductDetailScreen() {
           <Card className="card-pad">
             <div className="seller-product-summary">
               <div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+                <div className="seller-product-meta">
                   {(() => {
                     const badge = sellerProductStatusBadge(data.status, data.statusReason);
                     return <Badge tone={badge.tone}>{badge.label}</Badge>;
                   })()}
-                  <span style={{ fontSize: 13, color: "var(--muted)" }}>
+                  <span>
                     Danh mục: <strong>{data.categoryName ?? data.categoryId}</strong>
                   </span>
                 </div>
                 {(data.rejectionReason || data.statusReason) && (
-                  <p className="notice" role="status" style={{ margin: "6px 0" }}>
+                  <Notice tone="warning" role="status">
                     Lý do trạng thái: <strong>{data.rejectionReason || data.statusReason}</strong>
-                  </p>
+                  </Notice>
                 )}
-                <p style={{ margin: 0, fontSize: 12, color: "var(--muted)" }}>Mã sản phẩm: {data.productId}</p>
+                <p className="seller-product-code">Mã sản phẩm: {data.productId}</p>
               </div>
-              <div className="action-row" style={{ margin: 0 }}>
+              <div className="action-row">
                 <Link
                   className="button button-secondary"
                   href={`${ROUTES.seller.editProduct(data.productId)}?fromPage=${typeof window !== "undefined" ? sessionStorage.getItem("seller_products_last_page") || "1" : "1"}`}
@@ -525,9 +517,9 @@ export function SellerProductDetailScreen() {
                 )}
                 <button
                   type="button"
-                  className="button button-secondary"
+                  className="button button-danger"
                   disabled={busy}
-                  onClick={() => void deleteProduct()}
+                  onClick={() => setConfirming({ title: "Xóa sản phẩm", message: "Xóa sản phẩm này? Thao tác sẽ ẩn sản phẩm và các biến thể khỏi sàn.", run: deleteProduct })}
                 >
                   Xóa sản phẩm
                 </button>
@@ -573,7 +565,6 @@ export function SellerProductDetailScreen() {
                           {isEditing ? (
                             <input
                               className="field"
-                              style={{ minWidth: 140 }}
                               value={editVariantName}
                               onChange={(e) => setEditVariantName(e.target.value)}
                             />
@@ -626,7 +617,7 @@ export function SellerProductDetailScreen() {
                           ) : variant.inventoryInitState === "Pending" ? (
                             <span className="seller-inventory-init" role="status">Đang khởi tạo kho…</span>
                           ) : (
-                            <span style={{ color: "var(--muted)", fontSize: 12 }}>Đang đồng bộ…</span>
+                            <span className="seller-product-pending">Đang đồng bộ…</span>
                           )}
                         </td>
                         <td>
@@ -676,9 +667,9 @@ export function SellerProductDetailScreen() {
                                 {data.variants.length > 1 && !variant.hasOrder && (
                                   <button
                                     type="button"
-                                    className="button button-secondary button-small"
+                                    className="button button-danger button-small"
                                     disabled={busy}
-                                    onClick={() => void handleDeleteVariant(variant)}
+                                    onClick={() => setConfirming({ title: "Xóa biến thể", message: `Xóa biến thể SKU "${variant.skuCode}"?`, run: () => handleDeleteVariant(variant) })}
                                   >
                                     Xóa
                                   </button>
@@ -792,9 +783,9 @@ export function SellerProductDetailScreen() {
                   )}
                   <button
                     type="button"
-                    className="button button-secondary button-small"
+                    className="button button-danger button-small"
                     disabled={busy || (data.status.toUpperCase() === "ACTIVE" && data.images.length === 1)}
-                    onClick={() => void deleteImage(image.id)}
+                    onClick={() => setConfirming({ title: "Xóa ảnh", message: "Xóa ảnh này khỏi sản phẩm?", run: () => deleteImage(image.id) })}
                   >
                     Xóa ảnh
                   </button>
@@ -856,9 +847,9 @@ export function SellerProductDetailScreen() {
               </p>
             )}
             {inventoryBroken.length > 0 && (
-              <p className="notice" role="alert">
+              <Notice tone="danger" role="alert">
                 Chưa tạo được kho cho {inventoryBroken.map((variant) => variant.skuCode).join(", ")} sau nhiều lần thử. Kiểm tra kho của bạn đang hoạt động rồi liên hệ hỗ trợ.
-              </p>
+              </Notice>
             )}
             <div className="seller-product-status-actions">
               <button
@@ -887,6 +878,21 @@ export function SellerProductDetailScreen() {
           </Card>
         </div>
       )}
+      <ConfirmDialog
+        open={confirming !== null}
+        title={confirming?.title ?? ""}
+        confirmLabel="Xóa"
+        cancelLabel="Hủy"
+        tone="danger"
+        onClose={() => setConfirming(null)}
+        onConfirm={() => {
+          const action = confirming;
+          setConfirming(null);
+          void action?.run();
+        }}
+      >
+        <p>{confirming?.message}</p>
+      </ConfirmDialog>
     </>
   );
 }

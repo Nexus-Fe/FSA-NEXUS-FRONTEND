@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { formatMoney } from "@/lib/presentation";
 import { findPreviewDraft, previewVouchers, savePreviewVoucher, useSavedPreviewVouchers } from "./preview-vouchers";
+import "./coupons.css";
 
 export function CheckoutVoucherPreview({ itemsAmount, shippingFee }: { itemsAmount: number; shippingFee: number | null }) {
   const savedCodes = useSavedPreviewVouchers();

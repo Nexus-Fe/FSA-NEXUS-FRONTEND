@@ -4,8 +4,11 @@ import { useMemo, useState, type FormEvent } from "react";
 import { ThumbnailBox } from "@/components/ui/BackendImage";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
+import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
 import { AdminPagination, Badge, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { TableSkeleton } from "@/components/ui/Skeleton";
+import { ErrorState } from "@/components/ui/States";
 import { ApiError } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { describeError, formatError } from "@/lib/errors/error-messages";
@@ -16,6 +19,7 @@ import {
   type ProductReportAction,
   type ProductReportItem,
 } from "./services/product-reports.service";
+import "./staff.css";
 
 const FINALIZED_REPORT_STATUSES = new Set(["RESOLVED", "DISMISSED"]);
 const isReportFinalized = (status: string) => FINALIZED_REPORT_STATUSES.has(status.toUpperCase());
@@ -133,14 +137,14 @@ export function StaffProductReportsScreen() {
   const pageSize = pagination?.pageSize ?? 20;
 
   return (
-    <>
+    <div className="page-stack">
       <PageHeading
         overline="Nghiệp vụ Staff"
         title="Báo cáo sản phẩm"
         description="Kiểm tra bằng chứng vi phạm, ảnh sản phẩm và đưa ra quyết định xử lý."
       />
 
-      <Card className="card-pad" style={{ display: "grid", gap: "12px" }}>
+      <Card className="card-pad staff-filter-card">
         <FluidChoiceBar
           mode="filter"
           ariaLabel="Lọc theo trạng thái báo cáo"
@@ -151,8 +155,8 @@ export function StaffProductReportsScreen() {
             setPage(1);
           }}
         />
-        <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "flex-end" }}>
-          <label className="field-wrap" style={{ margin: 0, flex: "1 1 260px" }}>
+        <div className="staff-filters">
+          <label className="field-wrap staff-grow">
             <span>Tìm nhanh</span>
             <input
               className="field"
@@ -161,7 +165,7 @@ export function StaffProductReportsScreen() {
               onChange={(e) => setKeyword(e.target.value)}
             />
           </label>
-          <label className="field-wrap" style={{ margin: 0, flex: "0 1 220px", minWidth: 180 }}>
+          <label className="field-wrap">
             <span>Lý do vi phạm</span>
             <select
               className="select-field"
@@ -181,7 +185,6 @@ export function StaffProductReportsScreen() {
           <button
             type="button"
             className="button button-secondary"
-            style={{ width: "auto", whiteSpace: "nowrap" }}
             onClick={() => {
               setStatus("");
               setReasonFilter("");
@@ -195,23 +198,21 @@ export function StaffProductReportsScreen() {
       </Card>
 
       {notice && (
-        <p className="form-success" role="status">
+        <Notice tone="success" role="status">
           {notice}
-        </p>
+        </Notice>
       )}
 
       <Card>
         {reports.error && (
-          <p className="notice" role="alert">
-            {reports.error.message} Cần kiểm tra định tuyến Gateway cho CatalogService.
-          </p>
+          <ErrorState cause={reports.error} operation="read" onRetry={reports.reload} title="Cần kiểm tra định tuyến Gateway cho CatalogService." />
         )}
 
         {reports.loading && !reports.data ? (
           <TableSkeleton rows={5} cols={6} label="Đang tải báo cáo sản phẩm…" />
         ) : items.length ? (
           <div className="table-scroll">
-            <table className="data-table" style={{ width: "100%" }}>
+            <table className="data-table staff-table staff-table-wide">
               <thead>
                 <tr>
                   <th style={{ width: 64 }}>Ảnh</th>
@@ -221,7 +222,7 @@ export function StaffProductReportsScreen() {
                   <th>Bằng chứng</th>
                   <th>Trạng thái</th>
                   <th>Thời gian</th>
-                  <th style={{ textAlign: "right" }}>Thao tác</th>
+                  <th className="staff-end">Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -239,33 +240,23 @@ export function StaffProductReportsScreen() {
                       <td>
                         <ThumbnailBox src={thumb} alt={report.productName} />
                       </td>
-                      <td style={{ minWidth: 180, maxWidth: 260 }}>
-                        <strong style={{ display: "block", lineHeight: 1.35 }}><TruncatedText text={report.productName} label="Tên sản phẩm" maxWidth={220} /></strong>
-                        <small className="mono" style={{ color: "var(--muted)" }}>
+                      <td style={{ minWidth: 160, maxWidth: 220 }}>
+                        <strong style={{ display: "block", lineHeight: 1.35 }}><TruncatedText text={report.productName} label="Tên sản phẩm" maxWidth={160} /></strong>
+                        <small className="mono staff-muted">
                           {report.productId.slice(0, 8)}…
                         </small>
                       </td>
                       <td>
                         <Badge tone="slate">{reasonLabel(report.reason)}</Badge>
                       </td>
-                      <td style={{ maxWidth: 260 }}>
-                        <p
-                          style={{
-                            margin: 0,
-                            fontSize: 13,
-                            lineHeight: 1.4,
-                            display: "-webkit-box",
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
-                          }}
-                        >
-                          <TruncatedText text={report.description} label="Mô tả báo cáo" maxWidth={240} />
+                      <td style={{ maxWidth: 200 }}>
+                        <p className="staff-clamp">
+                          <TruncatedText text={report.description} label="Mô tả báo cáo" maxWidth={150} />
                         </p>
                       </td>
                       <td onClick={(e) => e.stopPropagation()}>
                         {evidenceCount > 0 && (
-                          <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 4 }}>
+                          <div className="staff-sub">
                             {evidenceCount} ảnh
                           </div>
                         )}
@@ -278,13 +269,13 @@ export function StaffProductReportsScreen() {
                       <td>
                         <Badge tone={semanticStatusTone(report.status)}>{statusLabel(REPORT_STATUS, report.status)}</Badge>
                       </td>
-                      <td style={{ fontSize: 12, color: "var(--muted)", whiteSpace: "nowrap" }}>
+                      <td className="staff-muted">
                         {formatDate(report.createdAt)}
                       </td>
-                      <td style={{ textAlign: "right" }} onClick={(e) => e.stopPropagation()}>
+                      <td className="staff-end" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
-                          className={`button button-small ${finalized ? "button-secondary" : "button-primary"}`}
+                          className="button button-secondary button-small"
                           onClick={() => openModal(report)}
                         >
                           {finalized ? "Xem chi tiết" : "Xử lý"}
@@ -314,170 +305,124 @@ export function StaffProductReportsScreen() {
       </Card>
 
       {selected && (
-        <div
-          className="admin-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="product-report-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !busy) setSelected(null);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !busy) setSelected(null);
-          }}
-        >
-          <section className="admin-modal" style={{ maxWidth: "680px" }}>
-            <div className="admin-modal-heading">
-              <div>
-                <h2 id="product-report-modal-title">{selected.productName}</h2>
-                <p className="admin-modal-desc">
-                  Mã báo cáo: <code>{selected.id}</code> · Mã SP: <code>{selected.productId}</code>
-                </p>
-              </div>
+        <Modal
+          open
+          size="md"
+          panelClassName="staff-dialog"
+          title={selected.productName}
+          busy={busy}
+          onClose={() => setSelected(null)}
+          footer={
+            <>
               <button
+                className="button button-secondary"
                 type="button"
-                className="admin-modal-close-btn"
-                aria-label="Đóng"
                 disabled={busy}
                 onClick={() => setSelected(null)}
               >
-                ✕
+                Đóng
               </button>
-            </div>
-
-            <div style={{ display: "grid", gap: "14px", marginBottom: "16px" }}>
-              <div style={{ display: "flex", gap: "14px", alignItems: "center", flexWrap: "wrap" }}>
-                <ThumbnailBox
-                  src={resolveImageUrl(selected.productPrimaryImageUrl ?? null)}
-                  alt={selected.productName}
-                  size={72}
-                />
-                <div style={{ flex: 1, minWidth: 200 }}>
-                  <div className="info-row">
-                    <span>Trạng thái</span>
-                    <Badge tone={semanticStatusTone(selected.status)}>{statusLabel(REPORT_STATUS, selected.status)}</Badge>
-                  </div>
-                  <div className="info-row">
-                    <span>Lý do vi phạm</span>
-                    <strong>{reasonLabel(selected.reason)}</strong>
-                  </div>
-                  <div className="info-row">
-                    <span>Ngày gửi</span>
-                    <span>{formatDate(selected.createdAt)}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600 }}>
-                  Mô tả chi tiết từ người báo cáo
-                </span>
-                <p
-                  style={{
-                    margin: "6px 0 0",
-                    padding: "10px 12px",
-                    background: "var(--canvas)",
-                    border: "1px solid var(--line)",
-                    borderRadius: "8px",
-                    fontSize: "14px",
-                    lineHeight: 1.5,
-                  }}
+              {!isReportFinalized(selected.status) && (
+                <button
+                  className={`button ${action === "BAN_PRODUCT" ? "button-danger" : "button-primary"}`}
+                  type="submit"
+                  form="product-report-decision"
+                  disabled={busy || note.trim().length < 5}
                 >
-                  {selected.description}
-                </p>
-              </div>
-
-              <div>
-                <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600, display: "block", marginBottom: "6px" }}>
-                  Ảnh bằng chứng ({selected.evidenceImages?.length ?? 0})
-                </span>
-                <EvidenceThumbnailGrid
-                  urls={selected.evidenceImages}
-                  size={84}
-                  title={`Bằng chứng: ${selected.productName}`}
-                />
-              </div>
-
-              {selected.resolutionNote && (
-                <div
-                  style={{
-                    padding: "12px",
-                    background: "#f0fdf4",
-                    borderRadius: "8px",
-                    border: "1px solid #bbf7d0",
-                  }}
-                >
-                  <strong style={{ display: "block", color: "#166534", fontSize: "13px", marginBottom: "4px" }}>
-                    Kết quả xử lý {selected.reviewedAt ? `(${formatDate(selected.reviewedAt)})` : ""}
-                  </strong>
-                  <p style={{ margin: 0, fontSize: "13px", color: "#15803d" }}>{selected.resolutionNote}</p>
-                </div>
-              )}
-            </div>
-
-            {error && (
-              <p className="notice" role="alert">
-                {error}
-              </p>
-            )}
-
-            {!isReportFinalized(selected.status) ? (
-              <form onSubmit={handleDecide} style={{ display: "grid", gap: "12px" }}>
-                <label className="field-wrap" style={{ margin: 0 }}>
-                  <span>Quyết định kiểm duyệt</span>
-                  <select
-                    className="select-field"
-                    value={action}
-                    disabled={busy}
-                    onChange={(e) => setAction(e.target.value as ProductReportAction)}
-                  >
-                    <option value="INVESTIGATE">Tiếp tục xem xét</option>
-                    <option value="DISMISS">Bác báo cáo</option>
-                    <option value="BAN_PRODUCT">Cấm bán sản phẩm</option>
-                  </select>
-                </label>
-                <label className="field-wrap" style={{ margin: 0 }}>
-                  <span>Lý do xử lý (tối thiểu 5 ký tự)</span>
-                  <textarea
-                    className="textarea-field"
-                    rows={3}
-                    minLength={5}
-                    maxLength={2000}
-                    required
-                    disabled={busy}
-                    placeholder="Nhập ghi chú xử lý cho báo cáo này..."
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                  />
-                </label>
-                <div className="action-row" style={{ marginTop: 4 }}>
-                  <button
-                    className="button button-primary"
-                    type="submit"
-                    disabled={busy || note.trim().length < 5}
-                  >
-                    {busy ? "Đang xử lý…" : "Lưu quyết định"}
-                  </button>
-                  <button
-                    className="button button-secondary"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setSelected(null)}
-                  >
-                    Đóng
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <div className="action-row">
-                <button className="button button-secondary" type="button" onClick={() => setSelected(null)}>
-                  Đóng
+                  {busy ? "Đang xử lý…" : "Lưu quyết định"}
                 </button>
+              )}
+            </>
+          }
+        >
+          <p className="staff-dialog-meta">
+            Mã báo cáo: <code>{selected.id}</code> · Mã SP: <code>{selected.productId}</code>
+          </p>
+
+          <div className="staff-summary">
+            <ThumbnailBox
+              src={resolveImageUrl(selected.productPrimaryImageUrl ?? null)}
+              alt={selected.productName}
+              size={72}
+            />
+            <div className="staff-facts">
+              <div className="info-row">
+                <span>Trạng thái</span>
+                <Badge tone={semanticStatusTone(selected.status)}>{statusLabel(REPORT_STATUS, selected.status)}</Badge>
               </div>
-            )}
-          </section>
-        </div>
+              <div className="info-row">
+                <span>Lý do vi phạm</span>
+                <strong>{reasonLabel(selected.reason)}</strong>
+              </div>
+              <div className="info-row">
+                <span>Ngày gửi</span>
+                <span>{formatDate(selected.createdAt)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="staff-block">
+            <span className="staff-label">Mô tả chi tiết từ người báo cáo</span>
+            <p className="staff-quote">{selected.description}</p>
+          </div>
+
+          <div className="staff-block">
+            <span className="staff-label">Ảnh bằng chứng ({selected.evidenceImages?.length ?? 0})</span>
+            <EvidenceThumbnailGrid
+              urls={selected.evidenceImages}
+              size={84}
+              title={`Bằng chứng: ${selected.productName}`}
+            />
+          </div>
+
+          {selected.resolutionNote && (
+            <Notice as="div" tone="success" className="staff-record">
+              <strong>
+                Kết quả xử lý {selected.reviewedAt ? `(${formatDate(selected.reviewedAt)})` : ""}
+              </strong>
+              <p>{selected.resolutionNote}</p>
+            </Notice>
+          )}
+
+          {error && (
+            <Notice tone="danger" role="alert">
+              {error}
+            </Notice>
+          )}
+
+          {!isReportFinalized(selected.status) && (
+            <form id="product-report-decision" onSubmit={handleDecide} className="staff-form staff-section">
+              <label className="field-wrap">
+                <span>Quyết định kiểm duyệt</span>
+                <select
+                  className="select-field"
+                  value={action}
+                  disabled={busy}
+                  onChange={(e) => setAction(e.target.value as ProductReportAction)}
+                >
+                  <option value="INVESTIGATE">Tiếp tục xem xét</option>
+                  <option value="DISMISS">Bác báo cáo</option>
+                  <option value="BAN_PRODUCT">Cấm bán sản phẩm</option>
+                </select>
+              </label>
+              <label className="field-wrap">
+                <span>Lý do xử lý (tối thiểu 5 ký tự)</span>
+                <textarea
+                  className="textarea-field"
+                  rows={3}
+                  minLength={5}
+                  maxLength={2000}
+                  required
+                  disabled={busy}
+                  placeholder="Nhập ghi chú xử lý cho báo cáo này..."
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+              </label>
+            </form>
+          )}
+        </Modal>
       )}
-    </>
+    </div>
   );
 }

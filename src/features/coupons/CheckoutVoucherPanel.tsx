@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { useFeature } from "@/lib/features/FeatureProvider";
 import { formatMoney } from "@/lib/presentation";
+import { Notice } from "@/components/ui/Notice";
 import { LoadingState } from "@/components/ui/States";
 import { discountService, type AvailableVoucher } from "./services/discount.service";
 import { validateVoucherCombination, type VoucherCalcInput, type VoucherCartItemInput } from "./voucher-calculator";
@@ -179,7 +180,7 @@ function PanelContent({
       {available.loading ? (
         <LoadingState rows={2} label="Đang tìm mã phù hợp…" />
       ) : available.error ? (
-        <p role="alert">{describeVoucherFailure(available.error)}</p>
+        <Notice tone="danger" role="alert">{describeVoucherFailure(available.error)}</Notice>
       ) : vouchers.length === 0 ? (
         <p>Chưa có mã dành cho giỏ hàng này.</p>
       ) : (

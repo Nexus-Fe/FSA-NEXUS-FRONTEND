@@ -4,7 +4,9 @@ import { Notice } from "@/components/ui/Notice";
 import { useEffect, useState, type FormEvent } from "react";
 import { Badge, Card, NoData, PageHeading, SectionHeading } from "@/components/ui/Primitives";
 import { DatePicker } from "@/components/ui/DatePicker";
+import { Modal } from "@/components/ui/Modal";
 import { formatMoney } from "@/lib/presentation";
+import "./coupons.css";
 
 type LocalCouponDraft = {
   id: string;
@@ -146,9 +148,9 @@ export function CouponDraftScreen({ scope }: { scope: "admin" | "seller" }) {
       <Notice className="coupon-preview-note" role="note">Bản xem trước giao diện: mã chỉ lưu trong phiên trình duyệt này, chưa phát hành và chưa làm giảm giá đơn hàng thật.</Notice>
 
       {notice && (
-        <p role="status" className="form-success">
+        <Notice tone="success" role="status">
           {notice}
-        </p>
+        </Notice>
       )}
 
       <SectionHeading
@@ -158,7 +160,7 @@ export function CouponDraftScreen({ scope }: { scope: "admin" | "seller" }) {
 
       <Card>
         <div className="toolbar">
-          <label className="field-wrap" style={{ flex: 1, maxWidth: 360 }}>
+          <label className="field-wrap coupon-search">
             Tìm theo mã code hoặc mô tả
             <input
               className="field"
@@ -172,16 +174,16 @@ export function CouponDraftScreen({ scope }: { scope: "admin" | "seller" }) {
 
         {filtered.length > 0 ? (
           <div className="table-scroll">
-            <table className="data-table" style={{ width: "100%", tableLayout: "fixed" }}>
+            <table className="data-table coupon-draft-table">
               <thead>
                 <tr>
-                  <th style={{ width: "16%" }}>Mã giảm giá</th>
-                  <th style={{ width: "16%" }}>Loại ưu đãi</th>
-                  <th style={{ width: "14%" }}>Đơn tối thiểu</th>
-                  <th style={{ width: "13%" }}>Giới hạn lượt</th>
-                  <th style={{ width: "15%" }}>Hạn sử dụng</th>
-                  <th style={{ width: "10%" }}>Trạng thái</th>
-                  <th style={{ width: "16%", minWidth: "220px", textAlign: "right" }}>Thao tác</th>
+                  <th>Mã giảm giá</th>
+                  <th>Loại ưu đãi</th>
+                  <th>Đơn tối thiểu</th>
+                  <th>Giới hạn lượt</th>
+                  <th>Hạn sử dụng</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -189,7 +191,7 @@ export function CouponDraftScreen({ scope }: { scope: "admin" | "seller" }) {
                   <tr key={item.id}>
                     <td>
                       <code>{item.code}</code>
-                      <small style={{ display: "block", color: "var(--muted)" }}>
+                      <small>
                         {item.description}
                       </small>
                     </td>
@@ -208,17 +210,8 @@ export function CouponDraftScreen({ scope }: { scope: "admin" | "seller" }) {
                         {item.isActive ? "Bản nháp" : "Tạm tắt"}
                       </Badge>
                     </td>
-                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                      <div
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "flex-end",
-                          gap: "8px",
-                          flexWrap: "nowrap",
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                      >
+                    <td>
+                      <div className="coupon-draft-actions" onClick={(e) => e.stopPropagation()}>
                         <button type="button" className="button button-secondary button-small" onClick={() => openEdit(item)}>Sửa</button>
                         <button
                           type="button"
@@ -232,7 +225,7 @@ export function CouponDraftScreen({ scope }: { scope: "admin" | "seller" }) {
                         </button>
                         <button
                           type="button"
-                          className="button button-secondary button-small"
+                          className="button button-danger button-small"
                           onClick={(e) => {
                             e.stopPropagation();
                             removeDraft(item.id);
@@ -252,151 +245,113 @@ export function CouponDraftScreen({ scope }: { scope: "admin" | "seller" }) {
         )}
       </Card>
 
-      {modalOpen && (
-        <div
-          className="admin-modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModalOpen(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setModalOpen(false);
-          }}
-        >
-          <section
-            className="admin-modal-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="coupon-modal-title"
-          >
-            <div className="admin-modal-heading">
-              <div>
-                <h2 id="coupon-modal-title">{editingId ? "Sửa bản nháp" : "Tạo mã giảm giá mới"}</h2>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--muted)" }}>
-                  {isSeller ? "Thiết lập mã dành cho gian hàng của bạn." : "Thiết lập mã và điều kiện áp dụng toàn sàn."}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="admin-modal-close-btn"
-                onClick={() => setModalOpen(false)}
-                aria-label="Đóng popup"
+      <Modal open={modalOpen} title={editingId ? "Sửa bản nháp" : "Tạo mã giảm giá mới"} onClose={() => setModalOpen(false)}>
+        <p className="coupon-dialog-hint">
+          {isSeller ? "Thiết lập mã dành cho gian hàng của bạn." : "Thiết lập mã và điều kiện áp dụng toàn sàn."}
+        </p>
+
+        <form className="auth-fields" onSubmit={handleCreateDraft}>
+          {formError && <Notice tone="danger" role="alert">{formError}</Notice>}
+          <div className="form-grid">
+            <label className="field-wrap">
+              Mã Coupon (Code) <span className="coupon-required">*</span>
+              <input
+                className="field"
+                required
+                maxLength={32}
+                placeholder="Ví dụ: NEXUSVIP50"
+                value={form.code}
+                onChange={(e) => setForm((prev) => ({ ...prev, code: e.target.value }))}
+              />
+            </label>
+
+            <label className="field-wrap">
+              Loại giảm giá
+              <select
+                className="select-field"
+                value={form.discountType}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    discountType: e.target.value as "PERCENTAGE" | "FIXED_AMOUNT",
+                  }))
+                }
               >
-                ✕
-              </button>
-            </div>
+                <option value="PERCENTAGE">Theo phần trăm (%)</option>
+                <option value="FIXED_AMOUNT">Số tiền cố định (VNĐ)</option>
+              </select>
+            </label>
 
-            <form className="auth-fields" onSubmit={handleCreateDraft}>
-              {formError && <p className="checkout-field-error" role="alert">{formError}</p>}
-              <div className="form-grid">
-                <label className="field-wrap">
-                  Mã Coupon (Code) <span style={{ color: "var(--red)" }}>*</span>
-                  <input
-                    className="field"
-                    required
-                    maxLength={32}
-                    placeholder="Ví dụ: NEXUSVIP50"
-                    value={form.code}
-                    onChange={(e) => setForm((prev) => ({ ...prev, code: e.target.value }))}
-                  />
-                </label>
+            <label className="field-wrap">
+              Giá trị giảm {form.discountType === "PERCENTAGE" ? "(%)" : "(VNĐ)"}{" "}
+              <span className="coupon-required">*</span>
+              <input
+                className="field"
+                type="number"
+                min="1"
+                max={form.discountType === "PERCENTAGE" ? "100" : undefined}
+                required
+                value={form.discountValue}
+                onChange={(e) => setForm((prev) => ({ ...prev, discountValue: e.target.value }))}
+              />
+            </label>
 
-                <label className="field-wrap">
-                  Loại giảm giá
-                  <select
-                    className="select-field"
-                    value={form.discountType}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        discountType: e.target.value as "PERCENTAGE" | "FIXED_AMOUNT",
-                      }))
-                    }
-                  >
-                    <option value="PERCENTAGE">Theo phần trăm (%)</option>
-                    <option value="FIXED_AMOUNT">Số tiền cố định (VNĐ)</option>
-                  </select>
-                </label>
+            <label className="field-wrap">
+              Giá trị đơn hàng tối thiểu (VNĐ)
+              <input
+                className="field"
+                type="number"
+                min="0"
+                required
+                value={form.minOrderAmount}
+                onChange={(e) => setForm((prev) => ({ ...prev, minOrderAmount: e.target.value }))}
+              />
+            </label>
 
-                <label className="field-wrap">
-                  Giá trị giảm {form.discountType === "PERCENTAGE" ? "(%)" : "(VNĐ)"}{" "}
-                  <span style={{ color: "var(--red)" }}>*</span>
-                  <input
-                    className="field"
-                    type="number"
-                    min="1"
-                    max={form.discountType === "PERCENTAGE" ? "100" : undefined}
-                    required
-                    value={form.discountValue}
-                    onChange={(e) => setForm((prev) => ({ ...prev, discountValue: e.target.value }))}
-                  />
-                </label>
+            <label className="field-wrap">
+              Giới hạn lượt sử dụng
+              <input className="field" type="number" min="1" required value={form.maxUsage} onChange={(e) => setForm((prev) => ({ ...prev, maxUsage: e.target.value }))} />
+            </label>
 
-                <label className="field-wrap">
-                  Giá trị đơn hàng tối thiểu (VNĐ)
-                  <input
-                    className="field"
-                    type="number"
-                    min="0"
-                    required
-                    value={form.minOrderAmount}
-                    onChange={(e) => setForm((prev) => ({ ...prev, minOrderAmount: e.target.value }))}
-                  />
-                </label>
+            <label className="field-wrap">
+              Mức giảm tối đa (VNĐ)
+              <input className="field" type="number" min="0" required value={form.maxDiscountAmount} onChange={(e) => setForm((prev) => ({ ...prev, maxDiscountAmount: e.target.value }))} />
+            </label>
 
-                <label className="field-wrap">
-                  Giới hạn lượt sử dụng
-                  <input className="field" type="number" min="1" required value={form.maxUsage} onChange={(e) => setForm((prev) => ({ ...prev, maxUsage: e.target.value }))} />
-                </label>
+            <label className="field-wrap">
+              Ngày hết hạn
+              <DatePicker
+                value={form.expiresAt}
+                placeholder="Chọn ngày hết hạn"
+                onChange={(next) => setForm((prev) => ({ ...prev, expiresAt: next }))}
+              />
+            </label>
+          </div>
 
-                <label className="field-wrap">
-                  Mức giảm tối đa (VNĐ)
-                  <input className="field" type="number" min="0" required value={form.maxDiscountAmount} onChange={(e) => setForm((prev) => ({ ...prev, maxDiscountAmount: e.target.value }))} />
-                </label>
+          <label className="field-wrap">
+            Mô tả chương trình
+            <textarea
+              className="textarea-field"
+              value={form.description}
+              onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
+              placeholder="Ghi chú phạm vi áp dụng của mã giảm giá..."
+            />
+          </label>
 
-                <label className="field-wrap">
-                  Ngày hết hạn
-                  <DatePicker
-                    value={form.expiresAt}
-                    placeholder="Chọn ngày hết hạn"
-                    onChange={(next) => setForm((prev) => ({ ...prev, expiresAt: next }))}
-                  />
-                </label>
-              </div>
-
-              <label className="field-wrap">
-                Mô tả chương trình
-                <textarea
-                  className="textarea-field"
-                  value={form.description}
-                  onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
-                  placeholder="Ghi chú phạm vi áp dụng của mã giảm giá..."
-                />
-              </label>
-
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: "10px",
-                  borderTop: "1px solid var(--line)",
-                  paddingTop: "16px",
-                }}
-              >
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  onClick={() => setModalOpen(false)}
-                >
-                  Hủy
-                </button>
-                <button type="submit" className="button button-primary" disabled={!form.code.trim()}>
-                  {editingId ? "Lưu thay đổi" : "Lưu bản nháp"}
-                </button>
-              </div>
-            </form>
-          </section>
-        </div>
-      )}
+          <div className="voucher-dialog-actions">
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => setModalOpen(false)}
+            >
+              Hủy
+            </button>
+            <button type="submit" className="button button-primary" disabled={!form.code.trim()}>
+              {editingId ? "Lưu thay đổi" : "Lưu bản nháp"}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </>
   );
 }

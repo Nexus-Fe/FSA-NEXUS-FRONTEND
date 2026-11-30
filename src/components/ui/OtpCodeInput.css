@@ -1,13 +1,13 @@
 ﻿/* Lucian UX/UI Prompt #406 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#406 */
 .u406{
-  --ux-accent:var(--primary,var(--primary));
+  --ux-accent:var(--ink);
   --ux-accent-soft:color-mix(in srgb,var(--primary,var(--primary)) 14%,transparent);
-  --ux-surface:#FFFFFF;
-  --ux-ink:var(--ink,var(--ink));
+  --ux-surface:var(--surface);
+  --ux-ink:var(--ink);
   --ux-ink-3:var(--subtle);
-  --ux-line-2:rgba(var(--primary-rgb,110,30,43),.22);
-  --ux-mint:#119C72;
-  --ux-danger:#D93A55;
+  --ux-line-2:var(--control-border);
+  --ux-mint:var(--success);
+  --ux-danger:var(--danger);
   --ux-ease:cubic-bezier(.2,.8,.2,1);
   --ux-spring:cubic-bezier(.34,1.45,.64,1);
   position:relative;display:grid;place-items:center;width:100%;padding:6px 0;
@@ -32,7 +32,7 @@
 .u406-row.is-merge .u406-g{opacity:0;transition:opacity .15s}
 .u406-ck{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;opacity:0;transform:scale(.2);pointer-events:none;transition:transform .6s var(--ux-spring) .18s,opacity .2s .18s}
 .u406-ck circle{fill:var(--ux-mint)}
-.u406-ck path{fill:none;stroke:#FFFFFF;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:32;stroke-dashoffset:32;transition:stroke-dashoffset .45s var(--ux-ease) .45s}
+.u406-ck path{fill:none;stroke:var(--surface);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:32;stroke-dashoffset:32;transition:stroke-dashoffset .45s var(--ux-ease) .45s}
 .u406-row.is-merge+.u406-ck{opacity:1;transform:none}
 .u406-row.is-merge+.u406-ck path{stroke-dashoffset:0}
 .u406-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

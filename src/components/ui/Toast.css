@@ -21,7 +21,7 @@
   background: var(--surface, #ffffff);
   color: var(--ink, var(--ink));
   border: 1px solid var(--line, var(--line));
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+  box-shadow: var(--shadow-overlay);
   font-size: 14px;
   line-height: 1.4;
   animation: toast-slide-in 0.18s ease-out;

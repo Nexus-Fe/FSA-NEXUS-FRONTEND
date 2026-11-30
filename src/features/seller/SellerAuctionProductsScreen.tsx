@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { catalogService, type SellerAuctionProductItem } from "../catalog/services/catalog.service";
+import "./seller-portal.css";
 
 function auctionProductStatus(status?: string): { label: string; tone: "green" | "amber" | "slate" | "red" } {
   switch (status?.toUpperCase()) {
@@ -130,34 +131,19 @@ export function SellerAuctionProductsScreen() {
       />
 
       <Card className="seller-products-list">
-        <div
-          className="toolbar seller-products-search"
-          style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}
-        >
-          <div style={{ position: "relative", flex: 1, minWidth: "220px", display: "flex", alignItems: "center" }}>
+        <div className="toolbar seller-products-search seller-ap-toolbar">
+          <div className="seller-ap-search">
             <input
-              className="field"
+              className={`field${q ? " has-clear" : ""}`}
               placeholder="Tìm theo tên sản phẩm, thương hiệu..."
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              style={{ width: "100%", paddingRight: q ? 32 : undefined }}
             />
             {q && (
               <button
                 type="button"
                 onClick={handleClear}
-                style={{
-                  position: "absolute",
-                  right: 8,
-                  background: "transparent",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--muted)",
-                  padding: "4px 8px",
-                  display: "flex",
-                  alignItems: "center",
-                  fontSize: 14,
-                }}
+                className="seller-ap-clear"
                 aria-label="Xóa từ khóa tìm kiếm"
               >
                 ✕
@@ -165,12 +151,12 @@ export function SellerAuctionProductsScreen() {
             )}
           </div>
 
-          <div style={{ minWidth: "180px" }}>
+          <div className="seller-ap-status">
             <select
               className="select-field"
               value={statusFilter}
               onChange={(e) => handleStatusChange(e.target.value)}
-              style={{ width: "100%" }}
+              aria-label="Trạng thái"
             >
               <option value="">Tất cả trạng thái</option>
               <option value="Active">Đã duyệt (Sẵn sàng tạo phiên)</option>
@@ -197,13 +183,13 @@ export function SellerAuctionProductsScreen() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th style={{ width: 64 }}>Ảnh</th>
+                    <th className="seller-ap-image-column">Ảnh</th>
                     <th>Tên sản phẩm</th>
                     <th>Mã SKU</th>
                     <th>Thương hiệu</th>
                     <th>Trạng thái</th>
                     <th>Ngày tạo</th>
-                    <th style={{ textAlign: "right" }}>Thao tác</th>
+                    <th>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -219,21 +205,10 @@ export function SellerAuctionProductsScreen() {
                             <img
                               src={item.primaryImageUrl}
                               alt={item.name}
-                              style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 6 }}
+                              className="seller-ap-thumb"
                             />
                           ) : (
-                            <div
-                              style={{
-                                width: 44,
-                                height: 44,
-                                background: "var(--surface-muted, #f3f4f6)",
-                                borderRadius: 6,
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                color: "var(--muted, #9ca3af)",
-                              }}
-                            >
+                            <div className="seller-ap-thumb">
                               <Icon name="package" size={20} />
                             </div>
                           )}
@@ -241,13 +216,13 @@ export function SellerAuctionProductsScreen() {
                         <td>
                           <Link
                             href={ROUTES.seller.auctionProduct(item.productId)}
-                            style={{ fontWeight: 600, color: "var(--primary)" }}
+                            className="seller-ap-name"
                           >
                             <TruncatedText text={item.name} maxWidth={280} />
                           </Link>
                         </td>
                         <td>
-                          <code className="mono" style={{ fontSize: 13, background: "var(--surface-muted, #f3f4f6)", padding: "2px 6px", borderRadius: 4 }}>
+                          <code className="mono seller-ap-code">
                             {item.skuCode}
                           </code>
                         </td>
@@ -255,11 +230,11 @@ export function SellerAuctionProductsScreen() {
                         <td>
                           <Badge tone={st.tone}>{st.label}</Badge>
                         </td>
-                        <td className="tabular-nums" style={{ fontSize: 13 }}>
+                        <td className="tabular-nums">
                           {formatDate(item.createdAt)}
                         </td>
-                        <td style={{ textAlign: "right" }}>
-                          <div className="action-row" style={{ justifyContent: "flex-end", gap: 6 }}>
+                        <td>
+                          <div className="action-row seller-ap-row-actions">
                             <ButtonLink
                               href={ROUTES.seller.auctionProduct(item.productId)}
                               variant="secondary"
@@ -270,6 +245,7 @@ export function SellerAuctionProductsScreen() {
                             {isApproved && (
                               <ButtonLink
                                 href={`${ROUTES.seller.newAuction}?productId=${encodeURIComponent(item.productId)}`}
+                                variant="secondary"
                                 small
                               >
                                 + Tạo phiên
@@ -285,7 +261,7 @@ export function SellerAuctionProductsScreen() {
             </div>
 
             {totalPages > 1 && (
-              <div style={{ marginTop: 16 }}>
+              <div className="seller-ap-pagination">
                 <PaginationBar
                   page={page}
                   totalPages={totalPages}
@@ -298,7 +274,7 @@ export function SellerAuctionProductsScreen() {
         ) : (
           !resource.loading &&
           !resource.error && (
-            <div style={{ padding: "32px 16px", textAlign: "center" }}>
+            <div className="seller-ap-empty">
               <NoData
                 title={
                   keyword || statusFilter
@@ -307,7 +283,7 @@ export function SellerAuctionProductsScreen() {
                 }
               />
               {!keyword && !statusFilter && (
-                <div style={{ marginTop: 16 }}>
+                <div>
                   <ButtonLink href={ROUTES.seller.newAuctionProduct}>
                     <Icon name="plus" size={16} /> Tạo sản phẩm đấu giá mới
                   </ButtonLink>
