@@ -28,14 +28,14 @@ export function ThumbnailBox({
       style={{
         width: size,
         height: size,
-        borderRadius: 8,
+        borderRadius: 0,
         overflow: "hidden",
-        border: "1px solid var(--line)",
-        background: "var(--canvas)",
+        border: "1px solid var(--color-hairline-soft, #e5e5e5)",
+        background: "var(--color-soft-cloud, #f5f5f5)",
         display: "grid",
         placeItems: "center",
         flexShrink: 0,
-        color: "var(--muted)",
+        color: "var(--color-mute, #707072)",
       }}
     >
       {showImage ? (

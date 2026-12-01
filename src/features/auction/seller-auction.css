@@ -1,7 +1,7 @@
 .seller-auction-detail-grid {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
-  gap: 20px;
+  gap: 24px;
   align-items: start;
 }
 
@@ -18,7 +18,7 @@
 .seller-auction-product-link {
   display: grid;
   gap: 12px;
-  color: var(--primary);
+  color: var(--color-ink, #111111);
   text-underline-offset: 3px;
 }
 
@@ -31,9 +31,9 @@
   appearance: none;
   background: none;
   border: 0;
-  color: var(--primary);
+  color: var(--color-ink, #111111);
   font: inherit;
-  font-weight: 700;
+  font-weight: 500;
   padding: 0;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -44,31 +44,35 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border-radius: 999px;
-  padding: 3px 8px;
-  font-weight: 700;
+  border-radius: 9999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--color-hairline, #cacacb);
+  background: var(--color-soft-cloud, #f5f5f5);
+  color: var(--color-ink, #111111);
 }
 
 .seller-auction-rank.rank-1 {
-  color: #174a85;
-  background: #deecff;
-  box-shadow: 0 0 10px rgb(74 145 255 / 35%);
+  color: #ffffff;
+  background: #111111;
+  border-color: #111111;
 }
 
 .seller-auction-rank.rank-2 {
-  color: #765011;
-  background: #fff0b6;
-  box-shadow: 0 0 10px rgb(225 170 33 / 35%);
+  color: #111111;
+  background: #f5f5f5;
+  border-color: #111111;
 }
 
 .seller-auction-rank.rank-3 {
-  color: #7a4328;
-  background: #fce0cd;
-  box-shadow: 0 0 10px rgb(207 116 68 / 30%);
+  color: #39393b;
+  background: #f5f5f5;
+  border-color: #cacacb;
 }
 
 .seller-auction-result-card .action-row h2 { margin: 0; }
-.seller-auction-tracking summary { cursor: pointer; font-weight: 700; margin: 12px 0; }
+.seller-auction-tracking summary { cursor: pointer; font-weight: 500; margin: 12px 0; }
 .seller-auction-print-heading { display: none; }
 
 @media (max-width: 780px) {

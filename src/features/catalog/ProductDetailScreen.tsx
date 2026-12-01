@@ -5,7 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/auth/SessionProvider";
 import { BackendImage } from "@/components/ui/BackendImage";
-import { Badge, Card, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
+import { Icon } from "@/components/ui/Icon";
+import { Card, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/States";
 import { SkeletonPage } from "@/components/ui/Skeletons";
@@ -390,9 +391,9 @@ export function ProductDetailScreen() {
 
     <div className="product-detail-hero">
       <div className="product-detail-heading">
-        {product.category?.name && <Badge>{product.category.name}</Badge>}
+        {product.category?.name && <p className="product-detail-category-subtitle">{product.category.name}</p>}
         <h1><TruncatedText text={product.name} label="Tên sản phẩm" block /></h1>
-        {product.brand && <p className="product-detail-brand">Thương hiệu: {product.brand}</p>}
+        {product.brand && <p className="product-detail-brand">{product.brand}</p>}
         <p className="product-detail-rating">
           {reviewCount > 0
             ? <>{typeof product.rating?.avgRating === "number" && <><span aria-hidden="true">★</span> {product.rating.avgRating.toFixed(1)}/5 · </>}{reviewCount} đánh giá</>
@@ -400,10 +401,7 @@ export function ProductDetailScreen() {
         </p>
       </div>
 
-      <div className="product-detail-gallery">
-        <div className="product-detail-image">
-          <BackendImage src={resolveImageUrl(currentImage?.url ?? null)} alt={currentImage?.altText || product.name} />
-        </div>
+      <div className={`product-detail-gallery${gallery.length > 1 ? " has-rail" : ""}`}>
         {gallery.length > 1 && <div className="product-detail-thumbnails" aria-label="Ảnh sản phẩm">
           {gallery.map((image, index) => <button
             type="button" key={image.url} className={`product-detail-thumbnail${currentImage?.url === image.url ? " active" : ""}`}
@@ -411,6 +409,9 @@ export function ProductDetailScreen() {
             onClick={() => setSelectedImageUrl(image.url)}
           ><BackendImage src={resolveImageUrl(image.url)} alt="" compact /></button>)}
         </div>}
+        <div className="product-detail-image">
+          <BackendImage src={resolveImageUrl(currentImage?.url ?? null)} alt={currentImage?.altText || product.name} />
+        </div>
       </div>
 
       <div className="product-detail-purchase">
@@ -550,18 +551,30 @@ export function ProductDetailScreen() {
 
     <div className="product-detail-content">
       <div className="product-detail-main">
-      <section className="product-detail-section" aria-labelledby="product-description-title">
-        <SectionHeading id="product-description-title" title="Mô tả sản phẩm" />
-        <Card className="card-pad"><p className="product-detail-copy">{product.description?.trim() || "Người bán chưa cung cấp mô tả sản phẩm."}</p></Card>
-      </section>
-      <section className="product-detail-section" aria-labelledby="product-specifications-title">
-        <SectionHeading id="product-specifications-title" title="Thông số sản phẩm" />
-        <Card className="card-pad">{specifications.entries.length > 0
-          ? <dl className="product-detail-specifications">{specifications.entries.map(([label, value], index) =>
-            <div key={`${label}-${index}`}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-          : <p className="product-detail-copy">{specifications.text || "Người bán chưa cung cấp thông số sản phẩm."}</p>}</Card>
-      </section>
-      <ProductFeedback productId={product.productId} canReport={Boolean(user && (user.roles?.some((role) => /^(buyer|seller)$/i.test(role)) || /^(buyer|seller)$/i.test(user.role ?? "")))} />
+        <details className="pdp-disclosure-row" open aria-labelledby="product-description-title">
+          <summary className="pdp-disclosure-summary">
+            <span id="product-description-title">Mô tả sản phẩm</span>
+            <Icon name="chevronDown" size={18} />
+          </summary>
+          <div className="pdp-disclosure-body">
+            <p className="product-detail-copy">{product.description?.trim() || "Người bán chưa cung cấp mô tả sản phẩm."}</p>
+          </div>
+        </details>
+        <details className="pdp-disclosure-row" open aria-labelledby="product-specifications-title">
+          <summary className="pdp-disclosure-summary">
+            <span id="product-specifications-title">Thông số kỹ thuật</span>
+            <Icon name="chevronDown" size={18} />
+          </summary>
+          <div className="pdp-disclosure-body">
+            {specifications.entries.length > 0
+              ? <dl className="product-detail-specifications">{specifications.entries.map(([label, value], index) =>
+                <div key={`${label}-${index}`}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+              : <p className="product-detail-copy">{specifications.text || "Người bán chưa cung cấp thông số sản phẩm."}</p>}
+          </div>
+        </details>
+        <div className="pdp-reviews-block">
+          <ProductFeedback productId={product.productId} canReport={Boolean(user && (user.roles?.some((role) => /^(buyer|seller)$/i.test(role)) || /^(buyer|seller)$/i.test(user.role ?? "")))} />
+        </div>
       </div>
       <aside className="product-detail-side" aria-label="Thông tin gian hàng">
       {product.sellerId && <section className="product-detail-section" aria-labelledby="product-seller-title">

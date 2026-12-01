@@ -1,141 +1,160 @@
 /**
  * =========================================================================
- * BẢNG MÀU TỔNG THỂ TOÀN BỘ WEBSITE NEXUS (NEXUS CENTRAL THEME CONFIG)
+ * NEXUS DESIGN SYSTEM — NIKE EDITORIAL MONOCHROME COMMERCE TOKENS
+ * Nguồn chuẩn: DESIGN.md
  * =========================================================================
- *
- * Hướng dẫn tùy chỉnh:
- * - Khi bạn muốn đổi màu sắc của toàn bộ website, chỉ cần chỉnh sửa các mã màu
- *   dưới đây (hoặc gửi bảng màu mới, hệ thống sẽ cập nhật vào file này).
- * - Mọi nút bấm, đường dẫn, hiệu ứng hover, thanh tab, huy hiệu (badge),
- *   khung đăng nhập, viền focus... sẽ tự động áp dụng màu mới ngay lập tức.
+ * Triết lý cốt lõi:
+ * - "Photography speaks, the chrome doesn't."
+ * - 95% bề mặt giao diện dùng bộ ba đơn sắc: #111111 (ink), #ffffff (canvas),
+ *   và #f5f5f5 (soft-cloud).
+ * - Loại bỏ hoàn toàn bóng đổ (drop-shadow), hiệu ứng kính mờ (backdrop-filter),
+ *   lưới nền và chuyển sắc trang trí.
+ * - Mọi nút hành động, ô tìm kiếm, chip lọc dùng hình học viên thuốc (pill);
+ *   mọi thẻ sản phẩm và khung nội dung dùng góc vuông phẳng (0px radius).
+ * =========================================================================
  */
 
 :root {
-  --font-ui: var(--font-plus-jakarta-sans, "Plus Jakarta Sans"), "Segoe UI", Arial, sans-serif;
+  /* =======================================================================
+   * 1. TYPOGRAPHY FAMILIES & HIERARCHY TOKENS (DESIGN.md)
+   * ======================================================================= */
+  --font-ui: var(--font-inter, "Inter"), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-campaign: var(--font-display, "Anton"), Impact, "Arial Narrow", sans-serif;
+
+  --text-display-campaign: clamp(48px, 6.4vw, 96px);
+  --text-heading-xl: 32px;
+  --text-heading-lg: 24px;
+  --text-heading-md: 16px;
+  --text-body-md: 16px;
+  --text-button-md: 16px;
+  --text-button-sm: 14px;
+  --text-caption-md: 14px;
+  --text-caption-sm: 12px;
+  --text-utility-xs: 10px;
 
   /* =======================================================================
-   * 1. MÀU CHỦ ĐẠO (DEEP BURGUNDY - ĐỎ RƯỢU VANG)
-   * Thay đổi mã hex này để thay đổi toàn bộ màu thương hiệu của web.
+   * 2. CORE COLOR PALETTE (DESIGN.md)
    * ======================================================================= */
-  --primary: #6e1e2b;
-  /* Màu chính: Nút bấm (Buttons), liên kết, tab active, brand */
-  --primary-hover: #541520;
-  /* Màu khi di chuột (hover) vào nút bấm hoặc menu */
-  --primary-active: #3d0e17;
-  /* Màu khi bấm giữ (active/click) */
-  --primary-soft: #f5e9eb;
-  /* Nền nhạt: Huy hiệu (badge), avatar, card highlight */
-  --primary-border: #c49099;
-  /* Viền nhạt đồng bộ */
-  --primary-rgb: 110, 30, 43;
-  /* RGB của --primary (dùng cho hiệu ứng đổ bóng shadow, độ mờ) */
-  --forest-mid: #3a1720;
-  --mint: #b98b93;
-  --mint-light: #f5e9eb;
-  --glass-surface: radial-gradient(ellipse at 12% 0%, rgba(255, 255, 255, .56), transparent 48%), linear-gradient(145deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .2) 58%, rgba(255, 255, 255, .3));
-  --dialog-glass-surface: radial-gradient(ellipse at 12% 0%, rgba(255, 255, 255, .5), transparent 48%), linear-gradient(145deg, color-mix(in srgb, var(--primary-soft) 96%, transparent), color-mix(in srgb, var(--primary-soft) 90%, transparent));
-  --glass-border: rgba(255, 255, 255, 0.88);
-  --glass-shadow: 0 16px 36px rgba(31, 32, 36, 0.12);
+  --color-primary: #111111;
+  --color-on-primary: #ffffff;
+  --color-canvas: #ffffff;
+  --color-soft-cloud: #f5f5f5;
+  --color-ink: #111111;
+  --color-charcoal: #39393b;
+  --color-ash: #4b4b4d;
+  --color-mute: #707072;
+  --color-stone: #9e9ea0;
+  --color-hairline: #cacacb;
+  --color-hairline-soft: #e5e5e5;
+
+  /* Semantic Signals */
+  --color-sale: #d30005;
+  --color-sale-deep: #780700;
+  --color-success: #007d48;
+  --color-success-bright: #1eaa52;
+  --color-info: #1151ff;
+  --color-info-deep: #0034e3;
+
+  /* Restrained Category Accents (chips/swatches/editorial moments only) */
+  --color-accent-pink: #ed1aa0;
+  --color-accent-pink-soft: #ffb0dd;
+  --color-accent-purple-soft: #beaffd;
+  --color-accent-purple-pale: #d6d1ff;
+  --color-accent-teal: #0a7281;
+  --color-accent-pink-deep: #4c012d;
 
   /* =======================================================================
-   * 2. ĐIỂM NHẤN SÁNG TRÊN NỀN TỐI (CHARCOAL HERO / AUTH EFFECTS)
-   * Các chi tiết phát sáng và chữ nổi bật ở cột trái trang đăng nhập/đăng ký.
+   * 3. BORDER RADIUS & SPACING SCALE (8px BASE GRID — DESIGN.md)
    * ======================================================================= */
-  --primary-accent: #b98b93;
-  /* Màu phát sáng (glow orb, pill viền, dot) */
-  --primary-accent-light: #f7f1e8;
-  /* Chữ nổi bật Cream và icon trên nền tối Charcoal */
-  --primary-accent-rgb: 185, 139, 147;
-  --hero-bg-deep: #18181b;
-  /* Nền tối sâu nhất (Charcoal) của hiệu ứng gradient */
+  --radius-none: 0px;
+  --radius-sm: 18px;
+  --radius-md: 24px;
+  --radius-lg: 30px;
+  --radius-full: 9999px;
+
+  --space-xxs: 2px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 18px;
+  --space-xl: 24px;
+  --space-xxl: 30px;
+  --space-section: 48px;
 
   /* =======================================================================
-   * 3. TƯƠNG THÍCH VỚI BIẾN CŨ (BACKWARD COMPATIBILITY)
+   * 4. ELEVATION & DEPTH (FLAT + 1px HAIRLINES ONLY)
    * ======================================================================= */
-  --sky: var(--primary);
-  --sky-dark: var(--primary-hover);
-  --sky-soft: var(--primary-soft);
-  --sky-border: var(--primary-border);
-  --border: var(--line);
-  --surface-muted: var(--canvas);
+  --elevation-flat: none;
+  --elevation-inset-bottom: inset 0 -1px 0 var(--color-hairline-soft);
 
   /* =======================================================================
-   * 4. MÀU NỀN CREAM & MÀU CHỮ CHARCOAL CƠ BẢN
+   * 5. LEGACY / SHARED VARIABLE MAPPING (TOÀN BỘ MODULE FE)
+   * Ánh xạ các biến cũ sang hệ thống đơn sắc Nike để 100% màn hình đồng bộ
    * ======================================================================= */
-  --ink: #1f2024;
-  /* Màu chữ đậm chính (Charcoal) */
-  --ink-rgb: 31, 32, 36;
-  /* RGB của --ink dùng cho bóng đổ và viền mờ */
-  --muted: #5e5a58;
-  /* Màu chữ phụ */
-  --canvas: #f4efe6;
-  /* Nền Cream chung của toàn website */
-  /* Ảnh nền cũ đã được thay bằng nền lưới + ánh sáng ở mục 6 bên dưới; giữ biến này là `none` để các chỗ còn dùng nó không vẽ ảnh nữa. */
+  --primary: var(--color-ink);
+  --primary-hover: var(--color-charcoal);
+  --primary-active: var(--color-ink);
+  --primary-soft: var(--color-soft-cloud);
+  --primary-border: var(--color-hairline);
+  --primary-rgb: 17, 17, 17;
+
+  --forest-mid: #111111;
+  --mint: #9e9ea0;
+  --mint-light: #f5f5f5;
+
+  --glass-surface: #ffffff;
+  --dialog-glass-surface: #ffffff;
+  --glass-border: var(--color-hairline-soft);
+  --glass-shadow: none;
+
+  --primary-accent: var(--color-stone);
+  --primary-accent-light: #ffffff;
+  --primary-accent-rgb: 158, 158, 160;
+  --hero-bg-deep: #111111;
+
+  --sky: var(--color-ink);
+  --sky-dark: var(--color-ink);
+  --sky-soft: var(--color-soft-cloud);
+  --sky-border: var(--color-hairline);
+  --brand: var(--color-ink);
+
+  --ink: var(--color-ink);
+  --ink-rgb: 17, 17, 17;
+  --muted: var(--color-mute);
+  --canvas: var(--color-canvas);
   --site-background-image: none;
-  --surface: rgba(253, 250, 245, 0.94);
-  /* Nền Cream sáng cho phần nội dung và form */
-  --line: #e2d9cc;
-  /* Đường kẻ chia vạch phân cách tông ấm */
+  --surface: var(--color-canvas);
+  --surface-2: var(--color-soft-cloud);
+  --surface-muted: var(--color-soft-cloud);
+  --surface-soft: var(--color-soft-cloud);
+  --surface-alt: var(--color-soft-cloud);
+  --surface-hover: var(--color-soft-cloud);
+  --line: var(--color-hairline-soft);
+  --hairline: var(--color-hairline);
+  --border: var(--color-hairline-soft);
 
-  /* =======================================================================
-   * 5. MÀU TRẠNG THÁI NGHIỆP VỤ (STATUS COLORS)
-   * ======================================================================= */
-  --red: #dc2626;
-  /* Đỏ: Thông báo lỗi, hủy đơn, xóa */
-  --red-dark: #b91c1c;
-  --red-soft: #fef2f2;
-  --green: #16a34a;
-  /* Xanh lá: Thành công, tiền vào ví, đã giao hàng */
-  --green-soft: #f0fdf4;
-  --amber: #d97706;
-  /* Vàng: Chờ xử lý, cảnh báo */
-  --amber-soft: #fffbeb;
-  --indigo: #4f46e5;
+  /* Semantic Business Status */
+  --red: var(--color-sale);
+  --red-dark: var(--color-sale-deep);
+  --red-soft: #fff5f5;
+  --green: var(--color-success);
+  --green-soft: #f2fbf6;
+  --amber: #7a4f01;
+  --amber-soft: #f5f5f5;
+  --indigo: var(--color-info);
 
-  /* =======================================================================
-   * 6. NỀN TRANG (SITE BACKGROUND): Crimson & Alabaster
-   * Đổi các giá trị này để đổi nền toàn site. Lớp vẽ nằm ở cuối file.
-   * ======================================================================= */
-  --page-bg: #F2F1EB;
-  /* Nền trắng ngà */
-  --page-grid-color: rgba(106, 7, 16, 0.08);
-  /* Màu đường lưới (đỏ đô nhạt) */
-  --page-grid-size: 56px;
-  /* Kích thước một ô lưới */
-  --page-glow-a: rgba(106, 7, 16, 0.12);
-  /* Quầng sáng đỏ góc trên phải */
-  --page-glow-b: rgba(180, 142, 116, 0.16);
-  /* Quầng sáng taupe góc dưới trái */
-  --page-grain-opacity: 0.04;
-  /* Độ đậm hạt giấy */
+  /* Clean White Canvas — No decorative grid, glow, or paper grain */
+  --page-bg: var(--color-canvas);
 }
 
-
-/* =========================================================================
- * LỚP NỀN TOÀN TRANG: lưới + quầng sáng (::before) và hạt giấy (::after).
- * Cố định theo khung nhìn, nằm dưới mọi nội dung và không bắt chuột.
- * Màu lấy từ các biến --page-* ở mục 6.
- * ========================================================================= */
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
+@media (max-width: 1023px) {
+  :root {
+    --space-section: 32px;
+  }
 }
 
-body::before {
-  background-color: var(--page-bg);
-  background-image:
-    linear-gradient(to right, var(--page-grid-color) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--page-grid-color) 1px, transparent 1px),
-    radial-gradient(circle at 82% 18%, var(--page-glow-a) 0%, transparent 50%),
-    radial-gradient(circle at 15% 85%, var(--page-glow-b) 0%, transparent 45%);
-  background-size: var(--page-grid-size) var(--page-grid-size), var(--page-grid-size) var(--page-grid-size), 100% 100%, 100% 100%;
-}
-
-body::after {
-  opacity: var(--page-grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+@media (max-width: 599px) {
+  :root {
+    --space-section: 24px;
+  }
 }

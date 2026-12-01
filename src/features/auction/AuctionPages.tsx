@@ -86,17 +86,16 @@ export function AuctionTile({ auction, href }: { auction: AuctionSummary; href: 
       <Badge tone={auctionStatusTone(status)}>{statusLabel(status)}</Badge>
     </div>
     <div className="auction-tile-body">
-      <h3 title={title}>{title}</h3>
-      <div className="auction-tile-timing">
-        <Icon name="clock" size={15} />
-        <span>{status === "RUNNING" ? <>Còn <Countdown end={auction.scheduledEndAt} /></> :
-          `${status === "SCHEDULED" ? "Bắt đầu" : "Kết thúc"} · ${dateText(status === "SCHEDULED" ? auction.scheduledStartAt : auction.scheduledEndAt)}`}</span>
+      <div className={`auction-tile-timing${status === "RUNNING" ? " is-live" : ""}`}>
+        <span>{status === "RUNNING" ? <>Đang diễn ra · Còn <Countdown end={auction.scheduledEndAt} /></> :
+          `${status === "SCHEDULED" ? "Mở phiên" : "Kết thúc"} · ${dateText(status === "SCHEDULED" ? auction.scheduledStartAt : auction.scheduledEndAt)}`}</span>
       </div>
+      <h3 title={title}>{title}</h3>
+      <div className="auction-tile-bids">{auction.bidCount} lượt đặt giá · {priceLabel}</div>
       <div className="auction-tile-footer">
-        <div className="auction-tile-price"><span>{priceLabel}</span>
-          <strong>{formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}</strong></div>
-        <div className="auction-tile-bids"><Icon name="gavel" size={14} />{auction.bidCount} lượt đặt</div>
-        <span className="auction-tile-arrow" aria-hidden="true"><Icon name="arrow" size={17} /></span>
+        <div className="auction-tile-price">
+          <strong>{formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}</strong>
+        </div>
       </div>
     </div>
   </Link>;

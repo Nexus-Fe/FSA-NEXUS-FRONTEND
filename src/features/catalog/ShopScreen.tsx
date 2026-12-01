@@ -535,6 +535,7 @@ export function ShopScreen() {
                         <article className={`product-card${isOutOfStock ? " is-out-of-stock" : ""}`} key={product.id}>
                           <Link href={ROUTES.catalog.product(product.id)} className="product-media">
                             <BackendImage src={resolveImageUrl(product.imageUrl ?? null)} alt={product.name} compact />
+                            {isOutOfStock && <span className="badge-promo">Hết hàng</span>}
                           </Link>
                           <div className="product-body">
                             <div className="shop-featured-badges">
@@ -547,12 +548,9 @@ export function ShopScreen() {
                             <p className={`product-seller${isOutOfStock ? " is-out-of-stock" : ""}`}>{shopProductStatusLabel(product)}</p>
                             <div className="product-bottom">
                               <div className="product-card-price">
-                                <span>{hasPriceRange ? "Giá từ" : "Giá bán"}</span>
+                                {hasPriceRange && <span>Từ </span>}
                                 <strong>{formatMoney(product.price ?? Number.NaN)}</strong>
                               </div>
-                              <Link aria-label={`Xem ${product.name}`} href={ROUTES.catalog.product(product.id)} className="round-link">
-                                <Icon name="arrow" size={18} />
-                              </Link>
                             </div>
                           </div>
                         </article>
@@ -610,19 +608,17 @@ export function ShopScreen() {
                         <article className={`product-card${isOutOfStock ? " is-out-of-stock" : ""}`} key={product.id}>
                           <Link href={ROUTES.catalog.product(product.id)} className="product-media">
                             <BackendImage src={resolveImageUrl(product.imageUrl ?? null)} alt={product.name} compact />
+                            {isOutOfStock && <span className="badge-promo">Hết hàng</span>}
                           </Link>
                           <div className="product-body">
-                            <p className="product-category">{metaText ? <TruncatedText text={metaText} label="Thương hiệu / Danh mục" block /> : ""}</p>
-                            <h3><Link href={ROUTES.catalog.product(product.id)}><TruncatedText text={product.name} label="Tên sản phẩm" block /></Link></h3>
                             <p className={`product-seller${isOutOfStock ? " is-out-of-stock" : ""}`}>{shopProductStatusLabel(product)}</p>
+                            <h3><Link href={ROUTES.catalog.product(product.id)}><TruncatedText text={product.name} label="Tên sản phẩm" block /></Link></h3>
+                            {metaText && <p className="product-category"><TruncatedText text={metaText} label="Thương hiệu / Danh mục" block /></p>}
                             <div className="product-bottom">
                               <div className="product-card-price">
-                                <span>{hasPriceRange ? "Giá từ" : "Giá bán"}</span>
+                                {hasPriceRange && <span>Từ </span>}
                                 <strong>{formatMoney(product.price ?? Number.NaN)}</strong>
                               </div>
-                              <Link aria-label={`Xem ${product.name}`} href={ROUTES.catalog.product(product.id)} className="round-link">
-                                <Icon name="arrow" size={18} />
-                              </Link>
                             </div>
                           </div>
                         </article>

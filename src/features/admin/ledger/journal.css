@@ -5,14 +5,15 @@
   margin: 16px 0;
 }
 .journal-metrics > div {
-  padding: 12px;
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  padding: 14px;
+  border: 1px solid var(--color-hairline-soft, #e5e5e5);
+  border-radius: 0;
+  background: var(--color-soft-cloud, #f5f5f5);
 }
 .journal-metrics dd {
   margin: 4px 0 0;
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .journal-nav .fluid-choice-bar { margin: 0; }
@@ -23,30 +24,32 @@
 }
 .journal-kpi { display: flex; overflow: hidden; }
 .journal-kpi > div {
+  --journal-accent: #111111;
   display: grid;
   align-content: start;
   gap: 8px;
   width: 100%;
   padding: clamp(16px, 3vw, 24px);
   border-top: 3px solid var(--journal-accent);
-  background: linear-gradient(155deg, color-mix(in srgb, var(--journal-accent) 8%, transparent), transparent 72%);
+  background: #ffffff;
 }
 .journal-kpi :is(h2, h3), .journal-kpi p { margin: 0; }
-.journal-kpi :is(h2, h3) { font-size: 1rem; }
+.journal-kpi :is(h2, h3) { font-size: 1rem; font-weight: 500; }
 .journal-kpi .journal-kpi-amount {
   font-size: clamp(1.35rem, 2.6vw, 2rem);
-  font-weight: 750;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.journal-kpi-hint { min-height: 2.7em; font-size: .9rem; }
+.journal-kpi-hint { min-height: 2.7em; font-size: .9rem; color: var(--color-mute, #707072); }
 .journal-kpi a { justify-self: start; text-decoration: underline; text-underline-offset: 3px; }
 .journal-details {
   padding: 14px 16px;
-  border: 1px solid var(--glass-border);
-  border-radius: 14px;
+  border: 1px solid var(--color-hairline-soft, #e5e5e5);
+  border-radius: 0;
+  background: #ffffff;
 }
-.journal-details > summary { cursor: pointer; font-weight: 650; }
+.journal-details > summary { cursor: pointer; font-weight: 500; }
 .journal-details[open] > summary { margin-bottom: 16px; }
 
 .cash-flow-filters { margin: 0; }
@@ -65,25 +68,25 @@
   gap: 12px;
   min-width: 0;
 }
-.cash-flow-chart-heading h2 { margin: 0; }
-.cash-flow-chart-heading p { color: var(--muted); margin: 4px 0 0; }
+.cash-flow-chart-heading h2 { margin: 0; font-weight: 500; }
+.cash-flow-chart-heading p { color: var(--color-mute, #707072); margin: 4px 0 0; }
 .cash-flow-chart svg { width: 100%; height: auto; display: block; }
 .cash-flow-chart .cash-flow-radar { max-width: 380px; margin-inline: auto; }
 .cash-flow-chart-grid {
   fill: none;
-  stroke: var(--line);
+  stroke: var(--color-hairline-soft, #e5e5e5);
   vector-effect: non-scaling-stroke;
 }
-.cash-flow-chart-text { fill: var(--muted); font-size: 11px; }
+.cash-flow-chart-text { fill: var(--color-mute, #707072); font-size: 11px; }
 .cash-flow-radar-data polygon {
-  fill: color-mix(in srgb, var(--primary) 15%, transparent);
-  stroke: var(--primary);
+  fill: rgba(17, 17, 17, 0.1);
+  stroke: #111111;
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
-.cash-flow-radar-data circle { fill: var(--primary); stroke: var(--primary-soft); stroke-width: 1.2; }
+.cash-flow-radar-data circle { fill: #111111; stroke: #ffffff; stroke-width: 1.2; }
 .cash-flow-chart-zero, .cash-flow-chart-guide {
-  stroke: var(--primary-border);
+  stroke: var(--color-hairline, #cacacb);
   vector-effect: non-scaling-stroke;
 }
 .cash-flow-chart-guide { stroke-dasharray: 4 4; }
@@ -94,7 +97,7 @@
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-.cash-flow-chart-marker { stroke: var(--surface); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.cash-flow-chart-marker { stroke: #ffffff; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .cash-flow-chart label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .875rem; }
 .cash-flow-chart-values { margin: auto 0 0; }
 .cash-flow-chart-values > div {
@@ -104,21 +107,20 @@
   justify-content: space-between;
   gap: 4px 12px;
   padding: 8px 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-hairline-soft, #e5e5e5);
 }
-.cash-flow-chart-values dt { color: var(--muted); }
-.cash-flow-chart-values dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cash-flow-chart-values dt { color: var(--color-mute, #707072); }
+.cash-flow-chart-values dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
 .cash-flow-dot { width: .65em; height: .65em; border-radius: 50%; display: inline-block; margin-right: 6px; }
 .cash-flow-breakdown { display: grid; gap: 4px; font-size: .82rem; margin: 6px 0 0; }
 .cash-flow-breakdown div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; }
 .cash-flow-breakdown dd { margin: 0; }
 .cash-flow-balances { display: block; margin-top: 4px; }
-.journal-kpi > div { --journal-accent: #28775c; }
 
-.cash-flow-chart-range { display: flex; justify-content: space-between; color: var(--muted); font-size: .875rem; }
+.cash-flow-chart-range { display: flex; justify-content: space-between; color: var(--color-mute, #707072); font-size: .875rem; }
 
-.cash-flow-chart-values button { background: transparent; border: 1px solid transparent; border-radius: .4rem; padding: .2rem .4rem; cursor: pointer; }
-.cash-flow-chart-values button[aria-pressed="true"] { border-color: currentColor; background: color-mix(in srgb, currentColor 10%, transparent); }
+.cash-flow-chart-values button { background: transparent; border: 1px solid transparent; border-radius: 9999px; padding: .2rem .6rem; cursor: pointer; }
+.cash-flow-chart-values button[aria-pressed="true"] { border-color: currentColor; background: var(--color-soft-cloud, #f5f5f5); }
 
 .journal-wallets {
   display: grid;
@@ -127,16 +129,16 @@
 }
 
 .journal-wallet {
-  --wallet-accent: var(--primary);
+  --wallet-accent: #111111;
   display: grid;
   align-content: start;
   gap: 12px;
   padding: clamp(16px, 3vw, 24px);
-  border-color: color-mix(in srgb, var(--wallet-accent) 26%, var(--line));
-  background: linear-gradient(120deg, color-mix(in srgb, var(--wallet-accent) 9%, var(--surface)), var(--surface) 80%);
+  border-color: var(--color-hairline-soft, #e5e5e5);
+  background: #ffffff;
 }
 
-.journal-wallet.is-revenue { --wallet-accent: var(--green); }
+.journal-wallet.is-revenue { --wallet-accent: var(--color-success, #007d48); }
 
 .journal-wallet-heading {
   display: flex;
@@ -147,24 +149,24 @@
 .journal-wallet-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 42px;
-  block-size: 42px;
-  border-radius: 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  flex: 0 0 40px;
+  block-size: 40px;
+  border-radius: 9999px;
+  background: var(--color-soft-cloud, #f5f5f5);
+  border: 0;
   color: var(--wallet-accent);
 }
 
-.journal-wallet-heading h2 { margin: 0; font-size: 1rem; }
+.journal-wallet-heading h2 { margin: 0; font-size: 1rem; font-weight: 500; }
 
 .journal-wallet-balance {
   margin: 0;
   color: var(--wallet-accent);
-  font-size: clamp(1.5rem, 4vw, 2.35rem);
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
   font-variant-numeric: tabular-nums;
-  font-weight: 750;
+  font-weight: 500;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
-.journal-wallet-caption { margin: 0; color: var(--muted); font-size: .9rem; }
+.journal-wallet-caption { margin: 0; color: var(--color-mute, #707072); font-size: .9rem; }

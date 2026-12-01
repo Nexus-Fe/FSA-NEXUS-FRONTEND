@@ -1,30 +1,66 @@
 /**
  * =========================================================================
- * BẢNG MÀU CHỦ ĐẠO TOÀN TRANG WEB NEXUS (THEME CONFIGURATION)
+ * BẢNG MÀU & TOKEN HỆ THỐNG NEXUS — NIKE EDITORIAL MONOCHROME SYSTEM
+ * Đồng bộ trực tiếp từ DESIGN.md
  * =========================================================================
- *
- * Bạn có thể tự chỉnh sửa các mã màu trực tiếp tại file:
- *   src/styles/theme.css
- *
- * Mọi thay đổi ở theme.css sẽ ngay lập tức được áp dụng cho toàn bộ:
- * - Nút bấm (buttons, submit, actions)
- * - Tabs, danh mục, menu bên
- * - Huy hiệu (badges), avatar, biểu tượng
- * - Viền focus, hộp nhập liệu (inputs)
- * - Nền phát sáng, hiệu ứng chuyển màu (gradients & glow)
  */
 
 export const themeColors = {
-  primary: "#6e1e2b",
-  primaryHover: "#541520",
-  primaryActive: "#3d0e17",
-  primarySoft: "#f5e9eb",
-  primaryBorder: "#c49099",
-  primaryRgb: "110, 30, 43",
-  primaryAccent: "#b98b93",
-  primaryAccentLight: "#f7f1e8",
-  primaryAccentRgb: "185, 139, 147",
-  heroBgDeep: "#18181b",
+  primary: "#111111",
+  primaryHover: "#39393b",
+  primaryActive: "#111111",
+  primarySoft: "#f5f5f5",
+  primaryBorder: "#cacacb",
+  primaryRgb: "17, 17, 17",
+  primaryAccent: "#707072",
+  primaryAccentLight: "#ffffff",
+  primaryAccentRgb: "112, 112, 114",
+  heroBgDeep: "#111111",
+} as const;
+
+export const designSystemTokens = {
+  colors: {
+    primary: "#111111",
+    onPrimary: "#ffffff",
+    canvas: "#ffffff",
+    softCloud: "#f5f5f5",
+    ink: "#111111",
+    charcoal: "#39393b",
+    ash: "#4b4b4d",
+    mute: "#707072",
+    stone: "#9e9ea0",
+    hairline: "#cacacb",
+    hairlineSoft: "#e5e5e5",
+    sale: "#d30005",
+    saleDeep: "#780700",
+    success: "#007d48",
+    successBright: "#1eaa52",
+    info: "#1151ff",
+    infoDeep: "#0034e3",
+    accentPink: "#ed1aa0",
+    accentPinkSoft: "#ffb0dd",
+    accentPurpleSoft: "#beaffd",
+    accentPurplePale: "#d6d1ff",
+    accentTeal: "#0a7281",
+    accentPinkDeep: "#4c012d",
+  },
+  rounded: {
+    none: "0px",
+    sm: "18px",
+    md: "24px",
+    lg: "30px",
+    full: "9999px",
+  },
+  spacing: {
+    xxs: "2px",
+    xs: "4px",
+    sm: "8px",
+    md: "12px",
+    lg: "18px",
+    xl: "24px",
+    xxl: "30px",
+    section: "48px",
+  },
 } as const;
 
 export type ThemeColors = typeof themeColors;

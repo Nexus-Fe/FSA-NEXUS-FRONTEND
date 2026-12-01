@@ -1,4 +1,4 @@
-/* Interactive Star Rating Picker · Lucian UX/UI aligned (#261 tokens) */
+/* Interactive Star Rating Picker · Nike Editorial Monochrome System */
 .rating-picker {
   border: 0;
   padding: 0;
@@ -8,9 +8,9 @@
 }
 
 .rating-picker legend {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink, #1f2024);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink, #111111);
   padding: 0;
   margin-bottom: 4px;
 }
@@ -27,23 +27,23 @@
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  border-radius: 12px;
-  background: #f8fafc;
-  border: 1px solid rgba(31, 32, 36, 0.09);
+  border-radius: 9999px;
+  background: var(--color-soft-cloud, #f5f5f5);
+  border: 1px solid var(--color-hairline-soft, #e5e5e5);
 }
 
 .rating-picker-star {
   position: relative;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
   cursor: pointer;
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1;
-  color: #cbd5e1;
-  transition: transform 0.16s cubic-bezier(0.3, 1.4, 0.5, 1), color 0.16s ease, background-color 0.16s ease;
+  color: var(--color-hairline, #cacacb);
+  transition: transform 0.14s ease-out, color 0.14s ease-out, background-color 0.14s ease-out;
 }
 
 .rating-picker-star input {
@@ -55,16 +55,15 @@
 }
 
 .rating-picker-star:hover {
-  background: rgba(245, 158, 11, 0.12);
-  transform: scale(1.12);
+  background: #e5e5e5;
 }
 
 .rating-picker-star.is-selected {
-  color: #f59e0b;
+  color: var(--color-ink, #111111);
 }
 
 .rating-picker-star:has(input:focus-visible) {
-  outline: 2px solid var(--primary, #6e1e2b);
+  outline: 2px solid var(--color-ink, #111111);
   outline-offset: 2px;
 }
 
@@ -73,13 +72,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #fffbeb;
-  color: #b45309;
-  border: 1px solid #fde68a;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: var(--color-soft-cloud, #f5f5f5);
+  color: var(--color-ink, #111111);
+  border: 1px solid var(--color-hairline, #cacacb);
 }
 
 @media (prefers-reduced-motion: reduce) {
