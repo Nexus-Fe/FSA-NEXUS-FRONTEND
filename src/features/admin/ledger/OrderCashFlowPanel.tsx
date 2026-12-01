@@ -30,10 +30,18 @@ const entryLabels: Record<string, [event: string, source: string, destination: s
   RefundCredit: ["Hoàn tiền đơn", "Nguồn hoàn tiền", "Ví buyer"],
   RefundFundRefund: ["Hoàn từ quỹ", "Quỹ hoàn tiền", "Ví buyer"],
   EscrowRelease: ["Trả seller", "Tiền giữ cho đơn", "Ví seller"],
-  PlatformSubsidyCredit: ["Trợ giá trả seller", "Ngân sách voucher sàn", "Ví seller"],
+  PlatformSubsidyCredit: ["Trợ giá trả seller", "Chi phí trợ giá sàn", "Ví seller"],
   PlatformFeeCredit: ["Ghi có phí sàn", "Tiền giữ cho đơn", "Ví doanh thu sàn"],
   OrderAllocation: ["Phân bổ khi quyết toán", "Ví giữ hộ và nguồn bổ sung", "Seller, sàn và GHN"],
 };
+
+const outgoingKinds = new Set([
+  "OrderPaymentAdjustmentRefund", "EscrowCancellationRefund", "RefundCredit",
+  "RefundFundRefund", "EscrowRelease", "PlatformSubsidyCredit",
+]);
+const incomingKinds = new Set([
+  "PurchaseDebit", "DirectGatewayPayment", "OrderPaymentAdjustmentDebit", "PlatformFeeCredit",
+]);
 
 function initialFilter(): CashFlowFilter {
   const today = new Date(Date.now() + 7 * 3_600_000);
@@ -180,11 +188,12 @@ export function OrderCashFlowPanel() {
   const metrics = [
     ["Tổng thu từ buyer", totals?.buyerReceipts, "Tiền thanh toán và thu thêm cho đơn qua Wallet hoặc Stripe."],
     ["Tổng hoàn và phân bổ", totals && otherShipping != null ? totals.totalExpense + otherShipping : null, "Tiền vào ví seller, hoàn buyer và phí dành cho GHN. Trợ giá đã nằm trong tiền seller."],
-    ["Thực nhận của sàn", totals?.netPlatformRevenue,
+    ["Lãi/lỗ của sàn trong kỳ", totals?.netPlatformRevenue,
       "Chiết khấu thực ghi vào ví sàn, trừ voucher sàn đã tài trợ."],
     ["Seller đã nhận", totals?.sellerCredits, "Tiền quyết toán và trợ giá đã vào ví seller trong kỳ."],
     ["Phí phải trả GHN", totals && otherShipping != null ? totals.simulatedShipping + otherShipping : null, "Tính theo phí ship của các đơn con đã quyết toán."],
     ["Phí sàn đã ghi có", totals?.platformFees, "Tổng giao dịch ghi có thành công."],
+    ["Trợ giá voucher đã quyết toán", totals == null ? undefined : -totals.voucherFunding, "Khoản chi của sàn trong kỳ."],
     ["Voucher sàn · toàn thời gian", vouchers.data?.platformVoucherDiscountAmount,
       vouchers.data?.platformVoucherBuyerCount != null && vouchers.data?.platformVoucherUseCount != null
         ? `${vouchers.data.platformVoucherBuyerCount} người dùng · ${vouchers.data.platformVoucherUseCount} lượt dùng` : "Tiền giảm đã dùng."],
@@ -198,8 +207,8 @@ export function OrderCashFlowPanel() {
   ] as const;
 
   const wallets = [
-    { title: "Ví doanh thu sàn", balance: wallet.data?.platformWalletBalance,
-      hint: "Số dư nhận phí sàn đã ghi có.", missing: "Ví doanh thu chưa được khởi tạo." },
+    { title: "Số dư ròng ví hệ thống", balance: wallet.data?.platformNetRevenueBalance,
+      hint: "Phí sàn đã ghi có trừ toàn bộ trợ giá đã quyết toán.", missing: "Chưa có dữ liệu số dư ròng." },
     { title: "Ví giữ hộ đơn hàng", balance: wallet.data?.orderEscrowBalance,
       hint: "Tiền buyer đã trả đang chờ phân bổ.", missing: "Chưa có dữ liệu giữ hộ." },
   ];
@@ -213,7 +222,7 @@ export function OrderCashFlowPanel() {
           <h2>{title}</h2>
         </div>
         {balance != null ? <>
-          <p className="journal-wallet-balance">{formatMoney(balance)}</p>
+          <p className={balance < 0 ? "journal-wallet-balance is-negative" : "journal-wallet-balance"}>{formatMoney(balance)}</p>
           <p className="journal-wallet-caption">{hint}</p>
         </> : <p className="journal-wallet-caption" role="status">
           {wallet.loading ? "Đang tải số dư…" : wallet.error ? "Không tải được số dư." : missing}
@@ -275,12 +284,12 @@ export function OrderCashFlowPanel() {
                 <td>{eventTime.format(new Date(row.occurredAt))}</td>
                 <td>{label}<div><CopyableId id={row.id} /></div></td>
                 <td>{source} → {destination}</td>
-                <td>{formatMoney(row.amount)}
+                <td>{outgoingKinds.has(row.kind) ? "−" : incomingKinds.has(row.kind) ? "+" : ""}{formatMoney(row.amount)}
                   {row.kind === "OrderAllocation" && <dl className="cash-flow-breakdown">
-                    <div><dt>Seller</dt><dd>{formatMoney(row.sellerAmount)}</dd></div>
+                    <div><dt>Seller</dt><dd>{row.sellerAmount > 0 ? "−" : ""}{formatMoney(row.sellerAmount)}</dd></div>
                     <div><dt>Phí sàn phân bổ</dt><dd>{formatMoney(row.platformFee)}</dd></div>
-                    <div><dt>Phí phải trả GHN</dt><dd>{formatMoney(row.shipping)}</dd></div>
-                    <div><dt>Voucher</dt><dd>{formatMoney(row.voucher)}</dd></div>
+                    <div><dt>Phí phải trả GHN</dt><dd>{row.shipping > 0 ? "−" : ""}{formatMoney(row.shipping)}</dd></div>
+                    <div><dt>Voucher</dt><dd>{row.voucher > 0 ? "−" : ""}{formatMoney(row.voucher)}</dd></div>
                   </dl>}
                   {row.escrowBefore != null && row.escrowAfter != null &&
                     <small className="cash-flow-balances">Giữ hộ của đơn: {formatMoney(row.escrowBefore)} → {formatMoney(row.escrowAfter)}</small>}
@@ -305,7 +314,7 @@ export function OrderCashFlowPanel() {
             <thead><tr><th>Thời điểm</th><th>Nguồn → Đích</th><th>Phí ship</th><th>Đơn con</th></tr></thead>
             <tbody>{shipping.data.entries.items.map((row) => <tr key={row.subOrderId}>
               <td>{eventTime.format(new Date(row.occurredAt))}</td><td>{row.isCod ? "Chi phí COD của sàn" : "Phí ship theo đơn"} → GHN giả lập</td>
-              <td>{formatMoney(row.amount)}</td><td><Link href={orderUrl(row.subOrderId)}>{row.subOrderNo}</Link></td>
+              <td>−{formatMoney(row.amount)}</td><td><Link href={orderUrl(row.subOrderId)}>{row.subOrderNo}</Link></td>
             </tr>)}</tbody>
           </table></div> : <NoData title="Chưa có khoản chi GHN trong kỳ" />
         )}
