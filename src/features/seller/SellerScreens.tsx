@@ -38,7 +38,8 @@ import { useToast } from "@/components/ui/Toast";
 import { ApiError, unwrap } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl, sellerProductStatusBadge } from "@/lib/presentation";
-import { countFailedAttempts, fulfillmentService, hasShipmentToTrack, OrderProgressStepper, shipmentStatusLabel, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
+import { countFailedAttempts, fulfillmentService, hasShipmentToTrack, OrderProgressStepper, shipmentStatusLabel, shipmentStatusTone, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
+import { semanticStatusTone } from "@/lib/status-labels";
 import "@/features/fulfillment/components/shipping-tracking.css";
 import { loadSafeRegistrationDraft, sellerService } from "./services/seller.service";
 import { SavedShopArea, SellerShopAddressFields, SellerShopDispatchContext, SellerShopStateContext } from "./components/SellerShopAddressFields";
@@ -1055,7 +1056,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                   <p>Tên sản phẩm rõ ràng, đúng danh mục giúp người mua dễ tìm kiếm và lọc trên sàn.</p>
                 </div>
               </div>
-              <Badge>{isBasicReady ? "Đã hoàn tất" : "Bắt buộc"}</Badge>
+              <Badge tone={isBasicReady ? "green" : "amber"}>{isBasicReady ? "Đã hoàn tất" : "Bắt buộc"}</Badge>
             </div>
 
             <div className="auth-fields">
@@ -1136,7 +1137,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                   </p>
                 </div>
               </div>
-              <Badge>{isImageReady ? `Đã chọn ${images.length} ảnh` : "Cần khi gửi duyệt"}</Badge>
+              <Badge tone={isImageReady ? "green" : "slate"}>{isImageReady ? `Đã chọn ${images.length} ảnh` : "Cần khi gửi duyệt"}</Badge>
             </div>
 
             {images.length < 5 && (
@@ -3464,7 +3465,7 @@ export function SellerShipmentDetailScreen() {
             </div>
             <div className="info-row">
               <span>Trạng thái hiện tại</span>
-              <Badge>{shipmentStatusLabel(data.currentStatus)}</Badge>
+              <Badge tone={shipmentStatusTone(data.currentStatus)}>{shipmentStatusLabel(data.currentStatus)}</Badge>
             </div>
             {data.estimatedDeliveryAt && (
               <div className="info-row">
@@ -3699,7 +3700,7 @@ export function SellerShopScreen() {
         <div className="seller-shop-columns">
           <Card className="card-pad seller-shop-summary">
             <h2>Thông tin đã lưu</h2>
-            <Badge>{profile.status}</Badge>
+            <Badge tone={semanticStatusTone(profile.status)}>{profile.status}</Badge>
             <dl className="seller-shop-facts">
               <div><dt>Tên gian hàng</dt><dd>{profile.shopName || "—"}</dd></div>
               <div><dt>Hotline</dt><dd>{profile.hotline || "—"}</dd></div>

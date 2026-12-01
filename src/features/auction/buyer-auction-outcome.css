@@ -20,7 +20,7 @@
   color: var(--color-ink, #111111);
 }
 .buyer-auction-outcome[data-winner="true"] .buyer-auction-outcome-icon {
-  background: var(--color-ink, #111111);
+  background: var(--color-success, #007d48);
   color: #ffffff;
 }
 .buyer-auction-outcome-facts {

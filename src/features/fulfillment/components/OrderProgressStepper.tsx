@@ -52,6 +52,15 @@ export function OrderProgressStepper({
   const key = normalizeStatus(status);
   const isCancelled = key === "CANCELLED" || key === "CANCELED" || key === "EXPIRED" || key === "SELLERREJECTED";
   const isReturning = key === "RETURNING" || key === "RETURNED" || key === "REFUNDED" || key === "DELIVERYFAILED";
+  const isDeliveredOrCompleted = key === "DELIVERED" || key === "COMPLETED";
+  const isPending = !key || key === "PENDINGPAYMENT" || key === "AWAITINGPAYMENT" || key === "PENDING" || key === "PAYMENTPROCESSING";
+  const statusColor = isCancelled
+    ? "var(--color-sale, #d30005)"
+    : isReturning || isPending
+      ? "#b45309"
+      : isDeliveredOrCompleted
+        ? "var(--color-success, #007d48)"
+        : "var(--color-info, #1151ff)";
 
   const steps: StepDef[] = [
     { key: "placed", label: "Đơn hàng đã đặt", icon: "receipt", time: createdAt },
@@ -70,7 +79,7 @@ export function OrderProgressStepper({
           <Icon name="truck" size={18} />
           {orderNo ? `Tiến độ đơn ${orderNo}` : "Tiến độ giao hàng"}
         </span>
-        <strong style={{ fontSize: 13.5, color: isCancelled || isReturning ? "var(--red)" : "var(--primary)" }}>
+        <strong style={{ fontSize: 13.5, color: statusColor }}>
           {shipmentStatusLabel(status)}
         </strong>
       </div>
@@ -100,13 +109,14 @@ export function OrderProgressStepper({
       ) : (
         <ol className="shipment-stepper">
           {steps.map((step, index) => {
-            const isDone = index < activeIndex || (index === 4 && key === "COMPLETED");
-            const isCurrent = index === activeIndex && key !== "COMPLETED";
+            const isFinalStepDone = index === 4 && isDeliveredOrCompleted;
+            const isDone = index < activeIndex || isFinalStepDone;
+            const isCurrent = index === activeIndex && !isDeliveredOrCompleted;
             const timeText = formatShortTime(step.time);
             return (
               <li
                 key={step.key}
-                className={`shipment-step${isDone ? " is-done" : ""}${isCurrent ? " is-current" : ""}`}
+                className={`shipment-step${isDone ? " is-done" : ""}${isCurrent ? " is-current" : ""}${isFinalStepDone ? " is-completed-final" : ""}`}
                 aria-current={isCurrent ? "step" : undefined}
               >
                 <span className="shipment-step-icon">

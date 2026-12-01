@@ -6,6 +6,7 @@ import { Badge, Card, NoData, PageHeading, SectionHeading } from "@/components/u
 import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { semanticStatusTone } from "@/lib/status-labels";
 import { formatMoney } from "@/lib/presentation";
 import { walletService } from "./services/wallet.service";
 import { WalletHistoryCells, WalletHistoryHeaders } from "./WalletHistoryCells";
@@ -48,7 +49,7 @@ export function SellerWalletScreen() {
       <Card className="card-pad"><h2>Đang giữ</h2>{balance.data ? <strong>{formatMoney(balance.data.lockedBalance)}</strong> : <NoData title={balance.loading ? "Đang tải số dư…" : "Chưa có dữ liệu"} />}</Card>
       <Card className="card-pad"><h2>Tổng số dư</h2>{balance.data ? <strong>{formatMoney(balance.data.balance)}</strong> : <NoData title={balance.loading ? "Đang tải số dư…" : "Chưa có dữ liệu"} />}</Card>
     </div>
-    {balance.data && <p className="status-note">Trạng thái ví: <Badge>{balance.data.status?.toUpperCase() === "ACTIVE" ? "Đang hoạt động" : balance.data.status}</Badge></p>}
+    {balance.data && <p className="status-note">Trạng thái ví: <Badge tone={semanticStatusTone(balance.data.status)}>{balance.data.status?.toUpperCase() === "ACTIVE" ? "Đang hoạt động" : balance.data.status}</Badge></p>}
     <div className="action-row">
       <button className="button button-primary" type="button" aria-expanded={withdrawOpen} onClick={() => { setCreated(false); setWithdrawOpen(true); }}>Rút tiền</button>
       <button className="button button-secondary" type="button" aria-expanded={manageAccounts}

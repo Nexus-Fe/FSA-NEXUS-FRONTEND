@@ -13,7 +13,7 @@ import { ROUTES } from "@/constants/routes";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { clearApiResourceCache, useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
-import { normalizeStatus } from "@/lib/status-labels";
+import { normalizeStatus, semanticStatusTone } from "@/lib/status-labels";
 import { canReportSubOrder, orderReportHref } from "@/features/commerce/order-report";
 import { canCancelSubOrder, describeBuyerOrderStatus, isCodPaymentMethod, isStripePaymentMethod, paymentMethodDisplayLabel } from "@/features/commerce/order-rules";
 import { describeCartFailure } from "@/features/commerce/checkout-outcome";
@@ -381,7 +381,7 @@ export function SubOrderDetailScreen({
                   <div className="suborder-address-shop">
                     <Icon name="store" size={16} />
                     <strong>{resolvedShopName}</strong>
-                    <Badge>{describeBuyerOrderStatus(isLocallyConfirmed ? "Completed" : sub.status, sub.paymentMethod)}</Badge>
+                    <Badge tone={semanticStatusTone(isLocallyConfirmed ? "Completed" : sub.status)}>{describeBuyerOrderStatus(isLocallyConfirmed ? "Completed" : sub.status, sub.paymentMethod)}</Badge>
                   </div>
                   <div className="suborder-address-line">
                     <Icon name="mapPin" size={15} />
@@ -625,7 +625,7 @@ export function SubOrderDetailScreen({
                   <Icon name="truck" size={17} />
                   <span>Thông tin giao hàng</span>
                 </h2>
-                <Badge>{describeBuyerOrderStatus(sub.status, sub.paymentMethod)}</Badge>
+                <Badge tone={semanticStatusTone(sub.status)}>{describeBuyerOrderStatus(sub.status, sub.paymentMethod)}</Badge>
               </div>
 
               <div className="info-row">
