@@ -13,7 +13,9 @@ export function SwipeCarousel<T extends Slide>({ slides, className, trackClassNa
 }) {
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
-  activeRef.current = active;
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
   const [paused, setPaused] = useState(false);
   const [dragging, setDragging] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
