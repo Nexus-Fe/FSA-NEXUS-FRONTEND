@@ -301,14 +301,6 @@ export function AuctionOrderPayment({
   if (payable) {
     return (
       <section className="auction-checkout-shell" aria-label="Thanh toán đơn đấu giá">
-        <nav className="checkout-breadcrumb" aria-label="Đường dẫn">
-          <Link href={ROUTES.buyer.auctionOrders}>Đơn đấu giá</Link>
-          <span aria-hidden="true">›</span>
-          <Link href={ROUTES.buyer.auctionResult(effectiveAuctionId)}>Kết quả phiên</Link>
-          <span aria-hidden="true">›</span>
-          <span aria-current="page">Giao hàng &amp; thanh toán</span>
-        </nav>
-
         <ol className="checkout-progress" aria-label="Tiến trình thanh toán đơn đấu giá">
           <li className="is-complete">
             <span aria-hidden="true">✓</span>
@@ -729,7 +721,7 @@ export function AuctionOrderPayment({
             {success && <p className="form-success" role="status">{success}</p>}
 
             <div className="action-row" style={{ marginTop: 14, justifyContent: "space-between" }}>
-              <Link href={ROUTES.buyer.wallet} style={{ fontSize: 13, fontWeight: 650, color: "var(--sky-dark)" }}>
+              <Link href={ROUTES.buyer.wallet} style={{ fontSize: 13, fontWeight: 650, color: "var(--info)" }}>
                 Kiểm tra Ví Nexus
               </Link>
               <Link href={ROUTES.buyer.auctionResult(effectiveAuctionId)} style={{ fontSize: 13, fontWeight: 650, color: "var(--muted)" }}>
@@ -744,14 +736,6 @@ export function AuctionOrderPayment({
 
   return (
     <section className="auction-checkout-shell" aria-label="Chi tiết thanh toán đơn đấu giá">
-      <nav className="checkout-breadcrumb" aria-label="Đường dẫn">
-        <Link href={ROUTES.buyer.auctionOrders}>Đơn đấu giá</Link>
-        <span aria-hidden="true">›</span>
-        <Link href={ROUTES.buyer.auctionResult(effectiveAuctionId)}>Kết quả phiên</Link>
-        <span aria-hidden="true">›</span>
-        <span aria-current="page">{data.orderNo}</span>
-      </nav>
-
       {showStepper && (
         <OrderProgressStepper
           status={timeline.data?.currentStatus ?? data.status}
