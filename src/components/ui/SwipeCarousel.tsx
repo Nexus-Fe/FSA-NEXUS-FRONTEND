@@ -12,6 +12,8 @@ export function SwipeCarousel<T extends Slide>({ slides, className, trackClassNa
   renderSlide: (slide: T, index: number, isClone: boolean) => ReactNode;
 }) {
   const [active, setActive] = useState(0);
+  const activeRef = useRef(0);
+  activeRef.current = active;
   const [paused, setPaused] = useState(false);
   const [dragging, setDragging] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -22,6 +24,19 @@ export function SwipeCarousel<T extends Slide>({ slides, className, trackClassNa
   useLayoutEffect(() => {
     const track = trackRef.current;
     if (track && slides.length > 1) track.scrollLeft = track.clientWidth;
+  }, [slides.length]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || slides.length < 2 || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (!track.clientWidth) return;
+      track.style.scrollBehavior = "auto";
+      track.scrollLeft = (activeRef.current + 1) * track.clientWidth;
+      track.style.scrollBehavior = "";
+    });
+    observer.observe(track);
+    return () => observer.disconnect();
   }, [slides.length]);
 
   useEffect(() => {

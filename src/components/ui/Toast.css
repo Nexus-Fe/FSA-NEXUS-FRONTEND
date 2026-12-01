@@ -49,6 +49,13 @@
   color: var(--color-ink, #111111);
 }
 
+.toast-item[data-tone="warning"] {
+  background: #fffbeb;
+  border-color: #fde68a;
+  border-left: 4px solid #b45309;
+  color: #b45309;
+}
+
 .toast-close {
   border: none;
   background: transparent;

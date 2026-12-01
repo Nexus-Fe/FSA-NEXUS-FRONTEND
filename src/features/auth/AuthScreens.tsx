@@ -497,7 +497,7 @@ export function RegisterScreen() {
                 placeholder="name@example.com"
                 required
                 value={fields.email}
-                helpText="Mã OTP xác thực sẽ được gửi tới email này"
+                helpText=""
                 onChange={(next) => updateField("email", next)}
               />
             </div>

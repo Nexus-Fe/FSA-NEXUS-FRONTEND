@@ -32,6 +32,13 @@
 .u434-ok path{stroke-dasharray:20;stroke-dashoffset:20;transition:none}
 .u434-f.is-ok .u434-ic .ok path{stroke-dashoffset:0;transition:stroke-dashoffset .2s var(--ux-ease)}
 .u434-msg{display:grid;margin:6px 0 0;min-height:18px;font-size:12px;line-height:1.5}
+.u434-msg.is-empty{display:none;margin:0;min-height:0}
+.form-grid .u434-w{display:grid;gap:7px}
+.form-grid .u434-lb{margin:0;font-size:inherit;font-weight:inherit;line-height:inherit;color:inherit}
+.form-grid .u434-f{height:42px;min-height:42px;padding:0 12px}
+.auth-fields .form-grid .u434-f{height:48px;padding:0 14px}
+.form-grid .u434-in{font-size:inherit;line-height:inherit}
+.form-grid .u434-msg{margin:0}
 .u434-msg span{grid-area:1/1;opacity:0;transform:translateY(-4px);transition:opacity .16s ease-out,transform .16s ease-out}
 .u434-msg .h{color:var(--ux-ink-3)}
 .u434-msg .e{color:var(--ux-danger);font-weight:500}

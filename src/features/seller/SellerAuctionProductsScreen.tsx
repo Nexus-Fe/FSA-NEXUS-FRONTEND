@@ -381,13 +381,6 @@ export function SellerAuctionProductsScreen() {
                     : "Chưa có sản phẩm đấu giá nào."
                 }
               />
-              {!keyword && !statusFilter && (
-                <div>
-                  <ButtonLink href={ROUTES.seller.newAuctionProduct}>
-                    <Icon name="plus" size={16} /> Tạo sản phẩm đấu giá mới
-                  </ButtonLink>
-                </div>
-              )}
             </div>
           )
         )}
