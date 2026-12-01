@@ -7,10 +7,10 @@ import { FileDropZone, IMAGE_UPLOAD_PRESET } from "@/components/ui/FileDropZone"
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
 import { StarDisplay, StarRatingInput } from "@/components/ui/StarRatingInput";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateVN } from "@/lib/date-time";
 import { reviewErrorText } from "./PartnerReviewCard";
 import { REVIEW_REASON_TEXT, reviewService } from "./services/review.service";
 
-const DATE = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 function imagesError(files: File[]): string {
@@ -107,7 +107,7 @@ export function ProductReviewCard({ productId, productName, subOrderId }: { prod
           <strong>{existing.rating}/5 sao</strong>
           {existing.status !== "Published" && <em style={{ fontSize: 12, color: "var(--muted)" }}>· {existing.status === "Hidden" ? "đã bị ẩn bởi quản trị" : existing.status}</em>}
         </span>
-        <small style={{ color: "var(--muted)" }}>Gửi ngày {DATE.format(new Date(existing.createdAt))}</small>
+        <small style={{ color: "var(--muted)" }}>Gửi ngày {formatDateVN(existing.createdAt)}</small>
       </div>
       {existing.comment && <p style={{ margin: 0, lineHeight: 1.5 }}>{existing.comment}</p>}
       {existing.reviewImages && existing.reviewImages.length > 0 && (
@@ -127,7 +127,7 @@ export function ProductReviewCard({ productId, productName, subOrderId }: { prod
       <StarRatingInput value={rating} onChange={setRating} />
       <label className="field-wrap">Nhận xét<textarea className="textarea-field" minLength={3} maxLength={2000} required value={comment} onChange={(event) => setComment(event.target.value)} /></label>
       <div className="field-wrap"><span>{editing ? "Ảnh mới (thay toàn bộ ảnh cũ, tối đa 5)" : "Ảnh đánh giá (tối đa 5)"}</span><FileDropZone {...IMAGE_UPLOAD_PRESET} onFilesChange={setImages} /></div>
-      {!editing && answer?.expiresAt && <small>Có thể đánh giá đến {DATE.format(new Date(answer.expiresAt))}.</small>}
+      {!editing && answer?.expiresAt && <small>Có thể đánh giá đến {formatDateVN(answer.expiresAt)}.</small>}
       <div className="action-row">
         <button className="button button-primary" type="submit" disabled={busy}>{busy ? "Đang gửi…" : editing ? "Lưu thay đổi" : "Gửi đánh giá sản phẩm"}</button>
         {editing && <button type="button" className="button button-secondary" onClick={() => setEditing(false)} disabled={busy}>Hủy</button>}

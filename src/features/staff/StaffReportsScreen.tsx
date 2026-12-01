@@ -16,6 +16,7 @@ import { ErrorState } from "@/components/ui/States";
 import { REPORT_REFUND_STATUS, statusLabel } from "@/lib/status-labels";
 import { ApiError } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeSplitVN } from "@/lib/date-time";
 import {
   adminReportsService,
   canRetryReportRefund,
@@ -322,10 +323,9 @@ export function StaffReportsScreen() {
               </thead>
               <tbody>
                 {records.map((item) => {
-                  const d = new Date(item.createdAt);
-                  const validDate = Number.isFinite(d.getTime());
-                  const time = validDate ? d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "—";
-                  const date = validDate ? d.toLocaleDateString("vi-VN") : "—";
+                  const split = formatDateTimeSplitVN(item.createdAt);
+                  const time = split?.time ?? "—";
+                  const date = split?.date || "—";
                   return (
                     <tr
                       key={item.reportId}

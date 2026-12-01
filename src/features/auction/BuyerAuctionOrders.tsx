@@ -9,6 +9,7 @@ import { ThumbnailBox } from "@/components/ui/BackendImage";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { AUCTION_ORDER_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
 import { auctionOrderService } from "./services/auction-order.service";
@@ -117,9 +118,7 @@ export function BuyerAuctionOrders() {
                       <td>{formatMoney(order.winningAmount)}</td>
                       <td>{order.totalAmount != null ? formatMoney(order.totalAmount) : "Chưa tính phí ship"}</td>
                       <td>
-                        {order.paymentDeadlineAt
-                          ? new Date(order.paymentDeadlineAt).toLocaleString("vi-VN")
-                          : "—"}
+                        {formatDateTimeVN(order.paymentDeadlineAt)}
                       </td>
                       <td>
                         <Badge tone={semanticStatusTone(order.status)}>

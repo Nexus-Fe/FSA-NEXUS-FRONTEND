@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { normalizeStatus } from "@/lib/status-labels";
 import { returnBanner, shipmentStatusLabel } from "../shipment-labels";
 import type { ShipmentEvent, TimelineEvent } from "../types";
@@ -8,15 +9,7 @@ import "./shipping-tracking.css";
 
 function formatEventTime(value: string | null | undefined): string {
   if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  return formatDateTimeVN(value, "") || value;
 }
 
 function eventIcon(status: string): IconName {

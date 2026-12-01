@@ -13,6 +13,7 @@ import {
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import { ApiError } from "@/lib/api/client";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import {
   adminNotificationsService,
@@ -223,12 +224,7 @@ export function AdminNotificationsScreen() {
                           {item.isRead ? "Đã đọc" : "Chưa đọc"}
                         </Badge>
                       </td>
-                      <td>
-                        {new Date(item.createdAt).toLocaleString("vi-VN", {
-                          dateStyle: "short",
-                          timeStyle: "short",
-                        })}
-                      </td>
+                      <td>{formatDateTimeVN(item.createdAt)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -340,12 +336,7 @@ export function AdminNotificationsScreen() {
                       <td>
                         {evt.traceId ? <code>{evt.traceId.slice(0, 10)}…</code> : "—"}
                       </td>
-                      <td>
-                        {new Date(evt.occurredAt).toLocaleString("vi-VN", {
-                          dateStyle: "short",
-                          timeStyle: "short",
-                        })}
-                      </td>
+                      <td>{formatDateTimeVN(evt.occurredAt)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -391,7 +382,7 @@ export function AdminNotificationsScreen() {
               </div>
               <div className="info-row">
                 <span>Thời gian gửi:</span>
-                <strong>{new Date(selectedNotif.createdAt).toLocaleString("vi-VN")}</strong>
+                <strong>{formatDateTimeVN(selectedNotif.createdAt)}</strong>
               </div>
             </div>
 

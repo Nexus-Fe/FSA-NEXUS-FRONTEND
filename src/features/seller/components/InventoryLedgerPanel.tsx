@@ -6,9 +6,10 @@ import { CopyableId } from "@/components/ui/CopyableId";
 import { ErrorState } from "@/components/ui/States";
 import { api, fetchBlob, unwrap } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { asLedgerPage, exportFileName, ledgerQuery, movementLabel, type LedgerFilter } from "../inventory-ledger";
 
-const when = (value: string) => new Date(value).toLocaleString("vi-VN");
+const when = (value: string) => formatDateTimeVN(value);
 const MOVEMENTS = ["INTAKE", "ADJUST", "RESERVE", "RELEASE", "COMMIT", "RETURN"] as const;
 
 /** The seller's stock movement book with filters, totals and a spreadsheet export of exactly what the filters select. */

@@ -13,6 +13,7 @@ import { Badge, Card, PageHeading, TruncatedText } from "@/components/ui/Primiti
 import { FileDropZone, IMAGE_UPLOAD_PRESET } from "@/components/ui/FileDropZone";
 import { api, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { REPORT_REFUND_STATUS, REPORT_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -101,7 +102,7 @@ export function BuyerReportsScreen() {
                 <strong>{VIOLATION_LABEL[report.violationType??""]??report.violationType??"Báo cáo"}{report.targetRole?` · ${report.targetRole==="Seller"?"Người bán":report.targetRole==="Buyer"?"Người mua":"Tài khoản"}`:""}</strong>
                 {report.description&&<p className="buyer-report-item-text">{report.description}</p>}
                 <span className="buyer-report-item-id">{report.referenceType==="Order"&&report.referenceId?`Đơn ${report.referenceId.slice(0,8)}`:report.reportedUserId?`Người dùng ${report.reportedUserId.slice(0,8)}`:"—"}</span>
-                {report.createdAt&&<time dateTime={report.createdAt}>{new Date(report.createdAt).toLocaleString("vi-VN")}</time>}
+                {report.createdAt&&<time dateTime={report.createdAt}>{formatDateTimeVN(report.createdAt)}</time>}
                 {report.resolutionNote&&<p>Phản hồi: {report.resolutionNote}</p>}
                 {report.refundStatus&&report.refundStatus!=="None"&&<p>Hoàn tiền: {statusLabel(REPORT_REFUND_STATUS, report.refundStatus)}{typeof report.refundAmount==="number"&&report.refundAmount>0?` (${report.refundAmount.toLocaleString("vi-VN")} ₫)`:""}</p>}
               </div>
@@ -115,7 +116,7 @@ export function BuyerReportsScreen() {
               <div className="buyer-report-item-content">
                 <strong><TruncatedText text={`${report.productName || "Sản phẩm"}${report.reason ? ` · ${report.reason}` : ""}`} label="Báo cáo sản phẩm" block /></strong>
                 {report.description&&<p className="buyer-report-item-text">{report.description}</p>}
-                {report.createdAt&&<time dateTime={report.createdAt}>{new Date(report.createdAt).toLocaleString("vi-VN")}</time>}
+                {report.createdAt&&<time dateTime={report.createdAt}>{formatDateTimeVN(report.createdAt)}</time>}
                 {report.resolutionNote&&<p>Phản hồi: {report.resolutionNote}</p>}
               </div>
               <Badge tone={semanticStatusTone(report.status)}>{statusLabel(REPORT_STATUS, report.status)}</Badge>
@@ -131,7 +132,7 @@ export function BuyerReportsScreen() {
                   {` · ${AUCTION_REPORT_REASON_LABEL[report.reason] ?? report.reason}`}
                 </strong>
                 {report.description&&<p className="buyer-report-item-text">{report.description}</p>}
-                {report.createdAt&&<time dateTime={report.createdAt}>{new Date(report.createdAt).toLocaleString("vi-VN")}</time>}
+                {report.createdAt&&<time dateTime={report.createdAt}>{formatDateTimeVN(report.createdAt)}</time>}
                 {report.adminNote&&<p>Phản hồi: {report.adminNote}</p>}
               </div>
               <Badge tone={semanticStatusTone(report.status)}>{statusLabel(REPORT_STATUS, report.status)}</Badge>

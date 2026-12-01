@@ -1,3 +1,5 @@
+import { toVnDateBoundaryIso } from "@/lib/date-time";
+
 /** Warehouse movement book (`GET /api/v1/inventories/ledgers`) and its spreadsheet export (`.../ledgers/export`). */
 export type LedgerRow = { id: string; skuId: string; movementType: string; quantity: number; referenceType: string | null; referenceId: string | null; note: string | null; createdAt: string; warehouseName: string | null };
 export type LedgerSummary = { totalInboundQuantity: number; totalOutboundQuantity: number; netChange: number; totalTransactions: number };
@@ -28,8 +30,10 @@ export function ledgerQuery(filter: LedgerFilter, page?: number, pageSize = 20):
   const params = new URLSearchParams();
   if (page) { params.set("page", String(page)); params.set("pageSize", String(pageSize)); }
   if (filter.movementType) params.set("movementType", filter.movementType);
-  if (filter.fromDate) params.set("fromDate", new Date(`${filter.fromDate}T00:00:00`).toISOString());
-  if (filter.toDate) params.set("toDate", new Date(`${filter.toDate}T23:59:59`).toISOString());
+  const fromIso = toVnDateBoundaryIso(filter.fromDate, false);
+  const toIso = toVnDateBoundaryIso(filter.toDate, true);
+  if (fromIso) params.set("fromDate", fromIso);
+  if (toIso) params.set("toDate", toIso);
   if (filter.search?.trim()) params.set("search", filter.search.trim());
   return params.toString();
 }

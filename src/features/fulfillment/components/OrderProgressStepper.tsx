@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { normalizeStatus } from "@/lib/status-labels";
 import { shipmentStatusLabel } from "../shipment-labels";
 import "./shipping-tracking.css";
@@ -13,15 +14,8 @@ type StepDef = {
 };
 
 function formatShortTime(value: string | null | undefined): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleString("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    day: "2-digit",
-    month: "2-digit",
-  });
+  const formatted = formatDateTimeVN(value, "");
+  return formatted || null;
 }
 
 function resolveStepIndex(status: string | null | undefined): number {

@@ -7,6 +7,7 @@ import { AdminPagination, Badge, Card, NoData, PageHeading } from "@/components/
 import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { OrderCashFlowPanel } from "./OrderCashFlowPanel";
 import { LedgerControlPanel } from "./LedgerControlPanel";
@@ -119,7 +120,7 @@ export function JournalContent() {
                   <td>{row.transactionId ? <CopyableId id={row.transactionId} /> : "—"}</td>
                   <td title={row.account}>{accountNames[row.account] ?? row.account}</td>
                   <td>{formatMoney(row.debit)}</td><td>{formatMoney(row.credit)}</td>
-                  <td>{new Date(row.createdAt).toLocaleString("vi-VN")}</td>
+                  <td>{formatDateTimeVN(row.createdAt)}</td>
                 </tr>)}</tbody>
               </table></div>}
             {journalPage && <AdminPagination

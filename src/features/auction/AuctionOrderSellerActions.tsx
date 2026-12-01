@@ -7,6 +7,7 @@ import { Notice } from "@/components/ui/Notice";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { ApiError } from "@/lib/api/client";
 import { useApiResource, type ResourceState } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { AUCTION_ORDER_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
 import { fulfillmentService, OrderProgressStepper, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
@@ -151,7 +152,7 @@ export function AuctionOrderSellerActions({ orderId, orderResource, showOrderDet
           {order.data.sellerRespondDeadlineAt && (
             <div className="info-row">
               <span>Hạn phản hồi</span>
-              <strong>{new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.data.sellerRespondDeadlineAt))}</strong>
+              <strong>{formatDateTimeVN(order.data.sellerRespondDeadlineAt)}</strong>
             </div>
           )}
 

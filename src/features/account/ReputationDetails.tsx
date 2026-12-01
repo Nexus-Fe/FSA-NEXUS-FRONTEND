@@ -5,11 +5,11 @@ import { useSession } from "@/components/auth/SessionProvider";
 import { AdminPagination, Badge, Card, NoData } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { accountService } from "./account.service";
 import { reputationReasonLabel, signedPoints } from "./account-rules";
 
-const when = (value: string) =>
-  new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+const when = (value: string) => formatDateTimeVN(value);
 
 const ROLE_LABELS: Record<string, string> = {
   BUYER: "Người mua",

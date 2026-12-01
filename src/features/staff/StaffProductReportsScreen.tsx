@@ -11,6 +11,7 @@ import { TableSkeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/States";
 import { ApiError } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { resolveImageUrl } from "@/lib/presentation";
 import { REPORT_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
@@ -54,11 +55,7 @@ function reasonLabel(reason: string): string {
 }
 
 function formatDate(iso?: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return Number.isFinite(d.getTime())
-    ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(d)
-    : "—";
+  return formatDateTimeVN(iso);
 }
 
 export function StaffProductReportsScreen() {

@@ -13,6 +13,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import { ErrorState } from "@/components/ui/States";
 import { ApiError } from "@/lib/api/client";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import {
   adminAuctionConfigsService,
@@ -195,12 +196,7 @@ export function AdminAuctionConfigsScreen() {
                           {cfg.isActive ? "Đang áp dụng" : "Không kích hoạt"}
                         </Badge>
                       </td>
-                      <td>
-                        {new Date(cfg.updatedAt).toLocaleString("vi-VN", {
-                          dateStyle: "short",
-                          timeStyle: "short",
-                        })}
-                      </td>
+                      <td>{formatDateTimeVN(cfg.updatedAt)}</td>
                       <td className="ap-right">
                         <div className="ap-row-actions" onClick={(e) => e.stopPropagation()}>
                           <button
@@ -370,12 +366,7 @@ export function AdminAuctionConfigsScreen() {
                             <span className="ap-muted">Khởi tạo ban đầu</span>
                           )}
                         </td>
-                        <td>
-                          {new Date(item.updatedAt).toLocaleString("vi-VN", {
-                            dateStyle: "short",
-                            timeStyle: "short",
-                          })}
-                        </td>
+                        <td>{formatDateTimeVN(item.updatedAt)}</td>
                       </tr>
                     );
                   })}

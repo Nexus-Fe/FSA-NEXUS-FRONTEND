@@ -2,6 +2,7 @@
 
 import { Badge, Card, PageHeading } from "@/components/ui/Primitives";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { ReputationHistoryBlock, ReputationPolicyBlock } from "@/features/account/ReputationDetails";
 import { semanticStatusTone } from "@/lib/status-labels";
 import { reviewService } from "./services/review.service";
@@ -17,7 +18,6 @@ const TRUST_LEVEL: Record<string, string> = {
   premium: "Cao cấp",
 };
 const trustLabel = (level: string) => TRUST_LEVEL[level.trim().toLowerCase()] ?? level;
-const DATE = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" });
 
 function Track({
   title,
@@ -164,7 +164,7 @@ export function MyReputationScreen() {
           <ReputationHistoryBlock />
           {data.updatedAt && (
             <p className="status-note" style={{ margin: 0 }}>
-              Cập nhật lần cuối {DATE.format(new Date(data.updatedAt))}.
+              Cập nhật lần cuối {formatDateTimeVN(data.updatedAt)}.
             </p>
           )}
         </>

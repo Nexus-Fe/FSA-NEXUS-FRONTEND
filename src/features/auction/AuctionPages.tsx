@@ -43,6 +43,7 @@ import { auctionService } from "./services/auction.service";
 import { normalizeAuctionStatus, statusLabel, auctionStatusTone } from "./contract";
 import type { AuctionStatus, AuctionSummary, Pagination, PlaceBidResponse } from "./types";
 import { isAuctionId } from "./validation";
+import { formatDateTimeVN } from "@/lib/date-time";
 import "./auction-portal.css";
 import "./buyer-auction-frame.css";
 
@@ -50,7 +51,7 @@ export { normalizeAuctionStatus, statusLabel, auctionStatusTone } from "./contra
 
 export const auctionStatuses: (AuctionStatus | "ALL")[] = ["ALL", "PENDING_APPROVAL", "RUNNING", "SCHEDULED", "DRAFT", "ENDED", "SETTLED", "FAILED", "CANCELLED"];
 
-export const dateText = (value: string | null | undefined) => value ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "Chưa có dữ liệu";
+export const dateText = (value: string | null | undefined) => formatDateTimeVN(value, "Chưa có dữ liệu");
 /** Text for a failed bid or other write: keeps the back end's own wording, because the bid rules are not all in the dictionary yet. */
 export const writeMessage = (error: Error | null) => error instanceof ApiError && error.status === 503 ? "Dịch vụ đấu giá hiện không khả dụng. Vui lòng thử lại sau." : error?.message ?? "";
 /** Text for a failed load: the dictionary wording, never the back end's own message. */

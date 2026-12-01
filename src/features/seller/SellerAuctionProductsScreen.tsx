@@ -12,6 +12,7 @@ import { ErrorState, LoadingState } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { catalogService, type SellerAuctionProductItem } from "../catalog/services/catalog.service";
 import { sellerCatalogService } from "./services/catalog.service";
 import "./seller-portal.css";
@@ -34,11 +35,7 @@ function auctionProductStatus(status?: string): { label: string; tone: "green" |
 }
 
 function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return "—";
-  const date = new Date(dateStr);
-  return Number.isFinite(date.getTime())
-    ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(date)
-    : "—";
+  return formatDateTimeVN(dateStr);
 }
 
 export function SellerAuctionProductsScreen() {

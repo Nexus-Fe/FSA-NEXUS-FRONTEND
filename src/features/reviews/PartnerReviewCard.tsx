@@ -7,9 +7,8 @@ import { FileDropZone, IMAGE_UPLOAD_PRESET } from "@/components/ui/FileDropZone"
 import { StarRatingInput } from "@/components/ui/StarRatingInput";
 import { ApiError } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateVN } from "@/lib/date-time";
 import { REVIEW_ERROR_TEXT, REVIEW_REASON_TEXT, reviewService, type ReviewReferenceType } from "./services/review.service";
-
-const DATE = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
 
 export function reviewErrorText(cause: unknown, fallback: string): string {
   if (cause instanceof ApiError && cause.errorCode && REVIEW_ERROR_TEXT[cause.errorCode]) return REVIEW_ERROR_TEXT[cause.errorCode];
@@ -77,7 +76,7 @@ export function PartnerReviewCard({ referenceType, referenceId, title, counterpa
       <StarRatingInput value={rating} onChange={setRating} />
       <label className="field-wrap">Nhận xét<textarea className="textarea-field" maxLength={1000} value={comment} onChange={(event) => setComment(event.target.value)} /></label>
       <div className="field-wrap"><span>Ảnh đính kèm (tùy chọn, tối đa 5 ảnh)</span><FileDropZone {...IMAGE_UPLOAD_PRESET} disabled={busy} onFilesChange={setImages} /></div>
-      {answer.expiresAt && <small>Có thể đánh giá đến {DATE.format(new Date(answer.expiresAt))}.</small>}
+      {answer.expiresAt && <small>Có thể đánh giá đến {formatDateVN(answer.expiresAt)}.</small>}
       <button className="button button-primary" type="submit" disabled={busy}>{busy ? "Đang gửi…" : `Gửi đánh giá ${counterpart}`}</button>
     </form>}
   </Card>;

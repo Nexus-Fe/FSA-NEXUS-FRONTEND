@@ -20,6 +20,7 @@ import {
   type SubOrderShipment,
 } from "@/features/fulfillment";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { formatMoney } from "@/lib/presentation";
 import { ORDER_STATUS, SUB_ORDER_STATUS, normalizeStatus, semanticStatusTone, statusLabel } from "@/lib/status-labels";
@@ -281,10 +282,7 @@ type EnrichedShipmentContext = {
 };
 
 function formatDateTime(iso?: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("vi-VN");
+  return formatDateTimeVN(iso);
 }
 
 function getLatestEventTime(shipment: ShipmentDetail): string | null {

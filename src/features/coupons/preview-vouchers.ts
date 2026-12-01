@@ -11,6 +11,8 @@ export const previewVouchers = [
 const storageKey = "nexus-preview-vouchers";
 const updateEvent = "nexus-vouchers-updated";
 
+import { vnIsoDate } from "@/lib/date-time";
+
 export type PreviewDraftVoucher = {
   code: string;
   scope: "admin" | "seller";
@@ -30,7 +32,7 @@ export function findPreviewDraft(code: string): PreviewDraftVoucher | null {
       if (!Array.isArray(stored)) continue;
       const item = stored.find((entry) => typeof entry === "object" && entry !== null && entry.code === normalized && entry.isActive === true);
       if (!item || typeof item.discountValue !== "number" || typeof item.minOrderAmount !== "number") continue;
-      if (typeof item.expiresAt === "string" && item.expiresAt < new Date().toISOString().slice(0, 10)) continue;
+      if (typeof item.expiresAt === "string" && item.expiresAt < vnIsoDate()) continue;
       return { code: normalized, scope, discountType: item.discountType, discountValue: item.discountValue, maxDiscountAmount: Number(item.maxDiscountAmount) || 0, minOrderAmount: item.minOrderAmount, expiresAt: item.expiresAt };
     } catch { /* Invalid local drafts are ignored. */ }
   }

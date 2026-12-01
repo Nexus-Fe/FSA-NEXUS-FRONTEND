@@ -14,6 +14,7 @@ import { DataState, ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { OrderProgressStepper, ShipmentTimelineList } from "@/features/fulfillment";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { SUB_ORDER_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
 import {
@@ -49,10 +50,7 @@ const SETTLED_OPTIONS: readonly SelectBoxOption[] = [
 ];
 
 function formatDateTime(iso?: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("vi-VN");
+  return formatDateTimeVN(iso);
 }
 
 function paymentLabel(method?: string | null): string {

@@ -1,4 +1,5 @@
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
+import { toVnDateBoundaryIso } from "@/lib/date-time";
 import type { Page } from "../finance/wallet-tools.service";
 
 export type AuditRecord = { id: string; serviceName: string; entityName: string; entityId?: string | null; action: string; userId?: string | null; traceId?: string | null; createdAt: string; oldValues?: unknown; newValues?: unknown };
@@ -8,7 +9,19 @@ export type SecurityAlert = { id: string; rule: string; severity: string; status
 export type ServiceHealth = { serviceName: string; status: string; latencyMs?: number | null; checkedAt: string; message?: string | null; workers?: Array<{ name: string; status: string }> };
 export type SystemHealth = { status: string; checkedAt: string; services: ServiceHealth[] };
 function page<T>(value: Page<T>): Page<T> { if (!value || !Array.isArray(value.items) || !value.pagination || typeof value.pagination.totalCount !== "number") throw new Error("Dữ liệu không đúng định dạng."); return value; }
-function query(filter: Record<string, string | number | undefined>) { const p = new URLSearchParams(); for (const [key, value] of Object.entries(filter)) if (value !== undefined && value !== "") p.set(key, String(value)); return p.toString(); }
+function query(filter: Record<string, string | number | undefined>) {
+  const p = new URLSearchParams();
+  for (const [key, value] of Object.entries(filter)) {
+    if (value === undefined || value === "") continue;
+    if (key === "fromDate" || key === "toDate") {
+      const iso = toVnDateBoundaryIso(String(value), key === "toDate");
+      p.set(key, iso ?? String(value));
+    } else {
+      p.set(key, String(value));
+    }
+  }
+  return p.toString();
+}
 export const operationsService = {
   auditLogs: async (filter: Record<string, string | number | undefined>, signal?: AbortSignal) => page(unwrap(await api.get<ApiResponse<Page<AuditRecord>> | Page<AuditRecord>>(`/api/v1/admin/audit-logs?${query(filter)}`, { signal }))),
   auditLog: async (id: string) => unwrap(await api.get<ApiResponse<AuditRecord> | AuditRecord>(`/api/v1/admin/audit-logs/${encodeURIComponent(id)}`)),

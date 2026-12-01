@@ -12,6 +12,7 @@ import { ROUTES } from "@/constants/routes";
 import type { PublicSellerSummary } from "@/features/catalog/services/catalog.service";
 import type { ShipmentDetail } from "@/features/fulfillment";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import {
   AUCTION_ORDER_STATUS,
@@ -31,10 +32,7 @@ import {
 } from "../services/admin-shipments.service";
 
 function formatDateTime(iso?: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("vi-VN");
+  return formatDateTimeVN(iso);
 }
 
 function displayUserName(user?: AdminUser | null): string {

@@ -5,6 +5,7 @@ import { Card, NoData, PageHeading, SectionHeading, Badge } from "@/components/u
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { semanticStatusTone } from "@/lib/status-labels";
 import { walletService } from "./services/wallet.service";
@@ -40,13 +41,7 @@ export function transactionStatus(status: string): string {
 }
 
 export function transactionDate(value: string): string {
-  const date = new Date(value);
-  return Number.isFinite(date.getTime())
-    ? new Intl.DateTimeFormat("vi-VN", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(date)
-    : "Chưa có dữ liệu";
+  return formatDateTimeVN(value, "Chưa có dữ liệu");
 }
 
 export function WalletScreen() {
@@ -102,7 +97,7 @@ export function WalletScreen() {
         </Card>
 
         <Card className="card-pad wallet-pending-topups" style={{ margin: 0 }}><div className="section-heading"><div><h2>Lượt nạp đang chờ</h2><p>Các khoản nạp tiền đang chờ cổng thanh toán xác nhận.</p></div><Link href={ROUTES.buyer.topUps}>Xem tất cả lượt nạp</Link></div>
-          {topups.error ? <ErrorState title="Không tải được lượt nạp" cause={topups.error} onRetry={topups.reload} /> : topups.loading ? <LoadingState rows={2} label="Đang tải lượt nạp…" /> : pendingTopups.length ? <ul className="wallet-pending-list">{pendingTopups.map((item) => <li key={item.transactionId}><span><Link href={ROUTES.buyer.topUpDetail(item.transactionId)}>{formatMoney(item.amount)}</Link>{item.createdAt && <small className="wallet-row-time"> · {new Date(item.createdAt).toLocaleString("vi-VN")}</small>}</span><Badge tone="amber">Đang xác nhận</Badge></li>)}</ul> : <p>Hiện không có lượt nạp nào đang chờ xử lý.</p>}
+          {topups.error ? <ErrorState title="Không tải được lượt nạp" cause={topups.error} onRetry={topups.reload} /> : topups.loading ? <LoadingState rows={2} label="Đang tải lượt nạp…" /> : pendingTopups.length ? <ul className="wallet-pending-list">{pendingTopups.map((item) => <li key={item.transactionId}><span><Link href={ROUTES.buyer.topUpDetail(item.transactionId)}>{formatMoney(item.amount)}</Link>{item.createdAt && <small className="wallet-row-time"> · {formatDateTimeVN(item.createdAt)}</small>}</span><Badge tone="amber">Đang xác nhận</Badge></li>)}</ul> : <p>Hiện không có lượt nạp nào đang chờ xử lý.</p>}
         </Card>
       </div>
 

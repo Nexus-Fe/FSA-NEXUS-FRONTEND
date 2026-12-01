@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { computeStarDistribution, type StarDistributionInput } from "@/components/ui/chart-math";
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
+import { formatDateVN } from "@/lib/date-time";
 import "./ProductReviewSummary.css";
 
 export type ReviewSummaryItem = {
@@ -152,7 +153,7 @@ export function ProductReviewSummary({
               <article key={r.id} className="u261-rv">
                 <header>
                   <i aria-label={`${stars} trên 5 sao`}>{"★".repeat(stars)}{"☆".repeat(5 - stars)}</i>
-                  <span>{new Date(r.createdAt).toLocaleDateString("vi-VN")}</span>
+                  <span>{formatDateVN(r.createdAt)}</span>
                 </header>
                 {r.comment && <p>{r.comment}</p>}
                 {imgs.length > 0 && (

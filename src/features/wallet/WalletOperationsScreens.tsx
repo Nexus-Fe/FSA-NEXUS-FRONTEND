@@ -6,6 +6,7 @@ import { Badge, Card, NoData, PageHeading, SectionHeading } from "@/components/u
 import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { semanticStatusTone } from "@/lib/status-labels";
 import { formatMoney } from "@/lib/presentation";
 import { walletService } from "./services/wallet.service";
@@ -24,10 +25,7 @@ function sellerTransactionStatus(status: string): string {
 }
 
 function sellerTransactionDate(value: string): string {
-  const date = new Date(value);
-  return Number.isFinite(date.getTime())
-    ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(date)
-    : "Chưa có dữ liệu";
+  return formatDateTimeVN(value, "Chưa có dữ liệu");
 }
 
 export function BuyerTopUpScreen() {

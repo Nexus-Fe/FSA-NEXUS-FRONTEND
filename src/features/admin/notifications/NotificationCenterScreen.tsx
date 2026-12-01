@@ -8,12 +8,13 @@ import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { semanticStatusTone } from "@/lib/status-labels";
 import { notificationAdminService } from "./notification-admin.service";
 import { canRetryDelivery, deliveryStatusLabel, newRequestId, validateRetryReason, validateTemplate, MAX_BODY, MAX_SUBJECT, type Channel, type Delivery, type Template } from "./notification-admin-rules";
 import "../admin-ops.css";
 
-const when = (value: string | null) => (value ? new Date(value).toLocaleString("vi-VN") : "—");
+const when = (value: string | null) => formatDateTimeVN(value);
 type Tab = "deliveries" | "templates" | "channels";
 const TABS: ReadonlyArray<readonly [Tab, string]> = [["deliveries", "Lượt gửi"], ["templates", "Mẫu thông báo"], ["channels", "Kênh gửi"]];
 

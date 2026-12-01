@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Badge, Card, NoData } from "@/components/ui/Primitives";
 import { Icon } from "@/components/ui/Icon";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { formatMoney } from "@/lib/presentation";
 import { fulfillmentService } from "../services/fulfillment.service";
@@ -16,9 +17,7 @@ import "./shipping-tracking.css";
 
 function formatTime(value: string | null | undefined): string {
   if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("vi-VN");
+  return formatDateTimeVN(value, "") || value;
 }
 
 function ShipmentTimelinePanel({

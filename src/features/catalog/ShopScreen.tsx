@@ -16,6 +16,7 @@ import { ROUTES } from "@/constants/routes";
 import { auctionService } from "@/features/auction";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN, formatDateVN } from "@/lib/date-time";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { sellerService } from "@/features/seller/services/seller.service";
 import {
@@ -158,17 +159,11 @@ export function useShopPageDispatch() {
 }
 
 function formatJoinedDate(value?: string | null): string {
-  if (!value) return "—";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "—";
-  return parsed.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return formatDateVN(value);
 }
 
 function formatAuctionDateTime(value?: string | null): string {
-  if (!value) return "—";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "—";
-  return parsed.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return formatDateTimeVN(value);
 }
 
 export function ShopScreen() {

@@ -41,6 +41,7 @@ import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { ApiError, unwrap } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney, resolveImageUrl, sellerProductStatusBadge } from "@/lib/presentation";
 import { countFailedAttempts, fulfillmentService, hasShipmentToTrack, OrderProgressStepper, shipmentStatusLabel, shipmentStatusTone, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
 import { semanticStatusTone } from "@/lib/status-labels";
@@ -2522,7 +2523,7 @@ export function SellerShipmentsScreen() {
                           <Icon name="truck" size={15} />
                           <strong>{sub.subOrderNo}</strong>
                         </Link>
-                        <div className="text-xs text-(--muted)">{new Date(sub.createdAt).toLocaleString("vi-VN")}</div>
+                        <div className="text-xs text-(--muted)">{formatDateTimeVN(sub.createdAt)}</div>
                       </td>
                       <td>
                         {sub.trackingCode ? (
@@ -2784,7 +2785,7 @@ export function SellerOrdersScreen() {
                           </div>
                         )}
                         <div className="text-xs text-(--muted)">
-                          {new Date(sub.createdAt).toLocaleString("vi-VN")}
+                          {formatDateTimeVN(sub.createdAt)}
                         </div>
                       </td>
                       <td>
@@ -3386,7 +3387,7 @@ export function SellerShipmentDetailScreen() {
             {data.estimatedDeliveryAt && (
               <div className="info-row">
                 <span>Dự kiến giao</span>
-                <strong>{new Date(data.estimatedDeliveryAt).toLocaleString("vi-VN")}</strong>
+                <strong>{formatDateTimeVN(data.estimatedDeliveryAt)}</strong>
               </div>
             )}
             {carrier.data && (
@@ -4102,10 +4103,7 @@ function formatShowcaseAuctionStatus(status?: string | null): { label: string; t
 }
 
 function formatShowcaseAuctionTime(value?: string | null): string {
-  if (!value) return "—";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "—";
-  return parsed.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return formatDateTimeVN(value);
 }
 
 function ShopShowcaseAuctionEditor() {

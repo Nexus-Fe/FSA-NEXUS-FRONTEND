@@ -1,4 +1,5 @@
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
+import { toVnDateBoundaryIso } from "@/lib/date-time";
 import type { SellerAuctionPricing, BuyNowResponse, MyDepositItem, MyWatchlistItem, ReserveApprovalResponse, SellerReserveStatus, WatchState, AuctionDetail, AuctionResult, AuctionSaga, AuctionStatus, AuctionSummary, BidItem, BidRequest, CreateAuctionReportRequest, CreateAuctionReportResponse, CreateAuctionRequest, DepositRequirement, MyAuctionDeposit, MyAuctionReportItem, MyBidItem, MySecondChanceOffer, PagedData, PlaceBidResponse, UpdateAuctionRequest, WinnerOffer } from "../types";
 import { parseAuctionList, parseMyDeposits, parseMyWatchlist } from "../contract";
 
@@ -47,7 +48,8 @@ export const auctionService = {
   settlements: async (page = 1, status = "", determinedFrom = "", signal?: AbortSignal, pageSize = 20) => {
     const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
     if (status) params.set("status", status);
-    if (determinedFrom) params.set("determinedFrom", new Date(`${determinedFrom}T00:00:00`).toISOString());
+    const determinedIso = toVnDateBoundaryIso(determinedFrom, false);
+    if (determinedIso) params.set("determinedFrom", determinedIso);
     return unwrap(await api.get<ApiResponse<PagedData<AuctionSettlementRow>> | PagedData<AuctionSettlementRow>>(`/api/v1/auction-settlements?${params}`, { signal }));
   },
   depositRequirement: async (id: string, signal?: AbortSignal): Promise<DepositRequirement> => unwrap(await api.get<ApiResponse<DepositRequirement> | DepositRequirement>(`/api/v1/auctions/${idPath(id)}/deposit-requirement`, { signal })),

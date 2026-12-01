@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "@/components/auth/SessionProvider";
 import { AdminPagination, Card, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { usePathname } from "next/navigation";
 import { NotificationAction } from "./NotificationAction";
 import { notificationService, notificationsChangedEvent, notifyNotificationsChanged } from "./services/notification.service";
@@ -96,7 +97,7 @@ export function NotificationsScreen() {
         {resource.data.items.map((item) => <li key={item.id} className={item.isRead ? "" : "notification-unread"}>
           <div className="notification-list-heading">
             <strong><TruncatedText text={item.title || "Thông báo Nexus"} label="Tiêu đề thông báo" block /></strong>
-            <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString("vi-VN")}</time>
+            <time dateTime={item.createdAt}>{formatDateTimeVN(item.createdAt)}</time>
           </div>
           <p>{item.body || "Bạn có thông báo mới."}</p>
           <NotificationAction item={item} viewer={viewer} onRead={resource.reload} />

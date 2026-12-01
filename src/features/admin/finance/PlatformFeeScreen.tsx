@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Notice } from "@/components/ui/Notice";
 import { DataState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { checkPlatformFee } from "./finance-rules";
 import { financeService } from "./finance.service";
 import "../admin-ops.css";
@@ -58,7 +59,7 @@ export function PlatformFeeScreen() {
               <h2>Hiện hành</h2>
               <div className="info-row"><span>Phí đơn ví</span><strong>{fee.data.defaultPercent}%</strong></div>
               <div className="info-row"><span>Đơn thanh toán khi nhận hàng (COD)</span><strong>{fee.data.codPercent}% (cố định)</strong></div>
-              <div className="info-row"><span>Cập nhật lần cuối</span><strong>{new Date(fee.data.updatedAt).toLocaleString("vi-VN")} · {fee.data.updatedByRole === "system" ? "hệ thống" : fee.data.updatedByRole}</strong></div>
+              <div className="info-row"><span>Cập nhật lần cuối</span><strong>{formatDateTimeVN(fee.data.updatedAt)} · {fee.data.updatedByRole === "system" ? "hệ thống" : fee.data.updatedByRole}</strong></div>
               <p>Đơn đã tạo giữ nguyên mức phí lúc báo giá. Phí được trừ vào phần người bán nhận, không cộng vào số tiền người mua trả.</p>
             </Card>
             <Card className="card-pad admin-ops-stack">

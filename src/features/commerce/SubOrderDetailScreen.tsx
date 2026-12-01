@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/Toast";
 import { ROUTES } from "@/constants/routes";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { clearApiResourceCache, useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { normalizeStatus, semanticStatusTone } from "@/lib/status-labels";
 import { canReportSubOrder, orderReportHref } from "@/features/commerce/order-report";
@@ -95,9 +96,7 @@ function isFallbackShopName(name: string | null | undefined, sellerId: string): 
 
 function formatDateTime(value: string | null | undefined): string {
   if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString("vi-VN");
+  return formatDateTimeVN(value, "") || value;
 }
 
 function formatShippingAddress(addr: ShippingAddressSnapshot | null | undefined): string {

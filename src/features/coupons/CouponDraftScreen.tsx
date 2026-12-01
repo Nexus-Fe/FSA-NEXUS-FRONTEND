@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Badge, Card, NoData, PageHeading, SectionHeading } from "@/components/ui/Primitives";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Modal } from "@/components/ui/Modal";
+import { formatDateVN, vnIsoDate } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import "./coupons.css";
 
@@ -97,7 +98,7 @@ export function CouponDraftScreen({ scope }: { scope: "admin" | "seller" }) {
       maxDiscountAmount: Number(form.maxDiscountAmount) || 0,
       minOrderAmount: Number(form.minOrderAmount) || 0,
       maxUsage: Number(form.maxUsage) || 1,
-      expiresAt: form.expiresAt || new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+      expiresAt: form.expiresAt || vnIsoDate(7),
       isActive: editingId ? drafts.find((item) => item.id === editingId)?.isActive ?? true : true,
       description: form.description.trim() || (isSeller ? "Bản nháp mã giảm giá gian hàng" : "Bản nháp mã giảm giá toàn sàn"),
     };
@@ -204,7 +205,7 @@ export function CouponDraftScreen({ scope }: { scope: "admin" | "seller" }) {
                     </td>
                     <td>{formatMoney(item.minOrderAmount)}</td>
                     <td>{item.maxUsage} lượt</td>
-                    <td>{item.expiresAt}</td>
+                    <td>{formatDateVN(item.expiresAt)}</td>
                     <td>
                       <Badge tone={item.isActive ? "green" : "slate"}>
                         {item.isActive ? "Bản nháp" : "Tạm tắt"}

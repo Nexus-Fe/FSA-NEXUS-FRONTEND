@@ -9,10 +9,10 @@ import { StarDisplay } from "@/components/ui/StarRatingInput";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { ReputationHistoryBlock, ReputationPolicyBlock } from "@/features/account/ReputationDetails";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateVN } from "@/lib/date-time";
 import { reviewService } from "./services/review.service";
 import "../seller/seller-portal.css";
 
-const DATE = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
 const SOURCE: Record<string, string> = { Order: "Đơn hàng", Auction: "Đơn đấu giá" };
 const STAR_FILTER_OPTIONS = [
   { value: "", label: "Tất cả" },
@@ -78,7 +78,7 @@ export function SellerReviewsScreen() {
                       <strong>{review.reviewerDisplayNameMasked ?? "Người mua"}</strong>
                       <Badge tone="slate">{SOURCE[review.referenceType] ?? review.referenceType}</Badge>
                     </span>
-                    <span className="seller-review-date">{DATE.format(new Date(review.createdAt))}</span>
+                    <span className="seller-review-date">{formatDateVN(review.createdAt)}</span>
                   </header>
                   <p>{review.comment || "Không có nhận xét."}</p>
                   {review.mediaUrls && review.mediaUrls.length > 0 && (

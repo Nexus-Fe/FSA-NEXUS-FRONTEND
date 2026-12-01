@@ -18,6 +18,7 @@ import { AdminPagination, Card, NoData } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { subOrderRevenueService } from "../finance/suborder-revenue.service";
 import {
@@ -49,11 +50,6 @@ const viewHints: Record<ChartView, string> = {
 };
 const pageSize = 20;
 const utcDay = (date: Date) => date.toISOString().slice(0, 10);
-const eventTime = new Intl.DateTimeFormat("vi-VN", {
-  dateStyle: "short",
-  timeStyle: "short",
-  timeZone: "Asia/Ho_Chi_Minh",
-});
 
 const entryLabels: Record<string, [event: string, source: string, destination: string]> = {
   PurchaseDebit: ["Buyer thanh toán", "Ví buyer", "Ví giữ hộ"],
@@ -870,7 +866,7 @@ export function OrderCashFlowPanel() {
                         const [label, source, destination] = entryLabels[row.kind] ?? [row.kind, "—", "—"];
                         return (
                           <tr key={`${row.kind}:${row.id}`}>
-                            <td>{eventTime.format(new Date(row.occurredAt))}</td>
+                            <td>{formatDateTimeVN(row.occurredAt)}</td>
                             <td>
                               {label}
                               <div><CopyableId id={row.id} /></div>
@@ -965,7 +961,7 @@ export function OrderCashFlowPanel() {
                     <tbody>
                       {shipping.data.entries.items.map((row) => (
                         <tr key={row.subOrderId}>
-                          <td>{eventTime.format(new Date(row.occurredAt))}</td>
+                          <td>{formatDateTimeVN(row.occurredAt)}</td>
                           <td>{row.isCod ? "Chi phí COD của sàn" : "Phí ship theo đơn"} → GHN giả lập</td>
                           <td>−{formatMoney(row.amount)}</td>
                           <td><Link href={orderUrl(row.subOrderId)}>{row.subOrderNo}</Link></td>

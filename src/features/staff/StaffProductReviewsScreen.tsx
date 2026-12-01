@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/ui/States";
 import { StarDisplay } from "@/components/ui/StarRatingInput";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import {
   reviewModerationService,
@@ -286,7 +287,7 @@ export function StaffProductReviewsScreen() {
                       <td>
                         <code>{review.buyerId.slice(0, 8)}</code>
                       </td>
-                      <td className="staff-muted">{new Date(review.createdAt).toLocaleString("vi-VN")}</td>
+                      <td className="staff-muted">{formatDateTimeVN(review.createdAt)}</td>
                       <td>
                         <Badge tone={reviewStatusTone(review.status)}>
                           {reviewStatusLabel(review.status)}

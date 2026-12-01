@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/Toast";
 import { DataState, ErrorState } from "@/components/ui/States";
 import { FeatureUnavailable, useFeature } from "@/lib/features/FeatureProvider";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateVN, toVnDatetimeLocalValue, vnDatetimeLocalToIso } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { sellerCatalogService } from "@/features/seller/services/catalog.service";
 import { discountService, type CreateDiscountInput, type DiscountScopeType, type DiscountStatus, type DiscountSummary, type DiscountType } from "./services/discount.service";
@@ -20,7 +21,7 @@ const blank: CreateDiscountInput = { code: "", name: "", scopeType: "Shop", disc
 const scopeName: Record<DiscountScopeType, string> = { System: "Toàn sàn", Shop: "Gian hàng", Product: "Sản phẩm" };
 const statusName: Record<DiscountStatus, string> = { Draft: "Bản nháp", Active: "Đang hoạt động", Inactive: "Tạm dừng", Expired: "Hết hạn" };
 
-const localDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString("vi-VN") : "Không giới hạn");
+const localDate = (value?: string | null) => formatDateVN(value, "Không giới hạn");
 const numberOrNull = (value: string) => (value.trim() ? Number(value) : null);
 
 type Pending = { kind: "status"; item: DiscountSummary; next: DiscountStatus } | { kind: "delete"; item: DiscountSummary } | null;
@@ -204,9 +205,9 @@ function VoucherFormDialog({ scope, item, onClose, onSaved }: { scope: "admin" |
         </div>
         <div className="voucher-form-grid">
           <label>Lượt mỗi người<input className="field" type="number" min="1" disabled={busy} value={form.maxUsesPerUser} onChange={(event) => setForm({ ...form, maxUsesPerUser: Number(event.target.value) })} /></label>
-          <label>Ngày kết thúc<input className="field" type="datetime-local" disabled={busy} value={form.endsAt?.slice(0, 16) ?? ""} onChange={(event) => setForm({ ...form, endsAt: event.target.value ? new Date(event.target.value).toISOString() : null })} /></label>
+          <label>Ngày kết thúc<input className="field" type="datetime-local" disabled={busy} value={toVnDatetimeLocalValue(form.endsAt)} onChange={(event) => setForm({ ...form, endsAt: vnDatetimeLocalToIso(event.target.value) })} /></label>
         </div>
-        {!editing && <label>Ngày bắt đầu<input className="field" type="datetime-local" disabled={busy} value={form.startsAt?.slice(0, 16) ?? ""} onChange={(event) => setForm({ ...form, startsAt: event.target.value ? new Date(event.target.value).toISOString() : null })} /></label>}
+        {!editing && <label>Ngày bắt đầu<input className="field" type="datetime-local" disabled={busy} value={toVnDatetimeLocalValue(form.startsAt)} onChange={(event) => setForm({ ...form, startsAt: vnDatetimeLocalToIso(event.target.value) })} /></label>}
         <label className="voucher-checkbox"><input type="checkbox" disabled={busy} checked={form.isVisible} onChange={(event) => setForm({ ...form, isVisible: event.target.checked })} />Hiển thị với người mua</label>
         {problem && <Notice tone="danger" role="alert">{problem}</Notice>}
         {failure != null && <ErrorState cause={failure} operation="write" />}

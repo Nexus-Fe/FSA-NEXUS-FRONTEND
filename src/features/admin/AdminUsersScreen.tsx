@@ -10,6 +10,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import { ErrorState } from "@/components/ui/States";
 import { ApiError } from "@/lib/api/client";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { adminUsersService, type AdminUserReputationLog } from "./services/admin-users.service";
 import { AdminRolesScreen } from "./AdminRolesScreen";
@@ -759,7 +760,7 @@ export function AdminUsersScreen() {
                     {detail.data.createdAt && (
                       <div className="info-row">
                         <span>Ngày tạo tài khoản</span>
-                        <strong>{new Date(detail.data.createdAt).toLocaleString("vi-VN")}</strong>
+                        <strong>{formatDateTimeVN(detail.data.createdAt)}</strong>
                       </div>
                     )}
                     {currentStatus === "BANNED" && detail.data.banReason && (
@@ -877,7 +878,7 @@ export function AdminUsersScreen() {
                                   )}
                                 </span>
                                 <small className="admin-core-muted">
-                                  {log.createdAt ? new Date(log.createdAt).toLocaleString("vi-VN") : "—"}
+                                  {formatDateTimeVN(log.createdAt)}
                                 </small>
                               </div>
                               {(log.note || log.reason) && (

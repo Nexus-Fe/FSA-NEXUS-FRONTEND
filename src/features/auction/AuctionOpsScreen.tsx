@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DataState } from "@/components/ui/States";
 import { Notice } from "@/components/ui/Notice";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { auctionStatusTone, statusLabel } from "./contract";
 import { attentionReasons, auctionOpsService, checkOpsReason, type AuctionReport } from "./ops.service";
@@ -119,7 +120,7 @@ function ReportsTab() {
                     <td>{report.reason}</td>
                     <td><TruncatedText text={report.description} label="Mô tả báo cáo" maxWidth={240} /></td>
                     <td><Badge tone={report.status === "Pending" ? "amber" : "slate"}>{report.status}</Badge>{report.adminNote && <><br /><small>{report.adminNote}</small></>}</td>
-                    <td>{new Date(report.createdAt).toLocaleString("vi-VN")}</td>
+                    <td>{formatDateTimeVN(report.createdAt)}</td>
                     <td>{report.status === "Pending" && <button type="button" className="button button-secondary button-small" onClick={() => { setFailure(null); setProblem(""); setNote(""); setTarget(report); }}>Bác báo cáo</button>}</td>
                   </tr>
                 ))}

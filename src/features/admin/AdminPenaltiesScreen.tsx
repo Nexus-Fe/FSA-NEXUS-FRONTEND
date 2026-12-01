@@ -15,6 +15,7 @@ import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
 import { Notice } from "@/components/ui/Notice";
 import { ErrorState } from "@/components/ui/States";
 import { ApiError } from "@/lib/api/client";
+import { formatDateTimeVN, formatDateVN } from "@/lib/date-time";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import {
   adminPenaltiesService,
@@ -298,11 +299,11 @@ export function AdminPenaltiesScreen() {
                     </td>
                     <td className="admin-core-nowrap">
                       {item.expiresAt
-                        ? new Date(item.expiresAt).toLocaleDateString("vi-VN")
+                        ? formatDateVN(item.expiresAt)
                         : "Vô thời hạn"}
                     </td>
                     <td className="admin-core-nowrap admin-core-date">
-                      {new Date(item.issuedAt).toLocaleDateString("vi-VN")}
+                      {formatDateVN(item.issuedAt)}
                     </td>
                   </tr>
                 ))}
@@ -428,13 +429,13 @@ export function AdminPenaltiesScreen() {
                     )}
                     <div className="info-row">
                       <span>Thời điểm lập biên bản</span>
-                      <strong>{new Date(detail.data.issuedAt).toLocaleString("vi-VN")}</strong>
+                      <strong>{formatDateTimeVN(detail.data.issuedAt)}</strong>
                     </div>
                     <div className="info-row">
                       <span>Thời hạn thi hành</span>
                       <strong>
                         {detail.data.expiresAt
-                          ? new Date(detail.data.expiresAt).toLocaleString("vi-VN")
+                          ? formatDateTimeVN(detail.data.expiresAt)
                           : "Vô thời hạn"}
                       </strong>
                     </div>
@@ -478,7 +479,7 @@ export function AdminPenaltiesScreen() {
                         {detail.data.revokedAt && (
                           <div className="info-row">
                             <span>Thời điểm thu hồi</span>
-                            <strong>{new Date(detail.data.revokedAt).toLocaleString("vi-VN")}</strong>
+                            <strong>{formatDateTimeVN(detail.data.revokedAt)}</strong>
                           </div>
                         )}
                         {detail.data.revokedBy && (

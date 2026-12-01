@@ -1,3 +1,4 @@
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { myDepositLabel, offerStatusLabel, phaseLabel } from "./auction-outcome";
 import type { AuctionResult } from "./types";
@@ -34,6 +35,6 @@ export function AuctionResultExtras({ result, showPrivate = false, won = false, 
         <div className="info-row"><span>Còn cần thanh toán (chưa gồm phí giao hàng)</span><strong className="tabular-nums">{formatMoney(result.settlement.remainingAmount)}</strong></div></>}
       <div className="info-row"><span>Trạng thái đơn</span><strong>{auctionOrderStatusLabel(orderStatus ?? result.settlement?.settlementStatus ?? "")}</strong></div>
     </>}
-    {showPrivate && result.secondChance && <div className="info-row"><span>Lời mời người về nhì</span><strong>{offerStatusLabel(result.secondChance.status)}{result.secondChance.respondBy ? ` · hạn ${new Date(result.secondChance.respondBy).toLocaleString("vi-VN")}` : ""}</strong></div>}
+    {showPrivate && result.secondChance && <div className="info-row"><span>Lời mời người về nhì</span><strong>{offerStatusLabel(result.secondChance.status)}{result.secondChance.respondBy ? ` · hạn ${formatDateTimeVN(result.secondChance.respondBy)}` : ""}</strong></div>}
   </>;
 }

@@ -1,4 +1,5 @@
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
+import { toVnDateBoundaryIso } from "@/lib/date-time";
 import { fulfillmentService, type ShipmentTimeline } from "@/features/fulfillment";
 import type { AdminSubOrderDetail } from "../services/admin-shipments.service";
 
@@ -131,10 +132,7 @@ export type SubOrderRevenueFilter = {
 };
 
 function toBoundaryIso(dateStr?: string, endOfDay = false): string | undefined {
-  if (!dateStr) return undefined;
-  const suffix = endOfDay ? "T23:59:59.999" : "T00:00:00.000";
-  const parsed = new Date(`${dateStr}${suffix}`);
-  return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+  return toVnDateBoundaryIso(dateStr, endOfDay);
 }
 
 function buildFilterQuery(filter: SubOrderRevenueFilter, includePagination: boolean): string {

@@ -12,11 +12,12 @@ import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { describeLookupFailure } from "@/lib/api/lookup-failure";
 import { FeatureUnavailable, useFeature } from "@/lib/features/FeatureProvider";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { healthLabel, jsonDiff, ruleLabel, safeAuditValue, severityLabel } from "./operations-outcome";
 import { operationsService, type AuditRecord, type SecurityAlert } from "./operations.service";
 import "../admin-ops.css";
 
-const date = (value?: string | null) => value ? new Date(value).toLocaleString("vi-VN") : "—";
+const date = (value?: string | null) => formatDateTimeVN(value);
 const errorView = (error: unknown) => <Notice tone="danger" role="alert">{describeLookupFailure(error, "dữ liệu quản trị")}</Notice>;
 function PageControls({ page, pageSize, total, totalPages, onChange, onPageSizeChange }: { page: number; pageSize: number; total: number; totalPages: number; onChange: (page: number) => void; onPageSizeChange: (pageSize: number) => void }) { return <AdminPagination page={page} pageSize={pageSize} totalItems={total} totalPages={totalPages} onPageChange={onChange} onPageSizeChange={onPageSizeChange} itemLabel="mục" />; }
 

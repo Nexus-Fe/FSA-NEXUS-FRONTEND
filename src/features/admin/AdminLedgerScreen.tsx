@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { useToast } from "@/components/ui/Toast";
 import { ROUTES } from "@/constants/routes";
 import { ApiError } from "@/lib/api/client";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import {
   getPrimaryRole,
@@ -710,7 +711,7 @@ export function AdminLedgerScreen() {
                       <TruncatedText text={item.reason} label="Lý do đối soát" maxWidth={220} />
                     </td>
                     <td className="tabular-nums" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
-                      {new Date(item.createdAt).toLocaleString("vi-VN")}
+                      {formatDateTimeVN(item.createdAt)}
                     </td>
                   </tr>
                 ))}

@@ -9,13 +9,14 @@ import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { describeLookupFailure } from "@/lib/api/lookup-failure";
 import { FeatureUnavailable, useFeature } from "@/lib/features/FeatureProvider";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { balanceTone, findingLabel, findingStatus, transactionTypes } from "./ledger-outcome";
 import { JournalContent } from "./JournalContent";
 import { ledgerService, type Finding } from "./ledger.service";
 import "../admin-ops.css";
 
-const date = (value?: string | null) => value ? new Date(value).toLocaleString("vi-VN") : "—";
+const date = (value?: string | null) => formatDateTimeVN(value);
 const paging = (page: number, pageSize: number, totalCount: number, totalPages: number, onPageChange: (page: number) => void, onPageSizeChange: (pageSize: number) => void) => <AdminPagination page={page} pageSize={pageSize} totalItems={totalCount} totalPages={totalPages} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} itemLabel="mục" />;
 const failure = (error: unknown) => <Notice tone="danger" role="alert">{describeLookupFailure(error, "dữ liệu tài chính")}</Notice>;
 const txStatusLabels: Record<string, string> = { Pending: "Đang chờ", Success: "Thành công", Failed: "Thất bại", Cancelled: "Đã hủy" };

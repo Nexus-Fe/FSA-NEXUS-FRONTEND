@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AdminPagination, Badge, Card, PageHeading } from "@/components/ui/Primitives";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateVN } from "@/lib/date-time";
 import { ReputationScore } from "./ReputationScore";
 import { profileService } from "./services/profile.service";
 
@@ -96,8 +97,8 @@ export function ReputationScreen() {
                       </td>
                       <td><Badge tone={statusInfo.tone}>{statusInfo.label}</Badge></td>
                       <td>
-                        <span>{new Date(item.issuedAt).toLocaleDateString("vi-VN")}</span>
-                        {item.expiresAt && <small style={{ display: "block", color: "var(--muted)" }}>Hết hạn: {new Date(item.expiresAt).toLocaleDateString("vi-VN")}</small>}
+                        <span>{formatDateVN(item.issuedAt)}</span>
+                        {item.expiresAt && <small style={{ display: "block", color: "var(--muted)" }}>Hết hạn: {formatDateVN(item.expiresAt)}</small>}
                       </td>
                     </tr>
                   );

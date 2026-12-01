@@ -5,6 +5,7 @@ import { Notice } from "@/components/ui/Notice";
 import { Card, SectionHeading } from "@/components/ui/Primitives";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { loadSellerRevenue, type RevenueAmounts, type RevenueRow } from "./services/seller-revenue.service";
 import { RevenuePeriodControl, revenueSeries, type RevenuePeriod } from "./RevenuePeriodControl";
@@ -63,7 +64,7 @@ export function SellerRevenueReport() {
           amount={totals[key]} direction={direction} />)}
       </div>
       <div className="seller-revenue-outcomes"><span>Phiên đấu giá đã chốt: <strong>{outcomes.succeeded}</strong></span><span>Phiên thất bại: <strong>{outcomes.failed}</strong></span><small>Tính theo thời điểm kết thúc dự kiến của phiên trong kỳ đã chọn.</small></div>
-      {outcomes.unsuccessful.length > 0 && <Card className="seller-revenue-table"><div className="table-scroll"><table className="data-table"><thead><tr><th scope="col">Phiên không tạo doanh thu</th><th scope="col">Trạng thái</th><th scope="col">Kết thúc dự kiến</th><th scope="col">Doanh thu</th></tr></thead><tbody>{outcomes.unsuccessful.map(item => <tr key={item.auctionId}><td>{item.auctionId.slice(0, 8)}</td><td>{item.status.toUpperCase() === "CANCELLED" ? "Đã hủy" : "Thất bại"}</td><td>{new Date(item.scheduledEndAt).toLocaleDateString("vi-VN")}</td><td>{formatMoney(0)}</td></tr>)}</tbody></table></div></Card>}
+      {outcomes.unsuccessful.length > 0 && <Card className="seller-revenue-table"><div className="table-scroll"><table className="data-table"><thead><tr><th scope="col">Phiên không tạo doanh thu</th><th scope="col">Trạng thái</th><th scope="col">Kết thúc dự kiến</th><th scope="col">Doanh thu</th></tr></thead><tbody>{outcomes.unsuccessful.map(item => <tr key={item.auctionId}><td>{item.auctionId.slice(0, 8)}</td><td>{item.status.toUpperCase() === "CANCELLED" ? "Đã hủy" : "Thất bại"}</td><td>{formatDateVN(item.scheduledEndAt)}</td><td>{formatMoney(0)}</td></tr>)}</tbody></table></div></Card>}
       <Card className="seller-revenue-table">
         <div className="table-scroll">
           <table className="data-table">
@@ -71,7 +72,7 @@ export function SellerRevenueReport() {
               {revenueSeries.map(({ key, label }) => <th key={key} scope="col">{label}</th>)}
             </tr></thead>
             <tbody>{view.visible.length ? view.visible.map(row => <tr key={`${row.source}-${row.id}`}>
-              <td>{new Date(row.completedAt).toLocaleDateString("vi-VN")}</td>
+              <td>{formatDateVN(row.completedAt)}</td>
               <td>{row.label}</td>
               <td>{row.source === "auction" ? "Đấu giá" : "Bán thường"}</td>
               {revenueSeries.map(({ key, direction }) => <td key={key}><FlowAmount amount={row[key]} direction={direction} /></td>)}

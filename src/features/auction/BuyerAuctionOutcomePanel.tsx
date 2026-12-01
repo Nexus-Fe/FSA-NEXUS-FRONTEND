@@ -7,6 +7,7 @@ import { Notice } from "@/components/ui/Notice";
 import { ButtonLink } from "@/components/ui/Primitives";
 import { ROUTES } from "@/constants/routes";
 import { describeError, formatError } from "@/lib/errors/error-messages";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { type AuctionOutcome } from "./auction-outcome";
 import { auctionOrderService } from "./services/auction-order.service";
@@ -15,7 +16,7 @@ import type { AuctionResult } from "./types";
 import "./buyer-auction-outcome.css";
 
 type Action = "accept" | "decline" | "cancel";
-const time = (value: string) => new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+const time = (value: string) => formatDateTimeVN(value);
 
 export function BuyerAuctionOutcomePanel({ result, outcome, now, reload, paymentPage = false, orderClosed = false }: {
   result: AuctionResult;

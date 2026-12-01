@@ -8,14 +8,14 @@ import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { Notice } from "@/components/ui/Notice";
 import { ErrorState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { REFUND_STATUS, statusLabel } from "@/lib/status-labels";
 import { REFUND_FILTERS, canDecideRefund, parseRejectReason, type RefundRow } from "./refund-rules";
 import { refundService } from "./refund.service";
 import "./refunds.css";
 
-const DATE = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" });
-const when = (value: string | null) => (value ? DATE.format(new Date(value)) : "—");
+const when = (value: string | null) => formatDateTimeVN(value);
 
 function refundTone(status: string): "slate" | "amber" | "green" | "red" {
   const s = status.toUpperCase();

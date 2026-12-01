@@ -12,6 +12,7 @@ import { ROUTES } from "@/constants/routes";
 import { notifyNotificationsChanged } from "@/features/notification";
 import { auctionOrderService } from "./services/auction-order.service";
 import { clearApiResourceCache, useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { walletService } from "@/features/wallet/services/wallet.service";
 import { GhnLocationSelect } from "@/features/shipping/GhnLocationSelect";
@@ -36,10 +37,7 @@ const initialAddress: AuctionShippingFormValues = { fullName: "", phoneNumber: "
 const writeFailure = (cause: unknown) => formatError(describeError(cause, { operation: "write" }));
 
 function formatDeadline(value: string | null | undefined): string {
-  if (!value) return "Chưa có dữ liệu";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "Chưa có dữ liệu";
-  return new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(parsed);
+  return formatDateTimeVN(value, "Chưa có dữ liệu");
 }
 
 function CountdownInline({ end }: { end: string }) {

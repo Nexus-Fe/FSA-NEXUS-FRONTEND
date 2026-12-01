@@ -19,6 +19,7 @@ import { Notice } from "@/components/ui/Notice";
 import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { resolveImageUrl } from "@/lib/presentation";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { ApiError } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import {
@@ -60,11 +61,7 @@ function statusTone(status: string, statusReason?: string | null): "sky" | "gree
 }
 
 function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return "—";
-  const date = new Date(dateStr);
-  return Number.isFinite(date.getTime())
-    ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(date)
-    : "—";
+  return formatDateTimeVN(dateStr);
 }
 
 export function AdminAuctionProductsScreen() {

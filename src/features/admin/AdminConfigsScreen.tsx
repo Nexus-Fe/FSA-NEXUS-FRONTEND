@@ -5,6 +5,7 @@ import { AdminPagination, Card, NoData, PageHeading, SectionHeading, TruncatedTe
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import { ApiError } from "@/lib/api/client";
+import { formatDateTimeSplitVN, formatDateTimeVN } from "@/lib/date-time";
 import { adminConfigsService } from "./services/admin-configs.service";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import "./admin-core.css";
@@ -61,26 +62,7 @@ function formatConfigDescription(key: string, description?: string | null): stri
 }
 
 function formatDateTimeSplit(value?: string): { time: string; date: string } | null {
-  if (!value) return null;
-  const d = new Date(value);
-  if (Number.isFinite(d.getTime())) {
-    const hours = String(d.getHours()).padStart(2, "0");
-    const minutes = String(d.getMinutes()).padStart(2, "0");
-    const seconds = String(d.getSeconds()).padStart(2, "0");
-    const time = `${hours}:${minutes}:${seconds}`;
-
-    const day = String(d.getDate()).padStart(2, "0");
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const year = d.getFullYear();
-    const date = `${day}/${month}/${year}`;
-    return { time, date };
-  }
-
-  const parts = value.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return { time: parts[0], date: parts[1] };
-  }
-  return { time: value, date: "" };
+  return formatDateTimeSplitVN(value);
 }
 
 export function AdminConfigsScreen() {
@@ -454,7 +436,7 @@ export function AdminConfigsScreen() {
             </form>
         </Modal>
       )}
-      {historyKey && <Card className="card-pad admin-core-history"><div className="ops-section-head"><h2>Lịch sử · {historyKey}</h2><button type="button" className="button button-secondary button-small" onClick={() => setHistoryKey("")}>Đóng</button></div>{historyError && <Notice tone="danger" role="alert">{historyError}</Notice>}{history === null && !historyError ? <p>Đang tải…</p> : history?.length === 0 ? <NoData title="Chưa có lịch sử thay đổi" /> : history?.map((item) => <div className="admin-core-facts" key={item.id}><div className="info-row"><span>{new Date(item.changedAt).toLocaleString("vi-VN")} · {item.changedBy ?? "Hệ thống"}</span><strong>{item.oldValue ?? "—"} → {item.newValue ?? "—"}<small>{item.reason}</small></strong></div></div>)}</Card>}
+      {historyKey && <Card className="card-pad admin-core-history"><div className="ops-section-head"><h2>Lịch sử · {historyKey}</h2><button type="button" className="button button-secondary button-small" onClick={() => setHistoryKey("")}>Đóng</button></div>{historyError && <Notice tone="danger" role="alert">{historyError}</Notice>}{history === null && !historyError ? <p>Đang tải…</p> : history?.length === 0 ? <NoData title="Chưa có lịch sử thay đổi" /> : history?.map((item) => <div className="admin-core-facts" key={item.id}><div className="info-row"><span>{formatDateTimeVN(item.changedAt)} · {item.changedBy ?? "Hệ thống"}</span><strong>{item.oldValue ?? "—"} → {item.newValue ?? "—"}<small>{item.reason}</small></strong></div></div>)}</Card>}
     </div>
   );
 }

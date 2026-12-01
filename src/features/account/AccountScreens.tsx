@@ -12,10 +12,11 @@ import { Badge, Card, NoData, PageHeading } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { accountService } from "./account.service";
 import { canToggle, changedPreferences, otherSessionCount, preferenceKey, sortSessions, validateKycFile, type ActiveSession, type PreferenceRow } from "./account-rules";
 
-const when = (value: string) => new Date(value).toLocaleString("vi-VN");
+const when = (value: string) => formatDateTimeVN(value);
 
 /** Where the account is signed in. Another device can be signed out, and "sign out everywhere" also ends this session. */
 export function SessionsScreen() {
