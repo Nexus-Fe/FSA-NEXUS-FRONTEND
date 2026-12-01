@@ -6,21 +6,24 @@
  */
 
 export const themeColors = {
-  primary: "#111111",
-  primaryHover: "#39393b",
-  primaryActive: "#111111",
-  primarySoft: "#f5f5f5",
-  primaryBorder: "#cacacb",
-  primaryRgb: "17, 17, 17",
-  primaryAccent: "#707072",
+  primary: "#0a7281",
+  primaryHover: "#085b67",
+  primaryActive: "#064952",
+  primarySoft: "#e6f3f5",
+  primaryBorder: "#b3dce2",
+  primaryRgb: "10, 114, 129",
+  primaryAccent: "#5eead4",
   primaryAccentLight: "#ffffff",
-  primaryAccentRgb: "112, 112, 114",
+  primaryAccentRgb: "94, 234, 212",
   heroBgDeep: "#111111",
 } as const;
 
 export const designSystemTokens = {
   colors: {
-    primary: "#111111",
+    primary: "#0a7281",
+    primaryHover: "#085b67",
+    primarySoft: "#e6f3f5",
+    primaryBorder: "#b3dce2",
     onPrimary: "#ffffff",
     canvas: "#ffffff",
     softCloud: "#f5f5f5",

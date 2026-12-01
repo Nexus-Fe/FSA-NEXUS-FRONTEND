@@ -29,31 +29,31 @@
 }
 
 .toast-item[data-tone="success"] {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
+  background: #ecfdf5;
+  border-color: #86efac;
   border-left: 4px solid var(--color-success, #007d48);
-  color: var(--color-success, #007d48);
+  color: #065f46;
 }
 
 .toast-item[data-tone="error"] {
   background: #fef2f2;
-  border-color: #fecaca;
+  border-color: #fca5a5;
   border-left: 4px solid var(--color-sale, #d30005);
-  color: var(--color-sale-deep, #780700);
+  color: #991b1b;
 }
 
 .toast-item[data-tone="info"] {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  border-left: 4px solid var(--color-info, #1151ff);
-  color: var(--color-ink, #111111);
+  background: var(--color-primary-soft, #e6f3f5);
+  border-color: #99cdd4;
+  border-left: 4px solid var(--color-primary, #0a7281);
+  color: #064952;
 }
 
 .toast-item[data-tone="warning"] {
   background: #fffbeb;
-  border-color: #fde68a;
-  border-left: 4px solid #b45309;
-  color: #b45309;
+  border-color: #fcd34d;
+  border-left: 4px solid #92400e;
+  color: #92400e;
 }
 
 .toast-close {

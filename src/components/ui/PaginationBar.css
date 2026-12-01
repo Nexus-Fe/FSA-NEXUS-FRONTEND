@@ -1,6 +1,6 @@
 ﻿/* Lucian UX/UI Prompt #449 · Adapted to Nike Editorial Monochrome System */
 .u449{
-  --ux-accent:#111111;
+  --ux-accent:var(--color-primary, #0a7281);
   --ux-surface:#ffffff;
   --ux-surface-2:#f5f5f5;
   --ux-surface-3:#e5e5e5;

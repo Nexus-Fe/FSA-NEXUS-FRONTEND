@@ -33,9 +33,12 @@
   --text-utility-xs: 10px;
 
   /* =======================================================================
-   * 2. CORE COLOR PALETTE (DESIGN.md)
+   * 2. CORE COLOR PALETTE (DESIGN.md — 2027 Deep Teal + Monochrome Base)
    * ======================================================================= */
-  --color-primary: #111111;
+  --color-primary: #0a7281;
+  --color-primary-hover: #085b67;
+  --color-primary-soft: #e6f3f5;
+  --color-primary-border: #b3dce2;
   --color-on-primary: #ffffff;
   --color-canvas: #ffffff;
   --color-soft-cloud: #f5f5f5;
@@ -89,34 +92,34 @@
 
   /* =======================================================================
    * 5. LEGACY / SHARED VARIABLE MAPPING (TOÀN BỘ MODULE FE)
-   * Ánh xạ các biến cũ sang hệ thống đơn sắc Nike để 100% màn hình đồng bộ
+   * Ánh xạ các biến thương hiệu sang Deep Teal (#0a7281) trên nền đơn sắc
    * ======================================================================= */
-  --primary: var(--color-ink);
-  --primary-hover: var(--color-charcoal);
-  --primary-active: var(--color-ink);
-  --primary-soft: var(--color-soft-cloud);
-  --primary-border: var(--color-hairline);
-  --primary-rgb: 17, 17, 17;
+  --primary: var(--color-primary);
+  --primary-hover: var(--color-primary-hover);
+  --primary-active: #064952;
+  --primary-soft: var(--color-primary-soft);
+  --primary-border: var(--color-primary-border);
+  --primary-rgb: 10, 114, 129;
 
-  --forest-mid: #111111;
-  --mint: #9e9ea0;
-  --mint-light: #f5f5f5;
+  --forest-mid: var(--color-primary);
+  --mint: #5eead4;
+  --mint-light: var(--color-primary-soft);
 
   --glass-surface: #ffffff;
   --dialog-glass-surface: #ffffff;
   --glass-border: var(--color-hairline-soft);
   --glass-shadow: none;
 
-  --primary-accent: var(--color-stone);
+  --primary-accent: #5eead4;
   --primary-accent-light: #ffffff;
-  --primary-accent-rgb: 158, 158, 160;
+  --primary-accent-rgb: 94, 234, 212;
   --hero-bg-deep: #111111;
 
-  --sky: var(--color-ink);
-  --sky-dark: var(--color-ink);
-  --sky-soft: var(--color-soft-cloud);
-  --sky-border: var(--color-hairline);
-  --brand: var(--color-ink);
+  --sky: var(--color-primary);
+  --sky-dark: var(--color-primary-hover);
+  --sky-soft: var(--color-primary-soft);
+  --sky-border: var(--color-primary-border);
+  --brand: var(--color-primary);
 
   --ink: var(--color-ink);
   --ink-rgb: 17, 17, 17;
@@ -135,13 +138,25 @@
 
   /* Semantic Business Status */
   --red: var(--color-sale);
-  --red-dark: var(--color-sale-deep);
-  --red-soft: #fff5f5;
-  --green: var(--color-success);
-  --green-soft: #f2fbf6;
-  --amber: #7a4f01;
-  --amber-soft: #f5f5f5;
+  --red-dark: #991b1b;
+  --red-soft: #fef2f2;
+  --green: #065f46;
+  --green-soft: #ecfdf5;
+  --amber: #92400e;
+  --amber-soft: #fffbeb;
   --indigo: var(--color-info);
+
+  /* Shared Semantic & Radius Aliases (used across admin-core & reputation screens) */
+  --danger: var(--color-sale);
+  --danger-line: #fca5a5;
+  --danger-bg: var(--red-soft);
+  --success: var(--green);
+  --success-line: #86efac;
+  --success-bg: var(--green-soft);
+  --warning: var(--amber);
+  --info: var(--color-primary);
+  --radius-surface: var(--radius-none);
+  --radius-control: 8px;
 
   /* Clean White Canvas — No decorative grid, glow, or paper grain */
   --page-bg: var(--color-canvas);

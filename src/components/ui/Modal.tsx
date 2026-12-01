@@ -57,6 +57,9 @@ export function Modal({
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !busyRef.current) {
+        if (document.querySelector(".select-box-popover, .row-actions-menu, .truncated-text-popover, .u431-c")) {
+          return;
+        }
         event.stopPropagation();
         closeRef.current();
         return;

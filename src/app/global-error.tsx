@@ -21,7 +21,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
               padding: "0 32px",
               borderRadius: 9999,
               border: 0,
-              background: "#111111",
+              background: "#0a7281",
               color: "#ffffff",
               fontSize: 16,
               fontWeight: 500,

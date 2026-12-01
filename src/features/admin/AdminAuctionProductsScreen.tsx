@@ -436,50 +436,46 @@ export function AdminAuctionProductsScreen() {
           <form id="admin-auction-moderate-form" onSubmit={handleModerateSubmit} className="ap-moderate">
             <h3 className="ap-subtitle">Thao tác kiểm duyệt</h3>
 
-            <div className="ap-radio-group">
-              <label>
-                <input
-                  type="radio"
-                  name="adminModAction"
-                  checked={action === "APPROVE"}
-                  onChange={() => setAction("APPROVE")}
-                  disabled={busy}
-                />
-                <span>Phê duyệt (Cho phép mở phiên)</span>
-              </label>
+            <div className="action-row" role="group" aria-label="Thao tác kiểm duyệt">
+              <button
+                type="button"
+                aria-pressed={action === "APPROVE"}
+                disabled={busy}
+                className={`button button-small ${action === "APPROVE" ? "button-primary" : "button-secondary"}`}
+                onClick={() => setAction("APPROVE")}
+              >
+                Phê duyệt (Cho phép mở phiên)
+              </button>
 
-              <label>
-                <input
-                  type="radio"
-                  name="adminModAction"
-                  checked={action === "REJECT"}
-                  onChange={() => setAction("REJECT")}
-                  disabled={busy}
-                />
-                <span>Từ chối</span>
-              </label>
+              <button
+                type="button"
+                aria-pressed={action === "REJECT"}
+                disabled={busy}
+                className={`button button-small ${action === "REJECT" ? "button-danger" : "button-secondary"}`}
+                onClick={() => setAction("REJECT")}
+              >
+                Từ chối
+              </button>
 
-              <label>
-                <input
-                  type="radio"
-                  name="adminModAction"
-                  checked={action === "SUSPEND"}
-                  onChange={() => setAction("SUSPEND")}
-                  disabled={busy}
-                />
-                <span>Đình chỉ / Khóa sản phẩm</span>
-              </label>
+              <button
+                type="button"
+                aria-pressed={action === "SUSPEND"}
+                disabled={busy}
+                className={`button button-small ${action === "SUSPEND" ? "button-danger" : "button-secondary"}`}
+                onClick={() => setAction("SUSPEND")}
+              >
+                Đình chỉ / Khóa sản phẩm
+              </button>
 
-              <label>
-                <input
-                  type="radio"
-                  name="adminModAction"
-                  checked={action === "UNLOCK"}
-                  onChange={() => setAction("UNLOCK")}
-                  disabled={busy}
-                />
-                <span>Mở khóa</span>
-              </label>
+              <button
+                type="button"
+                aria-pressed={action === "UNLOCK"}
+                disabled={busy}
+                className={`button button-small ${action === "UNLOCK" ? "button-primary" : "button-secondary"}`}
+                onClick={() => setAction("UNLOCK")}
+              >
+                Mở khóa
+              </button>
             </div>
 
             {(action === "REJECT" || action === "SUSPEND") && (

@@ -1,6 +1,6 @@
 ﻿/* Lucian UX/UI Prompt #431 · Adapted to Nike Editorial Monochrome System */
 .u431{
-  --ux-accent:#111111;
+  --ux-accent:var(--color-primary, #0a7281);
   --ux-accent-ink:#ffffff;
   --ux-surface:#ffffff;
   --ux-surface-2:#f5f5f5;

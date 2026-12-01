@@ -1,6 +1,6 @@
 ﻿/* Lucian UX/UI Prompt #401 · Adapted to Nike Editorial Monochrome System */
 .u401{
-  --ux-accent:#111111;
+  --ux-accent:var(--color-primary, #0a7281);
   --ux-ease:cubic-bezier(.2,.8,.2,1);
   position:relative;width:100%;display:grid;place-items:center;
 }

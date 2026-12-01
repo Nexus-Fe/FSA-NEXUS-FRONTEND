@@ -55,12 +55,12 @@ export function OrderProgressStepper({
   const isDeliveredOrCompleted = key === "DELIVERED" || key === "COMPLETED";
   const isPending = !key || key === "PENDINGPAYMENT" || key === "AWAITINGPAYMENT" || key === "PENDING" || key === "PAYMENTPROCESSING";
   const statusColor = isCancelled
-    ? "var(--color-sale, #d30005)"
+    ? "#991b1b"
     : isReturning || isPending
-      ? "#b45309"
+      ? "#92400e"
       : isDeliveredOrCompleted
-        ? "var(--color-success, #007d48)"
-        : "var(--color-info, #1151ff)";
+        ? "#065f46"
+        : "var(--color-primary, #0a7281)";
 
   const steps: StepDef[] = [
     { key: "placed", label: "Đơn hàng đã đặt", icon: "receipt", time: createdAt },

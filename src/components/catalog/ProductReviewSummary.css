@@ -7,7 +7,7 @@
   --ux-ink-2:#39393b;
   --ux-ink-3:#707072;
   --ux-line:#e5e5e5;
-  --ux-accent:#111111;
+  --ux-accent:var(--color-primary, #0a7281);
   position:relative;width:100%;color:var(--ux-ink);
 }
 .u261,.u261 *,.u261 *::before,.u261 *::after{box-sizing:border-box}
