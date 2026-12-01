@@ -536,35 +536,41 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
         reload={() => { resource.reload(); order.reload(); }} />
     </Modal>}
     {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
-    {resource.loading && !result && !resource.error ? <SkeletonPage variant="detail" label="Đang tải kết quả…" /> : result && outcome ? <div className="split">
-      <Card className="card-pad">
-        <Badge tone={won ? "green" : outcome.hasOffer ? "sky" : "slate"}>{statusLabel(result.status)}</Badge>
-        <h2>{orderClosed ? `Bạn đã thắng phiên, nhưng đơn ${closedOrderText}` : outcome.title}</h2>
-        <div className="info-row"><span>Giá cuối</span><strong>{formatMoney(result.finalPriceAmount)}</strong></div>
-        <div className="info-row"><span>Thời điểm xác định</span><strong>{dateText(result.determinedAt)}</strong></div>
-        {won && result.paymentDeadlineAt && <div className="info-row"><span>Hạn thanh toán</span><strong>{dateText(result.paymentDeadlineAt)}</strong></div>}
-        {orderClosed && <Notice tone="warning" role="status">Đơn {order.data?.orderNo} {closedOrderText}. Bạn không thể thanh toán đơn này. Trạng thái cọc được hiển thị theo dữ liệu đối soát hiện tại.</Notice>}
-        {won && deadlinePassed && !orderClosed && ["AWAITING_WINNER_PAYMENT", "AWAITING_RUNNER_UP_PAYMENT"].includes(result.phase) && <p role="status">Đã quá hạn thanh toán. Vui lòng xem trạng thái đơn hàng.</p>}
-        {checkingOrder ? <p role={order.error ? "alert" : "status"}>{order.error ? "Chưa kiểm tra được trạng thái đơn đấu giá. " + message(order.error) : "Đang đối chiếu trạng thái đơn đấu giá…"}</p> : <AuctionResultExtras result={result} showPrivate={won || outcome.hasOffer} won={won} orderStatus={order.data?.status} />}
-      </Card>
-      <Card className="card-pad">
-        {!resultNotice.open && <BuyerAuctionOutcomePanel result={result} outcome={outcome} now={now} paymentPage={payment} orderClosed={orderClosed}
-          reload={() => { resource.reload(); order.reload(); }} />}
-        {won && result.orderId ? <>
-          <p>{orderClosed ? `Đơn đấu giá ${closedOrderText}. Mở chi tiết để xem trạng thái và khoản cọc.` : "Đơn hàng thắng đấu giá đã được tạo. Kiểm tra số tiền, trạng thái và phương thức thanh toán trong chi tiết đơn hàng."}</p>
-          {payment && <>
-            {!orderClosed && <><div className="info-row"><span>Thời hạn</span><strong>{deadlinePassed ? "Đã quá hạn" : result.paymentDeadlineAt ? <Countdown end={result.paymentDeadlineAt} /> : "Đang chờ cập nhật"}</strong></div>
-              <p>Thanh toán trước hạn hiển thị ở trên. Tổng tiền lấy từ đơn đấu giá. Nhập địa chỉ nhận hàng trước khi thanh toán bằng Ví Nexus.</p></>}
-            <AuctionOrderPayment orderId={result.orderId} deadlinePassed={deadlinePassed} onOrderChanged={() => { order.reload(); resource.reload(); }} />
-            {!orderClosed && <ButtonLink href={ROUTES.buyer.wallet} variant="secondary">Kiểm tra Ví Nexus</ButtonLink>}
-          </>}
-          {!payment && (orderClosed || !["AWAITING_WINNER_PAYMENT", "AWAITING_RUNNER_UP_PAYMENT"].includes(result.phase)) &&
-            <ButtonLink href={ROUTES.buyer.auctionPayment(id)} variant="secondary">Xem chi tiết đơn</ButtonLink>}
-        </> : null}
-        <div className="action-row"><ButtonLink href={ROUTES.buyer.auctions} variant="secondary">Đấu giá của tôi</ButtonLink></div>
-      </Card>
-    </div> : <NoData title="Chưa có kết quả phiên đấu giá" />}
-    {canTrackAuctionShipping && order.data && (
+    {resource.loading && !result && !resource.error ? <SkeletonPage variant="detail" label="Đang tải kết quả…" /> : result && outcome ? (
+      payment && won && result.orderId ? (
+        <AuctionOrderPayment
+          orderId={result.orderId}
+          auctionId={id}
+          deadlinePassed={deadlinePassed}
+          paymentDeadlineAt={result.paymentDeadlineAt}
+          onOrderChanged={() => { order.reload(); resource.reload(); }}
+        />
+      ) : (
+        <div className="split">
+          <Card className="card-pad">
+            <Badge tone={won ? "green" : outcome.hasOffer ? "sky" : "slate"}>{statusLabel(result.status)}</Badge>
+            <h2>{orderClosed ? `Bạn đã thắng phiên, nhưng đơn ${closedOrderText}` : outcome.title}</h2>
+            <div className="info-row"><span>Giá cuối</span><strong>{formatMoney(result.finalPriceAmount)}</strong></div>
+            <div className="info-row"><span>Thời điểm xác định</span><strong>{dateText(result.determinedAt)}</strong></div>
+            {won && result.paymentDeadlineAt && <div className="info-row"><span>Hạn thanh toán</span><strong>{dateText(result.paymentDeadlineAt)}</strong></div>}
+            {orderClosed && <Notice tone="warning" role="status">Đơn {order.data?.orderNo} {closedOrderText}. Bạn không thể thanh toán đơn này. Trạng thái cọc được hiển thị theo dữ liệu đối soát hiện tại.</Notice>}
+            {won && deadlinePassed && !orderClosed && ["AWAITING_WINNER_PAYMENT", "AWAITING_RUNNER_UP_PAYMENT"].includes(result.phase) && <p role="status">Đã quá hạn thanh toán. Vui lòng xem trạng thái đơn hàng.</p>}
+            {checkingOrder ? <p role={order.error ? "alert" : "status"}>{order.error ? "Chưa kiểm tra được trạng thái đơn đấu giá. " + message(order.error) : "Đang đối chiếu trạng thái đơn đấu giá…"}</p> : <AuctionResultExtras result={result} showPrivate={won || outcome.hasOffer} won={won} orderStatus={order.data?.status} />}
+          </Card>
+          <Card className="card-pad">
+            {!resultNotice.open && <BuyerAuctionOutcomePanel result={result} outcome={outcome} now={now} paymentPage={payment} orderClosed={orderClosed}
+              reload={() => { resource.reload(); order.reload(); }} />}
+            {won && result.orderId ? <>
+              <p>{orderClosed ? `Đơn đấu giá ${closedOrderText}. Mở chi tiết để xem trạng thái và khoản cọc.` : "Đơn hàng thắng đấu giá đã được tạo. Kiểm tra số tiền, trạng thái và phương thức thanh toán trong chi tiết đơn hàng."}</p>
+              {!payment && (orderClosed || !["AWAITING_WINNER_PAYMENT", "AWAITING_RUNNER_UP_PAYMENT"].includes(result.phase)) &&
+                <ButtonLink href={ROUTES.buyer.auctionPayment(id)} variant="secondary">Xem chi tiết đơn</ButtonLink>}
+            </> : null}
+            <div className="action-row"><ButtonLink href={ROUTES.buyer.auctions} variant="secondary">Đấu giá của tôi</ButtonLink></div>
+          </Card>
+        </div>
+      )
+    ) : <NoData title="Chưa có kết quả phiên đấu giá" />}
+    {!payment && canTrackAuctionShipping && order.data && (
       <div style={{ marginTop: 18 }}>
         <OrderProgressStepper
           status={auctionTimeline.data?.currentStatus ?? order.data.status}

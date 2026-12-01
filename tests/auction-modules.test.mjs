@@ -7,6 +7,7 @@ import { canWatchAuction } from "../src/features/auction/watch.ts";
 import { successRateText } from "../src/features/auction/seller-stats.ts";
 import { computeAuctionMilestones } from "../src/features/auction/auction-milestones.ts";
 import { describeOutcome } from "../src/features/auction/auction-outcome.ts";
+import { describeAuctionOrderAmounts, parseSavedAuctionShipping, validateAuctionShipping } from "../src/features/auction/auction-payment-view.ts";
 
 const api = (status, errorCode) => ({ status, errorCode });
 
@@ -133,4 +134,72 @@ test("auction milestones advance a failed auction to 'Đã kết thúc' instead 
   assert.equal(failedBeforeStart.badgeLabel, "Không được duyệt");
   assert.equal(failedBeforeStart.steps[1].isDone, false);
   assert.equal(failedBeforeStart.steps[2].isCurrent, false);
+});
+
+test("auction payment view parses saved JSON shipping address and validates GHN fields", () => {
+  const saved = parseSavedAuctionShipping(
+    JSON.stringify({
+      fullName: "Nguyễn Văn A",
+      phoneNumber: "0901234567",
+      addressLine: "123 Lê Lợi",
+      wardName: "Phường Bến Nghé",
+      districtName: "Quận 1",
+      provinceName: "TP. Hồ Chí Minh",
+      provinceId: 202,
+      ghnDistrictId: 1442,
+      ghnWardCode: "20101",
+    }),
+  );
+  assert.ok(saved);
+  assert.equal(saved.form.fullName, "Nguyễn Văn A");
+  assert.equal(saved.ghn.provinceId, 202);
+  assert.equal(saved.ghn.districtId, 1442);
+  assert.equal(saved.ghn.wardCode, "20101");
+  assert.match(saved.formattedLine, /123 Lê Lợi, Phường Bến Nghé, Quận 1, TP\. Hồ Chí Minh/);
+
+  const invalid = validateAuctionShipping(
+    { fullName: "A", phoneNumber: "123", addressLine: "abc" },
+    { provinceId: null, provinceName: "", districtId: null, districtName: "", wardCode: "", wardName: "" },
+  );
+  assert.ok(invalid.fullName);
+  assert.ok(invalid.phoneNumber);
+  assert.ok(invalid.addressLine);
+  assert.ok(invalid.province);
+  assert.ok(invalid.district);
+  assert.ok(invalid.ward);
+
+  const valid = validateAuctionShipping(saved.form, saved.ghn);
+  assert.deepEqual(valid, {});
+});
+
+test("auction order amount breakdown distinguishes BUY_NOW, WINNER, and pre-shipping subtotal", () => {
+  const preShippingWinner = describeAuctionOrderAmounts({
+    orderSource: "WINNER",
+    winningAmount: 2_000_000,
+    depositAmount: 200_000,
+    remainingAmount: 1_800_000,
+    shippingFeeAmount: null,
+    totalAmount: null,
+  });
+  assert.equal(preShippingWinner.isBuyNow, false);
+  assert.equal(preShippingWinner.hasShippingFee, false);
+  assert.equal(preShippingWinner.hasTotalAmount, false);
+  assert.equal(preShippingWinner.remainingGoodsAmount, 1_800_000);
+  assert.equal(preShippingWinner.payableAmount, 1_800_000);
+  assert.match(preShippingWinner.totalLabel, /chưa gồm phí ship/i);
+
+  const buyNowWithShipping = describeAuctionOrderAmounts({
+    orderSource: "BUY_NOW",
+    winningAmount: 3_000_000,
+    depositAmount: 3_000_000,
+    remainingAmount: 0,
+    shippingFeeAmount: 32_000,
+    totalAmount: 32_000,
+  });
+  assert.equal(buyNowWithShipping.isBuyNow, true);
+  assert.equal(buyNowWithShipping.sourceLabel, "Mua ngay");
+  assert.equal(buyNowWithShipping.winningLabel, "Giá mua ngay");
+  assert.match(buyNowWithShipping.depositLabel, /đã giữ/i);
+  assert.equal(buyNowWithShipping.remainingGoodsAmount, 0);
+  assert.equal(buyNowWithShipping.payableAmount, 32_000);
 });

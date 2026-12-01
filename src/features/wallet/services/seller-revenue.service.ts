@@ -6,7 +6,8 @@ type RegularOrder = { subOrderId: string; subOrderNo: string; status: string; co
 type AuctionOrder = { id: string; orderNo: string; auctionId: string; status: string; completedAt?: string | null };
 type AuctionSession = { auctionId: string; status: string; scheduledEndAt: string };
 type AuctionFinancial = { id: string; orderNo: string; auctionId: string; status: string; completedAt: string | null; winningAmount: number; platformFeeAmount: number; sellerReceiveAmount: number };
-export type RevenueRow = { id: string; label: string; source: "regular" | "auction"; completedAt: string; gross: number; fee: number; net: number };
+export type RevenueAmounts = { gross: number; productDiscount: number; shopDiscount: number; fee: number; net: number };
+export type RevenueRow = RevenueAmounts & { id: string; label: string; source: "regular" | "auction"; completedAt: string };
 export type RevenueReport = { rows: RevenueRow[]; sessions: AuctionSession[]; complete: boolean; problems: string[] };
 
 const PAGE_SIZE = 100;
@@ -56,8 +57,28 @@ export async function loadSellerRevenue(signal: AbortSignal): Promise<RevenueRep
     details(auctions.items.filter(item => completed(item.status)), item => get<AuctionFinancial>(`/api/v1/auction-orders/${encodeURIComponent(item.id)}`, signal), signal),
   ]);
   const rows: RevenueRow[] = [
-    ...regularDetails.items.filter(item => completed(item.status) && item.completedAt).map(item => ({ id: item.subOrderId, label: item.subOrderNo, source: "regular" as const, completedAt: item.completedAt!, gross: money(item.sellerReceiveAmount) + money(item.platformFeeAmount), fee: money(item.platformFeeAmount), net: money(item.sellerReceiveAmount) })),
-    ...auctionDetails.items.filter(item => completed(item.status) && item.completedAt).map(item => ({ id: item.id, label: item.orderNo, source: "auction" as const, completedAt: item.completedAt!, gross: money(item.sellerReceiveAmount) + money(item.platformFeeAmount), fee: money(item.platformFeeAmount), net: money(item.sellerReceiveAmount) })),
+    ...regularDetails.items.filter(item => completed(item.status) && item.completedAt).map(item => ({
+      id: item.subOrderId,
+      label: item.subOrderNo,
+      source: "regular" as const,
+      completedAt: item.completedAt!,
+      gross: money(item.itemsAmount),
+      productDiscount: money(item.productDiscountAmount),
+      shopDiscount: money(item.shopDiscountAmount),
+      fee: money(item.platformFeeAmount),
+      net: money(item.sellerReceiveAmount),
+    })),
+    ...auctionDetails.items.filter(item => completed(item.status) && item.completedAt).map(item => ({
+      id: item.id,
+      label: item.orderNo,
+      source: "auction" as const,
+      completedAt: item.completedAt!,
+      gross: money(item.winningAmount),
+      productDiscount: 0,
+      shopDiscount: 0,
+      fee: money(item.platformFeeAmount),
+      net: money(item.sellerReceiveAmount),
+    })),
   ];
   const complete = regular.complete && auctions.complete && sessions.complete && regularDetails.complete && auctionDetails.complete;
   return {

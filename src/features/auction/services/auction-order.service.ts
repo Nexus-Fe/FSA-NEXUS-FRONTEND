@@ -4,8 +4,8 @@ export type AuctionOrderDetail = {
   id: string; orderNo: string; auctionId: string; productId?: string; skuId?: string | null; productName: string;
   sellerId: string; imageUrl?: string | null; createdAt: string; platformFeeAmount: number; sellerReceiveAmount: number;
   invoice?: { invoiceNo: string; status: string; issuedAt: string; totalAmount: number } | null;
-  winningAmount: number; depositAmount: number; shippingFeeAmount: number | null; totalAmount: number | null;
-  status: string; orderSource?: string; paymentDeadlineAt: string; sellerRespondDeadlineAt: string | null;
+  winningAmount: number; depositAmount: number; remainingAmount?: number; shippingFeeAmount: number | null; totalAmount: number | null;
+  status: string; paymentMethod?: string; orderSource?: string; paymentDeadlineAt: string; sellerRespondDeadlineAt: string | null;
   paidAt: string | null; shippedAt: string | null; deliveredAt: string | null;
   shippingAddress?: string | null; contactPhone?: string | null;
   carrierCode?: string | null; trackingCode?: string | null; labelPrintUrl?: string | null; estimatedDeliveryAt?: string | null;
@@ -62,7 +62,9 @@ export const auctionOrderService = {
     return normalizeOrdersPage(raw, page, 10);
   },
   submitShipping: (id: string, address: ShippingAddress) => api.put(`${path(id)}/shipping`, { shippingAddress: address, contactPhone: address.phoneNumber }),
-  pay: async (id: string) => unwrap(await api.post<ApiResponse<{ status: string }> | { status: string }>(`${path(id)}/pay`)),
+  pay: async (id: string, method: "Wallet" | "Stripe" = "Wallet") => unwrap(await api.post<
+    ApiResponse<{ status: string; paymentUrl?: string | null }> | { status: string; paymentUrl?: string | null }
+  >(`${path(id)}/pay?paymentMethod=${method}`)),
   accept: (id: string) => api.post(`${path(id)}/accept`, { note: null }),
   reject: (id: string, reasonNote: string) => api.post(`${path(id)}/reject`, { reasonNote, reasonCode: "SellerRejected" }),
   cancel: (id: string, reason: string) => api.post(`${path(id)}/cancel`, { reason }),

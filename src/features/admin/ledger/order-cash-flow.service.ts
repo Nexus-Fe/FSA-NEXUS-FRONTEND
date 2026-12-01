@@ -32,7 +32,7 @@ export type CashFlowEntry = {
 };
 type OrderCashFlow = {
   orderEscrowBalance: number;
-  platformWalletBalance?: number | null;
+  platformNetRevenueBalance?: number;
   totals: CashFlowAmounts;
   points: { period: string; amounts: CashFlowAmounts }[];
   entries: Page<CashFlowEntry>;

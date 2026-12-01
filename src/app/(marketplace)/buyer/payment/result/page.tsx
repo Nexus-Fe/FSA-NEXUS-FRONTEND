@@ -3,17 +3,18 @@
 import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Badge, Card, PageHeading } from "@/components/ui/Primitives";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
-import { api, unwrap, type ApiResponse } from "@/lib/api/client";
+import { api, ApiError, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { formatMoney } from "@/lib/presentation";
 import { describeBuyerOrderStatus, paymentMethodDisplayLabel } from "@/features/commerce/order-rules";
 import { notifyNotificationsChanged } from "@/features/notification";
 import { walletService } from "@/features/wallet/services/wallet.service";
+import { auctionOrderService } from "@/features/auction/services/auction-order.service";
 import { WalletTopUpReturn } from "@/features/wallet/WalletTopUpFlow";
 import "@/features/commerce/commerce.css";
 
@@ -50,6 +51,7 @@ function validHttpsUrl(url: string): boolean {
 }
 
 function PaymentResultContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const orderId = searchParams.get("orderId") ?? "";
   const checkout = searchParams.get("checkout") ?? "";
@@ -63,6 +65,19 @@ function PaymentResultContent() {
     async (signal) =>
       unwrap(await api.get<ApiResponse<PaymentOrder> | PaymentOrder>(`/api/v1/orders/${encodeURIComponent(orderId)}`, { signal })),
   );
+
+  const regularOrderMissing = order.error instanceof ApiError && order.error.status === 404;
+  const auctionOrder = useApiResource(
+    orderId && regularOrderMissing ? `stripe-return-auction:${orderId}` : null,
+    (signal) => auctionOrderService.detail(orderId, signal),
+  );
+  const auctionId = auctionOrder.data?.auctionId;
+  useEffect(() => {
+    if (!auctionId) return;
+    const base = ROUTES.buyer.auctionPayment(auctionId);
+    const suffix = checkout ? `?checkout=${encodeURIComponent(checkout)}` : "";
+    router.replace(`${base}${suffix}`);
+  }, [auctionId, checkout, router]);
 
   const [checks, setChecks] = useState(0);
   const [repaying, setRepaying] = useState(false);
@@ -97,7 +112,7 @@ function PaymentResultContent() {
 
   // If Wallet reports Success while Commerce order is still PendingPayment, trigger one sync via /pay and reload order.
   useEffect(() => {
-    if (!orderId || paymentStatus !== "SUCCESS") return;
+    if (!orderId || !order.data || paymentStatus !== "SUCCESS") return;
     if (orderStatus === "PAID" || syncedOrderRef.current === orderId) return;
     syncedOrderRef.current = orderId;
     void api.post(`/api/v1/orders/${encodeURIComponent(orderId)}/pay`).then(() => {
@@ -105,7 +120,7 @@ function PaymentResultContent() {
     }).catch(() => {
       reloadOrder();
     });
-  }, [orderId, paymentStatus, orderStatus, reloadOrder]);
+  }, [orderId, order.data, paymentStatus, orderStatus, reloadOrder]);
 
   useEffect(() => {
     if (orderId && isPaymentSuccess && notifiedOrderRef.current !== orderId) {
@@ -115,6 +130,9 @@ function PaymentResultContent() {
   }, [orderId, isPaymentSuccess]);
 
   if (!orderId) return <WalletTopUpReturn />;
+  if (auctionId || (regularOrderMissing && auctionOrder.loading)) {
+    return <LoadingState rows={3} label="Đang mở đơn đấu giá…" />;
+  }
 
   async function handleRetryPayment() {
     if (repaying || !orderId) return;
