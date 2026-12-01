@@ -273,10 +273,14 @@ export function SubOrderDetailScreen({
     setActionError("");
     setActionMessage("");
     try {
-      await api.post(`/api/v1/sub-orders/${encodeURIComponent(sub.subOrderId)}/confirm-receipt`, {});
+      const receipt = unwrap(await api.post<ApiResponse<{ escrowSettled: boolean }> | { escrowSettled: boolean }>(
+        `/api/v1/sub-orders/${encodeURIComponent(sub.subOrderId)}/confirm-receipt`, {},
+      ));
       setConfirmedReceiptSubId(sub.subOrderId);
       setAwaitingReceiptConfirm(false);
-      const message = "Đã xác nhận nhận hàng. Tiền hàng đã được giải ngân cho người bán và hệ thống.";
+      const message = receipt?.escrowSettled === true
+        ? "Đã xác nhận nhận hàng và ghi nhận quyết toán đơn."
+        : "Đã xác nhận nhận hàng. Đơn đang chờ quyết toán.";
       setActionMessage(message);
       showToast(message, "success");
       clearApiResourceCache();
