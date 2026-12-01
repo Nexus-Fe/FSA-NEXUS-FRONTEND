@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ErrorState, LoadingState } from "@/components/ui/States";
 import { AdminPagination, Badge, Card, clickableRowProps, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -10,6 +11,7 @@ import { formatMoney } from "@/lib/presentation";
 import { AUCTION_ORDER_STATUS, statusLabel } from "@/lib/status-labels";
 import { dateText } from "./AuctionPages";
 import { auctionOrderService } from "./services/auction-order.service";
+import "./seller-auction.css";
 
 const statuses = [
   { value: "", label: "Tất cả" },
@@ -43,10 +45,8 @@ export function SellerAuctionOrders() {
         </select>
       </label>
     </div>
-    {orders.error && <div className="notice" role="alert">{orders.error.message}{" "}
-      <button type="button" className="button button-secondary button-small" onClick={orders.reload}>Tải lại</button>
-    </div>}
-    {orders.loading && !data ? <NoData title="Đang tải đơn đấu giá…" /> : data?.items.length ? <Card>
+    {orders.error && <ErrorState cause={orders.error} onRetry={orders.reload} />}
+    {orders.loading && !data ? <LoadingState label="Đang tải đơn đấu giá…" /> : data?.items.length ? <Card>
       <div className="table-scroll"><table className="data-table auction-operations-table">
         <thead><tr><th>Mã đơn</th><th>Sản phẩm</th><th>Mã vận đơn GHN</th><th>Giá trúng</th>
           <th>Ngày tạo</th><th>Trạng thái</th><th>Vận chuyển</th></tr></thead>

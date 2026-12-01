@@ -17,6 +17,8 @@ import { NexusBrandHeader } from "@/components/ui/NexusLogo";
 import { useEnabledNavigationSections } from "@/lib/features/use-enabled-navigation";
 import { NavLinks } from "./NavLinks";
 import { Breadcrumbs } from "./Breadcrumbs";
+import { buyerPageWidth } from "@/lib/layout/buyer-page-width";
+import "./buyer-frame.css";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { categoryGroups, loadCategories } from "@/features/catalog/categories";
 import {
@@ -542,7 +544,6 @@ export function BuyerShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [drawerOpenPath, setDrawerOpenPath] = useState<string | null>(null);
   const mobileDrawerOpen = drawerOpenPath !== null && drawerOpenPath === pathname;
-
   const restrictedToPortal = ready && isAdminOrStaffUser(user);
   const portalRedirectHref = restrictedToPortal ? getRoleHomeRoute(user) : null;
 
@@ -680,7 +681,6 @@ export function BuyerShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-
       {mobileDrawerOpen && (
         <div
           className="buyer-drawer-backdrop"
@@ -743,7 +743,7 @@ export function BuyerShell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <main id="main-content" className="buyer-main">
+      <main id="main-content" className="buyer-main" data-width={buyerPageWidth(pathname)}>
         <Suspense fallback={null}>
           <Breadcrumbs />
         </Suspense>

@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/Primitives";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Notice } from "@/components/ui/Notice";
 import { ApiError } from "@/lib/api/client";
-import { describeError, formatError } from "@/lib/errors/error-messages";
 import { useFeature } from "@/lib/features/FeatureProvider";
 import { actionAllowed, buildTimeRequest, timeControlsService, type TimeAction } from "./time-controls";
+import "./auction-portal.css";
 
 const ACTIONS: Array<{ action: TimeAction; label: string }> = [
   { action: { kind: "open-now" }, label: "Mở ngay" },
@@ -66,25 +67,24 @@ export function TimeControlsPanel({ auctionId, status, onApplied }: { auctionId:
 
   const customSeconds: TimeAction = { kind: "remaining", seconds: Number(seconds) };
   return (
-    <Card className="card-pad">
-      <h2>QA / Time Controls</h2>
-      <p className="notice">Chỉ dùng ở môi trường thử. Mỗi thao tác đổi thời gian của phiên thật và được ghi lại cùng lý do.</p>
-      {off && <p className="notice" role="alert">Công cụ thử nghiệm chưa được bật ở máy chủ này (BE trả 404). Bật cả cờ BE và cờ FE rồi thử lại.</p>}
-      {notice && <p className="form-success" role="status">{notice}</p>}
+    <Card className="card-pad ap-ops-panel">
+      <h2 className="ap-title">QA / Time Controls</h2>
+      <Notice tone="warning">Chỉ dùng ở môi trường thử. Mỗi thao tác đổi thời gian của phiên thật và được ghi lại cùng lý do.</Notice>
+      {off && <Notice tone="warning" role="alert">Công cụ thử nghiệm chưa được bật ở máy chủ này (BE trả 404). Bật cả cờ BE và cờ FE rồi thử lại.</Notice>}
+      {notice && <Notice tone="success" role="status">{notice}</Notice>}
       <div className="action-row">
         {ACTIONS.map(({ action, label }) => (
           <button key={action.kind} type="button" className="button button-secondary button-small" disabled={off || !actionAllowed(action, status)} onClick={() => open(action, label)}>{label}</button>
         ))}
       </div>
-      <div className="action-row" style={{ marginTop: 10 }}>
-        <label>Gia hạn còn (giây)<input className="field" type="number" min={0} max={86400} value={seconds} onChange={(event) => setSeconds(event.target.value)} /></label>
+      <div className="action-row ap-inline-form">
+        <label className="field-wrap">Gia hạn còn (giây)<input className="field" type="number" min={0} max={86400} value={seconds} onChange={(event) => setSeconds(event.target.value)} /></label>
         <button type="button" className="button button-secondary button-small" disabled={off || !actionAllowed(customSeconds, status)} onClick={() => open(customSeconds, `Còn ${seconds} giây`)}>Đặt thời gian còn lại</button>
       </div>
       <ConfirmDialog open={pending !== null} title={`Xác nhận: ${pending?.label ?? ""}`} confirmLabel="Áp dụng" busy={busy} error={failure} onConfirm={() => void run()} onClose={() => setPending(null)}>
         <p>Thao tác đổi thời gian của phiên {auctionId.slice(0, 8)} và không hoàn tác được.</p>
-        <label>Lý do (bắt buộc)<textarea className="field" rows={2} value={reason} disabled={busy} aria-invalid={Boolean(problem)} onChange={(event) => setReason(event.target.value)} /></label>
-        {problem && <p className="form-error" role="alert">{problem}</p>}
-        {failure != null && <p className="notice" role="alert">{formatError(describeError(failure, { operation: "write" }))}</p>}
+        <label className="field-wrap ap-dialog-field">Lý do (bắt buộc)<textarea className="field" rows={2} value={reason} disabled={busy} aria-invalid={Boolean(problem)} onChange={(event) => setReason(event.target.value)} /></label>
+        {problem && <Notice tone="danger" role="alert">{problem}</Notice>}
       </ConfirmDialog>
     </Card>
   );

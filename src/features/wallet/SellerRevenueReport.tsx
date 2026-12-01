@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useMemo, useState } from "react";
+import { Notice } from "@/components/ui/Notice";
 import { Card, SectionHeading } from "@/components/ui/Primitives";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -55,7 +56,7 @@ export function SellerRevenueReport() {
     <p className="seller-revenue-legend"><span className="wallet-amount-badge wallet-amount-credit">+ Tiền nhận</span><span className="wallet-amount-badge wallet-amount-debit">− Khoản khấu trừ</span></p>
     {report.error && <ErrorState title="Không tải được báo cáo" cause={report.error} onRetry={report.reload} />}
     {report.loading && !report.data ? <LoadingState rows={3} label="Đang tổng hợp đơn bán và đấu giá…" /> : report.data && <>
-      {!report.data.complete && <p className="notice" role="status">{report.data.problems.join(" ")} <button className="button button-secondary button-small" type="button" onClick={report.reload}>Thử lại</button></p>}
+      {!report.data.complete && <Notice tone="warning" role="status">{report.data.problems.join(" ")} <button className="button button-secondary button-small" type="button" onClick={report.reload}>Thử lại</button></Notice>}
       <RevenuePeriodControl period={period} onChange={setPeriod} rows={report.data.rows} now={now} />
       <div className="seller-revenue-metrics">
         {revenueSeries.map(({ key, label, direction }) => <Metric key={key} label={label}

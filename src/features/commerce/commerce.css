@@ -1,0 +1,35 @@
+/* Buyer commerce pages inside the shared frame: checkout, payment result, orders, reports. */
+
+/* Order list rows: order on the left, amount and action on the right. */
+:root[data-design="nexus"] .buyer-main .order-list-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+:root[data-design="nexus"] .buyer-main .order-list-row strong { color: var(--primary-hover); font-weight: 700; }
+.order-list-title { display: inline-flex; align-items: center; gap: 6px; }
+.order-list-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; }
+.order-list-meta > span:not(.badge) { color: var(--muted); }
+.order-list-side { text-align: right; }
+.order-list-side strong { display: block; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+
+/* A wide status bar scrolls inside the column instead of widening it. */
+.buyer-main .order-page-shell { grid-template-columns: minmax(0, 1fr); }
+.buyer-main .order-page-shell > * { min-width: 0; }
+.buyer-main .order-page-shell .price-strikethrough { font-size: max(var(--text-min), .82em); }
+
+/* Status bars sit in a gapped column or a card header, so they bring no margin of their own. */
+:root[data-design="nexus"] .buyer-main :is(.order-page-shell, .shipment-stepper-card, .buyer-report-history-card) .fluid-choice-bar { margin: 0; }
+
+/* Messages above the cart columns keep their distance from them. */
+.buyer-main .buyer-cart-shell > .notice { margin-bottom: 16px; }
+
+/* The page title already names the checkout; the address panel heading is a section heading. */
+.buyer-main .checkout-panel-heading h2 { margin: 0; font-size: 20px; }
+
+/* The payment confirmation spans the same column as the title and breadcrumb. */
+.buyer-main .commerce-result-card { max-width: none; margin: 0 0 40px; }
+.commerce-result-card h2 { margin: 0 0 10px; font-size: 24px; color: var(--success); }
+
+/* Narrow screens: long status text and product names stay inside their cards. */
+.buyer-main .suborder-address-trigger .suborder-address-shop { flex-wrap: wrap; }
+.buyer-main .suborder-address-trigger .badge { white-space: normal; }
+.buyer-main .checkout-item > div { grid-template-columns: minmax(0, 1fr); }
+/* Report history sits in a narrow column: its tabs wrap so that none of them is hidden. */
+.buyer-reports-page .fluid-choice-bar { flex-wrap: wrap; }

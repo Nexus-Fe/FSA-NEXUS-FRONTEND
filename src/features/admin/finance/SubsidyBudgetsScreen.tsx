@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { AdminPagination, Badge, Card, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Notice } from "@/components/ui/Notice";
 import { Modal } from "@/components/ui/Modal";
 import { DataState, ErrorState } from "@/components/ui/States";
 import { useSession } from "@/components/auth/SessionProvider";
@@ -12,6 +13,7 @@ import { formatMoney } from "@/lib/presentation";
 import { SUBSIDY_BUDGET_STATUS, statusLabel } from "@/lib/status-labels";
 import { EMPTY_BUDGET_FORM, budgetUsagePercent, canApproveBudget, canCloseBudget, toBudgetRequest, validateBudgetForm, type BudgetErrors, type BudgetForm } from "./finance-rules";
 import { financeService, type SubsidyBudget } from "./finance.service";
+import "../admin-ops.css";
 
 type Pending = { kind: "approve" | "close"; budget: SubsidyBudget } | null;
 
@@ -48,7 +50,7 @@ export function SubsidyBudgetsScreen() {
   const filteredBudgets = (budgets.data?.items ?? []).filter((b) => !statusFilter || b.status.toUpperCase() === statusFilter.toUpperCase());
 
   return (
-    <>
+    <div className="page-stack">
       <PageHeading title="Ngân sách trợ giá voucher sàn" description="Tiền sàn dùng để bù cho mã giảm giá toàn sàn. Ngân sách mới phải được một quản trị viên khác duyệt." action={<button type="button" className="button button-primary" onClick={() => { setNotice(""); setCreating(true); }}>Tạo ngân sách</button>} />
       <FluidChoiceBar
         mode="filter"
@@ -62,7 +64,7 @@ export function SubsidyBudgetsScreen() {
         value={statusFilter}
         onChange={setStatusFilter}
       />
-      {notice && <p className="form-success" role="status">{notice}</p>}
+      {notice && <Notice tone="success" role="status">{notice}</Notice>}
       <Card>
         <DataState loading={budgets.loading} error={budgets.error} empty={!filteredBudgets.length} emptyTitle="Chưa có ngân sách nào" onRetry={budgets.reload}>
           <div className="table-scroll">
@@ -74,18 +76,18 @@ export function SubsidyBudgetsScreen() {
                   const mine = user?.id && budget.createdByAdminId.toLowerCase() === user.id.toLowerCase();
                   return (
                     <tr key={budget.id}>
-                      <td><strong><TruncatedText text={budget.name} label="Tên ngân sách" maxWidth={240} /></strong><div style={{ marginTop: 2 }}><small className="mono"><TruncatedText text={`Chứng từ: ${budget.evidenceRef}`} label="Chứng từ" maxWidth={220} /></small></div></td>
+                      <td><strong><TruncatedText text={budget.name} label="Tên ngân sách" maxWidth={240} /></strong><div className="admin-ops-cell-sub"><small className="mono"><TruncatedText text={`Chứng từ: ${budget.evidenceRef}`} label="Chứng từ" maxWidth={220} /></small></div></td>
                       <td className="tabular-nums">{formatMoney(budget.totalLimit)}<br /><small>{formatMoney(budget.dailyLimit)} / ngày · {formatMoney(budget.perOrderCap)} / đơn</small></td>
-                      <td className="tabular-nums">
-                        <progress value={percent} max={100} aria-label={`Đã dùng hoặc giữ ${percent}%`} />
+                      <td className="tabular-nums admin-ops-usage">
+                        <progress className="admin-ops-progress" value={percent} max={100} aria-label={`Đã dùng hoặc giữ ${percent}%`} />
                         <br /><small>Đang giữ {formatMoney(budget.reservedAmount)} · đã dùng {formatMoney(budget.usedAmount)} · còn {formatMoney(budget.availableAmount)}</small>
                       </td>
                       <td><Badge tone={budget.status.toUpperCase() === "ACTIVE" ? "green" : budget.status.toUpperCase() === "CLOSED" ? "slate" : "amber"}>{statusLabel(SUBSIDY_BUDGET_STATUS, budget.status)}</Badge></td>
                       <td>
                         <div className="voucher-row-actions">
-                          {canApproveBudget(budget, user?.id) && <button type="button" className="button button-primary button-small" disabled={busy} onClick={() => { setFailure(null); setPending({ kind: "approve", budget }); }}>Duyệt</button>}
+                          {canApproveBudget(budget, user?.id) && <button type="button" className="button button-secondary button-small" disabled={busy} onClick={() => { setFailure(null); setPending({ kind: "approve", budget }); }}>Duyệt</button>}
                           {budget.status.toUpperCase() === "PENDINGAPPROVAL" && mine && <small>Do bạn tạo, cần admin khác duyệt</small>}
-                          {canCloseBudget(budget) && <button type="button" className="button button-secondary button-small" disabled={busy} onClick={() => { setFailure(null); setPending({ kind: "close", budget }); }}>Đóng</button>}
+                          {canCloseBudget(budget) && <button type="button" className="button button-danger button-small" disabled={busy} onClick={() => { setFailure(null); setPending({ kind: "close", budget }); }}>Đóng</button>}
                         </div>
                       </td>
                     </tr>
@@ -102,6 +104,7 @@ export function SubsidyBudgetsScreen() {
         open={pending !== null}
         title={pending?.kind === "approve" ? "Duyệt ngân sách này?" : "Đóng ngân sách này?"}
         confirmLabel={pending?.kind === "approve" ? "Duyệt ngân sách" : "Đóng ngân sách"}
+        tone={pending?.kind === "close" ? "danger" : "default"}
         busy={busy}
         error={failure}
         onConfirm={() => void run()}
@@ -111,7 +114,7 @@ export function SubsidyBudgetsScreen() {
           ? `Sau khi duyệt, "${pending.budget.name}" bắt đầu bù cho mã giảm giá toàn sàn, tối đa ${formatMoney(pending.budget.totalLimit)}.`
           : `"${pending?.budget.name}" sẽ ngừng nhận thêm khoản giữ mới. Các khoản đã giữ vẫn được xử lý bình thường.`}</p>
       </ConfirmDialog>
-    </>
+    </div>
   );
 }
 

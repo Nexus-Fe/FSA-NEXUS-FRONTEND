@@ -1,0 +1,89 @@
+.u204 {
+  --ux-surface: var(--surface);
+  --ux-surface-2: var(--canvas);
+  --ux-ink: var(--ink);
+  --ux-ink-2: var(--muted);
+  --ux-line: var(--line);
+  --ux-accent: var(--primary);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px 12px 14px;
+  overflow: hidden;
+  border: 1px solid var(--ux-line);
+  border-radius: 30px;
+  background: var(--ux-surface);
+  color: var(--ux-ink);
+}
+
+:root[data-theme="dark"] .u204 {
+  --ux-surface: #1a1b22;
+  --ux-surface-2: #22232c;
+  --ux-ink: #f4f0e8;
+  --ux-ink-2: #bab8c3;
+  --ux-line: #363746;
+  --ux-accent: #b7a4ff;
+}
+
+.u204-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ux-surface-2);
+  box-shadow: inset 0 0 0 1px var(--ux-line);
+}
+
+.u204-pill {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: 999px;
+  background: var(--ux-ink);
+  transition: transform .35s cubic-bezier(.3, 1.3, .5, 1);
+}
+
+.u204-tabs button,.u204-legend button { position: relative; border: 0; background: none; font: inherit; cursor: pointer; }
+.u204-tabs button { padding: 7px clamp(7px, 3vw, 16px); border-radius: 999px; color: var(--ux-ink-2); font-size: .85rem; font-weight: 800; white-space: nowrap; transition: color .2s; }
+.u204-tabs button[aria-pressed="true"] { color: var(--ux-surface); }
+.u204 button:focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 2px; }
+.u204-stage { position: relative; width: min(100%, 650px); }
+.u204-stage svg { display: block; width: 100%; }
+.u204-bubble { cursor: pointer; outline: none; transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .15s; }
+.u204-bubble .u204-disc { transition: r .35s cubic-bezier(.3,1.3,.5,1); }
+.u204-bubble:is(:focus-visible,:hover,[aria-pressed="true"]) .u204-disc { stroke: var(--ux-ink); stroke-width: 2; }
+.u204-glint { fill: rgba(255,255,255,.28); pointer-events: none; }
+
+.u204-label {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: grid;
+  place-items: center;
+  padding: 2px 8px;
+  text-align: center;
+  border: 1px solid var(--ux-line);
+  border-radius: 999px;
+  background: var(--ux-surface);
+  color: var(--ux-ink);
+  font-size: clamp(.65rem, 2.5vw, .8rem);
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: left .7s cubic-bezier(.2,.8,.2,1), top .7s cubic-bezier(.2,.8,.2,1);
+}
+
+.u204-label span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.u204-label strong { color: var(--ux-ink-2); font-size: .92em; }
+.u204-tip { position: absolute; z-index: 1; transform: translate(-50%, -100%); pointer-events: none; display: grid; gap: 2px; width: max-content; max-width: min(220px, 50%); padding: 6px 10px; border-radius: 10px; background: var(--ux-ink); color: var(--ux-surface); font-size: .8rem; }
+.u204-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+.u204-legend button { display: inline-flex; align-items: center; gap: 5px; padding: 4px 6px; border-radius: 8px; color: var(--ux-ink-2); font-size: .8rem; font-weight: 750; }
+.u204-legend button[aria-pressed="true"] { background: var(--ux-surface-2); color: var(--ux-ink); }
+.u204-legend span { inline-size: 9px; block-size: 9px; border-radius: 50%; }
+.u204-empty { padding-block: 34px; margin: 0; color: var(--ux-ink-2); }
+@media (prefers-reduced-motion: reduce) {
+  .u204 :is(.u204-pill, .u204-bubble, .u204-disc, .u204-label, button) { transition: none; }
+}

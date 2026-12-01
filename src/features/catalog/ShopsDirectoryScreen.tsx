@@ -13,6 +13,7 @@ import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { resolveImageUrl } from "@/lib/presentation";
 import { catalogService, toShopSearchPath, type PublicSellerSummary } from "./services/catalog.service";
+import "./catalog-frame.css";
 
 function shopsHref(search: string, page: number, pageSize: number): string {
   const params = new URLSearchParams();

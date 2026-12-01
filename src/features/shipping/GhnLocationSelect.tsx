@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useEffect, useState } from "react";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { describeError, formatError } from "@/lib/errors/error-messages";
@@ -166,10 +167,10 @@ export function GhnLocationSelect({
           />
           {errors.ward && <small className="checkout-field-error" role="alert">{errors.ward}</small>}
         </label>
-        <p className="notice" role="status">
-          Danh sách địa chỉ đang tạm gián đoạn. Bạn có thể nhập địa chỉ thủ công để tiếp tục.{" "}
+        <Notice role="status">
+          Danh sách địa chỉ GHN đang tạm gián đoạn — bạn đang nhập địa chỉ thủ công cho đơn <strong>Vận chuyển Mô phỏng (Simulator)</strong>.{" "}
           <button type="button" className="button button-secondary button-small" onClick={retry}>Tải lại danh sách GHN</button>
-        </p>
+        </Notice>
       </>
     );
   }
@@ -236,26 +237,26 @@ export function GhnLocationSelect({
         {errors.ward && <small className="checkout-field-error" role="alert">{errors.ward}</small>}
       </label>
       {!failed && (noDistricts || noWards) && (
-        <p className="notice" role="status">
+        <Notice role="status">
           {noWards
             ? "Quận / huyện này chưa có dữ liệu phường / xã từ GHN. Vui lòng chọn quận / huyện khác."
             : "Tỉnh / thành phố này chưa có dữ liệu quận / huyện từ GHN. Vui lòng chọn tỉnh / thành phố khác."}
-        </p>
+        </Notice>
       )}
       {staleLevel && (staleLevel === "province" ? !value.provinceId : staleLevel === "district" ? !value.districtId : !value.wardCode) && (
-        <p className="notice" role="alert" data-testid="ghn-stale-notice">{GHN_STALE_MESSAGE[staleLevel]}</p>
+        <Notice tone="warning" role="alert" data-testid="ghn-stale-notice">{GHN_STALE_MESSAGE[staleLevel]}</Notice>
       )}
       {!failed && check.state === "unverifiable" && (
-        <p className="notice" role="alert">
+        <Notice tone="danger" role="alert">
           Chưa xác nhận được nguồn danh sách GHN nên địa chỉ chưa được xác minh. Địa chỉ của bạn vẫn được giữ nguyên.{" "}
           <button type="button" className="button button-secondary button-small" onClick={retry}>Tải lại danh sách</button>
-        </p>
+        </Notice>
       )}
       {failed && (
-        <p className="notice" role="alert">
+        <Notice tone="danger" role="alert">
           {formatError(describeError(failed, { operation: "read" }))}{" "}
           <button type="button" className="button button-secondary button-small" onClick={retry}>Tải lại danh sách</button>
-        </p>
+        </Notice>
       )}
     </>
   );

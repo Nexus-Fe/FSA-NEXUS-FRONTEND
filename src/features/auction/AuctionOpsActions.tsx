@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { Badge, Card } from "@/components/ui/Primitives";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Notice } from "@/components/ui/Notice";
 import { DataState, ErrorState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney } from "@/lib/presentation";
 import { auctionService } from "./services/auction.service";
 import { normalizeAuctionStatus } from "./contract";
 import { auctionOpsService, canInvalidateBid, checkOpsReason } from "./ops.service";
+import "./auction-portal.css";
 
 /**
  * Operations on ONE auction for admin and staff: approve/reject a pending auction, re-run the deposit reconciliation,
@@ -125,28 +127,28 @@ export function AuctionOpsActions({ auctionId, status, refreshSignal, onChanged 
   }
 
   return (
-    <Card className="card-pad">
-      <h2>Thao tác vận hành</h2>
-      {notice && <p className="form-success" role="status">{notice}</p>}
+    <Card className="card-pad ap-ops-panel">
+      <h2 className="ap-title">Thao tác vận hành</h2>
+      {notice && <Notice tone="success" role="status">{notice}</Notice>}
       {failure != null && <ErrorState cause={failure} operation="write" />}
       {isPendingApproval && (
-        <div className="auction-pending-info" role="status" style={{ marginBottom: 12 }}>
+        <Notice as="div" tone="warning" role="status" className="ap-pending">
           <strong>Phiên đang chờ duyệt:</strong> Kiểm tra thông tin sản phẩm, giá khởi điểm, bước giá và thời gian trước khi phê duyệt.
-          <div className="action-row" style={{ marginTop: 10 }}>
+          <div className="action-row">
             <button type="button" className="button button-primary button-small" disabled={busy !== null} onClick={() => { setReviewFailure(null); setConfirmApprove(true); }}>
               Duyệt phiên
             </button>
-            <button type="button" className="button auction-danger-button button-small" disabled={busy !== null} onClick={() => { setReviewFailure(null); setRejectProblem(""); setRejectReason(""); setConfirmReject(true); }}>
+            <button type="button" className="button button-danger button-small" disabled={busy !== null} onClick={() => { setReviewFailure(null); setRejectProblem(""); setRejectReason(""); setConfirmReject(true); }}>
               Từ chối phiên
             </button>
           </div>
-        </div>
+        </Notice>
       )}
       <div className="action-row">
         <button type="button" className="button button-secondary button-small" disabled={busy !== null} onClick={() => void reconcile()}>{busy === "reconcile" ? "Đang đối soát…" : "Đối soát cọc"}</button>
         <button type="button" className="button button-secondary button-small" disabled={busy !== null} onClick={() => void sync()}>{busy === "sync" ? "Đang đồng bộ…" : "Đồng bộ lại"}</button>
       </div>
-      <h3>Lượt đặt giá gần đây</h3>
+      <h3 className="ap-subtitle">Lượt đặt giá gần đây</h3>
       <DataState loading={bids.loading} error={bids.error} empty={!bids.data?.items.length} emptyTitle="Chưa có lượt đặt giá" onRetry={bids.reload}>
         <div className="table-scroll">
           <table className="data-table">
@@ -167,15 +169,15 @@ export function AuctionOpsActions({ auctionId, status, refreshSignal, onChanged 
       <ConfirmDialog open={confirmApprove} title="Duyệt phiên đấu giá này?" confirmLabel="Xác nhận duyệt" busy={busy === "approve"} error={reviewFailure} onConfirm={() => void approve()} onClose={() => setConfirmApprove(false)}>
         <p>Phiên sẽ chuyển sang trạng thái <strong>Sắp diễn ra</strong> và tự động mở đấu giá đúng giờ bắt đầu đã hẹn.</p>
       </ConfirmDialog>
-      <ConfirmDialog open={confirmReject} title="Từ chối phiên đấu giá này?" confirmLabel="Xác nhận từ chối" busy={busy === "reject"} error={reviewFailure} onConfirm={() => void reject()} onClose={() => setConfirmReject(false)}>
+      <ConfirmDialog tone="danger" open={confirmReject} title="Từ chối phiên đấu giá này?" confirmLabel="Xác nhận từ chối" busy={busy === "reject"} error={reviewFailure} onConfirm={() => void reject()} onClose={() => setConfirmReject(false)}>
         <p>Phiên sẽ bị hủy và sản phẩm sẽ được mở khóa ở Catalog để người bán chỉnh sửa hoặc tạo phiên mới.</p>
-        <label>Lý do từ chối (bắt buộc)<textarea className="field" rows={3} value={rejectReason} disabled={busy === "reject"} aria-invalid={Boolean(rejectProblem)} onChange={(event) => setRejectReason(event.target.value)} /></label>
-        {rejectProblem && <p className="form-error" role="alert">{rejectProblem}</p>}
+        <label className="field-wrap ap-dialog-field">Lý do từ chối (bắt buộc)<textarea className="field" rows={3} value={rejectReason} disabled={busy === "reject"} aria-invalid={Boolean(rejectProblem)} onChange={(event) => setRejectReason(event.target.value)} /></label>
+        {rejectProblem && <Notice tone="danger" role="alert">{rejectProblem}</Notice>}
       </ConfirmDialog>
-      <ConfirmDialog open={target !== null} title="Hủy hiệu lực lượt đặt giá này?" confirmLabel="Hủy hiệu lực" busy={invalidating} error={invalidateFailure} onConfirm={() => void invalidate()} onClose={() => setTarget(null)}>
+      <ConfirmDialog tone="danger" open={target !== null} title="Hủy hiệu lực lượt đặt giá này?" confirmLabel="Hủy hiệu lực" busy={invalidating} error={invalidateFailure} onConfirm={() => void invalidate()} onClose={() => setTarget(null)}>
         <p>Lượt {target ? formatMoney(target.amount) : ""} sẽ bị loại và giá dẫn đầu được tính lại. Người đặt được thông báo. Chỉ làm khi lượt giá gian lận.</p>
-        <label>Lý do (bắt buộc)<textarea className="field" rows={3} value={reason} disabled={invalidating} aria-invalid={Boolean(problem)} onChange={(event) => setReason(event.target.value)} /></label>
-        {problem && <p className="form-error" role="alert">{problem}</p>}
+        <label className="field-wrap ap-dialog-field">Lý do (bắt buộc)<textarea className="field" rows={3} value={reason} disabled={invalidating} aria-invalid={Boolean(problem)} onChange={(event) => setReason(event.target.value)} /></label>
+        {problem && <Notice tone="danger" role="alert">{problem}</Notice>}
       </ConfirmDialog>
     </Card>
   );

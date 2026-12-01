@@ -3,12 +3,14 @@
 import { useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
 import { ApiError } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { auctionService } from "./services/auction.service";
 import type { SellerAuctionWorkspace } from "./services/seller-auction.service";
 import type { UpdateAuctionRequest } from "./types";
 import { parseOptionalAmount, reserveRestrictionText, validateAuctionPrices, validateBidStep } from "./auction-prices";
+import "./seller-auction.css";
 
 export function SellerAuctionEditDialog({ workspace, onClose, onSaved, onConflict }: {
   workspace: SellerAuctionWorkspace;
@@ -79,8 +81,8 @@ export function SellerAuctionEditDialog({ workspace, onClose, onSaved, onConflic
           <small>{reserveStatus.data?.isReserveRestricted ? reserveRestrictionText(reserveStatus.data.reserveRestrictedUntil) : "Để trống để giữ giá sàn hiện tại."}</small>
         </label>
         <label className="field-wrap">Giá mua ngay<input className="field" type="number" min="0" step="0.01" value={buyNow} onChange={(event) => setBuyNow(event.target.value)} /><small>Để trống để giữ giá mua ngay hiện tại.</small></label>
-        {validation && <p className="form-error" role="alert">{validation}</p>}
-        <div className="action-row"><button type="button" className="button button-secondary" onClick={onClose}>Hủy</button>
+        {validation && <Notice tone="danger" role="alert">{validation}</Notice>}
+        <div className="voucher-dialog-actions seller-auction-dialog-actions"><button type="button" className="button button-secondary" onClick={onClose}>Hủy</button>
           <button type="submit" className="button button-primary">Lưu thay đổi</button></div>
       </form>
     </Modal>

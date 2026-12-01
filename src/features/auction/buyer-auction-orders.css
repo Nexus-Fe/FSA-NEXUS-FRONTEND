@@ -1,0 +1,3 @@
+/* Buyer auction orders: the status bar sits right under the page heading, and ten choices wrap instead of hiding on wide screens. */
+.buyer-auction-orders > .fluid-choice-bar { flex: none; margin-top: 0; }
+@media (min-width: 761px) { .buyer-auction-orders > .fluid-choice-bar { flex-wrap: wrap; } }

@@ -12,7 +12,7 @@ import {
 } from "react";
 import "./Toast.css";
 
-export type ToastTone = "success" | "error" | "info";
+export type ToastTone = "success" | "error" | "info" | "warning";
 
 type ToastEntry = {
   id: number;
@@ -44,11 +44,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (message: string, tone: ToastTone = "info") => {
       const id = nextId.current++;
       setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
+      // An error stays until the person closes it.
+      if (tone === "error") return;
       const timer = window.setTimeout(() => dismiss(id), 4000);
       timers.current.set(id, timer);
     },
     [dismiss],
   );
+
+  const hold = useCallback((id: number) => {
+    const timer = timers.current.get(id);
+    if (timer === undefined) return;
+    window.clearTimeout(timer);
+    timers.current.delete(id);
+  }, []);
+
+  const release = useCallback((id: number, tone: ToastTone) => {
+    if (timers.current.has(id) || tone === "error") return;
+    timers.current.set(id, window.setTimeout(() => dismiss(id), 4000));
+  }, [dismiss]);
 
   useEffect(() => {
     const activeTimers = timers.current;
@@ -63,10 +77,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      {toasts.length > 0 && (
+      {/* Always in the page, so that screen readers hear the first message too. */}
         <div className="toast-viewport" role="region" aria-label="Thông báo" aria-live="polite">
           {toasts.map((item) => (
-            <div key={item.id} className="toast-item" data-tone={item.tone} role="status">
+            <div key={item.id} className="toast-item" data-tone={item.tone} role={item.tone === "error" ? "alert" : "status"} onMouseEnter={() => hold(item.id)} onMouseLeave={() => release(item.id, item.tone)}>
               <span>{item.message}</span>
               <button
                 type="button"
@@ -79,7 +93,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             </div>
           ))}
         </div>
-      )}
     </ToastContext.Provider>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useState } from "react";
 import { Badge, Card, NoData } from "@/components/ui/Primitives";
 import { Icon } from "@/components/ui/Icon";
@@ -40,9 +41,9 @@ function ShipmentTimelinePanel({
 
   if (timeline.error) {
     return (
-      <p className="notice" role="alert">
+      <Notice tone="danger" role="alert">
         {formatError(describeError(timeline.error, { operation: "read" }))}
-      </p>
+      </Notice>
     );
   }
 
@@ -184,9 +185,9 @@ export function OrderShipmentsCard({ orderId }: { orderId: string }) {
       </div>
 
       {tracking.error && (
-        <p className="notice" role="alert" style={{ marginTop: 12 }}>
+        <Notice tone="danger" role="alert" style={{ marginTop: 12 }}>
           {formatError(describeError(tracking.error, { operation: "read" }))}
-        </p>
+        </Notice>
       )}
 
       {shipments.length > 0 ? (

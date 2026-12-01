@@ -5,12 +5,14 @@ import { AdminPagination, Badge, Card, PageHeading } from "@/components/ui/Primi
 import { CopyableId } from "@/components/ui/CopyableId";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Notice } from "@/components/ui/Notice";
 import { DataState, ErrorState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney } from "@/lib/presentation";
 import { semanticStatusTone } from "@/lib/status-labels";
 import { transactionDate } from "@/features/wallet/WalletScreen";
 import { validateResolveReason, walletToolsService, type StripeAttempt } from "./wallet-tools.service";
+import "../admin-ops.css";
 
 type Tab = "wallets" | "holds" | "stripe";
 const TABS: Array<{ key: Tab; label: string }> = [
@@ -23,13 +25,13 @@ const TABS: Array<{ key: Tab; label: string }> = [
 export function WalletToolsScreen() {
   const [tab, setTab] = useState<Tab>("wallets");
   return (
-    <>
+    <div className="page-stack">
       <PageHeading title="Công cụ ví" description="Tra cứu ví, khoản giữ cọc đấu giá và thanh toán Stripe cần đối soát." />
       <FluidChoiceBar compact ariaLabel="Công cụ ví" options={TABS.map((item) => ({ value: item.key, label: item.label }))} value={tab} onChange={setTab} />
       {tab === "wallets" && <WalletsTab />}
       {tab === "holds" && <HoldsTab />}
       {tab === "stripe" && <StripeTab />}
-    </>
+    </div>
   );
 }
 
@@ -42,7 +44,7 @@ function WalletsTab() {
   return (
     <>
       <Card className="card-pad">
-        <div className="voucher-filters" style={{ margin: 0 }}>
+        <div className="voucher-filters admin-ops-filters">
           <label>Tìm theo mã người dùng<input className="field" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></label>
           <label>Trạng thái<select className="select-field" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">Tất cả</option><option value="Active">Hoạt động</option><option value="Frozen">Đã đóng băng</option></select></label>
         </div>
@@ -82,7 +84,7 @@ function HoldsTab() {
   return (
     <>
       <Card className="card-pad">
-        <div className="voucher-filters" style={{ margin: 0 }}>
+        <div className="voucher-filters admin-ops-filters">
           <label>Mã người dùng<input className="field" value={userId} onChange={(event) => { setUserId(event.target.value); setPage(1); }} placeholder="UUID" /></label>
           <label>Trạng thái khoản giữ<input className="field" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} placeholder="Ví dụ: Authorized" /></label>
         </div>
@@ -96,7 +98,7 @@ function HoldsTab() {
                 {holds.data?.items.map((hold) => (
                   <tr key={hold.holdId}>
                     <td><CopyableId id={hold.ownerUserId} /></td>
-                    <td>{hold.referenceType}<div style={{ marginTop: 4 }}><CopyableId id={hold.auctionId ?? hold.referenceId} /></div></td>
+                    <td>{hold.referenceType}<div className="admin-ops-cell-sub"><CopyableId id={hold.auctionId ?? hold.referenceId} /></div></td>
                     <td className="tabular-nums">{formatMoney(hold.amount)}</td>
                     <td><Badge tone={semanticStatusTone(hold.status)}>{({ HELD: "Đang giữ", RELEASED: "Đã giải tỏa", CAPTURED: "Đã thu", EXPIRED: "Hết hạn", CANCELLED: "Đã hủy" } as Record<string, string>)[hold.status.toUpperCase()] ?? hold.status}</Badge></td>
                     <td>{transactionDate(hold.createdAt)}</td>
@@ -162,11 +164,11 @@ function StripeTab() {
   }
 
   return (
-    <Card className="card-pad">
-      <div className="action-row">
+    <Card className="card-pad admin-ops-stack">
+      <div className="action-row admin-ops-row-actions">
         <button type="button" className="button button-secondary" disabled={scanning} onClick={() => void scan()}>{scanning ? "Đang chạy…" : "Chạy đối soát lượt đang chờ"}</button>
       </div>
-      {notice && <p className="form-success" role="status">{notice}</p>}
+      {notice && <Notice tone="success" role="status">{notice}</Notice>}
       {scanFailure != null && <ErrorState cause={scanFailure} operation="write" />}
       <DataState loading={attempts.loading} error={attempts.error} empty={!attempts.data?.items.length} emptyTitle="Không có thanh toán nào cần đối soát" onRetry={attempts.reload}>
         <div className="table-scroll">
@@ -198,14 +200,15 @@ function StripeTab() {
         open={target !== null}
         title={target?.resolution === "Failed" ? "Đánh dấu lượt thanh toán thất bại?" : "Đánh dấu lượt thanh toán hết hạn?"}
         confirmLabel="Xác nhận xử lý"
+        tone="danger"
         busy={busy}
         error={failure}
         onConfirm={() => void resolve()}
         onClose={() => setTarget(null)}
       >
         <p>Lượt thanh toán {target?.attempt.attemptId.slice(0, 8)} ({target ? formatMoney(target.attempt.amount) : ""}) sẽ không được cộng vào ví. Chỉ làm khi đã kiểm tra trên Stripe rằng tiền không được thu.</p>
-        <label>Lý do (bắt buộc)<textarea className="field" rows={3} value={reason} disabled={busy} aria-invalid={Boolean(problem)} onChange={(event) => setReason(event.target.value)} /></label>
-        {problem && <p className="form-error" role="alert">{problem}</p>}
+        <label className="field-wrap admin-ops-field">Lý do (bắt buộc)<textarea className="textarea-field" rows={3} value={reason} disabled={busy} aria-invalid={Boolean(problem)} onChange={(event) => setReason(event.target.value)} /></label>
+        {problem && <Notice tone="danger" role="alert">{problem}</Notice>}
       </ConfirmDialog>
     </Card>
   );

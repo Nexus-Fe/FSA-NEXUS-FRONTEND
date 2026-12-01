@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Card, PageHeading } from "@/components/ui/Primitives";
@@ -93,10 +94,10 @@ export function TransferScreen() {
           {field("amount", "Số tiền (₫)", { inputMode: "numeric", placeholder: "Từ 1.000 đến 100.000.000" })}
           {field("note", "Ghi chú (không bắt buộc)")}
           {failure && (
-            <div className="notice" role="alert">
+            <Notice as="div" tone="danger" role="alert">
               <p>{failure}</p>
               {unknown && <p>Để tránh chuyển hai lần, biểu mẫu đã bị khóa. Hãy kiểm tra <Link href={ROUTES.buyer.wallet}>lịch sử ví</Link> trước khi làm gì khác.</p>}
-            </div>
+            </Notice>
           )}
           <button type="submit" className="button button-primary" disabled={busy || unknown}>Xem lại và chuyển</button>
         </form>

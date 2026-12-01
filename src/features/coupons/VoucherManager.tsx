@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { AdminPagination, Badge, Card, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import { useToast } from "@/components/ui/Toast";
 import { DataState, ErrorState } from "@/components/ui/States";
@@ -13,6 +14,7 @@ import { formatMoney } from "@/lib/presentation";
 import { sellerCatalogService } from "@/features/seller/services/catalog.service";
 import { discountService, type CreateDiscountInput, type DiscountScopeType, type DiscountStatus, type DiscountSummary, type DiscountType } from "./services/discount.service";
 import { validateVoucherForm } from "./voucher-outcome";
+import "./coupons.css";
 
 const blank: CreateDiscountInput = { code: "", name: "", scopeType: "Shop", discountType: "Percentage", discountValue: 10, minOrderAmount: 0, maxDiscountAmount: null, maxUsesTotal: null, maxUsesPerUser: 1, isVisible: true, startsAt: null, endsAt: null };
 const scopeName: Record<DiscountScopeType, string> = { System: "Toàn sàn", Shop: "Gian hàng", Product: "Sản phẩm" };
@@ -66,7 +68,7 @@ function VoucherManagerContent({ scope }: { scope: "admin" | "seller" }) {
   return (
     <div className="page-stack voucher-page">
       <PageHeading title="Mã giảm giá" description={scope === "admin" ? "Quản lý ưu đãi trên toàn sàn và từng gian hàng." : "Tạo và theo dõi ưu đãi của gian hàng."} action={<button type="button" className="button button-primary" onClick={() => { setNotice(""); setEditing("new"); }}>Tạo mã giảm giá</button>} />
-      {notice && <p className="form-success" role="status">{notice}</p>}
+      {notice && <Notice tone="success" role="status">{notice}</Notice>}
       <Card className="card-pad">
         <div className="voucher-filters">
           <label>Tìm mã hoặc tên<input className="field" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Nhập từ khóa" /></label>
@@ -123,6 +125,7 @@ function VoucherManagerContent({ scope }: { scope: "admin" | "seller" }) {
         open={pending !== null}
         title={pending?.kind === "delete" ? `Xóa mã ${pending.item.code}?` : pending?.kind === "status" ? `${pending.next === "Active" ? "Kích hoạt" : "Tạm dừng"} mã ${pending.item.code}?` : ""}
         confirmLabel={pending?.kind === "delete" ? "Xóa mã" : "Xác nhận"}
+        tone={pending?.kind === "delete" ? "danger" : "default"}
         busy={busy}
         error={failure}
         onConfirm={() => void runPending()}
@@ -205,7 +208,7 @@ function VoucherFormDialog({ scope, item, onClose, onSaved }: { scope: "admin" |
         </div>
         {!editing && <label>Ngày bắt đầu<input className="field" type="datetime-local" disabled={busy} value={form.startsAt?.slice(0, 16) ?? ""} onChange={(event) => setForm({ ...form, startsAt: event.target.value ? new Date(event.target.value).toISOString() : null })} /></label>}
         <label className="voucher-checkbox"><input type="checkbox" disabled={busy} checked={form.isVisible} onChange={(event) => setForm({ ...form, isVisible: event.target.checked })} />Hiển thị với người mua</label>
-        {problem && <p role="alert" className="form-error">{problem}</p>}
+        {problem && <Notice tone="danger" role="alert">{problem}</Notice>}
         {failure != null && <ErrorState cause={failure} operation="write" />}
         <div className="voucher-dialog-actions">
           <button type="button" className="button button-secondary" disabled={busy} onClick={onClose}>Đóng</button>

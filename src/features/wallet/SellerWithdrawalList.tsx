@@ -6,6 +6,7 @@ import { AdminPagination, Badge, Card, NoData, PageHeading } from "@/components/
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import { SelectBox } from "@/components/ui/SelectBox";
 import { ROUTES } from "@/constants/routes";
@@ -15,6 +16,7 @@ import { describeError, formatError } from "@/lib/errors/error-messages";
 import { canCancelWithdrawal, WITHDRAWAL_STATUS_ORDER, withdrawalService, withdrawalStatus } from "./services/withdrawal.service";
 import type { WithdrawalSummary } from "./types";
 import { transactionDate } from "./WalletScreen";
+import "../seller/seller-portal.css";
 
 export function SellerWithdrawalList() {
   const [page, setPage] = useState(1);
@@ -54,7 +56,7 @@ export function SellerWithdrawalList() {
 
   return <>
     <PageHeading title="Lệnh rút tiền" />
-    <div className="action-row">
+    <div className="action-row seller-withdrawal-tools">
       <Link className="button button-secondary" href={ROUTES.seller.wallet}>Về trang ví</Link>
       <SelectBox ariaLabel="Sắp xếp theo thời gian gửi" value={oldestFirst ? "oldest" : "newest"}
         options={[{ value: "newest", label: "Mới nhất trước" }, { value: "oldest", label: "Cũ nhất trước" }]}
@@ -67,11 +69,11 @@ export function SellerWithdrawalList() {
       value={statusFilter}
       onChange={(next) => { setStatusFilter(next); setPage(1); }}
     />
-    {cancelMessage && <p className="form-success" role="status">{cancelMessage}</p>}
-    {cancelError && <p className="notice" role="alert">{cancelError}</p>}
+    {cancelMessage && <Notice tone="success" role="status">{cancelMessage}</Notice>}
+    {cancelError && <Notice tone="danger" role="alert">{cancelError}</Notice>}
     {requests.error && <ErrorState cause={requests.error} onRetry={requests.reload} />}
     {requests.loading && !requests.data ? <LoadingState label="Đang tải yêu cầu rút…" /> : requests.data?.items.length ? <Card>
-      <div className="table-scroll"><table className="data-table"><thead><tr><th>Gửi lúc</th><th>Cập nhật lúc</th><th>Số tiền</th><th>Tài khoản nhận</th><th>Trạng thái</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody>
+      <div className="table-scroll"><table className="data-table seller-withdrawal-table"><thead><tr><th>Gửi lúc</th><th>Cập nhật lúc</th><th>Số tiền</th><th>Tài khoản nhận</th><th>Trạng thái</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody>
         {requests.data.items.map((item) => {
           const status = withdrawalStatus(item.status);
           return <tr key={item.withdrawalId}>
@@ -115,14 +117,14 @@ export function SellerWithdrawalList() {
           <div className="info-row"><span>Gửi lúc</span><strong>{transactionDate(detailTarget.createdAt)}</strong></div>
           {detailTarget.processedAt && <div className="info-row"><span>Cập nhật lúc</span><strong>{transactionDate(detailTarget.processedAt)}</strong></div>}
           {detailTarget.completedAt && <div className="info-row"><span>Hoàn tất lúc</span><strong>{transactionDate(detailTarget.completedAt)}</strong></div>}
-          <p className="notice">{detailTarget.statusReason ? `Lý do / Ghi chú: ${detailTarget.statusReason}` : st.hint}</p>
+          <Notice>{detailTarget.statusReason ? `Lý do / Ghi chú: ${detailTarget.statusReason}` : st.hint}</Notice>
           <div><button type="button" className="button button-secondary" onClick={() => setReportUnavailable(true)}>Báo cáo</button></div>
-          {reportUnavailable && <p className="form-error" role="alert">Chức năng báo cáo chưa được hỗ trợ và đang được phát triển.</p>}
+          {reportUnavailable && <Notice tone="danger" role="alert">Chức năng báo cáo chưa được hỗ trợ và đang được phát triển.</Notice>}
         </div>;
       })()}
     </Modal>
-    <Modal open={cancelTarget !== null} title="Hủy yêu cầu rút tiền?" busy={cancelling} onClose={() => setCancelTarget(null)}
-      footer={<><button type="button" className="button button-secondary" disabled={cancelling} onClick={() => setCancelTarget(null)}>Giữ yêu cầu</button><button type="button" className="button button-primary" disabled={cancelling} onClick={() => void confirmCancel()}>{cancelling ? "Đang hủy…" : "Hủy yêu cầu"}</button></>}>
+    <Modal open={cancelTarget !== null} title="Hủy yêu cầu rút tiền?" size="sm" tone="danger" busy={cancelling} onClose={() => setCancelTarget(null)}
+      footer={<><button type="button" className="button button-secondary" disabled={cancelling} onClick={() => setCancelTarget(null)}>Giữ yêu cầu</button><button type="button" className="button button-danger" disabled={cancelling} onClick={() => void confirmCancel()}>{cancelling ? "Đang hủy…" : "Hủy yêu cầu"}</button></>}>
       <p>{cancelTarget ? `Yêu cầu rút ${formatMoney(cancelTarget.amount)} sẽ bị hủy và số tiền sẽ trở lại số dư khả dụng.` : ""}</p>
     </Modal>
   </>;

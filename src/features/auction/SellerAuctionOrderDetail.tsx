@@ -2,6 +2,7 @@
 
 import { Badge, ButtonLink, Card, PageHeading } from "@/components/ui/Primitives";
 import { ThumbnailBox } from "@/components/ui/BackendImage";
+import { Notice } from "@/components/ui/Notice";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useSession } from "@/components/auth/SessionProvider";
@@ -47,7 +48,7 @@ export function SellerAuctionOrderDetail({ orderId, openShipping }: { orderId: s
     </div>
     {resource.loading && !order && <LoadingState label="Đang tải đơn đấu giá…" />}
     {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
-    {resource.data && !order && <p className="notice" role="alert">Bạn không có quyền quản lý đơn đấu giá này.</p>}
+    {resource.data && !order && <Notice tone="danger" role="alert">Bạn không có quyền quản lý đơn đấu giá này.</Notice>}
     {order && <>
       <div className="seller-auction-print-heading"><h1>{order.invoice ? `Hóa đơn ${order.invoice.invoiceNo}` : "Phiếu thông tin đơn đấu giá"}</h1></div>
       <div className="seller-auction-detail-grid">

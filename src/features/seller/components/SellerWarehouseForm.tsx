@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useState, type FormEvent } from "react";
 import { Card } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
@@ -47,9 +48,9 @@ export function SellerWarehouseGate({ readiness, warehouse, onSaved }: {
   }
 
   if (readiness === "none" || !warehouse) {
-    return <p className="notice" role="alert" id="warehouse-gate" style={{ marginBottom: 16 }}>
+    return <Notice tone="danger" role="alert" id="warehouse-gate" style={{ marginBottom: 16 }}>
       Gian hàng chưa có kho. Nhân viên cần khôi phục kho cho gian hàng của bạn, hãy liên hệ hỗ trợ. Trong lúc đó bạn chưa nhận được đơn hàng.
-    </p>;
+    </Notice>;
   }
 
   if (readiness === "ready" && !editing) {

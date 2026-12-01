@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AdminPagination, Badge, Card, clickableRowProps, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
+import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney } from "@/lib/presentation";
 import { AUCTION_SETTLEMENT_STATUS, statusLabel } from "@/lib/status-labels";
 import { auctionService } from "./services/auction.service";
+import "./auction-portal.css";
 
 function settlementTone(status?: string): "green" | "amber" | "red" | "slate" {
   const s = (status ?? "").toUpperCase();

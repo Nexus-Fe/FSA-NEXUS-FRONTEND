@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ButtonLink, Card } from "@/components/ui/Primitives";
@@ -70,7 +71,7 @@ export function AuctionBuyNowPanel({ auctionId, price, version, reload, availabl
           {insufficientAvailable ? ` · Cần thêm ${formatMoney(requiredAvailable - availableBalance)} để Mua ngay.` : ""}
         </p>
       )}
-      {error && !open && <p className="notice" role="alert">{error}</p>}
+      {error && !open && <Notice tone="danger" role="alert">{error}</Notice>}
       {done && <p className="form-success" role="status">{buyNowSuccessText()}</p>}
       <div className="action-row">
         <button type="button" className="button button-primary" disabled={busy || done || insufficientAvailable} onClick={() => { setError(""); setOpen(true); }}>Mua ngay</button>
@@ -80,7 +81,7 @@ export function AuctionBuyNowPanel({ auctionId, price, version, reload, availabl
       <ConfirmDialog open={open} title="Xác nhận mua ngay" confirmLabel="Khóa tiền và mua ngay" cancelLabel="Quay lại" busy={busy} onConfirm={() => void confirm()} onClose={() => setOpen(false)}>
         <p>{buyNowConfirmText(formatMoney(price))}</p>
         {availableBalance !== undefined && <p className="status-note">Số dư khả dụng hiện có: <strong>{formatMoney(availableBalance)}</strong></p>}
-        {error && <p className="notice" role="alert">{error}</p>}
+        {error && <Notice tone="danger" role="alert">{error}</Notice>}
       </ConfirmDialog>
     </Card>
   );

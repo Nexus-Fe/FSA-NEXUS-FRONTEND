@@ -191,7 +191,7 @@ export function NavLinks({
       const catalogOpen = openDropdown === "catalog";
       return (
         <div
-          key={item.href}
+          key={`${item.href}|${item.label}`}
           className="buyer-nav-catalog"
           data-open={catalogOpen}
           onMouseEnter={() => openMenu("catalog")}
@@ -242,7 +242,7 @@ export function NavLinks({
     }
 
     return (
-      <span key={item.href} className="buyer-nav-item">
+      <span key={`${item.href}|${item.label}`} className="buyer-nav-item">
         {link}
       </span>
     );
@@ -383,7 +383,7 @@ export function NavLinks({
                     const subActive = optimisticHref ? subItem.href === optimisticHref : subCurrent;
                     return (
                       <Link
-                        key={subItem.href}
+                        key={`${subItem.href}|${subItem.label}`}
                         href={subItem.href}
                         className={subActive ? "buyer-nav-dropdown-item active" : "buyer-nav-dropdown-item"}
                         aria-current={subCurrent ? "page" : undefined}

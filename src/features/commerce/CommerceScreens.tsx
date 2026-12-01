@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -15,6 +16,8 @@ import { useApiResource } from "@/lib/api/use-api-resource";
 import { REPORT_REFUND_STATUS, REPORT_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
+import "./commerce.css";
 
 const unwrap = <T,>(value: ApiResponse<T> | T): T => value && typeof value === "object" && "data" in value ? value.data : value;
 
@@ -57,7 +60,7 @@ export function BuyerReportsScreen() {
           <label className="field-wrap">Loại vi phạm<select className="select-field" value={violationType} onChange={e=>setType(e.target.value)}><option value="Fraud">Gian lận</option><option value="Harassment">Quấy rối</option><option value="Counterfeit">Hàng giả</option><option value="Spam">Spam</option><option value="Other">Khác</option></select></label>
           <label className="field-wrap">Mô tả<textarea className="textarea-field" required minLength={10} value={description} onChange={e=>setDescription(e.target.value)} /></label>
           <div className="field-wrap"><span>Ảnh bằng chứng (tối đa 5 ảnh)</span><FileDropZone {...IMAGE_UPLOAD_PRESET} onFilesChange={(files) => { setError(""); setEvidence(files); }} /></div>
-          {error&&<p className="notice" role="alert">{error}</p>}
+          {error&&<Notice tone="danger" role="alert">{error}</Notice>}
           {success&&<p className="form-success" role="status">{success}</p>}
           <button className="button button-primary" type="submit" disabled={busy||Boolean(error)}>{busy?"Đang gửi…":"Gửi báo cáo"}</button>
         </form>
@@ -65,11 +68,18 @@ export function BuyerReportsScreen() {
       <Card className="buyer-report-history-card">
         <div className="card-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <h2>Báo cáo đã gửi</h2>
-          <div className="action-row" style={{ margin: 0 }}>
-            <button type="button" className={`button button-small ${historyTab === "orders" ? "button-primary" : "button-secondary"}`} onClick={() => setHistoryTab("orders")}>Đơn hàng / Người dùng</button>
-            <button type="button" className={`button button-small ${historyTab === "products" ? "button-primary" : "button-secondary"}`} onClick={() => setHistoryTab("products")}>Sản phẩm</button>
-            <button type="button" className={`button button-small ${historyTab === "auctions" ? "button-primary" : "button-secondary"}`} onClick={() => setHistoryTab("auctions")}>Đấu giá</button>
-          </div>
+          <FluidChoiceBar
+            mode="filter"
+            compact
+            ariaLabel="Loại báo cáo đã gửi"
+            value={historyTab}
+            onChange={setHistoryTab}
+            options={[
+              { value: "orders", label: "Đơn hàng / Người dùng" },
+              { value: "products", label: "Sản phẩm" },
+              { value: "auctions", label: "Đấu giá" },
+            ]}
+          />
         </div>
         <div style={{ padding: "0 18px 12px" }}>
           <select className="select-field" aria-label="Lọc trạng thái báo cáo" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={{ maxWidth: 220 }}>

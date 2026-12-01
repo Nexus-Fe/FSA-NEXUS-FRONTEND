@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useState } from "react";
 import { AdminPagination, Card, SectionHeading } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
@@ -90,7 +91,7 @@ export function ProductFeedback({ productId, canReport }: { productId: string; c
           <label className="field-wrap">Lý do<select className="select-field" required value={reason} onChange={(event) => setReason(event.target.value)}><option value="">Chọn lý do</option><option value="Counterfeit">Hàng giả</option><option value="ProhibitedItem">Hàng cấm</option><option value="IncorrectDescription">Mô tả sai</option><option value="OffensiveContent">Nội dung không phù hợp</option><option value="Other">Khác</option></select></label>
           <label className="field-wrap">Mô tả<textarea className="textarea-field" required minLength={10} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
           <div className="field-wrap"><span>Ảnh bằng chứng</span><FileDropZone {...IMAGE_UPLOAD_PRESET} required hint="1–5 ảnh JPG, PNG hoặc WEBP · tối đa 5 MB/ảnh" onFilesChange={setImages} /></div>
-          {error && <p className="notice" role="alert">{error}</p>}
+          {error && <Notice tone="danger" role="alert">{error}</Notice>}
           <div className="action-row">
             <button className="button button-primary" type="submit" disabled={busy}>{busy ? "Đang gửi…" : "Gửi báo cáo sản phẩm"}</button>
             <button className="button button-secondary" type="button" disabled={busy} onClick={() => { setReportOpen(false); setError(""); }}>Hủy</button>

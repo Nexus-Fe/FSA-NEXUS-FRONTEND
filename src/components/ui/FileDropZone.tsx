@@ -13,14 +13,14 @@ export const IMAGE_UPLOAD_PRESET = {
 } as const;
 
 const EXT_COLORS: Record<string, string> = {
-  pdf: "#E5484D",
-  png: "#8E4EC6",
-  jpg: "#0090FF",
-  jpeg: "#0090FF",
-  webp: "#119C72",
-  doc: "#2B63D9",
-  docx: "#2B63D9",
-  zip: "#C27A12",
+  pdf: "var(--danger)",
+  png: "var(--info)",
+  jpg: "var(--info)",
+  jpeg: "var(--info)",
+  webp: "var(--success)",
+  doc: "var(--info)",
+  docx: "var(--info)",
+  zip: "var(--warning)",
 };
 
 function formatSize(bytes: number): string {
@@ -168,7 +168,7 @@ export function FileDropZone({
   const maxMb = Math.round(maxSizeBytes / (1024 * 1024));
   const isUp = phase !== "idle";
   const strokeDashoffset = (289 * (1 - progress)).toFixed(1);
-  const extColor = activeFile ? (EXT_COLORS[activeFile.ext] ?? "#6B7280") : "#6B7280";
+  const extColor = activeFile ? (EXT_COLORS[activeFile.ext] ?? "var(--muted)") : "var(--muted)";
 
   return (
     <div

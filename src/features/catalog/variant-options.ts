@@ -14,11 +14,29 @@ export function variantAttribute(variant: VariantWithAttributes, kind: "color" |
   return variant.attributes?.find((attribute) => isAttribute(attribute, kind))?.attrValue?.trim() ?? "";
 }
 
+const LETTER_SIZES = ["XXXS", "XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL", "4XL", "5XL"];
+const SIZE_ALIASES: Record<string, string> = { "2XS": "XXS", "3XS": "XXXS", "2XL": "XXL", "3XL": "XXXL" };
+
+function letterRank(size: string): number {
+  const key = size.trim().toUpperCase();
+  return LETTER_SIZES.indexOf(SIZE_ALIASES[key] ?? key);
+}
+
+/** Smallest first: letter sizes in clothing order, then everything else by its numbers ("38" before "40", "64GB" before "128GB"). */
+export function compareSizes(a: string, b: string): number {
+  const left = letterRank(a);
+  const right = letterRank(b);
+  if (left >= 0 && right >= 0) return left - right;
+  if (left >= 0 || right >= 0) return left >= 0 ? -1 : 1;
+  return a.localeCompare(b, "vi", { numeric: true, sensitivity: "base" });
+}
+
+/** The sizes offered for a colour. The order never depends on the order the SKUs arrive in, so buttons stay in place. */
 export function variantSizesForColor(variants: VariantWithAttributes[], color: string): string[] {
   return [...new Set(variants
     .filter((variant) => !color || variantAttribute(variant, "color") === color)
     .map((variant) => variantAttribute(variant, "size"))
-    .filter(Boolean))];
+    .filter(Boolean))].sort(compareSizes);
 }
 
 type DraftSku = {

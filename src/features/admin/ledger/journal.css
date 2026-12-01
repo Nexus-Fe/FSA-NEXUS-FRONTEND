@@ -60,7 +60,7 @@
   gap: 18px;
 }
 @container (min-width: 780px) {
-  .cash-flow-charts { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .cash-flow-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .cash-flow-chart {
   display: flex;
@@ -69,35 +69,6 @@
   min-width: 0;
 }
 .cash-flow-chart-heading h2 { margin: 0; font-weight: 500; }
-.cash-flow-chart-heading p { color: var(--color-mute, #707072); margin: 4px 0 0; }
-.cash-flow-chart svg { width: 100%; height: auto; display: block; }
-.cash-flow-chart .cash-flow-radar { max-width: 380px; margin-inline: auto; }
-.cash-flow-chart-grid {
-  fill: none;
-  stroke: var(--color-hairline-soft, #e5e5e5);
-  vector-effect: non-scaling-stroke;
-}
-.cash-flow-chart-text { fill: var(--color-mute, #707072); font-size: 11px; }
-.cash-flow-radar-data polygon {
-  fill: rgba(17, 17, 17, 0.1);
-  stroke: #111111;
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-.cash-flow-radar-data circle { fill: #111111; stroke: #ffffff; stroke-width: 1.2; }
-.cash-flow-chart-zero, .cash-flow-chart-guide {
-  stroke: var(--color-hairline, #cacacb);
-  vector-effect: non-scaling-stroke;
-}
-.cash-flow-chart-guide { stroke-dasharray: 4 4; }
-.cash-flow-chart-line {
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.cash-flow-chart-marker { stroke: #ffffff; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .cash-flow-chart label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .875rem; }
 .cash-flow-chart-values { margin: auto 0 0; }
 .cash-flow-chart-values > div {
@@ -116,7 +87,6 @@
 .cash-flow-breakdown div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; }
 .cash-flow-breakdown dd { margin: 0; }
 .cash-flow-balances { display: block; margin-top: 4px; }
-
 .cash-flow-chart-range { display: flex; justify-content: space-between; color: var(--color-mute, #707072); font-size: .875rem; }
 
 .cash-flow-chart-values button { background: transparent; border: 1px solid transparent; border-radius: 9999px; padding: .2rem .6rem; cursor: pointer; }
@@ -172,3 +142,5 @@
 .journal-wallet-caption { margin: 0; color: var(--color-mute, #707072); font-size: .9rem; }
 
 .journal-wallet-balance.is-negative { color: var(--color-sale, #d30005); }
+
+.cash-flow-chart-switch { display: flex; justify-content: flex-end; margin-block-end: 12px; }

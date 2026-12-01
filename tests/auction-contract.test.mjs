@@ -32,8 +32,9 @@ test("accepts an empty page", () => {
   assert.deepEqual(parseAuctionList({ items: [], pagination: { ...pagination, totalCount: 0, totalPages: 0 } }).items, []);
 });
 
-test("rejects missing, null, non-string and unknown statuses before rendering", () => {
-  for (const status of [undefined, null, 1, "Unknown", "ALL"]) {
+test("accepts numeric enum statuses and rejects missing or unknown statuses", () => {
+  assert.equal(parseAuctionList(payload({ ...item, status: 1 })).items[0].status, "SCHEDULED");
+  for (const status of [undefined, null, 1.5, "Unknown", "ALL"]) {
     assert.throws(() => parseAuctionList(payload({ ...item, status })), /dòng 1 thiếu hoặc sai trạng thái status/);
   }
   assert.equal(normalizeAuctionStatus(undefined), "");

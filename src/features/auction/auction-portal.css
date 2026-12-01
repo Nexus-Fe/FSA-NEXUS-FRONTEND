@@ -1,0 +1,110 @@
+/* Admin and staff auction screens, auction operation panels, and the few auction/wallet rules that used to be inline. */
+
+:root[data-design="nexus"] .ap-title { margin: 0 0 12px; font-size: 16px; }
+:root[data-design="nexus"] .ap-subtitle { margin: 18px 0 10px; font-size: 14px; }
+:root[data-design="nexus"] .ap-muted { color: var(--muted); }
+:root[data-design="nexus"] .ap-hint { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+/* A card that holds only a table: the card border is enough. */
+:root[data-design="nexus"] .ap-table-card > .table-scroll { border: 0; border-radius: 0; }
+.ap-wide-table { width: 100%; min-width: 860px; }
+.ap-history-table { width: 100%; min-width: 460px; }
+
+/* Filter cards and tab spacing. */
+:root[data-design="nexus"] .ap-filter-card { margin: 16px 0; }
+:root[data-design="nexus"] .ap-filter-card .ops-filters { margin: 0; }
+.ap-filter-card .ap-single-filter { grid-template-columns: minmax(0, 320px); }
+.ap-tab-panel { display: grid; gap: 0; margin-top: 16px; }
+.ap-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.ap-id-row { margin-top: 4px; }
+
+/* Operation panels. */
+.ap-ops-panel > .notice { margin: 0 0 12px; }
+.ap-ops-panel > .state-error { margin: 0 0 12px; }
+.ap-pending .action-row { margin-top: 10px; }
+.ap-inline-form { align-items: flex-end; margin-top: 12px; }
+:root[data-design="nexus"] .ap-inline-form label.field-wrap { margin: 0; }
+
+/* Operations list. */
+.ap-product-cell { line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
+.ap-product-cell > strong { display: block; }
+.ap-strong { font-weight: 600; }
+.ap-center { text-align: center; }
+.ap-right { text-align: right; }
+.ap-time { display: grid; gap: 2px; line-height: 1.3; }
+.ap-time strong { font-size: 14px; font-weight: 600; }
+.ap-time span { color: var(--muted); font-size: 12px; }
+
+/* Operations detail. */
+.ap-column { display: flex; flex-direction: column; gap: 20px; }
+.ap-metrics { display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1.4fr) minmax(0, 1fr); gap: 12px; text-align: center; }
+.ap-metric { display: grid; align-content: start; justify-items: center; gap: 6px; min-width: 0; }
+.ap-metric + .ap-metric { border-left: 1px solid var(--line); padding-left: 12px; }
+.ap-metric > span { color: var(--muted); font-size: 12px; font-weight: 600; }
+.ap-metric > strong { color: var(--ink); font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ap-metric > strong small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.ap-images { display: grid; gap: 10px; }
+.ap-facts { display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.ap-fact { display: flex; justify-content: space-between; gap: 12px; }
+.ap-fact > span { color: var(--muted); }
+.ap-fact > strong { text-align: right; overflow-wrap: anywhere; }
+.ap-fact-divided { padding-top: 10px; border-top: 1px solid var(--line); }
+.ap-result-actions { margin-top: 16px; }
+:root[data-design="nexus"] .ap-reason-cell { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+:root[data-design="nexus"] .ap-danger-card { border-color: var(--danger-line); }
+:root[data-design="nexus"] .ap-danger-card .ap-title { color: var(--danger); }
+.ap-danger-card > .notice { margin: 0 0 12px; }
+.ap-cancel-actions { margin-top: 8px; }
+:root[data-design="nexus"] .ap-cancel-actions .button:first-child { flex: 1; }
+
+/* Deposits. */
+.ap-summary { margin-bottom: 16px; }
+.ap-id-cell { overflow-wrap: anywhere; }
+
+/* Admin auction products and configuration. */
+.ap-search { align-items: end; }
+.ap-search .ap-search-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ap-products-table { width: 100%; min-width: 900px; table-layout: fixed; }
+.ap-products-table td { line-height: 1.45; overflow-wrap: anywhere; }
+.ap-products-table td strong { display: block; }
+.ap-sub { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+:root[data-design="nexus"] .ap-seller-link { display: inline-flex; align-items: center; gap: 4px; color: var(--info); font-size: 13px; font-weight: 600; }
+.ap-row-actions { display: inline-flex; justify-content: flex-end; gap: 6px; }
+.ap-config-table { width: 100%; min-width: 920px; }
+:root[data-design="nexus"] .portal-main .ap-config-table :is(th, td) { padding-inline: 10px; white-space: normal; }
+.ap-config-table small { display: block; color: var(--muted); }
+.ap-changes { font-size: 12px; }
+.ap-required { color: var(--danger); }
+
+/* Content inside shared dialogs. */
+.ap-dialog-code { margin: 0 0 14px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.ap-dialog-image { display: flex; justify-content: center; margin-bottom: 14px; }
+.ap-seller-id { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; }
+.ap-seller-id code { padding: 2px 6px; border-radius: var(--radius-control); background: var(--canvas); }
+.ap-moderate { margin-top: 16px; }
+.ap-radio-group { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.ap-radio-group label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.ap-dialog-form { display: grid; gap: 14px; }
+.ap-dialog-form small { color: var(--muted); }
+:root[data-design="nexus"] .modal-panel :is(.ap-dialog-form, .ap-moderate) label.field-wrap { color: var(--muted); font-size: 13px; font-weight: 600; }
+:root[data-design="nexus"] .modal-panel :is(.ap-dialog-form, .ap-moderate) label.field-wrap > input { color: var(--ink); font-size: 14px; font-weight: 400; }
+:root[data-design="nexus"] .modal-panel .ap-dialog-field { display: grid; gap: 6px; margin-top: 12px; font-size: 13px; font-weight: 600; }
+
+/* Buyer auction and wallet screens: same look as the former inline styles. */
+.auction-wallet-summary { margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--canvas); }
+.ap-wallet-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+:root[data-design="nexus"] .ap-wallet-row span { color: var(--muted); font-size: 12px; }
+:root[data-design="nexus"] .ap-wallet-row strong { font-size: 15px; }
+:root[data-design="nexus"] .auction-wallet-summary .ap-wallet-note { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+:root[data-design="nexus"] .auction-wallet-summary .ap-wallet-low { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; }
+:root[data-design="nexus"] .ap-wallet-low span { color: var(--muted); }
+:root[data-design="nexus"] .ap-wallet-low a { font-weight: 600; white-space: nowrap; }
+:root[data-design="nexus"] .ap-tracking { margin-top: 2px; color: var(--primary); font-size: 12px; }
+:root[data-design="nexus"] .ap-report-target { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; }
+:root[data-design="nexus"] .ap-report-target strong { color: var(--ink); }
+:root[data-design="nexus"] .ap-report-count { margin-top: 2px; color: var(--muted); font-size: var(--text-min); }
+
+@media (max-width: 600px) {
+  .ap-metrics { grid-template-columns: minmax(0, 1fr); }
+  .ap-metric + .ap-metric { border-top: 1px solid var(--line); border-left: 0; padding: 12px 0 0; }
+}

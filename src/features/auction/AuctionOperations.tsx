@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { TimeControlsPanel } from "./TimeControlsPanel";
 import { AuctionOpsActions } from "./AuctionOpsActions";
@@ -25,6 +26,7 @@ import { useAuctionRealtime } from "./use-auction-realtime";
 import { refreshIntervalMs } from "./realtime-rules";
 import { isAuctionId } from "./validation";
 import type { AuctionStatus, AuctionSummary } from "./types";
+import "./auction-portal.css";
 
 type Role = "seller" | "staff" | "admin";
 const detailHref = (role: Role, id: string) => role === "seller" ? ROUTES.seller.auction(id) : role === "staff" ? ROUTES.staff.auction(id) : ROUTES.admin.auction(id);
@@ -70,7 +72,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
       />
       {role === "seller" && user?.id && (
         <Card className="card-pad">
-          <h3 style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>Hiệu suất đấu giá của bạn</h3>
+          <h2 className="ap-title">Hiệu suất đấu giá của bạn</h2>
           <SellerAuctionStats sellerId={user.id} />
         </Card>
       )}
@@ -101,7 +103,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
         </label>
         <button className="button button-secondary">Mở phiên</button>
       </form>
-      {lookupError && <p role="alert" className="notice">{lookupError}</p>}
+      {lookupError && <Notice tone="danger" role="alert">{lookupError}</Notice>}
       {resource.data && (
         <div className="auction-result-count">
           {resource.data.pagination.totalCount} phiên phù hợp với bộ lọc
@@ -109,17 +111,17 @@ export function OperationsListScreen({ role }: { role: Role }) {
       )}
       <StatusFilter status={status} setStatus={(next) => { setStatus(next); setPage(1); }} />
       {resource.error && (
-        <div className="notice" role="alert">
+        <Notice as="div" tone="danger" role="alert">
           <p>{message(resource.error)}</p>
           <button className="button button-secondary button-small" type="button" onClick={resource.reload}>
             Tải lại danh sách
           </button>
-        </div>
+        </Notice>
       )}
       {resource.loading && !resource.data ? (
         <NoData title="Đang tải phiên đấu giá…" />
       ) : resource.data?.items.length ? (
-        <Card>
+        <Card className="ap-table-card">
           <div className="table-scroll">
             <table className="data-table auction-operations-table">
               <thead>
@@ -141,8 +143,8 @@ export function OperationsListScreen({ role }: { role: Role }) {
                           alt={auction.productName ?? "Sản phẩm đấu giá"}
                         />
                       </td>
-                      <td style={{ wordBreak: "break-word", whiteSpace: "normal", lineHeight: 1.45 }}>
-                        <strong style={{ display: "block", color: "var(--text)" }}>
+                      <td className="ap-product-cell">
+                        <strong>
                           {role === "seller" ? <Link href={detailHref(role, auction.auctionId)}>{auction.productName ?? "Sản phẩm chưa có tên"}</Link> : <TruncatedText text={auction.productName ?? "Sản phẩm chưa có tên"} label="Sản phẩm đấu giá" maxWidth={240} />}
                         </strong>
                       </td>
@@ -152,15 +154,15 @@ export function OperationsListScreen({ role }: { role: Role }) {
                         </Badge>
                       </td>
                       {role === "seller" && <><td>{dateText(auction.scheduledStartAt)}</td><td>{formatMoney(auction.startPriceAmount)}</td></>}
-                      <td style={{ fontWeight: 600 }}>
+                      <td className="ap-strong">
                         {role === "seller" && (!auction.bidCount || auction.currentPriceAmount == null)
                           ? "—" : formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}
                       </td>
-                      <td style={{ textAlign: "center" }}>{auction.bidCount}</td>
+                      <td className="ap-center">{auction.bidCount}</td>
                       <td>
-                        <div style={{ display: "flex", flexDirection: "column", gap: "2px", lineHeight: 1.25 }}>
-                          <strong style={{ fontSize: "14px", fontWeight: 600 }}>{end.time}</strong>
-                          <span style={{ fontSize: "12px", color: "var(--muted)" }}>{end.date}</span>
+                        <div className="ap-time">
+                          <strong>{end.time}</strong>
+                          <span>{end.date}</span>
                         </div>
                       </td>
                       <td style={{ textAlign: "right" }}>
@@ -274,48 +276,36 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
       {role === "admin" && auction && <TimeControlsPanel auctionId={id} status={auction.status} onApplied={refreshAuction} />}
       {(role === "admin" || role === "staff") && <div className="portal-page-actions"><ButtonLink href={`/${role}/auctions/${encodeURIComponent(id)}/deposits`} variant="secondary">Xem cọc và đối soát</ButtonLink></div>}
       {role === "seller" && normalizeAuctionStatus(auction?.status ?? "") === "PENDING_APPROVAL" && (
-        <p className="auction-pending-info" role="status">Phiên đấu giá đang chờ Admin/Staff duyệt. Phiên sẽ tự động chuyển sang Sắp diễn ra sau khi được duyệt.</p>
+        <Notice tone="warning" role="status">Phiên đấu giá đang chờ Admin/Staff duyệt. Phiên sẽ tự động chuyển sang Sắp diễn ra sau khi được duyệt.</Notice>
       )}
       {role === "seller" && isEditableBeforeStart(auction?.status) && (
         <div className="portal-page-actions">
           <ButtonLink href={ROUTES.seller.editAuction(id)} variant="secondary">Sửa phiên</ButtonLink>
         </div>
       )}
-      {detail.error && <p className="notice" role="alert">{message(detail.error)}</p>}
-      {error && <p className="notice" role="alert">{error}</p>}
-      {saved && <p className="form-success" role="status">{saved}</p>}
+      {detail.error && <Notice tone="danger" role="alert">{message(detail.error)}</Notice>}
+      {error && <Notice tone="danger" role="alert">{error}</Notice>}
+      {saved && <Notice tone="success" role="status">{saved}</Notice>}
       {detail.loading && !auction ? (
         <NoData title="Đang tải phiên…" />
       ) : auction ? (
         <div className="auction-operations-detail">
           {/* CỘT TRÁI: CHỈ SỐ CHÍNH & LỊCH SỬ ĐẶT GIÁ */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div className="ap-column">
             {/* Dải chỉ số phiên */}
-            <Card style={{ padding: "18px 20px" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: "16px", textAlign: "center" }}>
-                <div style={{ borderRight: "1px solid var(--line)", paddingRight: "12px" }}>
-                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "uppercase", fontWeight: 600 }}>
-                    Trạng thái
-                  </span>
-                  <div style={{ marginTop: "6px" }}>
-                    <Badge tone={auctionStatusTone(auction.status)}>{statusLabel(auction.status)}</Badge>
-                  </div>
+            <Card className="card-pad">
+              <div className="ap-metrics">
+                <div className="ap-metric">
+                  <span>Trạng thái</span>
+                  <Badge tone={auctionStatusTone(auction.status)}>{statusLabel(auction.status)}</Badge>
                 </div>
-                <div style={{ borderRight: "1px solid var(--line)", paddingRight: "12px" }}>
-                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "uppercase", fontWeight: 600 }}>
-                    Giá hiện tại
-                  </span>
-                  <div style={{ fontSize: "18px", fontWeight: 700, color: "var(--primary)", marginTop: "4px" }}>
-                    {formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}
-                  </div>
+                <div className="ap-metric">
+                  <span>Giá hiện tại</span>
+                  <strong>{formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}</strong>
                 </div>
-                <div>
-                  <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "uppercase", fontWeight: 600 }}>
-                    Lượt đặt giá
-                  </span>
-                  <div style={{ fontSize: "18px", fontWeight: 700, color: "var(--ink)", marginTop: "4px" }}>
-                    {auction.bidCount} <span style={{ fontSize: "12px", fontWeight: 400, color: "var(--muted)" }}>lượt</span>
-                  </div>
+                <div className="ap-metric">
+                  <span>Lượt đặt giá</span>
+                  <strong>{auction.bidCount} <small>lượt</small></strong>
                 </div>
               </div>
             </Card>
@@ -326,11 +316,11 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
 
             {/* Lịch sử chuyển trạng thái */}
             <Card className="card-pad">
-              <h2 style={{ fontSize: "15px", fontWeight: 700, margin: "0 0 12px 0" }}>Lịch sử chuyển trạng thái</h2>
-              {history.error && <p role="alert" className="notice">{message(history.error)}</p>}
+              <h2 className="ap-title">Lịch sử chuyển trạng thái</h2>
+              {history.error && <Notice tone="danger" role="alert">{message(history.error)}</Notice>}
               {history.data?.items.length ? (
                 <div className="table-scroll">
-                  <table className="data-table" style={{ width: "100%", tableLayout: "fixed" }}>
+                  <table className="data-table ap-history-table">
                     <thead>
                       <tr>
                         <th style={{ width: "35%" }}>Thời điểm</th>
@@ -345,7 +335,7 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
                           <td>
                             <Badge tone={auctionStatusTone(entry.toStatus)}>{statusLabel(entry.toStatus)}</Badge>
                           </td>
-                          <td style={{ color: "var(--muted)", fontSize: "12px", wordBreak: "break-word" }}>
+                          <td className="ap-reason-cell">
                             {entry.reason || "—"}
                           </td>
                         </tr>
@@ -360,17 +350,17 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
           </div>
 
           {/* CỘT PHẢI: THÔNG SỐ PHIÊN & KHUNG CAN THIỆP XỬ LÝ */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div className="ap-column">
             {/* Hình ảnh sản phẩm đấu giá */}
             <Card className="card-pad">
-              <h2 style={{ fontSize: "15px", fontWeight: 700, margin: "0 0 12px 0" }}>Hình ảnh sản phẩm</h2>
+              <h2 className="ap-title">Hình ảnh sản phẩm</h2>
               {(() => {
                 const detailImages = [
                   auction.primaryImageUrl,
                   ...(auction.images ?? []).map((img) => img.url),
                 ].filter((url, idx, all): url is string => Boolean(url) && all.indexOf(url) === idx);
                 return detailImages.length > 0 ? (
-                  <div style={{ display: "grid", gap: "10px" }}>
+                  <div className="ap-images">
                     <div className="auction-ops-detail-image">
                       <BackendImage src={resolveImageUrl(detailImages[0])} alt={auction.productName ?? "Ảnh sản phẩm đấu giá"} />
                     </div>
@@ -386,37 +376,37 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
 
             {/* Thông số phiên */}
             <Card className="card-pad">
-              <h2 style={{ fontSize: "15px", fontWeight: 700, margin: "0 0 14px 0" }}>Thông số phiên đấu giá</h2>
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "13px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "var(--muted)" }}>Bắt đầu:</span>
+              <h2 className="ap-title">Thông số phiên đấu giá</h2>
+              <div className="ap-facts">
+                <div className="ap-fact">
+                  <span>Bắt đầu:</span>
                   <strong>{dateText(auction.scheduledStartAt)}</strong>
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "var(--muted)" }}>Kết thúc:</span>
+                <div className="ap-fact">
+                  <span>Kết thúc:</span>
                   <strong>{dateText(auction.scheduledEndAt)}</strong>
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "var(--muted)" }}>Bước giá:</span>
+                <div className="ap-fact">
+                  <span>Bước giá:</span>
                   <strong>{formatMoney(auction.bidStepAmount)}</strong>
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "var(--muted)" }}>Uy tín tối thiểu:</span>
+                <div className="ap-fact">
+                  <span>Uy tín tối thiểu:</span>
                   <strong>{auction.minReputationToBid == null ? "Theo quy tắc hệ thống" : `${auction.minReputationToBid} điểm`}</strong>
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "var(--muted)" }}>Chống sniping:</span>
+                <div className="ap-fact">
+                  <span>Chống sniping:</span>
                   <strong>{auction.extensionCount}/{auction.maxExtensionCount} ({auction.antiSnipingExtensionMinutes} phút/lần)</strong>
                 </div>
                 {auction.leadingBidderDisplayName && (
-                  <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px dashed var(--line)", paddingTop: "8px" }}>
-                    <span style={{ color: "var(--muted)" }}>Người dẫn đầu:</span>
+                  <div className="ap-fact ap-fact-divided">
+                    <span>Người dẫn đầu:</span>
                     <strong>{auction.leadingBidderDisplayName}</strong>
                   </div>
                 )}
                 {role === "admin" && saga.data && (
-                  <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px dashed var(--line)", paddingTop: "8px" }}>
-                    <span style={{ color: "var(--muted)" }}>Tiến trình đơn:</span>
+                  <div className="ap-fact ap-fact-divided">
+                    <span>Tiến trình đơn:</span>
                     <strong>{saga.data.currentState}</strong>
                   </div>
                 )}
@@ -425,7 +415,7 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
               </div>
 
               {role === "seller" && (
-                <div style={{ display: "flex", gap: "8px", marginTop: "16px" }}>
+                <div className="action-row ap-result-actions">
                   <ButtonLink href={ROUTES.seller.auctionResult(id)} variant="secondary" small>
                     Xem kết quả
                   </ButtonLink>
@@ -440,25 +430,18 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
 
             {/* Khung can thiệp / Cưỡng chế hủy phiên */}
             {(isPrivileged || role === "seller" && ["DRAFT", "PENDING_APPROVAL", "SCHEDULED"].includes(normalizeAuctionStatus(auction.status))) && (
-              <Card
-                className="card-pad"
-                style={{
-                  borderRadius: "10px",
-                  border: isPrivileged ? "1px solid #fecaca" : undefined,
-                  background: isPrivileged ? "#fffafa" : undefined,
-                }}
-              >
-                <h2 style={{ fontSize: "15px", fontWeight: 700, margin: "0 0 6px 0", color: isPrivileged ? "#b91c1c" : "inherit" }}>
+              <Card className={isPrivileged ? "card-pad ap-danger-card" : "card-pad"}>
+                <h2 className="ap-title">
                   {isPrivileged ? "Cưỡng chế hủy phiên" : "Hủy phiên"}
                 </h2>
-                <p style={{ fontSize: "12px", color: "var(--muted)", margin: "0 0 12px 0", lineHeight: 1.4 }}>
+                <p className="ap-hint">
                   {role === "seller"
                     ? "Bạn có thể hủy phiên của mình trước giờ bắt đầu."
                     : "Can thiệp khẩn cấp khi phát hiện gian lận giá hoặc sai sót kỹ thuật. Bắt buộc nhập lý do."}
                 </p>
 
-                <label className="field-wrap" style={{ marginBottom: "12px" }}>
-                  <span style={{ fontSize: "12px", fontWeight: 600 }}>{isPrivileged ? "Lý do can thiệp *" : "Lý do hủy (không bắt buộc)"}</span>
+                <label className="field-wrap">
+                  <span>{isPrivileged ? "Lý do can thiệp *" : "Lý do hủy (không bắt buộc)"}</span>
                   <input
                     className="field"
                     value={reason}
@@ -467,19 +450,18 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
                       setConfirmCancel(false);
                     }}
                     placeholder="Nhập căn cứ xử lý..."
-                    style={{ fontSize: "13px" }}
                   />
                 </label>
 
                 {confirmCancel && (
-                  <p role="alert" className="notice" style={{ fontSize: "12px", marginBottom: "10px" }}>
+                  <Notice tone="danger" role="alert">
                     Xác nhận hủy phiên này? Thao tác sẽ được ghi vào lịch sử và không thể hoàn tác.
-                  </p>
+                  </Notice>
                 )}
 
-                <div className="action-row" style={{ marginTop: 8, display: "flex", gap: "8px" }}>
+                <div className="action-row ap-cancel-actions">
                   <button
-                    className={`button ${isPrivileged ? "auction-danger-button" : "button-secondary"}`}
+                    className="button button-danger"
                     type="button"
                     disabled={
                       busy ||
@@ -494,7 +476,6 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
                       }
                       void cancel();
                     }}
-                    style={{ width: "100%", padding: "9px 12px", fontSize: "13px", fontWeight: 600 }}
                   >
                     {busy
                       ? "Đang hủy…"
@@ -509,7 +490,6 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
                       className="button button-secondary"
                       type="button"
                       onClick={() => setConfirmCancel(false)}
-                      style={{ fontSize: "13px", padding: "9px 12px" }}
                     >
                       Quay lại
                     </button>
@@ -537,7 +517,7 @@ function SellerBidHistory({ id, refreshSignal }: { id: string; refreshSignal?: n
     if (refreshSignal && refreshSignal > 0) reloadBids();
   }, [refreshSignal, reloadBids]);
   return <Card className="card-pad">
-    <h2>Lịch sử từng lượt đặt giá</h2>
+    <h2 className="ap-title">Lịch sử từng lượt đặt giá</h2>
     <p className="auction-history-note">Một người có thể có nhiều lượt trong lịch sử; bảng xếp hạng phía trên chỉ giữ một vị trí cho mỗi người.</p>
     {bids.error && <p role="alert" className="notice">{message(bids.error)}</p>}
     {bids.loading && !bids.data ? <NoData title="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>#</th><th>Người đặt</th><th>Giá đặt</th><th>Trạng thái</th><th>Thời điểm</th></tr></thead><tbody>{bids.data.items.map((bid) => <tr key={bid.bidId}><td>{bid.sequenceNo}</td><td><strong>{bid.bidderDisplayName}</strong></td><td>{formatMoney(bid.amount)}</td><td><Badge tone={bid.isInvalidated ? "red" : bid.isWinning ? "green" : "slate"}>{bid.isInvalidated ? "Không hợp lệ" : bid.isWinning ? "Dẫn đầu" : bid.isOutbid ? "Đã bị vượt" : "Hợp lệ"}</Badge></td><td>{dateText(bid.placedAt)}</td></tr>)}</tbody></table></div> : <NoData title="Chưa có lượt đặt giá" />}
@@ -560,7 +540,7 @@ export function AdminAuctionConfigsScreen() {
         }
       />
       <Card className="card-pad">
-        <h2>Tham số quy tắc đấu giá hệ thống</h2>
+        <h2 className="ap-title">Tham số quy tắc đấu giá hệ thống</h2>
         <div className="table-scroll">
           <table className="data-table">
             <thead>

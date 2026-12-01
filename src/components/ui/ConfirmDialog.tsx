@@ -16,6 +16,7 @@ export function ConfirmDialog({
   cancelLabel = "Để sau",
   busy = false,
   error,
+  tone = "default",
   onConfirm,
   onClose,
 }: {
@@ -26,6 +27,7 @@ export function ConfirmDialog({
   cancelLabel?: string;
   busy?: boolean;
   error?: unknown;
+  tone?: "default" | "danger";
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -34,10 +36,12 @@ export function ConfirmDialog({
       open={open}
       title={title}
       busy={busy}
+      size="sm"
+      tone={tone}
       onClose={onClose}
       footer={<>
         <button type="button" className="button button-secondary" disabled={busy} onClick={onClose}>{cancelLabel}</button>
-        <button type="button" className="button button-primary" disabled={busy} onClick={onConfirm}>{busy ? "Đang xử lý…" : confirmLabel}</button>
+        <button type="button" className={`button ${tone === "danger" ? "button-danger" : "button-primary"}`} disabled={busy} onClick={onConfirm}>{busy ? "Đang xử lý…" : confirmLabel}</button>
       </>}
     >
       {children}

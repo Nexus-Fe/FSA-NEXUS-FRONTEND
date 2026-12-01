@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Notice } from "@/components/ui/Notice";
 import { ErrorState } from "@/components/ui/States";
 import { api, unwrap } from "@/lib/api/client";
 import { describeWarehouseRetry } from "./warehouse-retry-rules";
@@ -26,9 +27,9 @@ export function StaffWarehouseRetry({ sellerProfileId }: { sellerProfileId: stri
     }
   }
 
-  return <div style={{ marginTop: 12 }}>
+  return <div style={{ display: "grid", justifyItems: "start", gap: 12 }}>
     <button type="button" className="button button-secondary" disabled={busy} onClick={() => void retry()}>{busy ? "Đang tạo kho…" : "Tạo lại kho cho người bán"}</button>
-    {notice && <p className="form-success" role="status">{notice}</p>}
+    {notice && <Notice tone="success" role="status">{notice}</Notice>}
     {failure != null && <ErrorState cause={failure} operation="write" />}
   </div>;
 }

@@ -28,6 +28,7 @@ import {
   type SellerShowcaseConfig,
 } from "@/features/seller/shop-showcase-state";
 import { CatalogScreen } from "./CatalogScreens";
+import "./shop-header.css";
 
 type PublicSellerProfile = {
   shopName: string;
@@ -338,44 +339,44 @@ export function ShopScreen() {
             <span aria-current="page"><TruncatedText text={shopName || "Gian hàng"} label="Gian hàng" /></span>
           </nav>
 
-          <Card className="card-pad public-shop-profile">
+          <Card className="shop-head">
             {shopName ? <>
-              <div className="public-shop-logo" aria-hidden="true">
+              <div className="shop-head-logo" aria-hidden="true">
                 {profile.data?.logoUrl
                   ? <BackendImage src={resolveImageUrl(profile.data.logoUrl)} alt="" compact />
                   : <span>{shopName.charAt(0).toLocaleUpperCase("vi-VN")}</span>}
               </div>
-              <div className="public-shop-identity">
-                <p className="overline">Gian hàng trên Nexus</p>
-                <h1><TruncatedText text={shopName} label="Tên gian hàng" block /></h1>
-                <p>Khám phá sản phẩm nổi bật, bộ lọc toàn bộ mặt hàng và thông tin liên hệ của gian hàng.</p>
-                <div className="product-detail-seller-facts">
-                  {typeof profile.data?.ratingAvg === "number" && profile.data.ratingAvg > 0 && <span>★ {profile.data.ratingAvg.toFixed(1)}/5</span>}
-                  {typeof profile.data?.totalProducts === "number" && <span>{profile.data.totalProducts} sản phẩm</span>}
+              <div className="shop-head-identity">
+                <h1 title={shopName}>{shopName}</h1>
+                <div className="shop-head-facts">
+                  {typeof profile.data?.ratingAvg === "number" && profile.data.ratingAvg > 0 && <span><strong>★ {profile.data.ratingAvg.toFixed(1)}</strong>/5</span>}
+                  {typeof profile.data?.totalProducts === "number" && (profile.data.totalProducts > 0
+                    ? <span><strong>{profile.data.totalProducts}</strong> sản phẩm</span>
+                    : <span>Chưa có sản phẩm</span>)}
+                  <SellerAuctionStats sellerId={sellerId} compact />
+                  {profile.data?.hotline && (
+                    <span className="shop-head-phone">
+                      <a href={`tel:${profile.data.hotline.replace(/\s+/g, "")}`} aria-label={`Gọi gian hàng: ${profile.data.hotline}`}><Icon name="phone" size={15} />{profile.data.hotline}</a>
+                      <button
+                        type="button"
+                        className="shop-head-copy"
+                        aria-label="Sao chép số điện thoại"
+                        title="Sao chép số điện thoại"
+                        onClick={() => void copyHotline(profile.data!.hotline!)}
+                      >
+                        <Icon name={state.copiedHotline ? "check" : "copy"} size={15} />
+                      </button>
+                      <span className="shop-head-copied" role="status">{state.copiedHotline ? "Đã sao chép" : ""}</span>
+                    </span>
+                  )}
                 </div>
-                <SellerAuctionStats sellerId={sellerId} />
-                {profile.data?.hotline && (
-                  <p className="public-shop-contact">
-                    Liên hệ gian hàng: <strong>{profile.data.hotline}</strong>{" "}
-                    <button
-                      type="button"
-                      className="button button-secondary button-small"
-                      onClick={() => void copyHotline(profile.data!.hotline!)}
-                    >
-                      {state.copiedHotline ? "Đã sao chép" : "Sao chép"}
-                    </button>
-                  </p>
-                )}
               </div>
-              <button
-                type="button"
-                className="button button-primary public-shop-action"
-                onClick={() => switchTab("products")}
-              >
-                Chọn mua sản phẩm
-              </button>
-            </> : <div className="public-shop-unavailable">
-              <p className="overline">Gian hàng trên Nexus</p>
+              {profile.data?.totalProducts !== 0 && (
+                <button type="button" className="button button-primary shop-head-action" onClick={() => switchTab("products")}>
+                  Xem sản phẩm{typeof profile.data?.totalProducts === "number" ? ` (${profile.data.totalProducts})` : ""}
+                </button>
+              )}
+            </> : <div className="shop-head-unavailable">
               <h1>Thông tin gian hàng</h1>
               <p role={profile.error ? "alert" : "status"}>
                 {profile.error

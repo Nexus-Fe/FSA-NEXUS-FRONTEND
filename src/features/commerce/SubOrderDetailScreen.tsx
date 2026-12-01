@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -24,6 +25,7 @@ import { TrackingCodeBar } from "@/features/fulfillment/components/TrackingCodeB
 import { ShipmentTimelineList } from "@/features/fulfillment/components/ShipmentTimelineList";
 import type { TimelineEvent } from "@/features/fulfillment/types";
 import "@/features/fulfillment/components/shipping-tracking.css";
+import "@/features/commerce/commerce.css";
 
 type AppliedVoucherDetail = { code: string; scopeType: string; ownerSellerId?: string | null; discountAmount: number };
 type SubOrderItem = {
@@ -345,7 +347,7 @@ export function SubOrderDetailScreen({
                 <button
                   type="button"
                   className="button button-secondary"
-                  style={{ borderColor: "var(--danger, #dc2626)", color: "var(--danger, #dc2626)" }}
+                  style={{ borderColor: "var(--danger, var(--danger))", color: "var(--danger, var(--danger))" }}
                   disabled={cancellingSubOrder}
                   onClick={() => {
                     setCancelModalError("");
@@ -363,7 +365,7 @@ export function SubOrderDetailScreen({
         }
       />
 
-      {actionError && <p className="notice" role="alert">{actionError}</p>}
+      {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
       {actionMessage && <p className="form-success" role="status">{actionMessage}</p>}
       {subResource.error && <ErrorState cause={subResource.error} onRetry={subResource.reload} />}
       {subResource.loading && !sub && <LoadingState rows={5} label="Đang tải chi tiết đơn hàng shop…" />}
@@ -445,7 +447,7 @@ export function SubOrderDetailScreen({
               )}
 
               {isRejected && (
-                <div className="notice" role="alert" style={{ marginBottom: 16 }}>
+                <Notice as="div" tone="danger" role="alert" style={{ marginBottom: 16 }}>
                   {isCodPaymentMethod(sub.paymentMethod) ? (
                     <strong>Đơn hàng COD đã bị người bán từ chối.</strong>
                   ) : (
@@ -453,13 +455,13 @@ export function SubOrderDetailScreen({
                       <strong>Đơn hàng đã bị người bán từ chối.</strong> Vui lòng kiểm tra lịch sử <strong>Ví Nexus</strong> để xác nhận khoản hoàn tiền.
                     </>
                   )}
-                </div>
+                </Notice>
               )}
 
               {isCancelled && !isRejected && (
-                <div className="notice" role="status" style={{ marginBottom: 16 }}>
+                <Notice as="div" role="status" style={{ marginBottom: 16 }}>
                   <strong>Đơn hàng đã hủy.</strong>
-                </div>
+                </Notice>
               )}
 
               {isCompleted && (
@@ -749,7 +751,7 @@ export function SubOrderDetailScreen({
       </Modal>
 
       <Modal
-        open={cancelModalOpen && Boolean(sub)}
+        tone="danger" size="sm" open={cancelModalOpen && Boolean(sub)}
         title={sub ? `Hủy đơn hàng của ${resolvedShopName}?` : "Hủy đơn hàng shop"}
         busy={cancellingSubOrder}
         onClose={() => {
@@ -797,7 +799,7 @@ export function SubOrderDetailScreen({
                 chỗ và mã giảm giá (nếu có) sẽ được giải phóng.
               </p>
             )}
-            {cancelModalError && <p className="notice" role="alert">{cancelModalError}</p>}
+            {cancelModalError && <Notice tone="danger" role="alert">{cancelModalError}</Notice>}
           </div>
         )}
       </Modal>

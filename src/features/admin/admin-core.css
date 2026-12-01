@@ -1,0 +1,192 @@
+/* Admin core screens (overview, users, roles, penalties, categories, configs): layout on top of the NEXUS theme. */
+
+.admin-core-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.page-heading:has(.admin-core-actions) { flex-wrap: wrap; }
+.page-heading:has(.admin-core-actions) > .page-heading-copy { flex: 1 1 360px; }
+.page-stack > .role-rule-strip { margin: 0; }
+
+/* Filter bars: fields share one row and wrap; buttons line up with the inputs. */
+.admin-core-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; min-width: 0; margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.admin-core-filters.is-bare { padding: 0; border-bottom: 0; }
+.admin-core-filters > * { min-width: 0; }
+.admin-core-filters > .field-wrap { flex: 1 1 180px; margin: 0; }
+.admin-core-filters > .admin-core-grow { flex: 2 1 260px; }
+.admin-core-filters .button { min-height: 42px; }
+.admin-core-filter-buttons { display: flex; flex: none; gap: 8px; }
+.admin-core-filters + :is(.notice, .state-error) { margin: 16px 20px; }
+.admin-core-card > :is(.notice, .state-error) { margin: 16px 20px; }
+.admin-core-card.card-pad > :is(.notice, .state-error) { margin: 12px 0 0; }
+
+/* Tables keep readable columns and scroll inside .table-scroll when the screen is narrower. */
+.table-scroll > .data-table.admin-core-table { width: 100%; min-width: 720px; }
+.table-scroll > .data-table.admin-core-fixed { min-width: 660px; table-layout: fixed; }
+.data-table.admin-core-fixed .truncated-text { max-width: 100% !important; }
+.table-scroll > .data-table.admin-core-penalties { min-width: 1040px; table-layout: fixed; }
+.data-table.admin-core-table :is(th, td) { padding: 12px 10px; }
+.data-table.admin-core-table td { overflow-wrap: break-word; }
+.data-table.admin-core-penalties th { white-space: normal; }
+.data-table.admin-core-penalties td { font-size: 13px; }
+.data-table.admin-core-penalties :is(.admin-core-nowrap, .admin-core-date) { font-size: 12px; }
+.data-table .admin-core-nowrap { white-space: nowrap; }
+.data-table .admin-core-date { color: var(--muted); }
+.data-table .admin-core-center { text-align: center; }
+.data-table .admin-core-end { text-align: right; }
+.data-table .admin-core-break { overflow-wrap: anywhere; }
+.data-table .user-cell-btn { color: var(--info); overflow-wrap: anywhere; word-break: normal; }
+.data-table .user-cell-btn:hover { color: var(--ink); }
+.admin-core-sub { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.admin-core-under { margin-top: 4px; }
+.admin-core-score-seller { color: var(--warning); }
+.admin-core-deducted { margin-left: 4px; color: var(--danger); font-size: 12px; }
+.admin-core-row-actions { display: inline-flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.admin-core-stamp { display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
+.admin-core-stamp strong { font-size: 13px; }
+
+/* Dialogs: the shared Modal, with long identifiers wrapping inside the panel. */
+.modal-panel.admin-core-dialog { grid-template-columns: minmax(0, 1fr); align-content: start; }
+.admin-core-dialog > * { min-width: 0; }
+.admin-core-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.admin-core-meta strong { color: var(--ink); }
+.admin-core-meta button { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.admin-core-code {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.admin-core-error.notice { display: grid; justify-items: start; gap: 8px; margin: 0; }
+.admin-core-error p { margin: 0; }
+.admin-core-dialog > .notice { margin: 0; }
+.admin-modal-heading .admin-core-meta { margin-top: 6px; }
+.admin-core-trace.button { height: auto; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+/* Forms. The label text and its asterisk share one span, so they stay on the same line. */
+.admin-core-form { display: grid; gap: 14px; min-width: 0; }
+.admin-core-form > * { min-width: 0; }
+.admin-core-form > .notice { margin: 0; }
+.admin-core-form .field-wrap { margin: 0; }
+:root[data-design="nexus"] .admin-core-form :is(.field-wrap, .u434-lb, .admin-core-label) { color: var(--muted); font-size: 13px; font-weight: 600; }
+:root[data-design="nexus"][data-surface="flat"] .admin-core-form .field-wrap :is(.field, .select-field, .textarea-field) { color: var(--ink); font-size: 14px; font-weight: 400; }
+.admin-core-form .form-grid { align-items: start; gap: 14px; }
+.admin-core-form .action-row { margin: 0; }
+.admin-core-required { color: var(--danger); }
+.admin-core-label-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+.admin-core-form .field-wrap .admin-core-count { color: var(--muted); font-size: 12px; font-weight: 400; }
+.admin-core-form .field-wrap .admin-core-count.is-short { color: var(--danger); }
+.admin-core-hint { margin: 0; color: var(--muted); font-size: 13px; font-weight: 400; line-height: 1.5; }
+.admin-core-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+.admin-core-footer.is-ruled { padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* Facts, sections and boxes inside detail dialogs. */
+.admin-core-facts { display: grid; align-content: start; min-width: 0; }
+.admin-core-facts .info-row { min-width: 0; }
+.admin-core-facts .info-row > * { min-width: 0; overflow-wrap: anywhere; }
+.admin-core-facts .info-row > :first-child:not(:last-child) { flex: none; max-width: 45%; overflow-wrap: normal; }
+.admin-core-facts .info-row > :last-child { text-align: right; }
+.admin-core-facts .info-row > .badge { flex: none; max-width: 70%; }
+.admin-core-facts .info-row.is-danger > * { color: var(--danger); }
+.admin-core-facts .info-row small { display: block; margin-top: 2px; color: var(--muted); font-weight: 400; }
+.admin-core-inline { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+
+.admin-core-section { display: grid; gap: 10px; min-width: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.admin-core-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+:is(.admin-core-section, .admin-core-box, .admin-core-history) :is(h2, h3) { margin: 0; font-size: 14px; }
+.admin-core-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+  background: var(--canvas);
+}
+.admin-core-box p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.admin-core-box.is-danger { border-color: var(--danger-line); background: var(--danger-bg); }
+.admin-core-box.is-danger :is(h3, p) { color: var(--danger); }
+.admin-core-box.is-success { border-color: var(--success-line); background: var(--success-bg); }
+.admin-core-box.is-success :is(h3, .info-row > *) { color: var(--success); }
+.admin-core-box.is-success .info-row { border-bottom-color: var(--success-line); }
+.admin-core-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-modal-actions-grid.admin-core-action-groups { margin: 0; }
+
+/* The open action form of the user dialog. */
+.admin-core-panel { display: grid; gap: 14px; min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-surface); background: var(--canvas); }
+.admin-core-panel.is-danger { border-color: var(--danger-line); border-top: 4px solid var(--danger); background: var(--surface); }
+.admin-core-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.admin-core-panel-head h3 { margin: 0; font-size: 14px; }
+.admin-core-panel.is-danger .admin-core-panel-head h3 { color: var(--danger); }
+.admin-core-panel-head .admin-modal-close-btn { flex: none; background: var(--surface); }
+
+/* Chosen tab or toggle: ink. */
+:root[data-design="nexus"][data-surface="flat"] .button.admin-core-toggle[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+:root[data-design="nexus"][data-surface="flat"] .button.button-danger.admin-core-toggle[aria-pressed="true"] { border-color: var(--danger); background: var(--danger); color: var(--surface); }
+:root[data-design="nexus"][data-surface="flat"] .button.button-secondary.admin-core-delta.is-up { border-color: var(--success-line); background: var(--success-bg); color: var(--success); }
+:root[data-design="nexus"][data-surface="flat"] .button.button-secondary.admin-core-delta.is-down { border-color: var(--danger-line); background: var(--danger-bg); color: var(--danger); }
+:root[data-design="nexus"][data-surface="flat"] .button.button-secondary.admin-core-delta[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+
+/* Reputation: history entries and the before / change / after preview. */
+.admin-core-log-list { display: grid; gap: 6px; max-height: 220px; margin: 0; overflow-y: auto; }
+.admin-core-log { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--canvas); font-size: 12px; overflow-wrap: anywhere; }
+.admin-core-log-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
+.admin-core-muted { color: var(--muted); font-size: 12px; }
+.admin-core-up { color: var(--success); }
+.admin-core-down { color: var(--danger); }
+.admin-core-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius-surface); background: var(--surface); }
+.admin-core-preview.is-up { border-color: var(--success-line); background: var(--success-bg); }
+.admin-core-preview.is-down { border-color: var(--danger-line); background: var(--danger-bg); }
+.admin-core-preview > div:nth-child(2) { text-align: center; }
+.admin-core-preview > div:nth-child(3) { text-align: right; }
+.admin-core-preview small { display: block; color: var(--muted); font-size: 12px; }
+.admin-core-preview strong { font-size: 18px; }
+
+.admin-core-quote { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-surface); background: var(--canvas); overflow-wrap: anywhere; }
+.admin-core-quote span { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+.admin-core-quote p { margin: 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+
+/* Roles. */
+.role-rule-strip.notice { display: block; margin-bottom: 20px; }
+.role-active-hint { font-size: 13px; }
+.role-active-dot { flex: none; background: var(--ink); }
+.admin-core-loading-area { position: relative; min-height: 400px; }
+.admin-core-loading-area > :is(.notice, .state-error) { margin: 16px 20px; }
+.admin-core-loading { position: absolute; inset: 0; z-index: 10; display: flex; justify-content: center; align-items: center; gap: 10px; background: color-mix(in srgb, var(--surface) 78%, transparent); color: var(--ink); font-size: 13px; font-weight: 600; }
+.admin-core-loading .route-loading-mark { border-top-color: var(--ink); }
+.admin-core-choices { display: grid; gap: 10px; }
+.admin-core-choice { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-surface); background: var(--surface); cursor: pointer; }
+.admin-core-choice.is-checked { border-color: var(--ink); background: var(--mist); }
+.admin-core-choice.is-disabled { background: var(--canvas); cursor: not-allowed; }
+.admin-core-choice input { flex: none; width: 16px; height: 16px; margin-top: 3px; accent-color: var(--ink); cursor: inherit; }
+.admin-core-choice-body { flex: 1; min-width: 0; }
+.admin-core-choice-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.admin-core-choice-head strong { color: var(--ink); font-size: 14px; }
+.admin-core-choice-body p { margin: 4px 0 0; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.45; }
+.admin-core-search-row { display: flex; gap: 8px; }
+.admin-core-search-row .field { flex: 1; min-width: 0; }
+.admin-core-search-row .button { flex: none; min-height: 42px; }
+.admin-core-candidates { display: grid; gap: 10px; max-height: 300px; overflow-y: auto; }
+.admin-core-candidate { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-surface); }
+.admin-core-candidate > div { display: grid; justify-items: start; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.admin-core-already { color: var(--success); font-size: 12px; font-weight: 600; }
+
+/* Configuration history. */
+.admin-core-history { display: grid; align-content: start; gap: 4px; }
+.admin-core-history .ops-section-head { margin: 0; }
+.admin-core-history h2 { min-width: 0; overflow-wrap: anywhere; }
+
+/* Overview. */
+.admin-core-stats { margin: 0; }
+.admin-core-stat { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.admin-core-stat-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }
+.admin-core-stat-head h2 { margin: 0; color: var(--muted); font-size: 13px; }
+.admin-core-stat > strong { font-size: 28px; font-variant-numeric: tabular-nums; }
+.admin-core-stat > small { flex: 1; color: var(--muted); font-size: 12px; }
+.admin-core-workspace { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; color: var(--ink); text-decoration: none; }
+.admin-core-workspace:hover { border-color: var(--ink); }
+.admin-core-workspace h2 { margin: 0; font-size: 15px; }
+.admin-core-workspace p { flex: 1; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+@media (max-width: 1100px) { .admin-core-stats.grid-3 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }

@@ -6,6 +6,9 @@ import { CopyableId } from "@/components/ui/CopyableId";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { EmailInput } from "@/components/ui/EmailInput";
 import { TableSkeleton } from "@/components/ui/Skeleton";
+import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
+import { ErrorState } from "@/components/ui/States";
 import { ApiError } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { adminUsersService, type AdminUserReputationLog } from "./services/admin-users.service";
@@ -23,6 +26,7 @@ import {
   SELLER_POLICY_CLAUSES,
   ACCOUNT_BAN_POLICY_CLAUSES,
 } from "./services/admin-helpers";
+import "./admin-core.css";
 
 type Action = "ban" | "unban" | "delete" | "editProfile" | "reputation" | "roles" | "suspendShop" | "reactivateShop";
 
@@ -389,13 +393,13 @@ export function AdminUsersScreen() {
   }
 
   return (
-    <>
+    <div className="page-stack">
       <PageHeading
         overline="Quản trị người dùng & phân quyền"
         title="Người dùng & Phân quyền"
         description="Tra cứu hồ sơ tài khoản toàn sàn, bổ nhiệm vai trò nhân sự và quản lý quyền hạn hệ thống."
         action={
-          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          <div className="admin-core-actions">
             <button
               type="button"
               className="button button-secondary button-small"
@@ -428,19 +432,18 @@ export function AdminUsersScreen() {
       ) : (
         <>
           {saved && !selected && (
-            <p role="status" className="form-success">
+            <Notice tone="success" role="status">
               {saved}
-            </p>
+            </Notice>
           )}
 
       <SectionHeading title="Danh sách tài khoản" />
       <Card>
         <form
-          className="toolbar"
+          className="admin-core-filters"
           onSubmit={applySearch}
-          style={{ display: "flex", alignItems: "flex-end", gap: "14px", flexWrap: "wrap" }}
         >
-          <label className="field-wrap" style={{ flex: "1 1 220px", minWidth: 190 }}>
+          <label className="field-wrap admin-core-grow">
             <span>Tìm tên hoặc email</span>
             <input
               className="field"
@@ -450,20 +453,7 @@ export function AdminUsersScreen() {
               onChange={(event) => setKeyword(event.target.value)}
             />
           </label>
-          <label className="field-wrap" style={{ flex: "1 1 220px", minWidth: 190 }}>
-            <span>Lọc theo User ID</span>
-            <input
-              className="field"
-              type="search"
-              placeholder="Nhập User ID (UUID)..."
-              value={userIdInput}
-              onChange={(event) => {
-                setUserIdInput(event.target.value);
-                if (filterError) setFilterError("");
-              }}
-            />
-          </label>
-          <label className="field-wrap" style={{ flex: "1 1 170px", minWidth: 150 }}>
+          <label className="field-wrap">
             <span>Vai trò</span>
             <select
               className="select-field"
@@ -480,7 +470,7 @@ export function AdminUsersScreen() {
               <option value="Admin">Admin</option>
             </select>
           </label>
-          <label className="field-wrap" style={{ flex: "1 1 170px", minWidth: 150 }}>
+          <label className="field-wrap">
             <span>Trạng thái</span>
             <select
               className="select-field"
@@ -497,8 +487,8 @@ export function AdminUsersScreen() {
               <option value="Deleted">Đã xóa</option>
             </select>
           </label>
-          <div style={{ display: "flex", gap: "8px", flexShrink: 0 }}>
-            <button type="submit" className="button button-primary" style={{ minWidth: 100 }}>
+          <div className="admin-core-filter-buttons">
+            <button type="submit" className="button button-primary">
               Tìm kiếm
             </button>
             {(keyword || search || userIdInput || userIdFilter || role || status || filterError) && (
@@ -536,14 +526,14 @@ export function AdminUsersScreen() {
 
         {records.length ? (
           <div className="table-scroll">
-            <table className="data-table" style={{ width: "100%", tableLayout: "fixed" }}>
+            <table className="data-table admin-core-table admin-core-fixed">
               <thead>
                 <tr>
-                  <th style={{ width: "28%" }}>Người dùng</th>
-                  <th style={{ width: "28%" }}>Email</th>
-                  <th style={{ width: "16%" }}>Vai trò chính</th>
+                  <th style={{ width: "27%" }}>Người dùng</th>
+                  <th style={{ width: "23%" }}>Email</th>
+                  <th style={{ width: "17%" }}>Vai trò chính</th>
                   <th style={{ width: "14%" }}>Uy tín</th>
-                  <th style={{ width: "14%" }}>Trạng thái</th>
+                  <th style={{ width: "19%" }}>Trạng thái</th>
                 </tr>
               </thead>
               <tbody>
@@ -566,7 +556,7 @@ export function AdminUsersScreen() {
                         <strong><TruncatedText text={userName(user)} label="Tên người dùng" maxWidth={200} /></strong>
                         {user.username && <small><TruncatedText text={`@${user.username}`} label="Tên đăng nhập" maxWidth={180} /></small>}
                       </button>
-                      <div style={{ marginTop: "4px" }} onClick={(e) => e.stopPropagation()}>
+                      <div className="admin-core-under" onClick={(e) => e.stopPropagation()}>
                         <CopyableId id={userId(user)} />
                       </div>
                     </td>
@@ -578,21 +568,21 @@ export function AdminUsersScreen() {
                     </td>
                     <td>
                       <div>
-                        {user.isSeller && <small style={{ color: "var(--muted)" }}>Buyer: </small>}
+                        {user.isSeller && <small className="admin-core-muted">Buyer: </small>}
                         <strong>{user.reputationScore ?? 50}</strong>
                         {user.trustLevel && (
-                          <small style={{ color: "var(--muted)", marginLeft: "4px" }}>
-                            ({user.trustLevel})
+                          <small className="admin-core-muted">
+                            {" "}({user.trustLevel})
                           </small>
                         )}
                       </div>
                       {user.isSeller && (
-                        <div style={{ marginTop: "2px" }}>
-                          <small style={{ color: "var(--muted)" }}>Seller: </small>
-                          <strong style={{ color: "#b45309" }}>{user.sellerReputationScore ?? 50}</strong>
+                        <div>
+                          <small className="admin-core-muted">Seller: </small>
+                          <strong className="admin-core-score-seller">{user.sellerReputationScore ?? 50}</strong>
                           {user.sellerTrustLevel && (
-                            <small style={{ color: "var(--muted)", marginLeft: "4px" }}>
-                              ({user.sellerTrustLevel})
+                            <small className="admin-core-muted">
+                              {" "}({user.sellerTrustLevel})
                             </small>
                           )}
                         </div>
@@ -635,72 +625,56 @@ export function AdminUsersScreen() {
 
       {/* Modal 1: User Detail & Operations */}
       {Boolean(selected) && (
-        <div
-          className="admin-modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !busy) close();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !busy) close();
-          }}
+        <Modal
+          open
+          size="lg"
+          panelClassName="admin-core-dialog"
+          title="Chi tiết & Quản trị tài khoản"
+          busy={busy}
+          onClose={close}
+          footer={detail.data ? (
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={close}
+              disabled={busy}
+            >
+              Đóng
+            </button>
+          ) : undefined}
         >
-          <section
-            className="admin-modal-dialog admin-modal-wide"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="user-modal-title"
-          >
-            <div className="admin-modal-heading">
-              <div>
-                <h2 id="user-modal-title">Chi tiết & Quản trị tài khoản</h2>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", margin: "4px 0 0" }}>
-                  <span style={{ fontSize: 13, color: "var(--muted)" }}>Mã người dùng (User ID):</span>
-                  <CopyableId id={selected} showFull />
-                </div>
-              </div>
-              <button
-                type="button"
-                className="admin-modal-close-btn"
-                onClick={close}
-                disabled={busy}
-                aria-label="Đóng popup"
-                title="Đóng (Esc)"
-              >
-                ✕
-              </button>
+            <div className="admin-core-meta">
+              <span>Mã người dùng (User ID):</span>
+              <CopyableId id={selected} showFull />
             </div>
 
             {detail.loading && <NoData title="Đang tải thông tin tài khoản…" />}
-            {detail.error && (
-              <p role="alert" className="notice">
-                {detail.error.message}
-              </p>
-            )}
+            {detail.error && <ErrorState cause={detail.error} operation="read" onRetry={detail.reload} />}
             {error && (
-              <div role="alert" className="notice">
+              <Notice as="div" tone="danger" role="alert" className="admin-core-error">
                 <p>{error.message}</p>
                 {error.traceId && (
                   <button
                     type="button"
-                    className="button button-secondary button-small"
+                    className="button button-secondary button-small admin-core-trace"
                     onClick={() => void copyTraceId(error.traceId!)}
                   >
                     {copiedTrace ? "Đã sao chép Trace ID" : `Copy Trace ID: ${error.traceId}`}
                   </button>
                 )}
-              </div>
+              </Notice>
             )}
             {saved && (
-              <p role="status" className="form-success">
+              <Notice tone="success" role="status">
                 {saved}
-              </p>
+              </Notice>
             )}
 
             {detail.data && (
               <>
-                <div className="admin-detail-grid-2col" style={{ marginBottom: "16px" }}>
+                <div className="admin-detail-grid-2col">
                   {/* Cột 1: Thông tin cá nhân & Liên hệ */}
-                  <div style={{ display: "grid", gap: "2px" }}>
+                  <div className="admin-core-facts">
                     <div className="info-row">
                       <span>Họ và tên</span>
                       <strong>{userName(detail.data)}</strong>
@@ -722,7 +696,7 @@ export function AdminUsersScreen() {
                     {detail.data.identifyNumber && (
                       <div className="info-row">
                         <span>Số CCCD/Định danh (PII)</span>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <div className="admin-core-inline">
                           <strong>
                             {showFullCccd
                               ? detail.data.identifyNumber
@@ -732,7 +706,6 @@ export function AdminUsersScreen() {
                             type="button"
                             className="button button-secondary button-small"
                             onClick={() => setShowFullCccd((prev) => !prev)}
-                            style={{ minHeight: "24px", padding: "0 8px", fontSize: "11px" }}
                           >
                             {showFullCccd ? "Ẩn bớt" : "Hiện"}
                           </button>
@@ -748,7 +721,7 @@ export function AdminUsersScreen() {
                   </div>
 
                   {/* Cột 2: Vai trò, Trạng thái & Uy tín */}
-                  <div style={{ display: "grid", gap: "2px" }}>
+                  <div className="admin-core-facts">
                     <div className="info-row">
                       <span>Vai trò chính</span>
                       <Badge tone={roleTone(getPrimaryRole(detail.data))}>
@@ -771,7 +744,7 @@ export function AdminUsersScreen() {
                     )}
                     {(detail.data.isSeller || detail.data.sellerReputationScore != null) && (
                       <div className="info-row">
-                        <span>Điém uy tín Seller</span>
+                        <span>Điểm uy tín Seller</span>
                         <strong>
                           {detail.data.sellerReputationScore ?? 50} ({detail.data.sellerTrustLevel ?? "Standard"})
                         </strong>
@@ -784,7 +757,7 @@ export function AdminUsersScreen() {
                       </div>
                     )}
                     {currentStatus === "BANNED" && detail.data.banReason && (
-                      <div className="info-row" style={{ color: "#9f2f2c" }}>
+                      <div className="info-row is-danger">
                         <span>Lý do khóa</span>
                         <strong>{detail.data.banReason}</strong>
                       </div>
@@ -793,10 +766,10 @@ export function AdminUsersScreen() {
                 </div>
 
                 {Boolean(detail.data.isSeller || detail.data.sellerProfile) && (
-                  <div style={{ borderTop: "1px solid var(--line)", paddingTop: "12px", marginBottom: "16px" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "8px" }}>
-                      <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--ink)" }}>Hồ sơ & Trạng thái Shop</span>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <div className="admin-core-section">
+                    <div className="admin-core-section-head">
+                      <h3>Hồ sơ & Trạng thái Shop</h3>
+                      <div className="admin-core-inline">
                         <Badge tone={sellerShopStatusTone(detail.data.sellerProfile?.status)}>
                           {sellerShopStatusLabel(detail.data.sellerProfile?.status)}
                         </Badge>
@@ -804,26 +777,24 @@ export function AdminUsersScreen() {
                           (detail.data.sellerProfile?.status ?? "").toLowerCase() === "suspended" ? (
                             <button
                               type="button"
-                              className="button button-small"
+                              className="button button-secondary button-small"
                               disabled={busy}
                               onClick={() => {
                                 resetActionState();
                                 setAction("reactivateShop");
                               }}
-                              style={{ backgroundColor: "#16a34a", borderColor: "#16a34a", color: "#fff", minHeight: "26px", padding: "0 10px", fontSize: "12px" }}
                             >
                               Mở lại Shop
                             </button>
                           ) : (detail.data.sellerProfile?.status ?? "").toLowerCase() === "approved" ? (
                             <button
                               type="button"
-                              className="button button-small"
+                              className="button button-danger button-small"
                               disabled={busy}
                               onClick={() => {
                                 resetActionState();
                                 setAction("suspendShop");
                               }}
-                              style={{ backgroundColor: "#d97706", borderColor: "#d97706", color: "#fff", minHeight: "26px", padding: "0 10px", fontSize: "12px" }}
                             >
                               Đình chỉ Shop
                             </button>
@@ -832,7 +803,7 @@ export function AdminUsersScreen() {
                       </div>
                     </div>
                     <div className="admin-detail-grid-2col">
-                      <div style={{ display: "grid", gap: "2px" }}>
+                      <div className="admin-core-facts">
                         <div className="info-row">
                           <span>Tên gian hàng</span>
                           <strong>{detail.data.sellerProfile?.shopName || "Gian hàng cá nhân"}</strong>
@@ -844,7 +815,7 @@ export function AdminUsersScreen() {
                           </div>
                         )}
                       </div>
-                      <div style={{ display: "grid", gap: "2px" }}>
+                      <div className="admin-core-facts">
                         {detail.data.sellerProfile?.businessEmail && (
                           <div className="info-row">
                             <span>Email doanh nghiệp</span>
@@ -863,57 +834,48 @@ export function AdminUsersScreen() {
                 )}
 
                 {((detail.data.reputationLogs && detail.data.reputationLogs.length > 0) || showReputationHistory) && (
-                  <div style={{ borderTop: "1px solid var(--line)", paddingTop: "14px", marginBottom: "16px" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                      <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--ink)" }}>
+                  <div className="admin-core-section">
+                    <div className="admin-core-section-head">
+                      <h3>
                         Lịch sử biến động điểm uy tín
-                      </span>
-                      {reputationLoading && <small style={{ color: "var(--muted)" }}>Đang tải…</small>}
+                      </h3>
+                      {reputationLoading && <small className="admin-core-muted">Đang tải…</small>}
                     </div>
 
                     {reputationLoading ? (
-                      <p style={{ fontSize: "12px", color: "var(--muted)", margin: "8px 0" }}>
+                      <p className="admin-core-hint">
                         Đang truy vấn lịch sử uy tín từ máy chủ…
                       </p>
                     ) : (reputationLogs.length > 0 || (detail.data.reputationLogs && detail.data.reputationLogs.length > 0)) ? (
-                      <div style={{ display: "flex", flexDirection: "column", gap: "6px", maxHeight: "200px", overflowY: "auto" }}>
+                      <div className="admin-core-log-list">
                         {(reputationLogs.length > 0 ? reputationLogs : detail.data.reputationLogs ?? []).map((log: AdminUserReputationLog, idx: number) => {
                           const delta = Number(log.changeAmount ?? log.delta ?? 0);
                           const isPositive = delta > 0;
                           return (
                             <div
                               key={log.id || log.logId || idx}
-                              style={{
-                                padding: "8px 10px",
-                                backgroundColor: "#f8fafc",
-                                borderRadius: "6px",
-                                border: "1px solid #e2e8f0",
-                                fontSize: "12px",
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "2px",
-                              }}
+                              className="admin-core-log"
                             >
-                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                                <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                              <div className="admin-core-log-head">
+                                <span className="admin-core-inline">
                                   <Badge tone={String(log.targetRole ?? "").toLowerCase() === "seller" ? "amber" : "slate"}>
                                     {log.targetRole ?? "Buyer"}
                                   </Badge>
-                                  <strong style={{ color: isPositive ? "#16a34a" : delta < 0 ? "#dc2626" : "var(--ink)" }}>
+                                  <strong className={isPositive ? "admin-core-up" : delta < 0 ? "admin-core-down" : undefined}>
                                     {isPositive ? `+${delta}` : delta} điểm
                                   </strong>
                                   {log.scoreAfter != null && (
-                                    <span style={{ color: "var(--muted)" }}>
+                                    <span className="admin-core-muted">
                                       (Sau: {log.scoreAfter})
                                     </span>
                                   )}
                                 </span>
-                                <small style={{ color: "var(--muted)" }}>
+                                <small className="admin-core-muted">
                                   {log.createdAt ? new Date(log.createdAt).toLocaleString("vi-VN") : "—"}
                                 </small>
                               </div>
                               {(log.note || log.reason) && (
-                                <div style={{ color: "var(--ink)", marginTop: "2px" }}>
+                                <div>
                                   Lý do: <strong>{log.note || log.reason}</strong>
                                 </div>
                               )}
@@ -922,7 +884,7 @@ export function AdminUsersScreen() {
                         })}
                       </div>
                     ) : (
-                      <p style={{ fontSize: "12px", color: "var(--muted)", margin: "8px 0" }}>
+                      <p className="admin-core-hint">
                         Chưa có dữ liệu biến động điểm uy tín nào được ghi nhận cho tài khoản này.
                       </p>
                     )}
@@ -930,32 +892,22 @@ export function AdminUsersScreen() {
                 )}
 
                 {/* Khung hành động quản trị & Chế tài (Dàn 2 cột ngang hàng) */}
-                <div className="admin-modal-actions-grid">
+                <div className="admin-modal-actions-grid admin-core-action-groups">
                   {/* Phân nhóm tác vụ 1: Thao tác hồ sơ & Quản trị thông thường */}
-                  <div
-                    style={{
-                      padding: "12px 14px",
-                      borderRadius: "10px",
-                      border: "1px solid var(--line)",
-                      background: "var(--canvas)",
-                      display: "flex",
-                      flexDirection: "column",
-                      justifyContent: "space-between",
-                      gap: "8px",
-                    }}
-                  >
+                  <div className="admin-core-box">
                     <div>
-                      <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--ink)", display: "block" }}>
+                      <h3>
                         Thao tác quản trị tài khoản
-                      </span>
-                      <p style={{ margin: "2px 0 0", fontSize: "12px", color: "var(--muted)", lineHeight: "1.4" }}>
+                      </h3>
+                      <p>
                         Chỉnh sửa thông tin hồ sơ và điều chỉnh điểm uy tín của thành viên.
                       </p>
                     </div>
-                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "4px" }}>
+                    <div className="admin-core-buttons">
                       <button
                         type="button"
-                        className={`button button-small ${action === "editProfile" ? "button-primary" : "button-secondary"}`}
+                        className="button button-secondary button-small admin-core-toggle"
+                        aria-pressed={action === "editProfile"}
                         disabled={busy}
                         onClick={openEditProfileAction}
                       >
@@ -963,7 +915,8 @@ export function AdminUsersScreen() {
                       </button>
                       <button
                         type="button"
-                        className={`button button-small ${action === "reputation" ? "button-primary" : "button-secondary"}`}
+                        className="button button-secondary button-small admin-core-toggle"
+                        aria-pressed={action === "reputation"}
                         disabled={busy}
                         onClick={openReputationAction}
                       >
@@ -971,7 +924,8 @@ export function AdminUsersScreen() {
                       </button>
                       <button
                         type="button"
-                        className={`button button-small ${showReputationHistory ? "button-primary" : "button-secondary"}`}
+                        className="button button-secondary button-small admin-core-toggle"
+                        aria-pressed={showReputationHistory}
                         disabled={busy}
                         onClick={toggleReputationHistory}
                       >
@@ -981,40 +935,25 @@ export function AdminUsersScreen() {
                   </div>
 
                   {/* Phân nhóm tác vụ 2: Vùng chế tài & nguy hiểm (Danger Zone) */}
-                  <div
-                    style={{
-                      padding: "12px 14px",
-                      borderRadius: "10px",
-                      border: "1px solid #fecdd3",
-                      backgroundColor: "#fff1f2",
-                      display: "flex",
-                      flexDirection: "column",
-                      justifyContent: "space-between",
-                      gap: "8px",
-                    }}
-                  >
+                  <div className="admin-core-box is-danger">
                     <div>
-                      <span style={{ fontSize: "13px", fontWeight: 700, color: "#991b1b", display: "flex", alignItems: "center", gap: "6px" }}>
+                      <h3>
                         Vùng chế tài & xử lý vi phạm
-                      </span>
-                      <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#b91c1c", lineHeight: "1.4" }}>
+                      </h3>
+                      <p>
                         Các hành động này ảnh hưởng trực tiếp đến quyền truy cập hoặc xóa tài khoản khỏi sàn.
                       </p>
                     </div>
-                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "4px" }}>
+                    <div className="admin-core-buttons">
                       {currentStatus !== "BANNED" && currentStatus !== "DELETED" && (
                         <button
                           type="button"
-                          className="button button-small"
+                          className="button button-danger button-small admin-core-toggle"
+                          aria-pressed={action === "ban"}
                           disabled={busy}
                           onClick={() => {
                             resetActionState();
                             setAction("ban");
-                          }}
-                          style={{
-                            backgroundColor: action === "ban" ? "#b91c1c" : "#dc2626",
-                            borderColor: "#dc2626",
-                            color: "#fff",
                           }}
                         >
                           Khóa tài khoản (Ban)
@@ -1023,16 +962,12 @@ export function AdminUsersScreen() {
                       {currentStatus === "BANNED" && (
                         <button
                           type="button"
-                          className="button button-small"
+                          className="button button-secondary button-small admin-core-toggle"
+                          aria-pressed={action === "unban"}
                           disabled={busy}
                           onClick={() => {
                             resetActionState();
                             setAction("unban");
-                          }}
-                          style={{
-                            backgroundColor: action === "unban" ? "var(--primary-hover)" : "var(--primary)",
-                            borderColor: "var(--primary)",
-                            color: "#fff",
                           }}
                         >
                           Mở khóa tài khoản
@@ -1041,17 +976,12 @@ export function AdminUsersScreen() {
                       {currentStatus !== "DELETED" && (
                         <button
                           type="button"
-                          className="button button-small"
+                          className="button button-danger button-small admin-core-toggle"
+                          aria-pressed={action === "delete"}
                           disabled={busy}
                           onClick={() => {
                             resetActionState();
                             setAction("delete");
-                          }}
-                          style={{
-                            backgroundColor: action === "delete" ? "#fee2e2" : "#fff",
-                            borderColor: "#dc2626",
-                            color: "#dc2626",
-                            fontWeight: 600,
                           }}
                         >
                           Xóa mềm
@@ -1063,34 +993,9 @@ export function AdminUsersScreen() {
 
                 {/* Khung thao tác hành động đang chọn (Active Action Panel) */}
                 {action && (
-                  <div
-                    style={{
-                      marginTop: "16px",
-                      padding: "16px",
-                      borderRadius: "10px",
-                      border: `1px solid ${action === "ban" || action === "delete" || action === "suspendShop" ? "#fca5a5" : "var(--line)"}`,
-                      backgroundColor: action === "ban" || action === "delete" || action === "suspendShop" ? "#fef2f2" : "#f8fafc",
-                      boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        marginBottom: "12px",
-                        borderBottom: `1px solid ${action === "ban" || action === "delete" || action === "suspendShop" ? "#fecaca" : "var(--line)"}`,
-                        paddingBottom: "8px",
-                      }}
-                    >
-                      <h3
-                        style={{
-                          margin: 0,
-                          fontSize: "14px",
-                          fontWeight: 700,
-                          color: action === "ban" || action === "delete" || action === "suspendShop" ? "#b91c1c" : "var(--ink)",
-                        }}
-                      >
+                  <div className={`admin-core-panel${action === "ban" || action === "delete" || action === "suspendShop" ? " is-danger" : ""}`}>
+                    <div className="admin-core-panel-head">
+                      <h3>
                         {action === "roles" && "Bổ nhiệm & Quản lý vai trò"}
                         {action === "editProfile" && "Cập nhật hồ sơ tài khoản"}
                         {action === "reputation" && "Điều chỉnh điểm uy tín"}
@@ -1107,14 +1012,13 @@ export function AdminUsersScreen() {
                         disabled={busy}
                         aria-label="Đóng form"
                         title="Đóng form"
-                        style={{ width: "26px", height: "26px", fontSize: "14px" }}
                       >
                         ✕
                       </button>
                     </div>
 
                 {action === "roles" && (
-                  <form className="auth-fields" onSubmit={(event) => void submitAction(event)} style={{ marginTop: "14px" }}>
+                  <form className="admin-core-form" onSubmit={(event) => void submitAction(event)}>
                     <label className="field-wrap">
                       Vai trò chính
                       <select
@@ -1130,7 +1034,7 @@ export function AdminUsersScreen() {
                         )}
                       </select>
                     </label>
-                    <p className="status-note">Vai trò Seller chỉ được cấp qua quy trình duyệt hồ sơ người bán.</p>
+                    <p className="admin-core-hint">Vai trò Seller chỉ được cấp qua quy trình duyệt hồ sơ người bán.</p>
                     <label className="field-wrap">
                       Lý do thay đổi vai trò
                       <textarea
@@ -1154,18 +1058,19 @@ export function AdminUsersScreen() {
                 {/* Form for Ban / Unban / Delete */}
                 {(action === "ban" || action === "unban" || action === "delete") && (
                   <form
-                    className="auth-fields"
+                    className="admin-core-form"
                     onSubmit={(event) => void submitAction(event)}
-                    style={{ marginTop: "14px" }}
                   >
                     {action === "ban" && (
-                      <p className="status-note">
+                      <p className="admin-core-hint">
                         Hiện dùng Ban để khóa tài khoản; toàn bộ phiên đăng nhập của người dùng sẽ bị thu hồi ngay lập tức.
                       </p>
                     )}
                     <label className="field-wrap">
-                      Lý do {action === "ban" ? "khóa" : action === "unban" ? "mở khóa" : "xóa"}{" "}
-                      <span style={{ color: "var(--red)" }}>*</span>
+                      <span>
+                        Lý do {action === "ban" ? "khóa" : action === "unban" ? "mở khóa" : "xóa"}{" "}
+                        <span className="admin-core-required">*</span>
+                      </span>
                       <textarea
                         className="textarea-field"
                         required
@@ -1243,15 +1148,14 @@ export function AdminUsersScreen() {
                 {/* Form for Suspend Shop */}
                 {action === "suspendShop" && (
                   <form
-                    className="auth-fields"
+                    className="admin-core-form"
                     onSubmit={(event) => void submitAction(event)}
-                    style={{ marginTop: "14px" }}
                   >
-                    <div style={{ padding: "12px 16px", background: "#fef3c7", borderRadius: "16px", border: "1px solid #fde68a", fontSize: "13px", color: "#92400e" }}>
+                    <Notice as="div" tone="warning">
                       Đình chỉ Shop sẽ đóng quyền bán hàng (ShopStatus = Suspended), nhưng vẫn bảo toàn quyền mua sắm cá nhân của người dùng.
-                    </div>
+                    </Notice>
                     <label className="field-wrap">
-                      Lý do đình chỉ gian hàng <span style={{ color: "var(--red)" }}>*</span>
+                      <span>Lý do đình chỉ gian hàng <span className="admin-core-required">*</span></span>
                       <textarea
                         className="textarea-field"
                         required
@@ -1343,13 +1247,12 @@ export function AdminUsersScreen() {
                 {/* Form for Reactivate Shop */}
                 {action === "reactivateShop" && (
                   <form
-                    className="auth-fields"
+                    className="admin-core-form"
                     onSubmit={(event) => void submitAction(event)}
-                    style={{ marginTop: "14px" }}
                   >
-                    <div className="form-success" style={{ fontSize: "13px" }}>
+                    <Notice as="div" tone="info">
                       Mở lại gian hàng sẽ khôi phục trạng thái hoạt động của Shop (ShopStatus = Active) và thu hồi các án phạt hạn chế bán hàng.
-                    </div>
+                    </Notice>
                     <label className="field-wrap">
                       Lý do mở lại gian hàng (tùy chọn)
                       <textarea
@@ -1364,7 +1267,6 @@ export function AdminUsersScreen() {
                       <button
                         className="button button-primary"
                         disabled={busy}
-                        style={{ backgroundColor: "#16a34a", borderColor: "#16a34a" }}
                       >
                         {busy ? "Đang xử lý…" : "Xác nhận mở lại Shop"}
                       </button>
@@ -1383,13 +1285,12 @@ export function AdminUsersScreen() {
                 {/* Form for Edit Profile (PUT /api/v1/admin/users/{id}) */}
                 {action === "editProfile" && (
                   <form
-                    className="auth-fields"
+                    className="admin-core-form"
                     onSubmit={(event) => void submitAction(event)}
-                    style={{ marginTop: "14px" }}
                   >
                     <div className="form-grid">
                       <label className="field-wrap">
-                        Họ (First Name) <span style={{ color: "var(--red)" }}>*</span>
+                        <span>Họ (First Name) <span className="admin-core-required">*</span></span>
                         <input
                           className="field"
                           required
@@ -1400,7 +1301,7 @@ export function AdminUsersScreen() {
                         />
                       </label>
                       <label className="field-wrap">
-                        Tên (Last Name) <span style={{ color: "var(--red)" }}>*</span>
+                        <span>Tên (Last Name) <span className="admin-core-required">*</span></span>
                         <input
                           className="field"
                           required
@@ -1435,7 +1336,7 @@ export function AdminUsersScreen() {
                       </label>
                     </div>
                     <label className="field-wrap">
-                      Lý do cập nhật hồ sơ <span style={{ color: "var(--red)" }}>*</span>
+                      <span>Lý do cập nhật hồ sơ <span className="admin-core-required">*</span></span>
                       <input
                         className="field"
                         required
@@ -1475,36 +1376,37 @@ export function AdminUsersScreen() {
 
                   return (
                     <form
-                      className="auth-fields"
+                      className="admin-core-form"
                       onSubmit={(event) => void submitAction(event)}
-                      style={{ marginTop: "14px", display: "grid", gap: "14px" }}
                     >
                       {/* Chọn quỹ điểm */}
-                      <div>
-                        <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--muted)", display: "block", marginBottom: "6px" }}>
+                      <div className="admin-core-facts">
+                        <p className="admin-core-label">
                           Quỹ điểm áp dụng
-                        </span>
+                        </p>
                         {isEligibleSeller ? (
-                          <div style={{ display: "flex", gap: "6px" }}>
+                          <div className="admin-core-buttons">
                             <button
                               type="button"
-                              className={`button button-small ${repForm.targetRole === "Buyer" ? "button-primary" : "button-secondary"}`}
+                              className="button button-secondary button-small admin-core-toggle"
+                              aria-pressed={repForm.targetRole === "Buyer"}
                               onClick={() => setRepForm((prev) => ({ ...prev, targetRole: "Buyer" }))}
                             >
                               Người mua (Buyer)
                             </button>
                             <button
                               type="button"
-                              className={`button button-small ${repForm.targetRole === "Seller" ? "button-primary" : "button-secondary"}`}
+                              className="button button-secondary button-small admin-core-toggle"
+                              aria-pressed={repForm.targetRole === "Seller"}
                               onClick={() => setRepForm((prev) => ({ ...prev, targetRole: "Seller" }))}
                             >
                               Người bán (Seller)
                             </button>
                           </div>
                         ) : (
-                          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                          <div className="admin-core-buttons">
                             <Badge tone="slate">Buyer (Người mua)</Badge>
-                            <span style={{ fontSize: "12px", color: "var(--muted)" }}>
+                            <span className="admin-core-muted">
                               Tài khoản chưa kích hoạt vai trò Seller
                             </span>
                           </div>
@@ -1512,41 +1414,20 @@ export function AdminUsersScreen() {
                       </div>
 
                       {/* Khối xem trước biến động điểm (Score Preview) */}
-                      <div
-                        style={{
-                          padding: "12px 16px",
-                          borderRadius: "8px",
-                          backgroundColor: delta > 0 ? "#f0fdf4" : delta < 0 ? "#fef2f2" : "#f8fafc",
-                          border: `1px solid ${delta > 0 ? "#bbf7d0" : delta < 0 ? "#fecaca" : "#e2e8f0"}`,
-                          display: "grid",
-                          gridTemplateColumns: "repeat(auto-fit, minmax(90px, 1fr))",
-                          alignItems: "center",
-                          gap: "12px",
-                        }}
-                      >
+                      <div className={`admin-core-preview${delta > 0 ? " is-up" : delta < 0 ? " is-down" : ""}`}>
                         <div>
-                          <small style={{ color: "var(--muted)", display: "block", fontSize: "11px" }}>Điểm hiện tại</small>
-                          <strong style={{ fontSize: "17px", color: "var(--ink)" }}>{currentScore}</strong>
+                          <small>Điểm hiện tại</small>
+                          <strong>{currentScore}</strong>
                         </div>
-                        <div style={{ textAlign: "center", padding: "0 8px" }}>
-                          <small style={{ color: "var(--muted)", display: "block", fontSize: "11px" }}>Biến động</small>
-                          <strong
-                            style={{
-                              fontSize: "17px",
-                              color: delta > 0 ? "#16a34a" : delta < 0 ? "#dc2626" : "var(--muted)",
-                            }}
-                          >
+                        <div>
+                          <small>Biến động</small>
+                          <strong className={delta > 0 ? "admin-core-up" : delta < 0 ? "admin-core-down" : "admin-core-muted"}>
                             {delta > 0 ? `+${delta}` : delta}
                           </strong>
                         </div>
-                        <div style={{ textAlign: "right" }}>
-                          <small style={{ color: "var(--muted)", display: "block", fontSize: "11px" }}>Điểm sau điều chỉnh</small>
-                          <strong
-                            style={{
-                              fontSize: "17px",
-                              color: delta > 0 ? "#16a34a" : delta < 0 ? "#dc2626" : "var(--ink)",
-                            }}
-                          >
+                        <div>
+                          <small>Điểm sau điều chỉnh</small>
+                          <strong className={delta > 0 ? "admin-core-up" : delta < 0 ? "admin-core-down" : undefined}>
                             {projectedScore}
                           </strong>
                         </div>
@@ -1554,25 +1435,16 @@ export function AdminUsersScreen() {
 
                       {/* Chọn nhanh & Nhập điểm */}
                       <div className="field-wrap">
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
-                          <span style={{ fontSize: "12px", fontWeight: 600 }}>
-                            Số điểm điều chỉnh (-50 đến +50, khác 0) <span style={{ color: "var(--red)" }}>*</span>
-                          </span>
-                        </div>
-                        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "8px" }}>
+                        <span>
+                          Số điểm điều chỉnh (-50 đến +50, khác 0) <span className="admin-core-required">*</span>
+                        </span>
+                        <div className="admin-core-buttons">
                           {[5, 10, 20].map((num) => (
                             <button
                               key={num}
                               type="button"
-                              className="button button-small"
-                              style={{
-                                backgroundColor: repForm.scoreDelta === String(num) ? "#16a34a" : "#f0fdf4",
-                                borderColor: "#bbf7d0",
-                                color: repForm.scoreDelta === String(num) ? "#fff" : "#166534",
-                                minHeight: "28px",
-                                padding: "0 10px",
-                                fontSize: "12px",
-                              }}
+                              className="button button-secondary button-small admin-core-delta is-up"
+                              aria-pressed={repForm.scoreDelta === String(num)}
                               onClick={() => setRepForm((prev) => ({ ...prev, scoreDelta: String(num) }))}
                             >
                               +{num}
@@ -1582,15 +1454,8 @@ export function AdminUsersScreen() {
                             <button
                               key={num}
                               type="button"
-                              className="button button-small"
-                              style={{
-                                backgroundColor: repForm.scoreDelta === String(num) ? "#dc2626" : "#fef2f2",
-                                borderColor: "#fecaca",
-                                color: repForm.scoreDelta === String(num) ? "#fff" : "#991b1b",
-                                minHeight: "28px",
-                                padding: "0 10px",
-                                fontSize: "12px",
-                              }}
+                              className="button button-secondary button-small admin-core-delta is-down"
+                              aria-pressed={repForm.scoreDelta === String(num)}
                               onClick={() => setRepForm((prev) => ({ ...prev, scoreDelta: String(num) }))}
                             >
                               {num}
@@ -1614,14 +1479,14 @@ export function AdminUsersScreen() {
 
                       {/* Lý do điều chỉnh */}
                       <label className="field-wrap">
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
-                          <span style={{ fontSize: "12px", fontWeight: 600 }}>
-                            Lý do điều chỉnh <span style={{ color: "var(--red)" }}>*</span>
+                        <span className="admin-core-label-row">
+                          <span>
+                            Lý do điều chỉnh <span className="admin-core-required">*</span>
                           </span>
-                          <small style={{ color: repForm.reason.trim().length < 10 ? "var(--red)" : "var(--muted)", fontSize: "11px" }}>
+                          <small className={`admin-core-count${repForm.reason.trim().length < 10 ? " is-short" : ""}`}>
                             {repForm.reason.length}/500 ký tự (tối thiểu 10)
                           </small>
-                        </div>
+                        </span>
                         <textarea
                           className="textarea-field"
                           required
@@ -1660,84 +1525,57 @@ export function AdminUsersScreen() {
                   </div>
                 )}
 
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "flex-end",
-                    borderTop: "1px solid var(--line)",
-                    paddingTop: "16px",
-                    marginTop: "16px",
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    onClick={close}
-                    disabled={busy}
-                  >
-                    Đóng
-                  </button>
-                </div>
               </>
             )}
-          </section>
-        </div>
+        </Modal>
       )}
 
       {/* Modal 2: Create Internal / System User (POST /api/v1/admin/users) */}
       {createOpen && (
-        <div
-          className="admin-modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !busy) setCreateOpen(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !busy) setCreateOpen(false);
-          }}
+        <Modal
+          open
+          size="md"
+          panelClassName="admin-core-dialog"
+          title="Khởi tạo tài khoản mới"
+          busy={busy}
+          onClose={() => setCreateOpen(false)}
+          footer={<>
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={busy}
+              onClick={() => setCreateOpen(false)}
+            >
+              Hủy
+            </button>
+            <button type="submit" form="admin-create-user" className="button button-primary" disabled={busy}>
+              {busy ? "Đang khởi tạo…" : "Tạo tài khoản"}
+            </button>
+          </>}
         >
-          <section
-            className="admin-modal-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="create-user-modal-title"
-          >
-            <div className="admin-modal-heading">
-              <div>
-                <h2 id="create-user-modal-title">Khởi tạo tài khoản mới</h2>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--muted)" }}>
-                  Khởi tạo tài khoản quản trị hoặc nhân viên mới trong hệ thống.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="admin-modal-close-btn"
-                onClick={() => setCreateOpen(false)}
-                disabled={busy}
-                aria-label="Đóng popup"
-              >
-                ✕
-              </button>
-            </div>
+            <p className="admin-core-meta">
+              Khởi tạo tài khoản quản trị hoặc nhân viên mới trong hệ thống.
+            </p>
 
             {error && (
-              <div role="alert" className="notice">
+              <Notice as="div" tone="danger" role="alert" className="admin-core-error">
                 <p>{error.message}</p>
                 {error.traceId && (
                   <button
                     type="button"
-                    className="button button-secondary button-small"
+                    className="button button-secondary button-small admin-core-trace"
                     onClick={() => void copyTraceId(error.traceId!)}
                   >
                     {copiedTrace ? "Đã sao chép Trace ID" : `Copy Trace ID: ${error.traceId}`}
                   </button>
                 )}
-              </div>
+              </Notice>
             )}
 
-            <form className="auth-fields" onSubmit={(e) => void submitCreateUser(e)}>
+            <form id="admin-create-user" className="admin-core-form" onSubmit={(e) => void submitCreateUser(e)}>
               <div className="form-grid">
                 <EmailInput
-                  label={<>Email đăng nhập <span style={{ color: "var(--red)" }}>*</span></>}
+                  label={<>Email đăng nhập <span className="admin-core-required">*</span></>}
                   required
                   placeholder="staff.new@nexus.local"
                   value={createForm.email}
@@ -1745,7 +1583,7 @@ export function AdminUsersScreen() {
                 />
 
                 <label className="field-wrap">
-                  Mật khẩu khởi tạo (8 – 72 ký tự) <span style={{ color: "var(--red)" }}>*</span>
+                  <span>Mật khẩu khởi tạo (8 – 72 ký tự) <span className="admin-core-required">*</span></span>
                   <input
                     className="field"
                     type="password"
@@ -1761,7 +1599,7 @@ export function AdminUsersScreen() {
                 </label>
 
                 <label className="field-wrap">
-                  Họ (First Name) <span style={{ color: "var(--red)" }}>*</span>
+                  <span>Họ (First Name) <span className="admin-core-required">*</span></span>
                   <input
                     className="field"
                     required
@@ -1773,7 +1611,7 @@ export function AdminUsersScreen() {
                 </label>
 
                 <label className="field-wrap">
-                  Tên (Last Name) <span style={{ color: "var(--red)" }}>*</span>
+                  <span>Tên (Last Name) <span className="admin-core-required">*</span></span>
                   <input
                     className="field"
                     required
@@ -1810,7 +1648,7 @@ export function AdminUsersScreen() {
               </div>
 
               <label className="field-wrap">
-                Vai trò chính (1-User 1-Primary-Role) <span style={{ color: "var(--red)" }}>*</span>
+                <span>Vai trò chính (1-User 1-Primary-Role) <span className="admin-core-required">*</span></span>
                 <select
                   className="select-field"
                   value={createForm.roleCode}
@@ -1822,38 +1660,16 @@ export function AdminUsersScreen() {
                   <option value="Admin">Admin (Quản trị viên hệ thống)</option>
                   <option value="Buyer">Buyer (Người mua / Khách hàng)</option>
                 </select>
-                <small style={{ color: "var(--muted)" }}>
+                <small className="admin-core-hint">
                   Lưu ý: Vai trò Seller không được phép tạo trực tiếp bởi Admin (CANNOT_CREATE_SELLER) mà bắt buộc qua quy trình duyệt hồ sơ KYC.
                 </small>
               </label>
 
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: "10px",
-                  borderTop: "1px solid var(--line)",
-                  paddingTop: "16px",
-                }}
-              >
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  disabled={busy}
-                  onClick={() => setCreateOpen(false)}
-                >
-                  Hủy
-                </button>
-                <button type="submit" className="button button-primary" disabled={busy}>
-                  {busy ? "Đang khởi tạo…" : "Tạo tài khoản"}
-                </button>
-              </div>
             </form>
-          </section>
-        </div>
+        </Modal>
       )}
         </>
       )}
-    </>
+    </div>
   );
 }
