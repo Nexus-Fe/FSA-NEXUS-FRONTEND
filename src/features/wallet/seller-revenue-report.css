@@ -11,7 +11,7 @@
 .seller-revenue-flow-zero { color:var(--muted); background:var(--surface); border-color:var(--line); }
 .seller-revenue-table .seller-revenue-flow { font-size:13px; }
 .seller-revenue-outcomes { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
-.seller-revenue-outcomes { padding:12px 16px; border:1px solid var(--line); border-radius:16px; background:var(--surface,rgba(255,255,255,.75)); }
+.seller-revenue-outcomes { padding:12px 16px; border:1px solid var(--line); border-radius:var(--radius-surface); background:var(--surface); }
 .seller-revenue-outcomes small { color:var(--muted); }
 .seller-revenue-table td:nth-child(n+4),.seller-revenue-table th:nth-child(n+4) { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
 @media(max-width:580px) { .seller-revenue-metrics { grid-template-columns:1fr; } .seller-revenue-heading { align-items:start; } }

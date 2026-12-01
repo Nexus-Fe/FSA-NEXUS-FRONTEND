@@ -14,6 +14,9 @@ import {
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { ThumbnailBox } from "@/components/ui/BackendImage";
 import { Icon } from "@/components/ui/Icon";
+import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
+import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { resolveImageUrl } from "@/lib/presentation";
 import { ApiError } from "@/lib/api/client";
@@ -24,6 +27,7 @@ import {
   type ModerateProductPayload,
 } from "@/features/staff/services/product-moderation.service";
 import { describeError, formatError } from "@/lib/errors/error-messages";
+import "@/features/auction/auction-portal.css";
 
 const statuses = [
   { value: "", label: "Tất cả trạng thái" },
@@ -168,13 +172,9 @@ export function AdminAuctionProductsScreen() {
       />
 
       {/* Filter bar */}
-      <Card className="card-pad" style={{ marginBottom: 16 }}>
-        <form
-          onSubmit={handleSearch}
-          className="ops-filters"
-          style={{ alignItems: "end", margin: 0 }}
-        >
-          <label className="field-wrap" style={{ margin: 0, flex: 1, minWidth: 240 }}>
+      <Card className="card-pad ap-filter-card">
+        <form onSubmit={handleSearch} className="ops-filters ap-search">
+          <label className="field-wrap">
             <span>Tìm kiếm sản phẩm đấu giá</span>
             <input
               className="field"
@@ -184,7 +184,7 @@ export function AdminAuctionProductsScreen() {
             />
           </label>
 
-          <label className="field-wrap" style={{ margin: 0, minWidth: 200 }}>
+          <label className="field-wrap">
             <span>Lọc theo trạng thái</span>
             <select
               className="select-field"
@@ -202,7 +202,7 @@ export function AdminAuctionProductsScreen() {
             </select>
           </label>
 
-          <div style={{ display: "flex", gap: "8px" }}>
+          <div className="ap-search-actions">
             <button type="submit" className="button button-primary">
               Tìm kiếm
             </button>
@@ -223,27 +223,23 @@ export function AdminAuctionProductsScreen() {
       </Card>
 
       {/* Main Table */}
-      <Card>
-        {resource.error && (
-          <p role="alert" className="notice">
-            {resource.error.message}
-          </p>
-        )}
+      {resource.error && <ErrorState cause={resource.error} operation="read" onRetry={resource.reload} />}
+      <Card className="ap-table-card">
 
         {resource.loading && !resource.data ? (
           <TableSkeleton rows={5} cols={7} label="Đang tải danh sách sản phẩm đấu giá…" />
         ) : products.length > 0 ? (
           <div className="table-scroll">
-            <table className="data-table" style={{ width: "100%", tableLayout: "fixed" }}>
+            <table className="data-table ap-products-table">
               <thead>
                 <tr>
-                  <th style={{ width: 68 }}>Ảnh</th>
-                  <th style={{ width: "32%" }}>Tên sản phẩm</th>
-                  <th style={{ width: "16%" }}>Danh mục</th>
-                  <th style={{ width: "20%" }}>Gian hàng / Seller</th>
+                  <th style={{ width: 80 }}>Ảnh</th>
+                  <th style={{ width: "24%" }}>Tên sản phẩm</th>
+                  <th style={{ width: "14%" }}>Danh mục</th>
+                  <th style={{ width: "18%" }}>Gian hàng / Seller</th>
                   <th style={{ width: "16%" }}>Trạng thái</th>
                   <th style={{ width: "16%" }}>Ngày tạo (Mới nhất)</th>
-                  <th style={{ width: 100, textAlign: "right" }}>Thao tác</th>
+                  <th className="ap-right" style={{ width: 120 }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -254,46 +250,46 @@ export function AdminAuctionProductsScreen() {
                     onClick={() => openModerate(p)}
                     title="Nhấn để xem chi tiết & kiểm duyệt sản phẩm đấu giá"
                   >
-                    <td style={{ padding: "12px 8px" }}>
+                    <td>
                       <ThumbnailBox
                         src={resolveImageUrl(p.primaryImageUrl ?? null)}
                         alt={p.name}
                         size={48}
                       />
                     </td>
-                    <td style={{ padding: "12px 10px", wordBreak: "break-word", overflowWrap: "anywhere", lineHeight: 1.45 }}>
-                      <strong style={{ display: "block" }}>
-                        <TruncatedText text={p.name} label="Tên sản phẩm" maxWidth={260} />
+                    <td>
+                      <strong>
+                        <TruncatedText text={p.name} label="Tên sản phẩm" block />
                       </strong>
-                      {p.brand && <div style={{ fontSize: 12, color: "var(--muted)" }}>{p.brand}</div>}
+                      {p.brand && <div className="ap-sub">{p.brand}</div>}
                     </td>
-                    <td style={{ padding: "12px 10px" }}>
-                      <TruncatedText text={p.categoryName || "—"} label="Danh mục" maxWidth={180} />
+                    <td>
+                      <TruncatedText text={p.categoryName || "—"} label="Danh mục" block />
                     </td>
-                    <td style={{ padding: "12px 10px" }} onClick={(e) => e.stopPropagation()}>
+                    <td onClick={(e) => e.stopPropagation()}>
                       <Link
                         href={`/admin/sellers/${p.sellerId}`}
-                        style={{ color: "var(--primary)", fontWeight: 500, fontSize: 13, display: "inline-flex", alignItems: "center", gap: 4 }}
+                        className="ap-seller-link"
                         title="Bấm để xem hồ sơ gian hàng người bán"
                       >
                         <Icon name="store" size={13} />
-                        <code className="mono" style={{ fontSize: 12 }}>{p.sellerId.slice(0, 8)}…</code>
+                        <code className="mono">{p.sellerId.slice(0, 8)}…</code>
                       </Link>
                     </td>
-                    <td style={{ padding: "12px 10px" }}>
+                    <td>
                       <Badge tone={statusTone(p.status, p.statusReason)}>
                         {statusLabel(p.status, p.statusReason)}
                       </Badge>
                       {p.statusReason && (
-                        <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2, wordBreak: "break-word" }}>
+                        <div className="ap-sub">
                           {p.statusReason}
                         </div>
                       )}
                     </td>
-                    <td style={{ padding: "12px 10px" }} className="tabular-nums">
+                    <td className="tabular-nums">
                       {formatDate(p.createdAt)}
                     </td>
-                    <td style={{ padding: "12px 10px", textAlign: "right" }} onClick={(e) => e.stopPropagation()}>
+                    <td className="ap-right" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
                         className="button button-secondary button-small"
@@ -334,196 +330,172 @@ export function AdminAuctionProductsScreen() {
 
       {/* Detail / Moderate Modal */}
       {selectedProduct && (
-        <div
-          className="admin-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="product-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !busy) setSelectedProduct(null);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !busy) setSelectedProduct(null);
-          }}
+        <Modal
+          open
+          title="Chi tiết sản phẩm đấu giá"
+          busy={busy}
+          onClose={() => setSelectedProduct(null)}
+          footer={<>
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={busy}
+              onClick={() => setSelectedProduct(null)}
+            >
+              Đóng
+            </button>
+            <button
+              type="submit"
+              form="admin-auction-moderate-form"
+              className={`button ${action === "REJECT" || action === "SUSPEND" ? "button-danger" : "button-primary"}`}
+              disabled={busy}
+            >
+              {busy ? "Đang xử lý…" : `Xác nhận: ${action === "APPROVE" ? "Duyệt" : action === "REJECT" ? "Từ chối" : action === "SUSPEND" ? "Đình chỉ" : "Mở khóa"}`}
+            </button>
+          </>}
         >
-          <section className="admin-modal" style={{ maxWidth: "680px", maxHeight: "90vh", overflowY: "auto" }}>
-            <div className="admin-modal-heading">
-              <div>
-                <h2 id="product-modal-title">Chi tiết sản phẩm đấu giá</h2>
-                <p className="admin-modal-desc">
-                  Mã sản phẩm: <code className="mono">{selectedProduct.productId}</code>
-                </p>
+          <p className="ap-dialog-code">
+            Mã sản phẩm: <code className="mono">{selectedProduct.productId}</code>
+          </p>
+
+          <div>
+            {selectedProduct.primaryImageUrl && (
+              <div className="ap-dialog-image">
+                <ThumbnailBox
+                  src={resolveImageUrl(selectedProduct.primaryImageUrl)}
+                  alt={selectedProduct.name}
+                  size={160}
+                />
               </div>
-              <button
-                type="button"
-                className="admin-modal-close-btn"
-                aria-label="Đóng"
-                onClick={() => setSelectedProduct(null)}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div style={{ marginBottom: 16 }}>
-              {selectedProduct.primaryImageUrl && (
-                <div style={{ marginBottom: 14, display: "flex", justifyContent: "center" }}>
-                  <ThumbnailBox
-                    src={resolveImageUrl(selectedProduct.primaryImageUrl)}
-                    alt={selectedProduct.name}
-                    size={160}
-                  />
-                </div>
-              )}
-
-              <div className="auth-fields">
-                <div className="info-row">
-                  <span>Tên sản phẩm</span>
-                  <strong>{selectedProduct.name}</strong>
-                </div>
-
-                <div className="info-row">
-                  <span>Gian hàng sở hữu</span>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <code className="mono" style={{ fontSize: 13, background: "var(--surface-muted, #f3f4f6)", padding: "2px 6px", borderRadius: 4 }}>
-                      {selectedProduct.sellerId}
-                    </code>
-                    <Link
-                      href={`/admin/sellers/${selectedProduct.sellerId}`}
-                      className="button button-secondary button-small"
-                      target="_blank"
-                      style={{ padding: "2px 8px", fontSize: 12, textDecoration: "none" }}
-                    >
-                      <Icon name="store" size={13} /> Xem gian hàng
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="info-row">
-                  <span>Danh mục</span>
-                  <strong>{selectedProduct.categoryName || "—"}</strong>
-                </div>
-
-                {selectedProduct.brand && (
-                  <div className="info-row">
-                    <span>Thương hiệu</span>
-                    <strong>{selectedProduct.brand}</strong>
-                  </div>
-                )}
-
-                <div className="info-row">
-                  <span>Ngày đăng tải</span>
-                  <span className="tabular-nums">{formatDate(selectedProduct.createdAt)}</span>
-                </div>
-
-                <div className="info-row">
-                  <span>Trạng thái</span>
-                  <Badge tone={statusTone(selectedProduct.status, selectedProduct.statusReason)}>
-                    {statusLabel(selectedProduct.status, selectedProduct.statusReason)}
-                  </Badge>
-                </div>
-
-                {selectedProduct.statusReason && (
-                  <div className="info-row">
-                    <span>Lý do trạng thái</span>
-                    <span style={{ color: "var(--muted)" }}>{selectedProduct.statusReason}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {error && (
-              <p role="alert" className="notice" style={{ marginBottom: 16 }}>
-                {error.message}
-                {error.traceId && <small> (Trace: {error.traceId})</small>}
-              </p>
             )}
-            {success && <p role="status" className="form-success" style={{ marginBottom: 16 }}>{success}</p>}
 
-            {/* Quyết định kiểm duyệt của Admin */}
-            <form onSubmit={handleModerateSubmit} style={{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
-              <h3 style={{ fontSize: 16, margin: "0 0 12px" }}>Thao tác kiểm duyệt</h3>
+            <div className="auth-fields">
+              <div className="info-row">
+                <span>Tên sản phẩm</span>
+                <strong>{selectedProduct.name}</strong>
+              </div>
 
-              <div className="field-wrap">
-                <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginBottom: 12 }}>
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
-                    <input
-                      type="radio"
-                      name="adminModAction"
-                      checked={action === "APPROVE"}
-                      onChange={() => setAction("APPROVE")}
-                      disabled={busy}
-                    />
-                    <span>Phê duyệt (Cho phép mở phiên)</span>
-                  </label>
-
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
-                    <input
-                      type="radio"
-                      name="adminModAction"
-                      checked={action === "REJECT"}
-                      onChange={() => setAction("REJECT")}
-                      disabled={busy}
-                    />
-                    <span>Từ chối</span>
-                  </label>
-
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
-                    <input
-                      type="radio"
-                      name="adminModAction"
-                      checked={action === "SUSPEND"}
-                      onChange={() => setAction("SUSPEND")}
-                      disabled={busy}
-                    />
-                    <span>Đình chỉ / Khóa sản phẩm</span>
-                  </label>
-
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
-                    <input
-                      type="radio"
-                      name="adminModAction"
-                      checked={action === "UNLOCK"}
-                      onChange={() => setAction("UNLOCK")}
-                      disabled={busy}
-                    />
-                    <span>Mở khóa</span>
-                  </label>
+              <div className="info-row">
+                <span>Gian hàng sở hữu</span>
+                <div className="ap-seller-id">
+                  <code className="mono">
+                    {selectedProduct.sellerId}
+                  </code>
+                  <Link
+                    href={`/admin/sellers/${selectedProduct.sellerId}`}
+                    className="button button-secondary button-small"
+                    target="_blank"
+                  >
+                    <Icon name="store" size={13} /> Xem gian hàng
+                  </Link>
                 </div>
               </div>
 
-              {(action === "REJECT" || action === "SUSPEND") && (
-                <label className="field-wrap" style={{ marginBottom: 14 }}>
-                  <span>Lý do {action === "REJECT" ? "từ chối" : "đình chỉ"} (Bắt buộc)</span>
-                  <input
-                    className="field"
-                    required
-                    placeholder="Nhập lý do gửi đến người bán..."
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                  />
-                </label>
+              <div className="info-row">
+                <span>Danh mục</span>
+                <strong>{selectedProduct.categoryName || "—"}</strong>
+              </div>
+
+              {selectedProduct.brand && (
+                <div className="info-row">
+                  <span>Thương hiệu</span>
+                  <strong>{selectedProduct.brand}</strong>
+                </div>
               )}
 
-              <div className="action-row" style={{ marginTop: 16 }}>
-                <button
-                  type="submit"
-                  className={`button ${action === "REJECT" || action === "SUSPEND" ? "button-danger" : "button-primary"}`}
-                  disabled={busy}
-                >
-                  {busy ? "Đang xử lý…" : `Xác nhận: ${action === "APPROVE" ? "Duyệt" : action === "REJECT" ? "Từ chối" : action === "SUSPEND" ? "Đình chỉ" : "Mở khóa"}`}
-                </button>
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  disabled={busy}
-                  onClick={() => setSelectedProduct(null)}
-                >
-                  Đóng
-                </button>
+              <div className="info-row">
+                <span>Ngày đăng tải</span>
+                <span className="tabular-nums">{formatDate(selectedProduct.createdAt)}</span>
               </div>
-            </form>
-          </section>
-        </div>
+
+              <div className="info-row">
+                <span>Trạng thái</span>
+                <Badge tone={statusTone(selectedProduct.status, selectedProduct.statusReason)}>
+                  {statusLabel(selectedProduct.status, selectedProduct.statusReason)}
+                </Badge>
+              </div>
+
+              {selectedProduct.statusReason && (
+                <div className="info-row">
+                  <span>Lý do trạng thái</span>
+                  <span>{selectedProduct.statusReason}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {error && (
+            <Notice tone="danger" role="alert">
+              {error.message}
+              {error.traceId && <small> (Trace: {error.traceId})</small>}
+            </Notice>
+          )}
+          {success && <Notice tone="success" role="status">{success}</Notice>}
+
+          {/* Quyết định kiểm duyệt của Admin */}
+          <form id="admin-auction-moderate-form" onSubmit={handleModerateSubmit} className="ap-moderate">
+            <h3 className="ap-subtitle">Thao tác kiểm duyệt</h3>
+
+            <div className="ap-radio-group">
+              <label>
+                <input
+                  type="radio"
+                  name="adminModAction"
+                  checked={action === "APPROVE"}
+                  onChange={() => setAction("APPROVE")}
+                  disabled={busy}
+                />
+                <span>Phê duyệt (Cho phép mở phiên)</span>
+              </label>
+
+              <label>
+                <input
+                  type="radio"
+                  name="adminModAction"
+                  checked={action === "REJECT"}
+                  onChange={() => setAction("REJECT")}
+                  disabled={busy}
+                />
+                <span>Từ chối</span>
+              </label>
+
+              <label>
+                <input
+                  type="radio"
+                  name="adminModAction"
+                  checked={action === "SUSPEND"}
+                  onChange={() => setAction("SUSPEND")}
+                  disabled={busy}
+                />
+                <span>Đình chỉ / Khóa sản phẩm</span>
+              </label>
+
+              <label>
+                <input
+                  type="radio"
+                  name="adminModAction"
+                  checked={action === "UNLOCK"}
+                  onChange={() => setAction("UNLOCK")}
+                  disabled={busy}
+                />
+                <span>Mở khóa</span>
+              </label>
+            </div>
+
+            {(action === "REJECT" || action === "SUSPEND") && (
+              <label className="field-wrap">
+                <span>Lý do {action === "REJECT" ? "từ chối" : "đình chỉ"} (Bắt buộc)</span>
+                <input
+                  className="field"
+                  required
+                  placeholder="Nhập lý do gửi đến người bán..."
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </label>
+            )}
+          </form>
+        </Modal>
       )}
     </>
   );

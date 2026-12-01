@@ -1,0 +1,18 @@
+/* Voucher screens. Colours and radii come from theme.css. */
+.voucher-page .voucher-filters { margin-top: 0; }
+.voucher-form > .voucher-form-grid { margin: 0; }
+.voucher-form > .voucher-dialog-actions { padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* Local draft screen */
+.coupon-search { flex: 1; max-width: 360px; }
+.coupon-draft-table small { display: block; color: var(--muted); }
+.coupon-draft-table th:last-child, .coupon-draft-table td:last-child { text-align: right; white-space: nowrap; }
+.coupon-draft-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.coupon-dialog-hint { margin: 0; color: var(--muted); font-size: 13px; }
+.coupon-required { color: var(--danger); }
+
+/* Sample codes at checkout: the chosen one is ink, crimson stays for actions. */
+:root[data-design="nexus"] .checkout-voucher-heading span { color: var(--muted); }
+:root[data-design="nexus"] .checkout-voucher-chip { border-color: var(--control-border); color: var(--ink); }
+:root[data-design="nexus"] .checkout-voucher-chip.is-selected { border-color: var(--ink); background: var(--ink); color: var(--surface); box-shadow: none; }
+:root[data-design="nexus"] .checkout-voucher-estimate strong { color: var(--ink); }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/auth/SessionProvider";
 import { AdminPagination, Card, PageHeading, TruncatedText } from "@/components/ui/Primitives";
@@ -10,6 +11,10 @@ import { notificationService, notificationsChangedEvent, notifyNotificationsChan
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
+import "./NotificationsScreen.css";
+
+const READ_FILTERS = [{ value: "all", label: "Tất cả" }, { value: "unread", label: "Chưa đọc" }] as const;
 
 export function NotificationsScreen() {
   const { user } = useSession();
@@ -61,14 +66,18 @@ export function NotificationsScreen() {
 
   const hasUnread = resource.data?.items.some((item) => !item.isRead) ?? false;
 
+  const showFilter = (value: string) => { setUnreadOnly(value === "unread"); setPage(1); };
+
   return <>
     <PageHeading title="Thông báo" description="Cập nhật về tài khoản, gian hàng và đơn hàng của bạn." />
     <div className="notification-toolbar">
-      <label htmlFor="notification-filter">Hiển thị</label>
-      <select id="notification-filter" className="select-field" value={unreadOnly ? "unread" : "all"}
-        onChange={(event) => { setUnreadOnly(event.target.value === "unread"); setPage(1); }}>
-        <option value="all">Tất cả</option><option value="unread">Chưa đọc</option>
-      </select>
+      {viewer === "buyer" ? <FluidChoiceBar mode="filter" ariaLabel="Hiển thị" options={READ_FILTERS} value={unreadOnly ? "unread" : "all"} onChange={showFilter} /> : <>
+        <label htmlFor="notification-filter">Hiển thị</label>
+        <select id="notification-filter" className="select-field" value={unreadOnly ? "unread" : "all"}
+          onChange={(event) => showFilter(event.target.value)}>
+          {READ_FILTERS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+      </>}
       {hasUnread && (
         <button
           type="button"
@@ -80,7 +89,7 @@ export function NotificationsScreen() {
         </button>
       )}
     </div>
-    {actionError && <p className="notice" role="alert">{actionError}</p>}
+    {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
     {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
     <Card className="card-pad">
       {resource.data?.items.length ? <ul className="notification-list">

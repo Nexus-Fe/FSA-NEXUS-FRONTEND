@@ -1,0 +1,81 @@
+/* Seller product and review screens. Colours, radii and type come from theme.css. */
+
+/* Auction product detail ------------------------------------------------ */
+.seller-ap-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+:root[data-design="nexus"] .seller-ap-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin: 0; }
+.seller-ap-banner > div { flex: 1 1 320px; min-width: 0; }
+.seller-ap-banner h3 { margin: 0 0 4px; font-size: 16px; }
+.seller-ap-banner p { margin: 0; font-size: 14px; }
+:root[data-design="nexus"] .seller-ap-banner > .button { align-self: center; max-width: 100%; height: auto; white-space: normal; text-align: center; }
+.seller-ap-split { align-items: flex-start; }
+.seller-ap-split h2 { margin: 0 0 16px; font-size: 18px; }
+.seller-ap-section { margin-top: 20px; }
+.seller-ap-section h3 { margin: 0 0 8px; font-size: 15px; }
+.seller-ap-description { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-surface); background: var(--canvas); color: var(--ink); font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.seller-ap-sku { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+.seller-ap-code { padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--canvas); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.seller-ap-specs td { font-size: 13px; }
+.seller-ap-specs td:first-child { width: 35%; font-weight: 600; }
+.seller-ap-specs.data-table { min-width: 0 !important; }
+.seller-ap-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.seller-ap-photo { position: relative; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-surface); background: var(--canvas); }
+.seller-ap-photo img { width: 100%; height: 100%; object-fit: cover; }
+.seller-ap-photo span { position: absolute; bottom: 4px; left: 4px; padding: 2px 6px; border-radius: var(--radius-control); background: var(--ink); color: var(--surface); font-size: 12px; }
+.seller-ap-muted { color: var(--muted); }
+
+/* Auction product list -------------------------------------------------- */
+:root[data-design="nexus"] .seller-ap-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.seller-ap-search { position: relative; display: flex; flex: 1; align-items: center; min-width: 220px; }
+.seller-ap-search .field { width: 100%; }
+.seller-ap-search .field.has-clear { padding-right: 40px; }
+:root[data-design="nexus"] .seller-ap-clear { position: absolute; right: 6px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); font-size: 14px; cursor: pointer; }
+:root[data-design="nexus"] .seller-ap-clear:hover { background: var(--mist); color: var(--ink); }
+.seller-ap-status { min-width: 180px; }
+.seller-ap-status .select-field { width: 100%; }
+.seller-products-list > :is(.notice, .state-loading) { margin: 16px 20px; }
+@media (max-width: 600px) { .section-heading:has(+ .seller-products-list) { flex-wrap: wrap; } }
+.seller-ap-thumb { display: grid; place-items: center; width: 44px; height: 44px; object-fit: cover; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--canvas); color: var(--muted); }
+.seller-ap-name { color: var(--info); font-weight: 600; text-underline-offset: 3px; }
+.seller-ap-name:hover { text-decoration: underline; }
+.seller-ap-image-column { width: 64px; }
+.seller-ap-row-actions.action-row { justify-content: center; flex-wrap: nowrap; gap: 6px; margin: 0; }
+.seller-ap-pagination { padding: 16px 20px; }
+.seller-ap-empty { display: grid; justify-items: center; gap: 16px; padding: 32px 16px; text-align: center; }
+
+/* Regular product detail ------------------------------------------------ */
+.seller-product-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px; color: var(--muted); font-size: 13px; }
+.seller-product-summary .seller-product-code { margin: 0; color: var(--muted); font-size: 12px; }
+.seller-product-summary .notice { margin: 6px 0; }
+.seller-product-summary .action-row { margin: 0; }
+.seller-spec-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.seller-spec-heading h3 { margin: 0; font-size: 13px; }
+.seller-product-workspace .seller-spec-empty { margin-top: 0; }
+.seller-product-form > h3 { margin: 0; font-size: 15px; }
+.seller-product-variant-table .seller-product-name-cell .field { min-width: 140px; }
+.seller-product-pending { color: var(--muted); font-size: 12px; }
+
+/* Received reviews ------------------------------------------------------ */
+.seller-review-list { display: grid; gap: 10px; }
+.seller-review { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-surface); }
+.seller-review > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.seller-review-author { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.seller-review-date { color: var(--muted); font-size: 12px; }
+.seller-review > p { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+
+/* Variant table: room for the three stock figures (the widths cover all eight columns). */
+.seller-product-workspace .seller-product-variant-table th:nth-child(1) { width: 13%; }
+.seller-product-workspace .seller-product-variant-table th:nth-child(2) { width: 13%; }
+.seller-product-workspace .seller-product-variant-table th:nth-child(3) { width: 14%; }
+.seller-product-workspace .seller-product-variant-table th:nth-child(4) { width: 11%; }
+.seller-product-workspace .seller-product-variant-table th:nth-child(5) { width: 11%; }
+.seller-product-workspace .seller-product-variant-table th:nth-child(6) { width: 20%; }
+.seller-product-workspace .seller-product-variant-table th:nth-child(7) { width: 10%; }
+.seller-product-workspace .seller-product-variant-table th:nth-child(8) { width: 8%; min-width: 96px; }
+.seller-product-workspace .seller-product-stock-values small { white-space: nowrap; }
+.seller-products-list .seller-ap-code { white-space: nowrap; }
+
+/* Withdrawal requests: the sort list keeps its own width and the wide table scrolls instead of squeezing. */
+.seller-withdrawal-tools > .select-box-trigger { width: auto; min-width: 220px; }
+.seller-withdrawal-table { min-width: 1040px; }
+.seller-withdrawal-table :is(td, th):nth-child(-n+3) { white-space: nowrap; }
+.seller-withdrawal-table td:nth-child(6) { min-width: 200px; }

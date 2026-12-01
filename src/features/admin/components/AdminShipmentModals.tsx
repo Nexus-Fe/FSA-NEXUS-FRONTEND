@@ -6,6 +6,7 @@ import { CopyableId } from "@/components/ui/CopyableId";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
 import { Badge, NoData, TruncatedText } from "@/components/ui/Primitives";
 import { ROUTES } from "@/constants/routes";
 import type { PublicSellerSummary } from "@/features/catalog/services/catalog.service";
@@ -121,7 +122,7 @@ export function SellerDetailModal({
       open={open}
       title={`Người giao (Seller): ${shopName}`}
       onClose={onClose}
-      panelClassName="admin-shipment-modal"
+      size="lg"
       footer={
         <div className="admin-shipment-modal-footer">
           {sellerId && (
@@ -133,7 +134,7 @@ export function SellerDetailModal({
               Xem trang gian hàng
             </Link>
           )}
-          <button type="button" className="button button-primary button-small" onClick={onClose}>
+          <button type="button" className="button button-secondary button-small" onClick={onClose}>
             Đóng
           </button>
         </div>
@@ -320,10 +321,10 @@ export function BuyerDetailModal({
       open={open}
       title={`Người nhận (Buyer): ${shipment?.receiverName || displayUserName(account)}`}
       onClose={onClose}
-      panelClassName="admin-shipment-modal"
+      size="lg"
       footer={
         <div className="admin-shipment-modal-footer">
-          <button type="button" className="button button-primary button-small" onClick={onClose}>
+          <button type="button" className="button button-secondary button-small" onClick={onClose}>
             Đóng
           </button>
         </div>
@@ -498,7 +499,7 @@ export function OrderSubOrderDetailModal({
       open={open}
       title={title}
       onClose={onClose}
-      panelClassName="admin-shipment-modal admin-shipment-modal-wide"
+      size="lg"
       footer={
         <div className="admin-shipment-modal-footer">
           {mode === "suborder" && parentOrderIdForSub && (
@@ -511,7 +512,7 @@ export function OrderSubOrderDetailModal({
               Xem đơn cha ({`ORD-${parentOrderIdForSub.slice(0, 8).toUpperCase()}`})
             </button>
           )}
-          <button type="button" className="button button-primary button-small" onClick={onClose}>
+          <button type="button" className="button button-secondary button-small" onClick={onClose}>
             Đóng
           </button>
         </div>
@@ -520,9 +521,9 @@ export function OrderSubOrderDetailModal({
       {orderResource.loading ? (
         <NoData title="Đang tải dữ liệu đơn hàng…" />
       ) : orderResource.error ? (
-        <p className="notice" role="alert">
+        <Notice tone="danger" role="alert">
           {orderResource.error.message}
-        </p>
+        </Notice>
       ) : mode === "suborder" && auctionOrder ? (
         <div className="admin-shipment-modal-sections">
           <div className="admin-shipment-modal-head-strip">

@@ -29,7 +29,7 @@ export function NexusBrandHeader({
           style={{ objectFit: "contain", flexShrink: 0 }}
         />
         <span style={{ fontWeight: 800, letterSpacing: "-0.04em", fontSize: 18 }}>
-          NEXUS<span className="brand-mark brand-mark-sky" style={{ color: "var(--primary)", fontSize: 10 }}>●</span>
+          NEXUS<span className="brand-mark brand-mark-sky" style={{ color: "var(--primary)", fontSize: "var(--text-min)" }}>●</span>
         </span>
       </span>
     );
@@ -48,12 +48,7 @@ export function NexusBrandHeader({
         src={light ? "/brand/nexus-horizontal-light.png" : "/brand/nexus-horizontal.png"}
         alt="NEXUS"
         height={height}
-        style={{
-          height,
-          width: "auto",
-          objectFit: "contain",
-          display: "block",
-        }}
+        style={{ height, width: "auto", objectFit: "contain", display: "block" }}
       />
     </span>
   );

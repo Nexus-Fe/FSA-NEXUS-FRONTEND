@@ -10,14 +10,12 @@ import { getPortalHomeRoute } from "@/lib/auth/role-routing";
 interface AuthSplitLayoutProps {
   children: ReactNode;
   closeHref?: string;
-  badgeText?: string;
   wide?: boolean;
 }
 
 export function AuthSplitLayout({
   children,
   closeHref,
-  badgeText = "NEXUS • Sàn thương mại điện tử & Đấu giá trực tuyến",
   wide = false,
 }: AuthSplitLayoutProps) {
   const { user } = useSession();
@@ -57,11 +55,6 @@ export function AuthSplitLayout({
 
         {/* Hero Intro: Thông Điệp Trọng Tâm Thương Mại & Đấu Giá */}
         <div className="auth-hero-intro">
-          <div className="auth-hero-pill">
-            <span className="auth-pill-dot" />
-            <span>SÀN THƯƠNG MẠI ĐIỆN TỬ</span>
-          </div>
-
           <h1 className="auth-hero-heading">
             Mua bán an tâm.<br />
             <span className="auth-hero-highlight">Đấu giá minh bạch.</span>
@@ -114,17 +107,6 @@ export function AuthSplitLayout({
               <strong>Bảo đảm quyền lợi</strong>
               <span>Người bán chỉ nhận tiền khi người mua đã nhận đúng hàng</span>
             </div>
-          </div>
-        </div>
-
-        {/* Bottom: Trạng Thái Hệ Thống */}
-        <div className="auth-split-left-footer">
-          <div className="auth-system-status">
-            <span className="auth-status-pulse">
-              <span className="auth-status-dot-ping" />
-              <span className="auth-status-dot" />
-            </span>
-            <span className="auth-status-label">{badgeText}</span>
           </div>
         </div>
       </aside>

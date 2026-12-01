@@ -1,9 +1,10 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Badge, Card } from "@/components/ui/Primitives";
+import { Badge, Card, PageHeading } from "@/components/ui/Primitives";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { api, ApiError, unwrap, type ApiResponse } from "@/lib/api/client";
@@ -15,6 +16,7 @@ import { notifyNotificationsChanged } from "@/features/notification";
 import { walletService } from "@/features/wallet/services/wallet.service";
 import { auctionOrderService } from "@/features/auction/services/auction-order.service";
 import { WalletTopUpReturn } from "@/features/wallet/WalletTopUpFlow";
+import "@/features/commerce/commerce.css";
 
 type SubOrderSummary = {
   subOrderId: string;
@@ -161,15 +163,7 @@ function PaymentResultContent() {
 
   return (
     <>
-      <nav className="checkout-breadcrumb" aria-label="Đường dẫn">
-        <Link href={ROUTES.home}>Trang chủ</Link>
-        <span aria-hidden="true">›</span>
-        <Link href={ROUTES.buyer.cart}>Giỏ hàng</Link>
-        <span aria-hidden="true">›</span>
-        <span>Giao hàng &amp; thanh toán</span>
-        <span aria-hidden="true">›</span>
-        <span aria-current="page">Kết quả thanh toán</span>
-      </nav>
+      <PageHeading title="Kết quả thanh toán" />
       <ol className="checkout-progress" aria-label="Tiến trình đặt hàng">
         <li className="is-complete"><span aria-hidden="true">✓</span>Giỏ hàng</li>
         <li className="is-complete"><span aria-hidden="true">✓</span>Giao hàng &amp; thanh toán</li>
@@ -179,13 +173,13 @@ function PaymentResultContent() {
         </li>
       </ol>
 
-      <Card className="card-pad checkout-success-card">
+      <Card className="card-pad checkout-success-card commerce-result-card">
         {payment.loading && !payment.data && !order.data ? (
           <LoadingState rows={4} label="Đang kiểm tra trạng thái thanh toán từ cổng Stripe…" />
         ) : isPaymentSuccess ? (
           <>
             <div className="checkout-success-badge" aria-hidden="true">✓</div>
-            <h1>Thanh toán thành công</h1>
+            <h2>Thanh toán thành công</h2>
             <p className="checkout-success-lead">
               Giao dịch qua <strong>Stripe (Thẻ quốc tế)</strong> đã được xác nhận với số tiền{" "}
               <strong>{formatMoney(displayAmount)}</strong>. Đơn hàng của bạn đã được chuyển đến người bán để chuẩn bị giao hàng.
@@ -195,14 +189,14 @@ function PaymentResultContent() {
           <>
             <div
               className="checkout-success-badge"
-              style={{ background: "#fef2f2", borderColor: "#fecaca", color: "#b91c1c" }}
+              style={{ background: "var(--danger-bg)", borderColor: "var(--danger-line)", color: "var(--danger)" }}
               aria-hidden="true"
             >
               !
             </div>
-            <h1 style={{ color: "#b91c1c" }}>
+            <h2 style={{ color: "var(--danger)" }}>
               {checkout === "cancel" ? "Bạn đã hủy thanh toán" : "Thanh toán chưa hoàn tất"}
-            </h1>
+            </h2>
             <p className="checkout-success-lead">
               {checkout === "cancel"
                 ? "Bạn đã rời trang thanh toán Stripe trước khi hoàn tất giao dịch. Bạn có thể thanh toán lại ngay bên dưới trước khi đơn hàng hết hạn."
@@ -213,12 +207,12 @@ function PaymentResultContent() {
           <>
             <div
               className="checkout-success-badge"
-              style={{ background: "#fffbeb", borderColor: "#fde68a", color: "#b45309" }}
+              style={{ background: "var(--warning-bg)", borderColor: "var(--warning-line)", color: "var(--warning)" }}
               aria-hidden="true"
             >
               …
             </div>
-            <h1 style={{ color: "#b45309" }}>Đang xác nhận thanh toán</h1>
+            <h2 style={{ color: "var(--warning)" }}>Đang xác nhận thanh toán</h2>
             <p className="checkout-success-lead">
               Hệ thống đang đối chiếu kết quả thanh toán từ Stripe cho đơn hàng của bạn. Vui lòng đợi trong giây lát hoặc nhấn kiểm tra lại.
             </p>
@@ -295,9 +289,9 @@ function PaymentResultContent() {
         )}
 
         {repayError && (
-          <p className="notice" role="alert" style={{ marginTop: 16 }}>
+          <Notice tone="danger" role="alert" style={{ marginTop: 16 }}>
             {repayError}
-          </p>
+          </Notice>
         )}
 
         <div className="action-row" style={{ marginTop: 22 }}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ROUTES } from "@/constants/routes";
@@ -596,14 +597,14 @@ export function BecomeSellerScreen() {
           <Card className="card-pad">
             <div role="alert" className="form-error">
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 8 }}>
-                <strong style={{ color: "#9f2f2c", fontSize: 15 }}>{classifiedError.title}</strong>
+                <strong style={{ color: "var(--danger)", fontSize: 15 }}>{classifiedError.title}</strong>
                 <Badge tone="red">
                   Phân loại lỗi: {classifiedError.category} — {classifiedError.categoryLabel}
                 </Badge>
               </div>
-              <p style={{ margin: "0 0 8px", color: "#9f2f2c", fontSize: 13 }}>{classifiedError.detail}</p>
+              <p style={{ margin: "0 0 8px", color: "var(--danger)", fontSize: 13 }}>{classifiedError.detail}</p>
               {classifiedError.fieldErrors && Object.keys(classifiedError.fieldErrors).length > 0 && (
-                <ul style={{ margin: "8px 0 0", paddingLeft: 20, color: "#9f2f2c", fontSize: 12 }}>
+                <ul style={{ margin: "8px 0 0", paddingLeft: 20, color: "var(--danger)", fontSize: 12 }}>
                   {Object.entries(classifiedError.fieldErrors).map(([field, messages]) => (
                     <li key={field}>
                       <strong>{field}:</strong> {(messages ?? []).join(", ")}
@@ -612,7 +613,7 @@ export function BecomeSellerScreen() {
                 </ul>
               )}
               {(classifiedError.errorCode || classifiedError.status || classifiedError.traceId) && (
-                <p style={{ margin: "10px 0 0", fontSize: 11, color: "#7f1d1d" }}>
+                <p style={{ margin: "10px 0 0", fontSize: "var(--text-min)", color: "var(--danger)" }}>
                   {classifiedError.status ? `HTTP ${classifiedError.status}` : ""}
                   {classifiedError.errorCode ? ` · Mã lỗi: ${classifiedError.errorCode}` : ""}
                   {classifiedError.traceId ? ` · Trace ID: ${classifiedError.traceId}` : ""}
@@ -704,22 +705,21 @@ export function BecomeSellerScreen() {
 
           {/* REJECTED STATE: Show Rejection Reason clearly & allow resubmission */}
           {effectiveStatus === "REJECTED" && (
-            <Card className="card-pad" style={{ marginBottom: 24, borderColor: "#f1c8c6" }}>
+            <Card className="card-pad" style={{ marginBottom: 24, borderColor: "var(--danger-line)" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
-                <h2 style={{ margin: 0, fontSize: 20, color: "#9f2f2c" }}>Hồ sơ mở gian hàng bị từ chối</h2>
+                <h2 style={{ margin: 0, fontSize: 20, color: "var(--danger)" }}>Hồ sơ mở gian hàng bị từ chối</h2>
                 <Badge tone="red">REJECTED</Badge>
               </div>
               <p style={{ margin: "0 0 14px", fontSize: 13, color: "var(--muted)" }}>
                 Staff đã xem xét hồ sơ đăng ký gian hàng <strong>{shopForm.shopName || registrationId}</strong> và từ chối với lý do sau:
               </p>
-              <div
+              <Notice as="div" tone="danger"
                 role="alert"
-                className="notice"
-                style={{ marginBottom: 16, borderColor: "#f1c8c6", background: "#fff1f0", color: "#9f2f2c" }}
+                style={{ marginBottom: 16 }}
               >
                 <strong>Lý do từ chối từ Staff:</strong>{" "}
                 {rejectionReason || "Hệ thống chưa cung cấp lý do từ chối. Vui lòng liên hệ hỗ trợ để được giải thích."}
-              </div>
+              </Notice>
               <div className="info-row">
                 <span>Mã hồ sơ</span>
                 <strong>{registrationId || "—"}</strong>
@@ -938,7 +938,7 @@ export function BecomeSellerScreen() {
                           )}
                         </td>
                         <td>
-                          <code style={{ fontSize: 11 }}>{b.expectedResponse}</code>
+                          <code style={{ fontSize: "var(--text-min)" }}>{b.expectedResponse}</code>
                         </td>
                         <td>
                           <strong>{b.blockedSurface}</strong>

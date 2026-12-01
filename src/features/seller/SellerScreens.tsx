@@ -30,6 +30,9 @@ import {
 import { ROUTES } from "@/constants/routes";
 import { useSession } from "@/components/auth/SessionProvider";
 import { Icon } from "@/components/ui/Icon";
+import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
+import { ErrorState } from "@/components/ui/States";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { AdminPagination, Badge, ButtonLink, Card, clickableRowProps, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
@@ -372,19 +375,7 @@ export function SellerProductsScreen() {
               <button
                 type="button"
                 onClick={handleClear}
-                style={{
-                  position: "absolute",
-                  right: 8,
-                  background: "transparent",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--muted)",
-                  padding: "4px 8px",
-                  display: "flex",
-                  alignItems: "center",
-                  fontSize: 14,
-                  lineHeight: 1,
-                }}
+                className="absolute right-2 flex cursor-pointer items-center border-0 bg-transparent px-2 py-1 leading-none text-(--muted)"
                 title="Xóa tìm kiếm"
                 aria-label="Xóa tìm kiếm"
               >
@@ -458,21 +449,21 @@ export function SellerProductsScreen() {
                         >
                           <strong><TruncatedText text={p.name} label="Tên sản phẩm" maxWidth={260} /></strong>
                         </Link>
-                        {p.brand && <div style={{ fontSize: 12, color: "var(--muted)" }}><TruncatedText text={p.brand} label="Thương hiệu" maxWidth={220} /></div>}
+                        {p.brand && <div className="text-xs text-(--muted)"><TruncatedText text={p.brand} label="Thương hiệu" maxWidth={220} /></div>}
                       </td>
                       <td>{p.categoryName || "—"}</td>
                       <td className="seller-product-price">
-                        <strong>{formatMoney(p.minPrice ?? null)}</strong>
+                        <strong className="text-[clamp(12px,1vw,14px)]!">{formatMoney(p.minPrice ?? null)}</strong>
                       </td>
                       <td>{p.variantCount} SKU</td>
                       <td>
                         {typeof p.availableQuantity === "number" ? (
-                          <div className="tabular-nums" style={{ fontSize: 12.5 }}>
-                            <strong style={{ color: p.availableQuantity <= 0 ? "var(--red-dark)" : "var(--green)" }}>
+                          <div className="tabular-nums text-[13px]">
+                            <strong className={p.availableQuantity <= 0 ? "text-(--danger)" : "text-(--success)"}>
                               {p.availableQuantity.toLocaleString("vi-VN")} khả dụng
                             </strong>
                             {typeof p.reservedQuantity === "number" && p.reservedQuantity > 0 && (
-                              <div style={{ fontSize: 11.5, color: "var(--amber)" }}>
+                              <div className="text-xs text-(--warning)">
                                 Giữ: {p.reservedQuantity.toLocaleString("vi-VN")}
                               </div>
                             )}
@@ -486,7 +477,7 @@ export function SellerProductsScreen() {
                           return (
                             <>
                               <Badge tone={badge.tone}>{badge.label}</Badge>
-                              {reason && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>{reason}</div>}
+                              {reason && <div className="mt-1 text-xs text-(--muted)">{reason}</div>}
                             </>
                           );
                         })()}
@@ -584,7 +575,7 @@ export function SellerProductEditScreen() {
   const { id } = useParams<{ id: string }>();
   const product = useApiResource(id ? `seller-product-edit:${id}` : null,
     (signal) => sellerCatalogService.detail(id, signal));
-  if (product.error) return <p className="notice" role="alert">Không tải được sản phẩm: {msg(product.error)}</p>;
+  if (product.error) return <ErrorState cause={product.error} title="Không tải được sản phẩm" />;
   if (!product.data) return <NoData title="Đang tải sản phẩm để chỉnh sửa…" />;
   return <SellerProductEditorScreen key={product.data.productId} initialProduct={product.data} />;
 }
@@ -1020,14 +1011,14 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
       />
 
       {error && (
-        <p role="alert" className="notice" style={{ marginBottom: 18 }}>
+        <Notice tone="danger" role="alert" style={{ marginBottom: 18 }}>
           {error}
-        </p>
+        </Notice>
       )}
       {progressNote && (
-        <p role="status" className="form-success" style={{ marginBottom: 18 }}>
+        <Notice tone="info" role="status" style={{ marginBottom: 18 }}>
           {progressNote}
-        </p>
+        </Notice>
       )}
 
       {!initialProduct && (
@@ -1061,7 +1052,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
             <div className="auth-fields">
               <label className="field-wrap">
                 <span>
-                  Tên sản phẩm <strong style={{ color: "#dc2626" }}>*</strong>
+                  Tên sản phẩm <strong className="text-(--danger)">*</strong>
                 </span>
                 <input
                   className="field"
@@ -1077,7 +1068,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                 <label className="field-wrap"><span>Khối lượng vận chuyển (gram) *</span><input className="field" type="number" min="1" step="1" required value={weightGrams} onChange={(event) => setWeightGrams(event.target.value)} /></label>
                 <label className="field-wrap">
                   <span>
-                    Danh mục ngành hàng <strong style={{ color: "#dc2626" }}>*</strong>
+                    Danh mục ngành hàng <strong className="text-(--danger)">*</strong>
                   </span>
                   <select
                     className="select-field"
@@ -1095,7 +1086,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                       </option>
                     ))}
                   </select>
-                  {categories.error && <small role="alert">{msg(categories.error)}</small>}
+                  {categories.error && <small role="alert" className="text-(--danger)">{msg(categories.error)}</small>}
                 </label>
 
                 <label className="field-wrap">
@@ -1164,20 +1155,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                     key={img.id}
                     className={`seller-image-preview-card${img.isPrimary ? " is-primary" : ""}`}
                   >
-                    <div
-                      className="seller-image-preview-thumb"
-                      style={{
-                        position: "relative",
-                        width: "100%",
-                        aspectRatio: "1",
-                        background: "#f8fafc",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        padding: 4,
-                        overflow: "hidden",
-                      }}
-                    >
+                    <div className="seller-image-preview-thumb" style={{ padding: 4 }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={img.previewUrl}
@@ -1195,7 +1173,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                     </div>
                     <input
                       className="field"
-                      style={{ minHeight: 34, fontSize: 12 }}
+                      style={{ minHeight: 34 }}
                       placeholder="Mô tả ảnh (Alt text)"
                       value={img.altText}
                       onChange={(e) =>
@@ -1217,7 +1195,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                       )}
                       <button
                         type="button"
-                        className="button button-secondary button-small"
+                        className="button button-danger button-small"
                         style={{ flex: img.isPrimary ? 1 : undefined }}
                         onClick={() => removeDraftImage(img.id)}
                       >
@@ -1281,7 +1259,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                   />
                   <button
                     type="button"
-                    className="button button-secondary button-small"
+                    className="button button-danger button-small"
                     onClick={() => removeSpecRow(idx)}
                   >
                     Xóa
@@ -1337,15 +1315,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                     <div className="seller-variant-card-title">
                       <span>Biến thể #{vIdx + 1}</span>
                       <label
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          fontSize: 12,
-                          fontWeight: 600,
-                          color: variant.isActive ? "var(--sky-dark)" : "var(--muted)",
-                          cursor: "pointer",
-                        }}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold ${variant.isActive ? "text-(--ink)" : "text-(--muted)"}`}
                       >
                         <input
                           type="radio"
@@ -1360,7 +1330,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                       {variants.length > 1 && (
                         <button
                           type="button"
-                          className="button button-secondary button-small"
+                          className="button button-danger button-small"
                           onClick={() => removeVariantCard(vIdx)}
                         >
                           Xóa biến thể
@@ -1398,7 +1368,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
 
                     <label className="field-wrap">
                       <span>
-                        Tên biến thể <strong style={{ color: "#dc2626" }}>*</strong>
+                        Tên biến thể <strong className="text-(--danger)">*</strong>
                       </span>
                       <input
                         className="field"
@@ -1411,7 +1381,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
 
                     <label className="field-wrap">
                       <span>
-                        Giá bán (VND) <strong style={{ color: "#dc2626" }}>*</strong>
+                        Giá bán (VND) <strong className="text-(--danger)">*</strong>
                       </span>
                       <input
                         type="number"
@@ -1451,7 +1421,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                         gap: 8,
                       }}
                     >
-                      <span style={{ fontSize: 12, fontWeight: 700, color: "#475569" }}>
+                      <span className="text-xs font-bold text-(--muted)">
                         Thuộc tính phân loại của biến thể (Màu sắc, Kích cỡ, Phiên bản…)
                       </span>
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -1491,7 +1461,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                         />
                         <button
                           type="button"
-                          className="button button-secondary button-small"
+                          className="button button-danger button-small"
                           onClick={() => removeVariantAttribute(vIdx, aIdx)}
                         >
                           Xóa
@@ -1539,19 +1509,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
           <Card className="card-pad">
             <SectionHeading title="Xem trước" />
             <div className="seller-preview-card">
-              <div
-                className="seller-preview-media"
-                style={{
-                  minHeight: 180,
-                  maxHeight: 360,
-                  height: "auto",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background: "#f8fafc",
-                  padding: 8,
-                }}
-              >
+              <div className="seller-preview-media">
                 {primaryPreviewImage ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -1567,7 +1525,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                     }}
                   />
                 ) : (
-                  <span style={{ color: "var(--muted)", fontSize: 12 }}>Chưa chọn ảnh bìa</span>
+                  <span className="text-xs text-(--muted)">Chưa chọn ảnh bìa</span>
                 )}
               </div>
               <div className="seller-preview-body">
@@ -1848,18 +1806,6 @@ export function SellerInventoryScreen() {
     ? `[${personalWarehouse.code}] ${personalWarehouse.name}`
     : "Kho riêng của Shop";
 
-  useEffect(() => {
-    if (!detailsOpen && !intakeModalOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setDetailsOpen(false);
-        setIntakeModalOpen(false);
-      }
-    };
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [detailsOpen, intakeModalOpen]);
-
   function openIntakeModal(targetSkuId?: string) {
     if (targetSkuId) {
       setSkuId(targetSkuId);
@@ -1988,9 +1934,9 @@ export function SellerInventoryScreen() {
         <div>
           <h1>Quản lý kho</h1>
           <div className="seller-inventory-warehouse-meta">
-            <span className="seller-inventory-warehouse-name">
+            <Badge tone="indigo">
               {warehouses.loading || sellerProfile.loading ? "Đang tải thông tin kho…" : warehouseDisplayLabel}
-            </span>
+            </Badge>
             {(personalWarehouse?.address || pickupAddress) && (
               <span>Địa chỉ lấy hàng: {personalWarehouse?.address || pickupAddress}</span>
             )}
@@ -1999,9 +1945,9 @@ export function SellerInventoryScreen() {
       </div>
 
       {sellerProfile.error && (
-        <p className="notice" role="alert" style={{ marginBottom: 16 }}>
-          Không tải được hồ sơ Seller: {sellerProfile.error.message}
-        </p>
+        <div style={{ marginBottom: 16 }}>
+          <ErrorState cause={sellerProfile.error} title="Không tải được hồ sơ Seller" />
+        </div>
       )}
       {!warehouses.loading && !warehouses.error && !sellerProfile.loading && !sellerProfile.error && (
         <SellerWarehouseGate
@@ -2018,36 +1964,36 @@ export function SellerInventoryScreen() {
         />
       )}
       {intakeSuccess && !intakeModalOpen && (
-        <p className="form-success" role="status" style={{ marginBottom: 16 }}>
+        <Notice tone="success" role="status" style={{ marginBottom: 16 }}>
           {intakeSuccess}
-        </p>
+        </Notice>
       )}
 
       {/* KPI Summary Cards */}
       <div className="grid-4" style={{ marginBottom: 20 }}>
         <Card className="card-pad">
-          <span style={{ fontSize: 12, color: "var(--muted)" }}>Sản phẩm trong kho</span>
-          <strong style={{ display: "block", fontSize: 22, marginTop: 4 }}>
+          <span className="text-xs text-(--muted)">Sản phẩm trong kho</span>
+          <strong className="mt-1 block text-[22px] tabular-nums">
             {totalProductsCount.toLocaleString("vi-VN")}
           </strong>
         </Card>
         <Card className="card-pad">
-          <span style={{ fontSize: 12, color: "var(--muted)" }}>Tổng biến thể (SKU)</span>
-          <strong style={{ display: "block", fontSize: 22, marginTop: 4 }}>
+          <span className="text-xs text-(--muted)">Tổng biến thể (SKU)</span>
+          <strong className="mt-1 block text-[22px] tabular-nums">
             {totalSkusCount.toLocaleString("vi-VN")}
           </strong>
         </Card>
         <Card className="card-pad">
-          <span style={{ fontSize: 12, color: "var(--muted)" }}>Tổng tồn vật lý (Total)</span>
-          <strong style={{ display: "block", fontSize: 22, marginTop: 4 }}>
+          <span className="text-xs text-(--muted)">Tổng tồn vật lý (Total)</span>
+          <strong className="mt-1 block text-[22px] tabular-nums">
             {totalPhysicalStock.toLocaleString("vi-VN")}
           </strong>
         </Card>
         <Card className="card-pad">
-          <span style={{ fontSize: 12, color: "var(--muted)" }}>Khả dụng / Đang giữ</span>
-          <strong style={{ display: "block", fontSize: 22, marginTop: 4, color: "#059669" }}>
+          <span className="text-xs text-(--muted)">Khả dụng / Đang giữ</span>
+          <strong className="mt-1 block text-[22px] tabular-nums text-(--success)">
             {totalAvailableStock.toLocaleString("vi-VN")}{" "}
-            <span style={{ fontSize: 13, color: "#b45309", fontWeight: 600 }}>
+            <span className="text-[13px] font-semibold text-(--warning)">
               (Giữ: {totalReservedStock.toLocaleString("vi-VN")})
             </span>
           </strong>
@@ -2076,7 +2022,7 @@ export function SellerInventoryScreen() {
         {/* Filter & Search Bar */}
         <div className="seller-inventory-filter-grid">
           <label className="field-wrap">
-            Lọc theo sản phẩm
+            <span>Lọc theo sản phẩm</span>
             <select
               className="select-field"
               value={productId}
@@ -2096,7 +2042,7 @@ export function SellerInventoryScreen() {
           </label>
 
           <label className="field-wrap">
-            Tìm kiếm tên sản phẩm / Mã SKU
+            <span>Tìm kiếm tên sản phẩm / Mã SKU</span>
             <input
               className="field"
               value={searchKeyword}
@@ -2106,7 +2052,7 @@ export function SellerInventoryScreen() {
           </label>
 
           <label className="field-wrap">
-            Trạng thái tồn kho
+            <span>Trạng thái tồn kho</span>
             <select
               className="select-field"
               value={stockFilter}
@@ -2121,7 +2067,7 @@ export function SellerInventoryScreen() {
         </div>
 
         {allProductDetails.loading && <p className="status-note">Đang tải danh sách toàn bộ sản phẩm và biến thể trong kho…</p>}
-        {allProductDetails.error && <p className="notice" role="alert">Không tải được sản phẩm: {allProductDetails.error.message}</p>}
+        {allProductDetails.error && <ErrorState cause={allProductDetails.error} title="Không tải được sản phẩm" />}
         {!allProductDetails.loading && totalProductsCount === 0 && (
           <p className="status-note">Kho của bạn chưa có sản phẩm nào. Hãy tạo sản phẩm mới để khai báo tồn kho.</p>
         )}
@@ -2153,11 +2099,11 @@ export function SellerInventoryScreen() {
                   return (
                     <tr
                       key={variant.variantId}
-                      style={isSelected ? { background: "var(--primary-soft)" } : undefined}
+                      className={isSelected ? "bg-(--mist)" : undefined}
                     >
                       <td>
                         <strong><TruncatedText text={product.name} label="Tên sản phẩm" maxWidth={240} /></strong>
-                        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-(--muted)">
                           <span>Trạng thái SP: {product.status}</span>
                           {product.status.toUpperCase() !== "ACTIVE" && (
                             <Badge tone="amber">Chưa duyệt</Badge>
@@ -2170,26 +2116,26 @@ export function SellerInventoryScreen() {
                       <td>
                         <div><TruncatedText text={variant.name} label="Tên biến thể" maxWidth={200} /></div>
                         {attrSummary && (
-                          <small style={{ color: "var(--muted)", display: "block", marginTop: 2 }}>
+                          <small className="mt-0.5 block text-(--muted)">
                             <TruncatedText text={attrSummary} label="Thuộc tính" maxWidth={200} />
                           </small>
                         )}
                       </td>
-                      <td style={{ fontWeight: 600 }}>{formatMoney(variant.price)}</td>
+                      <td className="font-semibold">{formatMoney(variant.price)}</td>
                       <td>
                         <strong>{inv ? inv.totalQuantity.toLocaleString("vi-VN") : "0"}</strong>
                       </td>
-                      <td style={{ color: "#059669", fontWeight: 700 }}>
+                      <td className="font-bold text-(--success)">
                         {inv ? inv.availableQuantity.toLocaleString("vi-VN") : "0"}
                       </td>
-                      <td style={{ color: "#b45309", fontWeight: 700 }}>
+                      <td className="font-bold text-(--warning)">
                         {inv ? inv.reservedQuantity.toLocaleString("vi-VN") : "0"}
                       </td>
                       <td>
-                        <div className="seller-inventory-row-actions">
+                        <div className="seller-inventory-row-actions flex-wrap!">
                           <button
                             type="button"
-                            className="button button-small button-primary"
+                            className="button button-small button-secondary"
                             disabled={!isOwnWarehouse || batchBalances.loading || product.status.toUpperCase() !== "ACTIVE"}
                             title={product.status.toUpperCase() !== "ACTIVE" ? "Sản phẩm cần được Staff duyệt (Active) trước khi có thể nhập hàng vào kho." : undefined}
                             onClick={() => openIntakeModal(variant.variantId)}
@@ -2224,37 +2170,38 @@ export function SellerInventoryScreen() {
       )}
 
       {/* Stock Intake Modal */}
-      {intakeModalOpen && (
-        <div
-          className="seller-inventory-modal-backdrop"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setIntakeModalOpen(false);
-          }}
-        >
-          <section
-            className="seller-inventory-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="seller-inventory-intake-modal-title"
-            style={{ maxWidth: 620 }}
+      <Modal
+        open={intakeModalOpen}
+        title="Nhập thêm hàng vào Kho riêng"
+        size="md"
+        onClose={() => setIntakeModalOpen(false)}
+        footer={<>
+          <button
+            type="button"
+            className="button button-secondary"
+            disabled={intakeBusy}
+            onClick={() => setIntakeModalOpen(false)}
           >
-            <header className="seller-inventory-modal-header">
-              <div>
-                <h2 id="seller-inventory-intake-modal-title">Nhập thêm hàng vào Kho riêng</h2>
-                <p>{personalWarehouse ? warehouseDisplayLabel : "Kho riêng của Shop"}</p>
-              </div>
-              <button
-                type="button"
-                className="seller-inventory-modal-close"
-                aria-label="Đóng hộp thoại nhập hàng"
-                onClick={() => setIntakeModalOpen(false)}
-              >
-                ×
-              </button>
-            </header>
+            Hủy
+          </button>
+          <button
+            type="button"
+            className="button button-primary"
+            disabled={!isOwnWarehouse || !activeSkuId || intakeBusy || activeRow?.product.status.toUpperCase() !== "ACTIVE"}
+            title={
+              activeRow?.product.status.toUpperCase() !== "ACTIVE"
+                ? "Sản phẩm chưa được duyệt. Không thể nhập hàng."
+                : undefined
+            }
+            onClick={() => void submitIntake()}
+          >
+            {intakeBusy ? "Đang nhập…" : "+ Xác nhận nhập kho"}
+          </button>
+        </>}
+      >
+            <p className="text-[13px] text-(--muted)" style={{ margin: 0 }}>{personalWarehouse ? warehouseDisplayLabel : "Kho riêng của Shop"}</p>
 
-            <div className="auth-fields" style={{ marginTop: 12 }}>
+            <div className="auth-fields">
               <label className="field-wrap">
                 <span>Chọn biến thể SKU cần nhập hàng</span>
                 <select
@@ -2278,28 +2225,18 @@ export function SellerInventoryScreen() {
               </label>
 
               {activeRow && (
-                <div
-                  className="mini-item"
-                  style={{
-                    background: "#f8fafc",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                    gap: 12,
-                  }}
-                >
+                <div className="rounded-(--radius-surface) border border-(--line) bg-(--canvas) p-4 text-[13px]">
                   <div>
                     <strong>
                       [{activeRow.variant.skuCode}] {activeRow.product.name} ({activeRow.variant.name})
                     </strong>
-                    <p style={{ margin: "4px 0 0", fontSize: 13 }}>
+                    <p style={{ margin: "4px 0 0" }}>
                       Tồn hiện tại: <strong>{currentTotalQuantity.toLocaleString("vi-VN")}</strong>
                       {projectedTotal !== null && (
                         <>
                           {" "}
                           · Dự kiến sau khi nhập:{" "}
-                          <strong style={{ color: "#059669" }}>
+                          <strong className="text-(--success)">
                             {projectedTotal.toLocaleString("vi-VN")}
                           </strong>
                         </>
@@ -2344,81 +2281,37 @@ export function SellerInventoryScreen() {
               </label>
 
               {intakeError && (
-                <p className="notice" role="alert">
+                <Notice tone="danger" role="alert">
                   {intakeError}
-                </p>
+                </Notice>
               )}
               {intakeSuccess && (
-                <p className="form-success" role="status">
+                <Notice tone="success" role="status">
                   {intakeSuccess}
-                </p>
+                </Notice>
               )}
             </div>
-
-            <footer className="seller-inventory-modal-footer" style={{ gap: 10 }}>
-              <button
-                type="button"
-                className="button button-secondary"
-                disabled={intakeBusy}
-                onClick={() => setIntakeModalOpen(false)}
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                className="button button-primary"
-                disabled={!isOwnWarehouse || !activeSkuId || intakeBusy || activeRow?.product.status.toUpperCase() !== "ACTIVE"}
-                title={
-                  activeRow?.product.status.toUpperCase() !== "ACTIVE"
-                    ? "Sản phẩm chưa được duyệt. Không thể nhập hàng."
-                    : undefined
-                }
-                onClick={() => void submitIntake()}
-              >
-                {intakeBusy ? "Đang nhập…" : "+ Xác nhận nhập kho"}
-              </button>
-            </footer>
-          </section>
-        </div>
-      )}
+      </Modal>
 
       {detailsOpen && activeRow && (
-        <div
-          className="seller-inventory-modal-backdrop"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setDetailsOpen(false);
-          }}
+        <Modal
+          open
+          title="Chi tiết biến thể & tồn kho"
+          size="lg"
+          panelClassName="w-[min(100%,1180px)]!"
+          onClose={() => setDetailsOpen(false)}
+          footer={<button type="button" className="button button-secondary" onClick={() => setDetailsOpen(false)}>Đóng</button>}
         >
-          <section
-            className="seller-inventory-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="seller-inventory-modal-title"
-          >
-            <header className="seller-inventory-modal-header">
-              <div>
-                <h2 id="seller-inventory-modal-title">Chi tiết biến thể & tồn kho</h2>
-                <p>
-                  {activeRow.product.name} · Mã SKU: {activeRow.variant.skuCode}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="seller-inventory-modal-close"
-                aria-label="Đóng chi tiết"
-                onClick={() => setDetailsOpen(false)}
-              >
-                ×
-              </button>
-            </header>
-
-            <p className="seller-inventory-modal-help">
-              Bạn có thể sửa tên biến thể và giá bán tại đây. Để cộng thêm số lượng hàng mới, hãy dùng nút &quot;+ Nhập hàng&quot;.
+            <p className="text-[13px] text-(--muted)" style={{ margin: 0 }}>
+              {activeRow.product.name} · Mã SKU: {activeRow.variant.skuCode}
             </p>
 
-            {detailsError && <p className="notice" role="alert">{detailsError}</p>}
-            {detailsMessage && <p className="form-success" role="status">{detailsMessage}</p>}
+            <Notice tone="info" style={{ margin: 0 }}>
+              Bạn có thể sửa tên biến thể và giá bán tại đây. Để cộng thêm số lượng hàng mới, hãy dùng nút &quot;+ Nhập hàng&quot;.
+            </Notice>
+
+            {detailsError && <Notice tone="danger" role="alert">{detailsError}</Notice>}
+            {detailsMessage && <Notice tone="success" role="status">{detailsMessage}</Notice>}
 
             <div className="table-scroll seller-inventory-modal-table-scroll">
               <table className="data-table seller-inventory-modal-table">
@@ -2509,13 +2402,7 @@ export function SellerInventoryScreen() {
               </table>
             </div>
 
-            <footer className="seller-inventory-modal-footer">
-              <button type="button" className="button button-secondary" onClick={() => setDetailsOpen(false)}>
-                Đóng
-              </button>
-            </footer>
-          </section>
-        </div>
+        </Modal>
       )}
     </>
   );
@@ -2573,7 +2460,7 @@ export function SellerShipmentsScreen() {
         value={activeTab}
         onChange={setActiveTab}
       />
-      {resource.error && <p className="notice" role="alert">{msg(resource.error)}</p>}
+      {resource.error && <ErrorState cause={resource.error} />}
       <Card>
         {rows.length ? (
           <div className="table-scroll">
@@ -2602,31 +2489,31 @@ export function SellerShipmentsScreen() {
                           <Icon name="truck" size={15} />
                           <strong>{sub.subOrderNo}</strong>
                         </Link>
-                        <div style={{ fontSize: 12, color: "var(--muted)" }}>{new Date(sub.createdAt).toLocaleString("vi-VN")}</div>
+                        <div className="text-xs text-(--muted)">{new Date(sub.createdAt).toLocaleString("vi-VN")}</div>
                       </td>
                       <td>
                         {sub.trackingCode ? (
                           <strong className="mono">{sub.trackingCode}</strong>
                         ) : (
-                          <span style={{ color: "var(--muted)", fontSize: 12 }}>Chưa có mã vận đơn</span>
+                          <span className="text-xs text-(--muted)">Chưa có mã vận đơn</span>
                         )}
                       </td>
                       <td>
-                        <div style={{ fontSize: 13 }}>{itemsPreview}</div>
+                        <div>{itemsPreview}</div>
                       </td>
-                      <td style={{ fontVariantNumeric: "tabular-nums" }}>
+                      <td className="tabular-nums">
                         <strong>{formatMoney(sub.totalAmount)}</strong>
                       </td>
                       <td><Badge tone={sellerOrderStatusTone(sub.status, sub.paymentMethod)}>{describeSellerOrderStatus(sub.status, sub.paymentMethod)}</Badge></td>
                       <td>
                         <div style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }} onClick={(event) => event.stopPropagation()}>
-                          <Link className="tracking-icon-btn" href={shipmentHref}>
+                          <ButtonLink href={shipmentHref} variant="secondary" small>
                             <Icon name="mapPin" size={14} />
                             Xem hành trình
-                          </Link>
-                          <Link className="tracking-icon-btn" href={ROUTES.seller.order(sub.subOrderId)}>
+                          </ButtonLink>
+                          <ButtonLink href={ROUTES.seller.order(sub.subOrderId)} variant="secondary" small>
                             Chi tiết đơn
-                          </Link>
+                          </ButtonLink>
                         </div>
                       </td>
                     </tr>
@@ -2792,22 +2679,22 @@ export function SellerOrdersScreen() {
         title="Đơn cần xử lý"
         description="Các đơn hàng người mua đã đặt (thanh toán bằng Ví Nexus hoặc COD) và chuyển tới gian hàng của bạn."
       />
-      {(resource.error || actionError) && (
-        <p role="alert" className="notice">
-          {actionError || (/404/.test(msg(resource.error))
-            ? "Danh sách đơn bán hiện chưa sẵn sàng. Vui lòng thử lại sau."
-            : msg(resource.error))}
-        </p>
-      )}
+      {actionError || (resource.error && /404/.test(msg(resource.error))) ? (
+        <Notice tone="danger" role="alert">
+          {actionError || "Danh sách đơn bán hiện chưa sẵn sàng. Vui lòng thử lại sau."}
+        </Notice>
+      ) : resource.error ? (
+        <ErrorState cause={resource.error} />
+      ) : null}
       {feedback && (
-        <p role="status" className="form-success">
+        <Notice tone="success" role="status">
           {feedback}
-        </p>
+        </Notice>
       )}
       {acceptBlock && (
-        <p role="alert" className="notice">
+        <Notice tone="warning" role="alert">
           {acceptBlock.message} <Link href={ROUTES.seller.inventory}>Mở Quản lý kho</Link>
-        </p>
+        </Notice>
       )}
       <Card className="card-pad" style={{ marginBottom: 16 }}>
         <div className="ops-filters" style={{ margin: 0 }}>
@@ -2858,11 +2745,11 @@ export function SellerOrdersScreen() {
                           <strong>{sub.subOrderNo}</strong>
                         </Link>
                         {sub.trackingCode && (
-                          <div style={{ fontSize: 12, color: "var(--primary)", marginTop: 2 }}>
+                          <div className="mt-0.5 text-xs text-(--ink)">
                             GHN: <strong className="mono">{sub.trackingCode}</strong>
                           </div>
                         )}
-                        <div style={{ fontSize: 12, color: "var(--muted)" }}>
+                        <div className="text-xs text-(--muted)">
                           {new Date(sub.createdAt).toLocaleString("vi-VN")}
                         </div>
                       </td>
@@ -2872,7 +2759,7 @@ export function SellerOrdersScreen() {
                       <td>
                         <strong>{sub.itemCount} mặt hàng</strong>
                         {sub.items && sub.items.length > 0 && (
-                          <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
+                          <div className="mt-0.5 text-xs text-(--muted)">
                             <TruncatedText
                               text={sub.items.map((item) => `${item.productName} ×${item.quantity}`).join(", ")}
                               label="Sản phẩm trong đơn"
@@ -2882,8 +2769,8 @@ export function SellerOrdersScreen() {
                         )}
                       </td>
                       <td>
-                        <strong>{formatMoney(sub.totalAmount)}</strong>
-                        <div style={{ fontSize: 11, color: "var(--muted)" }}>
+                        <strong className="tabular-nums">{formatMoney(sub.totalAmount)}</strong>
+                        <div className="text-xs text-(--muted)">
                           Ship: {formatMoney(sub.shippingFeeAmount)}
                         </div>
                         {typeof sub.platformFeeAmount === "number" && (() => {
@@ -2893,16 +2780,16 @@ export function SellerOrdersScreen() {
                             Math.max(0, sub.itemsAmount),
                           );
                           return (
-                            <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 1 }}>
+                            <div className="mt-px text-xs text-(--muted)">
                               Phí sàn: {sub.platformFeeAmount > 0 ? `−${formatMoney(sub.platformFeeAmount)}` : formatMoney(0)}
-                              {feePercentLabel && <span style={{ opacity: 0.7 }}> ({feePercentLabel})</span>}
+                              {feePercentLabel && <span> ({feePercentLabel})</span>}
                             </div>
                           );
                         })()}
                         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
                           <Badge tone={isCodPayment(sub.paymentMethod) ? "amber" : "slate"}>{paymentMethodLabel(sub.paymentMethod)}</Badge>
                           {isCodPayment(sub.paymentMethod) && (
-                            <span style={{ fontSize: 11, color: "var(--muted)" }}>Thu hộ: {formatMoney(sub.totalAmount)}</span>
+                            <span className="text-xs text-(--muted)">Thu hộ: {formatMoney(sub.totalAmount)}</span>
                           )}
                         </div>
                       </td>
@@ -2919,7 +2806,7 @@ export function SellerOrdersScreen() {
                               canAccept
                                 ? {
                                     label: busyId === sub.subOrderId ? "Đang xác nhận…" : "Chấp nhận đơn",
-                                    variant: "primary",
+                                    variant: "secondary",
                                     disabled: busyId === sub.subOrderId || Boolean(acceptBlock),
                                     onClick: () => void acceptOrder(sub),
                                   }
@@ -2936,7 +2823,7 @@ export function SellerOrdersScreen() {
                             }
                           />
                         ) : (
-                          <span style={{ color: "var(--muted)" }}>—</span>
+                          <span className="text-(--muted)">—</span>
                         )}
                       </td>
                     </tr>
@@ -3071,15 +2958,15 @@ export function SellerOrderDetailScreen() {
         title={sub ? `Chi tiết đơn bán ${sub.subOrderNo}` : "Chi tiết đơn bán"}
         description="Xác nhận đơn hàng để khởi tạo vận đơn và thông báo cho người mua."
       />
-      {(resource.error || actionError) && (
-        <p role="alert" className="notice">
-          {actionError || msg(resource.error)}
-        </p>
-      )}
+      {actionError ? (
+        <Notice tone="danger" role="alert">{actionError}</Notice>
+      ) : resource.error ? (
+        <ErrorState cause={resource.error} />
+      ) : null}
       {feedback && (
-        <p role="status" className="form-success">
+        <Notice tone="success" role="status">
           {feedback}
-        </p>
+        </Notice>
       )}
       <Card className="card-pad seller-order-detail-card">
         {sub ? (
@@ -3140,14 +3027,14 @@ export function SellerOrderDetailScreen() {
                       <td>
                         <strong>{item.productName}</strong>
                         {item.skuCode && (
-                          <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
+                          <div className="mt-0.5 text-xs text-(--muted)">
                             SKU: {item.skuCode}
                           </div>
                         )}
                       </td>
                       <td>{item.quantity}</td>
-                      <td>{formatMoney(item.unitPrice)}</td>
-                      <td>
+                      <td className="tabular-nums">{formatMoney(item.unitPrice)}</td>
+                      <td className="tabular-nums">
                         <strong>{formatMoney(item.lineTotal)}</strong>
                       </td>
                     </tr>
@@ -3169,7 +3056,7 @@ export function SellerOrderDetailScreen() {
             {([ ["Giảm sản phẩm", sub.productDiscountAmount], ["Giảm từ shop", sub.shopDiscountAmount], ["Giảm từ sàn", sub.systemDiscountAmount] ] as const).filter(([, amount]) => typeof amount === "number" && amount > 0).map(([label, amount]) => <div className="info-row" key={label}><span>{label}</span><strong>−{formatMoney(amount ?? 0)}</strong></div>)}
             <div className="info-row">
               <span>Tổng tiền đơn hàng</span>
-              <strong style={{ color: "var(--sky-dark)" }}>{formatMoney(sub.totalAmount)}</strong>
+              <strong>{formatMoney(sub.totalAmount)}</strong>
             </div>
             {financial.data && (() => {
               const netSellerBase = Math.max(
@@ -3187,7 +3074,7 @@ export function SellerOrderDetailScreen() {
                   <span>
                     Phí nền tảng
                     {detailFeePercent && (
-                      <span style={{ color: "var(--muted)", opacity: 0.7, fontSize: 12, marginLeft: 5 }}>
+                      <span className="text-xs text-(--muted)" style={{ marginLeft: 5 }}>
                         ({detailFeePercent})
                       </span>
                     )}
@@ -3196,7 +3083,7 @@ export function SellerOrderDetailScreen() {
                 </div>
                 <div className="info-row">
                   <span>Thực nhận về ví</span>
-                  <strong style={{ color: "var(--emerald-dark, #047857)" }}>
+                  <strong className="text-(--success)">
                     {formatMoney(financial.data.sellerReceiveAmount)}
                   </strong>
                 </div>
@@ -3210,18 +3097,18 @@ export function SellerOrderDetailScreen() {
               );
             })()}
             {acceptBlock && canAccept && (
-              <p role="alert" className="notice" style={{ marginTop: 12 }}>
+              <Notice tone="warning" role="alert" style={{ marginTop: 12 }}>
                 {acceptBlock.message} <Link href={ROUTES.seller.inventory}>Mở Quản lý kho</Link>
-              </p>
+              </Notice>
             )}
             {canAccept && (
-              <div style={{ marginTop: 14, padding: "12px 14px", background: "var(--primary-soft)", borderRadius: 10, border: "1px solid var(--primary-border)" }}>
-                <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: "var(--ink)", marginBottom: 6 }}>
+              <div className="rounded-(--radius-surface) border border-(--mist-strong) bg-(--mist) px-3.5 py-3" style={{ marginTop: 14 }}>
+                <label className="block text-[13px] font-bold text-(--ink)" style={{ marginBottom: 6 }}>
                   Hẹn ca bưu tá GHN đến lấy hàng:
                 </label>
                 <select
                   className="field"
-                  style={{ width: "100%", background: "#fff" }}
+                  style={{ width: "100%" }}
                   value={selectedPickShiftId ?? ""}
                   onChange={(e) => setSelectedPickShiftId(e.target.value ? Number(e.target.value) : null)}
                   disabled={busy}
@@ -3234,18 +3121,18 @@ export function SellerOrderDetailScreen() {
                     </option>
                   ))}
                 </select>
-                <span style={{ display: "block", fontSize: 11.5, color: "var(--muted)", marginTop: 4 }}>
+                <span className="block text-xs text-(--muted)" style={{ marginTop: 4 }}>
                   Shipper GHN sẽ đến địa chỉ kho của bạn để nhận kiện hàng theo ca hẹn này.
                 </span>
               </div>
             )}
             {sub && ["CONFIRMED", "SELLERACCEPTED", "SHIPPING", "SHIPPED"].includes(sub.status.replace(/[^a-z]/gi, "").toUpperCase()) && (
-              <div style={{ marginTop: 16, padding: "14px 16px", borderRadius: 12, border: "1px solid var(--primary-border)", background: "var(--surface)" }}>
-                <h4 style={{ margin: "0 0 6px", fontSize: 13.5, display: "flex", alignItems: "center", gap: 6, color: "var(--ink)" }}>
+              <div className="rounded-(--radius-surface) border border-(--line) bg-(--surface) px-4 py-3.5" style={{ marginTop: 16 }}>
+                <h4 className="text-[13px] text-(--ink)" style={{ margin: "0 0 6px", display: "flex", alignItems: "center", gap: 6 }}>
                   <Icon name="package" size={15} />
                   Chuẩn bị kiện hàng & Bàn giao bưu tá GHN
                 </h4>
-                <div style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.45, marginBottom: 10 }}>
+                <div className="text-[13px] leading-[1.45] text-(--muted)" style={{ marginBottom: 10 }}>
                   Đóng gói đúng {sub.items.reduce((sum, item) => sum + item.quantity, 0)} sản phẩm trong đơn, in phiếu giao hàng dán lên bọc hàng và giao cho shipper khi tới lấy hàng.
                 </div>
                 {effectiveTrackingCode && (
@@ -3260,10 +3147,10 @@ export function SellerOrderDetailScreen() {
               </div>
             )}
             {retryFailure && (
-              <p role="alert" className="notice" style={{ marginTop: 12 }}>
+              <Notice tone="danger" role="alert" style={{ marginTop: 12 }}>
                 {retryFailure.message}{" "}
                 {retryFailure.fix === "warehouse-form" && <Link href={ROUTES.seller.inventory}>Mở Quản lý kho</Link>}
-              </p>
+              </Notice>
             )}
             <div className="action-row" style={{ marginTop: 18 }}>
               {canAccept && (
@@ -3279,7 +3166,7 @@ export function SellerOrderDetailScreen() {
                   </button>
                   <button
                     type="button"
-                    className="button button-secondary"
+                    className="button button-danger"
                     disabled={busy}
                     aria-expanded={rejecting}
                     aria-controls="seller-order-reject-form"
@@ -3319,11 +3206,11 @@ export function SellerOrderDetailScreen() {
                     required
                   />
                 </label>
-                <p>Đơn sẽ bị hủy. Nếu đã thanh toán, hệ thống sẽ xử lý hoàn tiền cho người mua.</p>
+                <p className="text-[13px] text-(--muted)">Đơn sẽ bị hủy. Nếu đã thanh toán, hệ thống sẽ xử lý hoàn tiền cho người mua.</p>
                 <div className="action-row">
                   <button
                     type="button"
-                    className="button auction-danger-button"
+                    className="button button-danger"
                     disabled={busy || !rejectReason.trim()}
                     onClick={() => void handleReject()}
                   >
@@ -3439,13 +3326,9 @@ export function SellerShipmentDetailScreen() {
           ) : undefined
         }
       />
-      {resource.error && (
-        <p className="notice" role="alert">
-          {msg(resource.error)}
-        </p>
-      )}
-      {syncError && <p className="notice" role="alert">{syncError}</p>}
-      {syncNotice && <p className="form-success" role="status">{syncNotice}</p>}
+      {resource.error && <ErrorState cause={resource.error} />}
+      {syncError && <Notice tone="danger" role="alert">{syncError}</Notice>}
+      {syncNotice && <Notice tone="success" role="status">{syncNotice}</Notice>}
 
       {data && (
         <OrderProgressStepper
@@ -3496,7 +3379,7 @@ export function SellerShipmentDetailScreen() {
 
             {shipmentItems.length > 0 && (
               <div style={{ marginTop: 14, marginBottom: 14 }}>
-                <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>Sản phẩm trong đơn vận chuyển</h3>
+                <h3 className="text-[15px]" style={{ margin: "0 0 8px" }}>Sản phẩm trong đơn vận chuyển</h3>
                 <div className="table-scroll">
                   <table className="data-table">
                     <thead>
@@ -3513,7 +3396,7 @@ export function SellerShipmentDetailScreen() {
                           <td>
                             <strong>{item.name}</strong>
                             {item.skuCode && (
-                              <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
+                              <div className="mt-0.5 text-xs text-(--muted)">
                                 SKU: {item.skuCode}
                               </div>
                             )}
@@ -3530,10 +3413,9 @@ export function SellerShipmentDetailScreen() {
             )}
 
             {failedAttempts > 0 && !lastReason && (
-              <div className="shipment-alert-strip is-danger" role="status" style={{ marginBottom: 12 }}>
-                <Icon name="alertTriangle" size={16} />
-                <span>Đã có {failedAttempts} lần giao không thành công.</span>
-              </div>
+              <Notice tone="warning" role="status" style={{ marginBottom: 12 }}>
+                Đã có {failedAttempts} lần giao không thành công.
+              </Notice>
             )}
 
             <ShipmentTimelineList
@@ -3684,17 +3566,13 @@ export function SellerShopScreen() {
                   Xem gian hàng công khai
                 </ButtonLink>
               )}
-              <ButtonLink href={ROUTES.seller.wallet} variant="primary" small>
+              <ButtonLink href={ROUTES.seller.wallet} variant="secondary" small>
                 Ví doanh thu
               </ButtonLink>
             </div>
           }
         />
-        {shop.error && (
-          <p role="alert" className="notice">
-            {msg(shop.error)}
-          </p>
-        )}
+        {shop.error && <ErrorState cause={shop.error} />}
 
         <div className="seller-shop-columns">
           <Card className="card-pad seller-shop-summary">
@@ -3714,7 +3592,7 @@ export function SellerShopScreen() {
               )}
             </dl>
             <div className="seller-shop-shortcuts" aria-label="Lối tắt quản lý gian hàng">
-              <ButtonLink href={ROUTES.seller.shopManagement} variant="primary" small>Quản lý gian hàng</ButtonLink>
+              <ButtonLink href={ROUTES.seller.shopManagement} variant="secondary" small>Quản lý gian hàng</ButtonLink>
               <ButtonLink href={ROUTES.seller.products} variant="secondary" small>Sản phẩm</ButtonLink>
               <ButtonLink href={ROUTES.seller.inventory} variant="secondary" small>Kho hàng</ButtonLink>
               <ButtonLink href={ROUTES.seller.orders} variant="secondary" small>Đơn bán</ButtonLink>
@@ -3741,9 +3619,9 @@ export function SellerShopScreen() {
               </label>
               <SellerShopAddressFields />
               {state.error && (
-                <p role="alert" className="notice">
+                <Notice tone="danger" role="alert">
                   {state.error}
-                </p>
+                </Notice>
               )}
               <div className="action-row">
                 <button className="button button-primary" disabled={state.busy || shop.loading}>
@@ -3917,10 +3795,10 @@ function ShopShowcaseVoucherEditor() {
         {config.voucherSection.pinnedVouchers.length === 0 ? (
           <NoData title="Chưa ghim voucher nào. Chọn voucher từ mục 3 bên dưới." />
         ) : (
-          <div className="seller-showcase-pinned-list">
+          <div className="seller-showcase-pinned-list grid-cols-1">
             {config.voucherSection.pinnedVouchers.map((v, index) => (
               <div className="seller-showcase-pinned-row" key={v.voucherId}>
-                <div className="seller-showcase-pinned-meta">
+                <div className="seller-showcase-pinned-meta grid-cols-1">
                   <div className="seller-showcase-title-line">
                     <span className="seller-showcase-order-num">#{index + 1}</span>
                     <strong>{v.code}</strong>
@@ -3987,12 +3865,12 @@ function ShopShowcaseVoucherEditor() {
         {filteredVouchers.length === 0 ? (
           <NoData title="Không tìm thấy voucher đang hoạt động." />
         ) : (
-          <div className="seller-showcase-picker-list">
+          <div className="seller-showcase-picker-list grid-cols-1">
             {filteredVouchers.map((item) => {
               const pinned = pinnedIds.has(item.id);
               return (
                 <div className="seller-showcase-picker-row" key={item.id}>
-                  <div className="seller-showcase-pinned-meta">
+                  <div className="seller-showcase-pinned-meta grid-cols-1">
                     <div className="seller-showcase-title-line">
                       <strong>{item.code}</strong>
                       <Badge tone={item.scopeType === "Product" ? "indigo" : "sky"}>
@@ -4005,7 +3883,7 @@ function ShopShowcaseVoucherEditor() {
                   </div>
                   <button
                     type="button"
-                    className={`button button-small ${pinned ? "button-secondary" : "button-primary"}`}
+                    className="button button-small button-secondary"
                     onClick={() => dispatch({ type: "TOGGLE_PIN_VOUCHER", voucher: toPinnedVoucher(item) })}
                   >
                     {pinned ? "Đã ghim · Bỏ" : "Ghim lên đầu"}
@@ -4072,17 +3950,17 @@ function ShopShowcaseProductsEditor() {
         {config.featuredSection.pinnedProducts.length === 0 ? (
           <NoData title={`Chưa ghim sản phẩm nào. Chọn tối đa ${MAX_PINNED_PRODUCTS} sản phẩm từ mục 3 bên dưới.`} />
         ) : (
-          <div className="seller-showcase-pinned-list">
+          <div className="seller-showcase-pinned-list grid-cols-1">
             {config.featuredSection.pinnedProducts.map((pinned, index) => {
               const info = productMap.get(pinned.productId);
               return (
                 <div className="seller-showcase-pinned-row" key={pinned.productId}>
-                  <div className="seller-showcase-picker-product">
+                  <div className="seller-showcase-picker-product min-w-0 flex-1">
                     <span className="seller-showcase-order-num">#{index + 1}</span>
                     <div className="seller-showcase-thumb">
                       <BackendImage src={resolveImageUrl(info?.imageUrl ?? null)} alt="" compact />
                     </div>
-                    <div className="seller-showcase-pinned-meta">
+                    <div className="seller-showcase-pinned-meta grid-cols-1">
                       <strong><TruncatedText text={info?.name ?? `Sản phẩm #${pinned.productId.slice(0, 8)}`} label="Sản phẩm ghim" block /></strong>
                       <p className="seller-showcase-subtext">{info ? formatMoney(info.price) : "Chưa có giá"}</p>
                     </div>
@@ -4147,17 +4025,17 @@ function ShopShowcaseProductsEditor() {
         {filteredProducts.length === 0 ? (
           <NoData title="Không tìm thấy sản phẩm đang bán phù hợp." />
         ) : (
-          <div className="seller-showcase-picker-list">
+          <div className="seller-showcase-picker-list grid-cols-1">
             {filteredProducts.map((item) => {
               const pinned = pinnedIds.has(item.id);
               const autoCode = defaultVoucherForProduct(item.id);
               return (
                 <div className="seller-showcase-picker-row" key={item.id}>
-                  <div className="seller-showcase-picker-product">
+                  <div className="seller-showcase-picker-product min-w-0 flex-1">
                     <div className="seller-showcase-thumb">
                       <BackendImage src={resolveImageUrl(item.imageUrl ?? null)} alt="" compact />
                     </div>
-                    <div className="seller-showcase-pinned-meta">
+                    <div className="seller-showcase-pinned-meta grid-cols-1">
                       <strong><TruncatedText text={item.name} label="Tên sản phẩm" block /></strong>
                       <p className="seller-showcase-subtext">
                         {formatMoney(item.price)}
@@ -4167,7 +4045,7 @@ function ShopShowcaseProductsEditor() {
                   </div>
                   <button
                     type="button"
-                    className={`button button-small ${pinned ? "button-secondary" : "button-primary"}`}
+                    className="button button-small button-secondary"
                     onClick={() => dispatch({ type: "TOGGLE_PIN_PRODUCT", productId: item.id, defaultVoucherCode: autoCode })}
                   >
                     {pinned ? "Đã ghim · Bỏ" : "Ghim lên đầu"}
@@ -4288,19 +4166,19 @@ function ShopShowcaseAuctionEditor() {
           {autoTodayMatches.length === 0 ? (
             <NoData title="Hôm nay gian hàng chưa có phiên đang diễn ra hoặc sắp mở. Banner sẽ tự ẩn trên trang công khai cho đến khi có phiên." />
           ) : (
-            <div className="seller-showcase-pinned-list">
+            <div className="seller-showcase-pinned-list grid-cols-1">
               {autoTodayMatches.map((item, index) => {
                 const badge = formatShowcaseAuctionStatus(item.status);
                 return (
                   <div className="seller-showcase-pinned-row" key={item.auctionId}>
-                    <div className="seller-showcase-picker-product">
+                    <div className="seller-showcase-picker-product min-w-0 flex-1">
                       <div className="seller-showcase-thumb">
                         <BackendImage src={resolveImageUrl(item.primaryImageUrl)} alt="" compact />
                       </div>
-                      <div className="seller-showcase-pinned-meta">
+                      <div className="seller-showcase-pinned-meta grid-cols-1">
                         <div className="seller-showcase-title-line">
                           <span className="seller-showcase-order-num">#{index + 1}</span>
-                          <strong><TruncatedText text={item.productName ?? "Sản phẩm đấu giá"} label="Tên phiên" block /></strong>
+                          <strong className="min-w-0"><TruncatedText text={item.productName ?? "Sản phẩm đấu giá"} label="Tên phiên" block /></strong>
                           <Badge tone={badge.tone}>{badge.label}</Badge>
                         </div>
                         <p className="seller-showcase-subtext">
@@ -4327,20 +4205,20 @@ function ShopShowcaseAuctionEditor() {
             {auctionSection.pinnedAuctionIds.length === 0 ? (
               <NoData title="Chưa ghim phiên đấu giá nào. Chọn phiên ở mục 3 bên dưới." />
             ) : (
-              <div className="seller-showcase-pinned-list">
+              <div className="seller-showcase-pinned-list grid-cols-1">
                 {auctionSection.pinnedAuctionIds.map((id, index) => {
                   const info = auctionMap.get(id.trim().toLowerCase());
                   const badge = formatShowcaseAuctionStatus(info?.status);
                   return (
                     <div className="seller-showcase-pinned-row" key={id}>
-                      <div className="seller-showcase-picker-product">
+                      <div className="seller-showcase-picker-product min-w-0 flex-1">
                         <div className="seller-showcase-thumb">
                           <BackendImage src={resolveImageUrl(info?.primaryImageUrl ?? null)} alt="" compact />
                         </div>
-                        <div className="seller-showcase-pinned-meta">
+                        <div className="seller-showcase-pinned-meta grid-cols-1">
                           <div className="seller-showcase-title-line">
                             <span className="seller-showcase-order-num">#{index + 1}</span>
-                            <strong><TruncatedText text={info?.productName ?? `Phiên ${id.slice(0, 8)}…`} label="Tên phiên" block /></strong>
+                            <strong className="min-w-0"><TruncatedText text={info?.productName ?? `Phiên ${id.slice(0, 8)}…`} label="Tên phiên" block /></strong>
                             {info && <Badge tone={badge.tone}>{badge.label}</Badge>}
                           </div>
                           <p className="seller-showcase-subtext">
@@ -4377,19 +4255,19 @@ function ShopShowcaseAuctionEditor() {
             {filteredAuctions.length === 0 ? (
               <NoData title="Chưa có phiên đấu giá đang diễn ra hoặc sắp mở." />
             ) : (
-              <div className="seller-showcase-picker-list">
+              <div className="seller-showcase-picker-list grid-cols-1">
                 {filteredAuctions.map((item) => {
                   const pinned = pinnedKeys.has(item.auctionId.trim().toLowerCase());
                   const badge = formatShowcaseAuctionStatus(item.status);
                   return (
                     <div className="seller-showcase-picker-row" key={item.auctionId}>
-                      <div className="seller-showcase-picker-product">
+                      <div className="seller-showcase-picker-product min-w-0 flex-1">
                         <div className="seller-showcase-thumb">
                           <BackendImage src={resolveImageUrl(item.primaryImageUrl)} alt="" compact />
                         </div>
-                        <div className="seller-showcase-pinned-meta">
+                        <div className="seller-showcase-pinned-meta grid-cols-1">
                           <div className="seller-showcase-title-line">
-                            <strong><TruncatedText text={item.productName ?? "Sản phẩm đấu giá"} label="Tên phiên" block /></strong>
+                            <strong className="min-w-0"><TruncatedText text={item.productName ?? "Sản phẩm đấu giá"} label="Tên phiên" block /></strong>
                             <Badge tone={badge.tone}>{badge.label}</Badge>
                           </div>
                           <p className="seller-showcase-subtext">
@@ -4399,7 +4277,7 @@ function ShopShowcaseAuctionEditor() {
                       </div>
                       <button
                         type="button"
-                        className={`button button-small ${pinned ? "button-secondary" : "button-primary"}`}
+                        className="button button-small button-secondary"
                         onClick={() => dispatch({ type: "TOGGLE_PIN_AUCTION", auctionId: item.auctionId })}
                       >
                         {pinned ? "Đã ghim · Bỏ" : "Ghim lên banner"}
@@ -4657,7 +4535,7 @@ export function SellerShopManagementScreen() {
         />
 
         {showcaseResource.error && (
-          <div role="alert" className="notice seller-showcase-alert">
+          <Notice as="div" tone="danger" role="alert" className="seller-showcase-alert">
             <div>
               <strong>Không tải được cấu hình gian hàng</strong>
               <p>{describeShowcaseError(showcaseResource.error, "load")}</p>
@@ -4665,21 +4543,21 @@ export function SellerShopManagementScreen() {
             <button type="button" className="button button-secondary button-small" onClick={showcaseResource.reload}>
               Thử tải lại
             </button>
-          </div>
+          </Notice>
         )}
         {state.error && (
-          <div role="alert" className="notice seller-showcase-alert">
+          <Notice as="div" tone="danger" role="alert" className="seller-showcase-alert">
             <div>
               <strong>Thao tác chưa thành công</strong>
               <p>{state.error}</p>
             </div>
-          </div>
+          </Notice>
         )}
 
         <div className="seller-showcase-layout">
           <div className="seller-showcase-editor-col">
-            <Card className="card-pad seller-showcase-control-card">
-              <div className="seller-showcase-toolbar">
+            <Card className="card-pad seller-showcase-control-card grid-cols-1">
+              <div className="seller-showcase-toolbar grid-cols-1">
                 <label className="seller-showcase-toggle">
                   <input
                     type="checkbox"
@@ -4688,7 +4566,7 @@ export function SellerShopManagementScreen() {
                   />
                   <span>Hiển thị khu vực Banner Đấu giá, Voucher & Sản phẩm nổi bật ở đầu tab Dạo shop</span>
                 </label>
-                <div className="seller-showcase-bar-row">
+                <div className="seller-showcase-bar-row *:min-w-0 *:max-w-full">
                   <FluidChoiceBar
                     options={[
                       { value: "auctions" as const, label: `Banner Đấu giá (${activeAuctionCount})` },

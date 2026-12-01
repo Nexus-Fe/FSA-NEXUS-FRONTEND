@@ -11,7 +11,7 @@ import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { AUCTION_ORDER_STATUS, AUCTION_SETTLEMENT_STATUS, statusLabel as enumStatusLabel } from "@/lib/status-labels";
 import { AuctionOrderSellerActions } from "./AuctionOrderSellerActions";
-import { auctionStatusTone, dateText, message, normalizeAuctionStatus, statusLabel } from "./AuctionPages";
+import { auctionStatusTone, dateText, normalizeAuctionStatus, statusLabel } from "./AuctionPages";
 import { offerStatusLabel, phaseLabel } from "./auction-outcome";
 import { refreshIntervalMs } from "./realtime-rules";
 import { mayAnswerBelowReserve } from "./reserve-approval";
@@ -131,7 +131,7 @@ export function SellerAuctionResultScreen() {
         }
       />
 
-      {resource.error && <p role="alert" className="notice">{message(resource.error)}</p>}
+      {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
       {workspace.error && <ErrorState cause={workspace.error} onRetry={workspace.reload} />}
 
       {resource.loading && !result ? (
@@ -140,7 +140,7 @@ export function SellerAuctionResultScreen() {
         <div className="seller-auction-detail-grid">
           <div className="page-stack">
             <Card className="card-pad">
-              <div className="action-row" style={{ marginBottom: 12 }}>
+              <div className="action-row seller-auction-badges">
                 <Badge tone={auctionStatusTone(statusValue)}>{statusLabel(statusValue)}</Badge>
                 <Badge tone="sky">{phaseLabel(result.phase)}</Badge>
               </div>
@@ -174,7 +174,7 @@ export function SellerAuctionResultScreen() {
                 </>
               )}
               {!result.hasWinner && normalizedStatus === "FAILED" && (
-                <div className="action-row" style={{ marginTop: 14 }}>
+                <div className="action-row">
                   <ButtonLink href={ROUTES.seller.recreateAuction(id)}>Tạo lại phiên</ButtonLink>
                 </div>
               )}
@@ -190,7 +190,7 @@ export function SellerAuctionResultScreen() {
 
             {(result.hasWinner || bidder) && (
               <Card className="card-pad seller-auction-result-card">
-                <div className="action-row" style={{ justifyContent: "space-between", marginBottom: 10 }}>
+                <div className="action-row seller-auction-card-head">
                   <h2>Thông tin người thắng</h2>
                   {bidder && <Badge tone="green">Hạng {bidder.rank}</Badge>}
                 </div>
@@ -201,7 +201,7 @@ export function SellerAuctionResultScreen() {
                 <div className="info-row"><span>Cọc của phiên</span><strong><DepositLabel bidder={bidder} /></strong></div>
                 {winnerParticipant.error && <ErrorState cause={winnerParticipant.error} onRetry={winnerParticipant.reload} />}
                 {winningBidKey && (
-                  <div className="action-row" style={{ marginTop: 12 }}>
+                  <div className="action-row">
                     <button
                       type="button"
                       className="button button-secondary button-small"
@@ -213,7 +213,7 @@ export function SellerAuctionResultScreen() {
                   </div>
                 )}
                 {showWinnerBids && winningBidKey && (
-                  <div style={{ marginTop: 14 }}>
+                  <div className="seller-auction-winner-bids">
                     <SellerAuctionBidHistory auctionId={id} filter={{ bidKey: winningBidKey, displayName: winnerName }} />
                   </div>
                 )}
@@ -224,7 +224,7 @@ export function SellerAuctionResultScreen() {
 
             {activeOrderId && (
               <Card className="card-pad">
-                <div className="action-row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
+                <div className="action-row seller-auction-card-head">
                   <h2>Đơn hàng của người thắng</h2>
                   {orderDetail.data && (
                     <Badge tone={orderStatusTone(orderDetail.data.status)}>
@@ -254,7 +254,7 @@ export function SellerAuctionResultScreen() {
                     </div>
 
                     <div>
-                      <h3 style={{ margin: "0 0 8px", fontSize: 14 }}>Chi tiết thanh toán & doanh thu</h3>
+                      <h3 className="seller-auction-subheading">Chi tiết thanh toán & doanh thu</h3>
                       <AuctionOrderAmounts order={orderDetail.data} />
                     </div>
 
@@ -275,7 +275,7 @@ export function SellerAuctionResultScreen() {
             {!activeOrderId && result.hasWinner && !orders.loading && (
               <Card className="card-pad">
                 <h2>Đơn hàng của người thắng</h2>
-                <p style={{ margin: 0, color: "var(--muted)" }}>
+                <p className="seller-auction-muted">
                   Chưa có đơn hàng được tạo cho phiên này hoặc đơn đang được đồng bộ từ Commerce. Hãy bấm Tải lại sau ít giây.
                 </p>
               </Card>
@@ -286,7 +286,7 @@ export function SellerAuctionResultScreen() {
                 <h2>Đơn thanh toán thất bại / quá hạn trước đó</h2>
                 <div className="page-stack">
                   {failedOrders.map((entry) => (
-                    <div key={entry.id} style={{ paddingTop: 8, borderTop: "1px solid var(--line)" }}>
+                    <div key={entry.id} className="seller-auction-failed-order">
                       <div className="info-row">
                         <span>Mã đơn <strong className="mono">{entry.orderNo}</strong></span>
                         <Badge tone="red">{enumStatusLabel(AUCTION_ORDER_STATUS, entry.status)}</Badge>

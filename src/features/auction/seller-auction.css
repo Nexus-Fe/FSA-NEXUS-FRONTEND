@@ -18,7 +18,7 @@
 .seller-auction-product-link {
   display: grid;
   gap: 12px;
-  color: var(--primary);
+  color: var(--info);
   text-underline-offset: 3px;
 }
 
@@ -31,7 +31,7 @@
   appearance: none;
   background: none;
   border: 0;
-  color: var(--primary);
+  color: var(--info);
   font: inherit;
   font-weight: 700;
   padding: 0;
@@ -44,32 +44,50 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border-radius: 999px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
   padding: 3px 8px;
+  background: var(--surface);
   font-weight: 700;
 }
 
 .seller-auction-rank.rank-1 {
-  color: #174a85;
-  background: #deecff;
-  box-shadow: 0 0 10px rgb(74 145 255 / 35%);
+  color: var(--warning);
+  border-color: var(--warning-line);
+  background: var(--warning-bg);
 }
 
 .seller-auction-rank.rank-2 {
-  color: #765011;
-  background: #fff0b6;
-  box-shadow: 0 0 10px rgb(225 170 33 / 35%);
+  color: var(--info);
+  border-color: var(--mist-strong);
+  background: var(--mist);
 }
 
 .seller-auction-rank.rank-3 {
-  color: #7a4328;
-  background: #fce0cd;
-  box-shadow: 0 0 10px rgb(207 116 68 / 30%);
+  color: var(--ink);
+  border-color: var(--control-border);
+  background: var(--canvas);
 }
 
 .seller-auction-result-card .action-row h2 { margin: 0; }
 .seller-auction-tracking summary { cursor: pointer; font-weight: 700; margin: 12px 0; }
 .seller-auction-print-heading { display: none; }
+
+/* Card titles on the seller auction screens, and the spacing inside the cards. */
+:root[data-design="nexus"] :is(.seller-auction-detail-grid .card, .seller-auction-card, .auction-order-seller) h2 { font-size: 18px; }
+.seller-auction-card > h2 { margin-top: 0; }
+.seller-auction-detail-grid .card-pad > h2:not(:first-child) { margin: 0 0 8px; }
+.seller-auction-detail-grid .toolbar h2 { margin: 0; }
+:root[data-design="nexus"] .seller-auction-detail-grid .shipment-stepper-title { margin: 0; }
+.seller-auction-detail-grid .page-stack > .card > .action-row:last-child { margin-bottom: 0; }
+.seller-auction-badges.action-row { margin: 0 0 12px; }
+.seller-auction-card-head.action-row { justify-content: space-between; margin: 0 0 12px; }
+.seller-auction-winner-bids { margin-top: 14px; }
+.seller-auction-subheading { margin: 0 0 8px; font-size: 14px; }
+.seller-auction-muted { margin: 0; color: var(--muted); }
+.seller-auction-failed-order { padding-top: 8px; border-top: 1px solid var(--line); }
+.seller-auction-retry.action-row { margin-top: 8px; }
+.seller-auction-dialog-actions.voucher-dialog-actions { padding-top: 14px; border-top: 1px solid var(--line); }
 
 @media (max-width: 780px) {
   .seller-auction-detail-grid { grid-template-columns: 1fr; }

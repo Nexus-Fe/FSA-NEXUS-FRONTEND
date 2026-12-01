@@ -5,12 +5,14 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { AdminPagination, Badge, Card, NoData, PageHeading } from "@/components/ui/Primitives";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
+import { Notice } from "@/components/ui/Notice";
 import { ErrorState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney } from "@/lib/presentation";
 import { REFUND_STATUS, statusLabel } from "@/lib/status-labels";
 import { REFUND_FILTERS, canDecideRefund, parseRejectReason, type RefundRow } from "./refund-rules";
 import { refundService } from "./refund.service";
+import "./refunds.css";
 
 const DATE = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" });
 const when = (value: string | null) => (value ? DATE.format(new Date(value)) : "—");
@@ -65,23 +67,23 @@ export function RefundsScreen({ role }: { role: Role }) {
   }
 
   const data = refunds.data;
-  return <div className="page-stack">
+  return <div className="page-stack refunds-screen">
     <PageHeading title="Yêu cầu hoàn tiền" description={role === "buyer" ? "Các yêu cầu hoàn tiền của đơn bạn đã mua." : "Duyệt hoặc từ chối yêu cầu hoàn tiền. Duyệt sẽ hoàn tiền vào ví người mua."} />
     <FluidChoiceBar mode="filter" ariaLabel="Lọc theo trạng thái hoàn tiền" options={REFUND_FILTERS.map(([value, label]) => ({ value, label }))} value={status} onChange={(next) => { setStatus(next); setPage(1); }} />
-    {notice && <p className="form-success" role="status">{notice}</p>}
+    {notice && <Notice tone="success" role="status">{notice}</Notice>}
     {refunds.error != null && <ErrorState cause={refunds.error} operation="read" onRetry={refunds.reload} />}
     {refunds.loading && !data ? <TableSkeleton rows={5} cols={5} label="Đang tải yêu cầu hoàn tiền…" /> : data?.items.length ? <Card>
       <div className="table-scroll"><table className="data-table">
         <thead><tr><th>Đơn con</th><th>Số tiền</th><th>Lý do</th><th>Trạng thái</th><th>Thời gian</th>{role !== "buyer" && <th>Xử lý</th>}</tr></thead>
         <tbody>{data.items.map((row) => <tr key={row.id}>
-          <td>{row.subOrderNo}</td>
-          <td>{formatMoney(row.amount)}</td>
-          <td>{row.reason}{row.rejectReason && <><br /><small>Lý do từ chối: {row.rejectReason}</small></>}</td>
+          <td style={{ whiteSpace: "nowrap" }}>{row.subOrderNo}</td>
+          <td style={{ whiteSpace: "nowrap" }}><strong>{formatMoney(row.amount)}</strong></td>
+          <td style={{ minWidth: 200 }}>{row.reason}{row.rejectReason && <><br /><small>Lý do từ chối: {row.rejectReason}</small></>}</td>
           <td><Badge tone={refundTone(row.status)}>{statusLabel(REFUND_STATUS, row.status)}</Badge></td>
-          <td><small>Yêu cầu: {when(row.requestedAt)}<br />Xong: {when(row.completedAt)}</small></td>
-          {role !== "buyer" && <td>{canDecideRefund(role, row.status) ? <div className="action-row">
-            <button type="button" className="button button-primary" onClick={() => open(row, "approve")}>Duyệt hoàn tiền</button>
-            <button type="button" className="button button-secondary" onClick={() => open(row, "reject")}>Từ chối</button>
+          <td style={{ whiteSpace: "nowrap" }}><small>Yêu cầu: {when(row.requestedAt)}<br />Xong: {when(row.completedAt)}</small></td>
+          {role !== "buyer" && <td>{canDecideRefund(role, row.status) ? <div className="action-row" style={{ margin: 0, flexWrap: "nowrap" }}>
+            <button type="button" className="button button-secondary button-small" onClick={() => open(row, "approve")}>Duyệt hoàn tiền</button>
+            <button type="button" className="button button-danger button-small" onClick={() => open(row, "reject")}>Từ chối</button>
           </div> : "—"}</td>}
         </tr>)}</tbody>
       </table></div>
@@ -98,10 +100,10 @@ export function RefundsScreen({ role }: { role: Role }) {
         />
       )}
     </Card> : !refunds.error && <NoData title="Chưa có yêu cầu hoàn tiền nào." />}
-    <ConfirmDialog open={decision !== null} title={decision?.kind === "approve" ? "Duyệt hoàn tiền?" : "Từ chối hoàn tiền?"} confirmLabel={decision?.kind === "approve" ? "Duyệt và hoàn tiền" : "Từ chối yêu cầu"} busy={busy} error={failure} onConfirm={() => void confirm()} onClose={() => setDecision(null)}>
+    <ConfirmDialog open={decision !== null} title={decision?.kind === "approve" ? "Duyệt hoàn tiền?" : "Từ chối hoàn tiền?"} confirmLabel={decision?.kind === "approve" ? "Duyệt và hoàn tiền" : "Từ chối yêu cầu"} tone={decision?.kind === "reject" ? "danger" : "default"} busy={busy} error={failure} onConfirm={() => void confirm()} onClose={() => setDecision(null)}>
       {decision?.kind === "approve"
         ? <p>Hoàn {decision ? formatMoney(decision.row.amount) : ""} vào ví người mua cho đơn {decision?.row.subOrderNo}. Không thể hoàn tác.</p>
-        : <label className="field-wrap">Lý do từ chối (người mua sẽ thấy)
+        : <label className="field-wrap"><span>Lý do từ chối (người mua sẽ thấy)</span>
           <textarea className="field" rows={3} maxLength={500} aria-invalid={Boolean(problem)} value={reason} onChange={(event) => setReason(event.target.value)} />
           {problem && <small className="checkout-field-error" role="alert">{problem}</small>}
         </label>}

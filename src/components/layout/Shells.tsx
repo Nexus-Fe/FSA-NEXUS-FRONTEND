@@ -17,6 +17,8 @@ import { NexusBrandHeader } from "@/components/ui/NexusLogo";
 import { useEnabledNavigationSections } from "@/lib/features/use-enabled-navigation";
 import { NavLinks } from "./NavLinks";
 import { Breadcrumbs } from "./Breadcrumbs";
+import { buyerPageWidth } from "@/lib/layout/buyer-page-width";
+import "./buyer-frame.css";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { categoryGroups, loadCategories } from "@/features/catalog/categories";
 import {
@@ -501,6 +503,7 @@ function HeaderSearchBar() {
 export function BuyerShell({ children }: { children: ReactNode }) {
   const { user, ready } = useSession();
   const router = useRouter();
+  const pathname = usePathname();
   const restrictedToPortal = ready && isAdminOrStaffUser(user);
   const portalRedirectHref = restrictedToPortal ? getRoleHomeRoute(user) : null;
 
@@ -575,7 +578,7 @@ export function BuyerShell({ children }: { children: ReactNode }) {
         </div>
         <BuyerHeaderNav isSeller={isSeller} />
       </header>
-      <main id="main-content" className="buyer-main">
+      <main id="main-content" className="buyer-main" data-width={buyerPageWidth(pathname)}>
         <Suspense fallback={null}>
           <Breadcrumbs />
         </Suspense>

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Badge } from "@/components/ui/Primitives";
 import { Icon } from "@/components/ui/Icon";
+import { Notice } from "@/components/ui/Notice";
+import { ErrorState, LoadingState } from "@/components/ui/States";
 import { ApiError } from "@/lib/api/client";
 import { useApiResource, type ResourceState } from "@/lib/api/use-api-resource";
 import { formatMoney } from "@/lib/presentation";
@@ -10,6 +12,7 @@ import { AUCTION_ORDER_STATUS, statusLabel } from "@/lib/status-labels";
 import { fulfillmentService, OrderProgressStepper, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
 import { PartnerReviewCard } from "@/features/reviews/PartnerReviewCard";
 import { auctionOrderService, type AuctionOrderDetail } from "./services/auction-order.service";
+import "./seller-auction.css";
 
 export function AuctionOrderSellerActions({ orderId, orderResource, showOrderDetails = true, openShipping = false }: {
   orderId: string;
@@ -119,17 +122,10 @@ export function AuctionOrderSellerActions({ orderId, orderResource, showOrderDet
   return (
     <section className="auction-order-seller" aria-label="Xử lý đơn đấu giá">
       <h2>{showOrderDetails ? "Đơn hàng thắng đấu giá" : "Giao hàng"}</h2>
-      {order.error && (
-        <div className="notice" role="alert">
-          {order.error.message}{" "}
-          <button type="button" className="button button-secondary button-small" onClick={order.reload}>
-            Tải lại
-          </button>
-        </div>
-      )}
-      {error && <p className="notice" role="alert">{error}</p>}
-      {notice && <p className="form-success" role="status">{notice}</p>}
-      {order.loading && !order.data && <p>Đang tải đơn hàng…</p>}
+      {order.error && <ErrorState cause={order.error} onRetry={order.reload} />}
+      {error && <Notice tone="danger" role="alert">{error}</Notice>}
+      {notice && <Notice tone="success" role="status">{notice}</Notice>}
+      {order.loading && !order.data && <LoadingState label="Đang tải đơn hàng…" />}
 
       {order.data && (
         <>
@@ -143,7 +139,7 @@ export function AuctionOrderSellerActions({ orderId, orderResource, showOrderDet
           {showOrderDetails && <><div className="info-row"><span>Mã đơn</span><strong>{order.data.orderNo}</strong></div>
           <div className="info-row"><span>Sản phẩm</span><strong>{order.data.productName}</strong></div></>}
           {parsedShipping?.recipient && <div className="info-row"><span>Người nhận</span><strong>{parsedShipping.recipient}</strong></div>}
-          {parsedShipping?.address && <div className="info-row"><span>Địa chỉ giao hàng</span><strong style={{ textAlign: "right" }}>{parsedShipping.address}</strong></div>}
+          {parsedShipping?.address && <div className="info-row"><span>Địa chỉ giao hàng</span><strong>{parsedShipping.address}</strong></div>}
           {showOrderDetails && <><div className="info-row"><span>Giá trúng</span><strong className="tabular-nums">{formatMoney(order.data.winningAmount)}</strong></div>
           <div className="info-row"><span>Cọc áp dụng</span><strong className="tabular-nums">{formatMoney(order.data.depositAmount)}</strong></div>
           <div className="info-row"><span>Phí giao hàng</span><strong className="tabular-nums">{formatMoney(order.data.shippingFeeAmount)}</strong></div>
@@ -165,7 +161,7 @@ export function AuctionOrderSellerActions({ orderId, orderResource, showOrderDet
                 <button type="button" className="button button-primary" disabled={busy} onClick={() => void respond(true)}>
                   {busy ? "Đang xử lý…" : "Tiếp nhận đơn & tạo vận đơn"}
                 </button>
-                <button type="button" className="button button-secondary" disabled={busy} onClick={() => setRejecting((value) => !value)}>
+                <button type="button" className="button button-danger" disabled={busy} onClick={() => setRejecting((value) => !value)}>
                   Từ chối đơn
                 </button>
               </div>
@@ -175,7 +171,7 @@ export function AuctionOrderSellerActions({ orderId, orderResource, showOrderDet
                     Lý do từ chối
                     <input className="field" value={reason} onChange={(event) => setReason(event.target.value)} />
                   </label>
-                  <button type="button" className="button auction-danger-button" disabled={busy || !reason.trim()} onClick={() => void respond(false)}>
+                  <button type="button" className="button button-danger" disabled={busy || !reason.trim()} onClick={() => void respond(false)}>
                     Xác nhận từ chối
                   </button>
                 </div>
@@ -194,13 +190,12 @@ export function AuctionOrderSellerActions({ orderId, orderResource, showOrderDet
                 showPrintLabel
               />
               {canRetryShipment && (
-                <div className="action-row" style={{ marginTop: 8 }}>
+                <div className="action-row seller-auction-retry">
                   <button
                     type="button"
                     className="button button-primary"
                     disabled={retryBusy}
                     onClick={() => void handleRetryShipment()}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
                   >
                     <Icon name="refreshCw" size={14} />
                     {retryBusy ? "Đang tạo vận đơn…" : "Tạo lại vận đơn GHN"}
@@ -214,7 +209,7 @@ export function AuctionOrderSellerActions({ orderId, orderResource, showOrderDet
                 onRefresh={timeline.reload}
                 title="Hành trình giao hàng đấu giá"
               />
-              {timeline.error && <p role="alert" className="notice">{timeline.error.message}</p>}
+              {timeline.error && <ErrorState cause={timeline.error} onRetry={timeline.reload} />}
             </details>
           )}
 

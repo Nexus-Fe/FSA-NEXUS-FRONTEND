@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
@@ -71,7 +72,7 @@ export function WalletTopUpForm() {
         <form className="auth-fields" onSubmit={submit}>
           <label className="field-wrap">Số tiền (₫)<input className="field seller-money-input" type="number" min="10000" max="99999999" step="1" required inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
           <button className="button button-primary" type="submit" disabled={busy}>Tiếp tục với Stripe</button>
-          {error && <p className="notice" role="alert">{error} <Link href={ROUTES.buyer.topUps}>Lịch sử nạp</Link>{retryConflict && <> · <button className="button button-secondary" type="button" onClick={() => { clearTopupDraft(); setRetryConflict(false); setError(""); }}>Bắt đầu lượt nạp mới</button></>}</p>}
+          {error && <Notice tone="danger" role="alert">{error} <Link href={ROUTES.buyer.topUps}>Lịch sử nạp</Link>{retryConflict && <> · <button className="button button-secondary" type="button" onClick={() => { clearTopupDraft(); setRetryConflict(false); setError(""); }}>Bắt đầu lượt nạp mới</button></>}</Notice>}
         </form>
       </Card>
       <Card className="card-pad"><h2>Theo dõi lượt nạp</h2><p>Bạn có thể mở nhiều lượt nạp. Rời Stripe hoặc đóng tab không tự hủy giao dịch.</p><Link href={ROUTES.buyer.topUps} className="button button-secondary">Lịch sử nạp tiền</Link></Card>
@@ -133,10 +134,10 @@ export function WalletTopUpResult({ transactionId, checkout }: { transactionId?:
     <div className="split wallet-topup-layout"><Card className="card-pad">
       {!id ? <><p role="status">Chưa xác định được giao dịch. Hãy tìm trong lịch sử nạp.</p><Link className="button button-secondary" href={ROUTES.buyer.topUps}>Xem lịch sử nạp</Link></>
         : <><h2>{topup.loading && !topup.data ? "Đang kiểm tra…" : topup.error ? "Chưa kiểm tra được giao dịch" : success ? "Nạp tiền thành công" : failed ? "Giao dịch không thành công" : "Đang chờ xác nhận"}</h2>
-          {checkout === "cancel" && <p className="notice">Bạn đã rời Stripe. Giao dịch có thể vẫn đang chờ xử lý.</p>}
+          {checkout === "cancel" && <Notice tone="warning">Bạn đã rời Stripe. Giao dịch có thể vẫn đang chờ xử lý.</Notice>}
           {topup.data && <><p>Mã giao dịch: <strong>{topup.data.transactionId}</strong></p><p>Số tiền: <strong className="seller-money-amount">{formatMoney(topup.data.amount)}</strong></p><p>Trạng thái: <TopupBadge status={topup.data.status} /></p></>}
           {topup.error && <><ErrorState cause={topup.error} onRetry={topup.reload} />{topup.error instanceof ApiError && topup.error.status === 401 && <p><Link href={`${ROUTES.auth.login}?returnTo=${encodeURIComponent(ROUTES.buyer.topUpDetail(id))}`}>Đăng nhập lại</Link></p>}</>}
-          {resumeError && <p className="notice" role="alert">{resumeError}</p>}
+          {resumeError && <Notice tone="danger" role="alert">{resumeError}</Notice>}
           {status === "PENDING" && checks >= 8 && <p role="status">Giao dịch vẫn đang được xử lý. Bạn có thể kiểm tra lại sau.</p>}
           <div className="action-row"><button className="button button-secondary" type="button" disabled={topup.loading} onClick={() => { setChecks(0); topup.reload(); }}>Kiểm tra lại</button>{status === "PENDING" && topup.data?.canResume && <button className="button button-primary" type="button" disabled={resuming} onClick={() => void resume()}>{resuming ? "Đang kiểm tra phiên…" : "Tiếp tục thanh toán"}</button>}<button className="button button-secondary" type="button" onClick={() => setLeaving(true)}>Rời trang thanh toán</button></div>
         </>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -18,9 +19,12 @@ import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { AuctionTile, auctionService } from "@/features/auction";
+import { normalizeAuctionStatus, statusLabel } from "@/features/auction/contract";
+import type { AuctionSummary } from "@/features/auction/types";
 import { CatalogPromoBanner } from "./CatalogPromoBanner";
 import { categoryGroups, loadCategories, type Category } from "./categories";
 import { catalogService, toShopSearchPath, type PublicSellerSummary } from "./services/catalog.service";
+import "./catalog-frame.css";
 
 type Product = { id: string; productId?: string; name: string; description?: string; price: number; minPrice?: number | null; maxPrice?: number | null; primaryImageUrl?: string | null; imageUrl?: string; brand?: string; status?: string; categoryId?: string; categoryName?: string; variantCount?: number; totalQuantity?: number; availableQuantity?: number; variants?: Array<{ id: string; skuId?: string; name?: string; sku?: string; price?: number | null; status?: string; stock?: number; availableQuantity?: number }> };
 type ProductPage = { items: Product[]; pagination: { pageIndex: number; pageSize: number; totalCount: number; totalPages: number; hasPreviousPage: boolean; hasNextPage: boolean } };
@@ -88,6 +92,28 @@ function HomeProductBanner({ products }: { products: Product[] }) {
       </Link>
     } />
   </section>;
+}
+
+/** The picture and the tag come from a real auction (a running one first); without data the panel shows only the gavel. */
+function HomeHero({ auction }: { auction?: AuctionSummary }) {
+  const status = auction ? normalizeAuctionStatus(auction.status) : null;
+  const image = resolveImageUrl(auction?.primaryImageUrl ?? null);
+  const name = auction?.productName ?? "Sản phẩm chưa có tên";
+  const priceLabel = auction?.currentPriceAmount == null ? "Giá khởi điểm" : status === "ENDED" || status === "SETTLED" ? "Giá cuối phiên" : "Giá hiện tại";
+  return <div className="bu-hero">
+    <div className="bu-hero-copy">
+      <h1>Đấu giá <span>mỗi ngày.</span></h1>
+      <p>Tìm kiếm sản phẩm, mua ngay hoặc theo dõi và đặt giá ở các phiên đấu giá trên Nexus.</p>
+      <div className="action-row"><ButtonLink href="#home-auctions">Xem phiên đấu giá</ButtonLink><ButtonLink href={ROUTES.catalog.index} variant="secondary">Khám phá sản phẩm</ButtonLink></div>
+    </div>
+    <div className="bu-hero-media">
+      {image ? <BackendImage src={image} alt={name} compact /> : <Icon name="gavel" size={72} />}
+      {auction && status && <Link className="bu-hero-tag" href={ROUTES.auction.room(auction.auctionId)}>
+        <span><strong>{name}</strong>{priceLabel} · {statusLabel(status)}</span>
+        <b>{formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}</b>
+      </Link>}
+    </div>
+  </div>;
 }
 
 function useProducts(filters: CatalogFilterValues = emptyCatalogFilters, page = 1, pageSize = 10, sellerId = "") {
@@ -166,15 +192,7 @@ export function HomeScreen() {
   const auctions = useApiResource("/api/v1/auctions?page=1&pageSize=3", async (signal) => (await auctionService.list(1, 3, undefined, signal)).data.items);
   const categories = useApiResource("/api/v1/categories", loadCategories);
   return <div className="buyer-home-glass">
-    <div className="hero">
-      <div className="hero-copy">
-        <p className="overline">Nexus Marketplace</p>
-        <h1>Khám phá món đồ bạn muốn sở hữu.</h1>
-        <p>Tìm kiếm sản phẩm và theo dõi các phiên đấu giá trong một không gian rõ ràng, dễ sử dụng.</p>
-        <div className="action-row"><ButtonLink href={ROUTES.catalog.index}>Khám phá sản phẩm <Icon name="arrow" /></ButtonLink><ButtonLink href="#home-auctions" variant="secondary">Xem phiên đấu giá</ButtonLink></div>
-      </div>
-      <div className="hero-visual" aria-hidden="true"><span className="hero-orbit hero-orbit-one"/><span className="hero-orbit hero-orbit-two"/><span className="hero-icon"><Icon name="gavel" size={58} /></span></div>
-    </div>
+    <HomeHero auction={auctions.data?.find((auction) => normalizeAuctionStatus(auction.status) === "RUNNING") ?? auctions.data?.[0]} />
 
     <HomeProductBanner products={products.data?.items ?? []} />
 

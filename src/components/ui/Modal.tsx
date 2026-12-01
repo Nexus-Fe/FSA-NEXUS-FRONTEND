@@ -19,6 +19,8 @@ export function Modal({
   onClose,
   busy = false,
   panelClassName = "",
+  size = "md",
+  tone = "default",
   children,
   footer,
 }: {
@@ -27,6 +29,10 @@ export function Modal({
   onClose: () => void;
   busy?: boolean;
   panelClassName?: string;
+  /** Width in the buyer theme: 420, 640 or 960 pixels. */
+  size?: "sm" | "md" | "lg";
+  /** "danger" marks a dialog that removes or cancels something. */
+  tone?: "default" | "danger";
   children: ReactNode;
   footer?: ReactNode;
 }) {
@@ -86,10 +92,11 @@ export function Modal({
   if (!open || !mounted) return null;
   return createPortal(
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
-      <div ref={panelRef} className={panelClassName ? `modal-panel ${panelClassName}` : "modal-panel"} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+      <div ref={panelRef} className={["modal-panel", `modal-${size}`, tone === "danger" ? "modal-danger" : "", panelClassName].filter(Boolean).join(" ")} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <h2 id={titleId}>{title}</h2>
         {children}
         {footer && <div className="voucher-dialog-actions">{footer}</div>}
+        <button type="button" className="modal-close" aria-label="Đóng" disabled={busy} onClick={onClose}>×</button>
       </div>
     </div>,
     document.body,

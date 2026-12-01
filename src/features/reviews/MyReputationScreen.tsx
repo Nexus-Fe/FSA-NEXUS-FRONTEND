@@ -6,6 +6,7 @@ import { ReputationHistoryBlock, ReputationPolicyBlock } from "@/features/accoun
 import { semanticStatusTone } from "@/lib/status-labels";
 import { reviewService } from "./services/review.service";
 import { ErrorState, LoadingState } from "@/components/ui/States";
+import "./my-reputation.css";
 
 const TRUST_LEVEL: Record<string, string> = {
   untrusted: "Chưa tin cậy",
@@ -44,7 +45,7 @@ function Track({
   ineligibleText: string;
 }) {
   const pct = Math.max(0, Math.min(100, score));
-  const barColor = eligible ? "#16a34a" : "#d97706";
+  const barColor = eligible ? "var(--success)" : "var(--warning)";
 
   return (
     <Card className="card-pad" style={{ display: "grid", gap: "16px", alignContent: "start" }}>
@@ -70,8 +71,8 @@ function Track({
           aria-hidden="true"
           style={{
             height: 8,
-            borderRadius: 999,
-            background: "var(--surface-muted, #e2e8f0)",
+            borderRadius: "var(--radius-control)",
+            background: "var(--surface-muted, var(--line))",
             overflow: "hidden",
           }}
         >
@@ -79,7 +80,7 @@ function Track({
             style={{
               width: `${pct}%`,
               height: "100%",
-              borderRadius: 999,
+              borderRadius: "var(--radius-control)",
               background: barColor,
               transition: "width 0.4s ease",
             }}
@@ -100,17 +101,17 @@ function Track({
           gap: "10px",
         }}
       >
-        <div style={{ padding: "10px 12px", borderRadius: 10, background: "#f0fdf4", border: "1px solid #bbf7d0" }}>
-          <span style={{ display: "block", fontSize: "11.5px", color: "#166534", fontWeight: 600 }}>Tích cực</span>
-          <strong style={{ fontSize: "20px", color: "#15803d", fontVariantNumeric: "tabular-nums" }}>{positive}</strong>
+        <div style={{ padding: "10px 12px", borderRadius: "var(--radius-control)", background: "var(--success-bg)", border: "1px solid var(--success-line)" }}>
+          <span style={{ display: "block", fontSize: "var(--text-min)", color: "var(--success)", fontWeight: 600 }}>Tích cực</span>
+          <strong style={{ fontSize: "20px", color: "var(--success)", fontVariantNumeric: "tabular-nums" }}>{positive}</strong>
         </div>
-        <div style={{ padding: "10px 12px", borderRadius: 10, background: "#fef2f2", border: "1px solid #fecaca" }}>
-          <span style={{ display: "block", fontSize: "11.5px", color: "#991b1b", fontWeight: 600 }}>Tiêu cực</span>
-          <strong style={{ fontSize: "20px", color: "#b91c1c", fontVariantNumeric: "tabular-nums" }}>{negative}</strong>
+        <div style={{ padding: "10px 12px", borderRadius: "var(--radius-control)", background: "var(--danger-bg)", border: "1px solid var(--danger-line)" }}>
+          <span style={{ display: "block", fontSize: "var(--text-min)", color: "var(--danger)", fontWeight: 600 }}>Tiêu cực</span>
+          <strong style={{ fontSize: "20px", color: "var(--danger)", fontVariantNumeric: "tabular-nums" }}>{negative}</strong>
         </div>
-        <div style={{ padding: "10px 12px", borderRadius: 10, background: "#fffbeb", border: "1px solid #fde68a" }}>
-          <span style={{ display: "block", fontSize: "11.5px", color: "#92400e", fontWeight: 600 }}>Bị phạt</span>
-          <strong style={{ fontSize: "20px", color: "#b45309", fontVariantNumeric: "tabular-nums" }}>{penalties}</strong>
+        <div style={{ padding: "10px 12px", borderRadius: "var(--radius-control)", background: "var(--warning-bg)", border: "1px solid var(--warning-line)" }}>
+          <span style={{ display: "block", fontSize: "var(--text-min)", color: "var(--warning)", fontWeight: 600 }}>Bị phạt</span>
+          <strong style={{ fontSize: "20px", color: "var(--warning)", fontVariantNumeric: "tabular-nums" }}>{penalties}</strong>
         </div>
       </div>
     </Card>
@@ -122,7 +123,7 @@ export function MyReputationScreen() {
   const reputation = useApiResource("my-reputation", (signal) => reviewService.myReputation(signal));
   const data = reputation.data;
   return (
-    <div style={{ display: "grid", gap: "20px" }}>
+    <div className="my-reputation-page" style={{ display: "grid", gap: "20px" }}>
       <PageHeading
         title="Uy tín của tôi"
         description="Điểm uy tín thay đổi theo đánh giá từ các đơn đã hoàn tất và theo chế tài. Mỗi vai trò có điểm riêng."

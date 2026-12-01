@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -1028,13 +1029,13 @@ export function AccountProfileScreen() {
       </aside>
       <div className="profile-content">
         <section id="profile-information" className="profile-panel"><div className="profile-panel-heading"><div><h1>Hồ sơ cá nhân</h1><p>Cập nhật thông tin cá nhân và phương thức liên hệ.</p></div></div>
-          {profile.error&&<div className="profile-load-error"><p role="alert" className="notice">{profile.error.message}</p><button type="button" className="button button-secondary" onClick={() => profile.reload()}>Thử tải lại</button></div>}
+          {profile.error&&<div className="profile-load-error"><Notice tone="danger" role="alert">{profile.error.message}</Notice><button type="button" className="button button-secondary" onClick={() => profile.reload()}>Thử tải lại</button></div>}
           {profile.loading?<NoData title="Đang tải hồ sơ…"/>:profile.error?null:<form className="profile-form" key={revision} onSubmit={e=>void save(e)}>
             <div className="profile-form-grid"><label className="field-wrap">Họ<input className="field" name="firstName" required maxLength={100} autoComplete="family-name" defaultValue={p.firstName}/></label><label className="field-wrap">Tên<input className="field" name="lastName" required maxLength={100} autoComplete="given-name" defaultValue={p.lastName}/></label></div>
             <div className="profile-form-grid"><label className="field-wrap">Email<input className="field" type="email" value={email} readOnly aria-readonly="true" /></label><label className="field-wrap">Số điện thoại liên hệ<input className="field" name="phoneNumber" type="tel" maxLength={20} autoComplete="tel" defaultValue={p.phoneNumber??""}/></label></div>
             <label className="field-wrap">Tên đăng nhập<input className="field" name="username" minLength={3} maxLength={50} autoComplete="username" defaultValue={p.username??""}/></label>
             <label id="profile-address" className="field-wrap">Địa chỉ liên hệ<textarea className="textarea-field" name="address" maxLength={255} autoComplete="street-address" defaultValue={p.address??""}/></label>
-            {error&&<p role="alert" className="notice">{error}</p>}
+            {error&&<Notice tone="danger" role="alert">{error}</Notice>}
             <div className="profile-actions"><button type="reset" className="button button-secondary" disabled={busy}>Hủy thao tác</button><button type="submit" className="button button-primary" disabled={busy||profile.loading}>{busy?"Đang lưu…":"Lưu thay đổi"}</button></div>
           </form>}
         </section>

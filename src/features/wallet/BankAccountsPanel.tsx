@@ -69,7 +69,7 @@ export function BankAccountsPanel({ accounts }: { accounts: ResourceState<BankAc
         </ul>
       </DataState>
       {editing && <AccountDialog account={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); accounts.reload(); }} />}
-      <ConfirmDialog open={removing !== null} title="Xóa tài khoản ngân hàng này?" confirmLabel="Xóa tài khoản" busy={removeBusy} error={removing ? failure : null} onConfirm={() => void remove()} onClose={() => setRemoving(null)}>
+      <ConfirmDialog tone="danger" open={removing !== null} title="Xóa tài khoản ngân hàng này?" confirmLabel="Xóa tài khoản" busy={removeBusy} error={removing ? failure : null} onConfirm={() => void remove()} onClose={() => setRemoving(null)}>
         <p>{removing ? `${removing.bankName} · ${maskAccountNumber(removing.accountNumber)} sẽ bị xóa khỏi sổ. Các yêu cầu rút đã gửi không bị ảnh hưởng.` : ""}</p>
       </ConfirmDialog>
     </Card>
