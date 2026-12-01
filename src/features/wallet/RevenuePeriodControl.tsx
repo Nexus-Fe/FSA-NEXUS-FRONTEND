@@ -1,9 +1,10 @@
 // Lucian UX/UI Prompt #047 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#047
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { RegroupingBudgetBubbles } from "@/components/ui/RegroupingBudgetBubbles";
+import { ResplittingDonutChart } from "@/components/ui/ResplittingDonutChart";
 import type { RevenueAmounts, RevenueRow } from "./services/seller-revenue.service";
 import "./revenue-period-control.css";
 
@@ -63,13 +64,18 @@ export function RevenuePeriodControl({ period, onChange, rows, now }: {
   rows: RevenueRow[];
   now: number;
 }) {
+  const [showDonut, setShowDonut] = useState(false);
   const data = useMemo(() => periodData(rows, period, now), [rows, period, now]);
 
   return <section className="seller-revenue-chart" aria-label="Biểu đồ doanh thu theo kỳ">
     <header className="seller-revenue-chart-header">
       <h3>Doanh thu theo kỳ</h3>
       <FluidChoiceBar options={periods} value={period} onChange={onChange} ariaLabel="Kỳ báo cáo" compact />
+      <button type="button" className="button button-secondary button-small" onClick={() => setShowDonut(!showDonut)}>
+        {showDonut ? "Xem biểu đồ bong bóng" : "Xem biểu đồ bánh"}
+      </button>
     </header>
-    <RegroupingBudgetBubbles periods={data} series={revenueSeries} label="Các khoản doanh thu theo kỳ" />
+    <div hidden={showDonut}><RegroupingBudgetBubbles periods={data} series={revenueSeries} label="Các khoản doanh thu theo kỳ" /></div>
+    <div hidden={!showDonut}><ResplittingDonutChart periods={data} series={revenueSeries} label="Các khoản doanh thu theo kỳ" /></div>
   </section>;
 }
