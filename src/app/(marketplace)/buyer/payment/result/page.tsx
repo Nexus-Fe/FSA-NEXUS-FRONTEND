@@ -73,8 +73,11 @@ function PaymentResultContent() {
   );
   const auctionId = auctionOrder.data?.auctionId;
   useEffect(() => {
-    if (auctionId) router.replace(ROUTES.buyer.auctionPayment(auctionId));
-  }, [auctionId, router]);
+    if (!auctionId) return;
+    const base = ROUTES.buyer.auctionPayment(auctionId);
+    const suffix = checkout ? `?checkout=${encodeURIComponent(checkout)}` : "";
+    router.replace(`${base}${suffix}`);
+  }, [auctionId, checkout, router]);
 
   const [checks, setChecks] = useState(0);
   const [repaying, setRepaying] = useState(false);
