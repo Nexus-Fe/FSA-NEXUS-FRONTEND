@@ -34,6 +34,7 @@ export function SellerReviewsScreen() {
   const reviews = useApiResource(
     userId ? `received-reviews:${userId}:${page}:${pageSize}:${rating}` : null,
     (signal) => reviewService.received(userId as string, page, pageSize, rating ? Number(rating) : undefined, signal),
+    { keepPreviousData: true },
   );
 
   return (

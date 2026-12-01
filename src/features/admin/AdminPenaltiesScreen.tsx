@@ -59,6 +59,7 @@ export function AdminPenaltiesScreen() {
   const penalties = useApiResource(
     `admin-penalties:${page}:${pageSize}:${userIdFilter}:${targetRole}:${status}`,
     (signal) => adminPenaltiesService.list(query, signal),
+    { keepPreviousData: true },
   );
 
   const detail = useApiResource(

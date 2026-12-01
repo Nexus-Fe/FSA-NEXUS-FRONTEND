@@ -19,7 +19,7 @@ export function MyWatchlistScreen() {
   const [pageSize, setPageSize] = useState(10);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const list = useApiResource(`my-watchlist:${page}:${pageSize}`, (signal) => auctionService.myWatchlist(page, signal, pageSize));
+  const list = useApiResource(`my-watchlist:${page}:${pageSize}`, (signal) => auctionService.myWatchlist(page, signal, pageSize), { keepPreviousData: true });
 
   async function run(id: string, action: () => Promise<unknown>) {
     if (busyId) return;

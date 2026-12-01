@@ -160,6 +160,7 @@ export function SellerProductsScreen() {
   const resource = useApiResource(
     `seller-products:${page}:${pageSize}:${keyword}:${statusFilter}`,
     (signal) => sellerCatalogService.list(page, keyword, signal, pageSize, statusFilter || undefined),
+    { keepPreviousData: true },
   );
 
   const handleLockProduct = (product: { productId: string; name: string }) => {
@@ -2478,6 +2479,7 @@ export function SellerShipmentsScreen() {
   const resource = useApiResource(
     `seller-shipments-list:${page}:${pageSize}`,
     (signal) => sellerOrdersService.list<SellerPaged<SellerSubOrderSummary>>(page, signal, pageSize),
+    { keepPreviousData: true },
   );
   const trackableRows = (resource.data?.items ?? []).filter((sub) => hasShipmentToTrack(sub.status));
   const rows = trackableRows.filter((sub) => matchesSellerShipmentTab(sub.status, activeTab));
@@ -2690,6 +2692,7 @@ export function SellerOrdersScreen() {
     `seller-sub-orders:${page}:${pageSize}:${statusFilter}`,
     (signal) =>
       sellerOrdersService.list<SellerPaged<SellerSubOrderSummary>>(page, signal, pageSize, statusFilter || undefined),
+    { keepPreviousData: true },
   );
 
   async function acceptOrder(sub: SellerSubOrderSummary) {

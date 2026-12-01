@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" className={`${inter.variable} ${anton.variable}`}>
+    <html lang="vi" data-design="nexus" data-surface="flat" className={`${inter.variable} ${anton.variable}`}>
       <body><FeatureProvider><SessionProvider><ToastProvider>{children}<FormHints /><WebVitalsReporter /></ToastProvider></SessionProvider></FeatureProvider></body>
     </html>
   );

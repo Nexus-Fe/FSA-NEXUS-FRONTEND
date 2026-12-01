@@ -43,6 +43,7 @@ export function AdminAuctionConfigsScreen() {
   const configsResource = useApiResource(
     `admin-auction-configs:${page}:${pageSize}`,
     (signal) => adminAuctionConfigsService.list(page, pageSize, signal),
+    { keepPreviousData: true },
   );
 
   const historyResource = useApiResource(
@@ -50,6 +51,7 @@ export function AdminAuctionConfigsScreen() {
     async (signal) => {
       return adminAuctionConfigsService.history(selectedConfigKey, historyPage, 10, signal);
     },
+    { keepPreviousData: true },
   );
 
   function openEdit(config: AuctionConfigDto) {

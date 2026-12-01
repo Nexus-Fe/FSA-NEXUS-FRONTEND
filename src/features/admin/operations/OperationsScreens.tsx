@@ -26,7 +26,7 @@ function AuditLogsContent() {
   const linkedId = searchParams.get("id");
   const [page, setPage] = useState(1); const [filter, setFilter] = useState({ serviceName: "", entityName: "", entityId: "", userId: "", action: "", traceId: "", fromDate: "", toDate: "" }); const [selected, setSelected] = useState<AuditRecord | null>(null); const [detailError, setDetailError] = useState("");
   const [pageSize, setPageSize] = useState(10);
-  const logs = useApiResource(`audit:${page}:${pageSize}:${JSON.stringify(filter)}`, (signal) => operationsService.auditLogs({ ...filter, page, pageSize }, signal));
+  const logs = useApiResource(`audit:${page}:${pageSize}:${JSON.stringify(filter)}`, (signal) => operationsService.auditLogs({ ...filter, page, pageSize }, signal), { keepPreviousData: true });
   const sync = useApiResource("audit-sync-status", operationsService.syncStatus);
   const linked = useApiResource(linkedId ? `audit-detail:${linkedId}` : null, () => operationsService.auditLog(linkedId ?? ""));
   const activeRecord = selected ?? linked.data;
@@ -56,7 +56,7 @@ export function SecurityAlertsScreen() { const enabled = useFeature("security-al
 function SecurityAlertsContent() {
   const [page, setPage] = useState(1); const [status, setStatus] = useState(""); const [severity, setSeverity] = useState(""); const [rule, setRule] = useState(""); const [selected, setSelected] = useState<SecurityAlert | null>(null); const [note, setNote] = useState(""); const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [confirming, setConfirming] = useState(false);
   const [pageSize, setPageSize] = useState(10);
-  const alerts = useApiResource(`security:${page}:${pageSize}:${status}:${severity}:${rule}`, (signal) => operationsService.alerts({ page, pageSize, status, severity, rule }, signal));
+  const alerts = useApiResource(`security:${page}:${pageSize}:${status}:${severity}:${rule}`, (signal) => operationsService.alerts({ page, pageSize, status, severity, rule }, signal), { keepPreviousData: true });
   function askClose(event: FormEvent) { event.preventDefault(); if (!selected || !note.trim()) return; setConfirming(true); }
   async function close() { setConfirming(false); if (!selected || !note.trim()) return; setBusy(true); setError(""); try { const result = await operationsService.closeAlert(selected.id, note.trim()); setSelected(result); setNotice("Đã đóng cảnh báo."); alerts.reload(); } catch (cause) { setError(describeLookupFailure(cause, "cảnh báo")); } finally { setBusy(false); } }
   return <div className="page-stack">

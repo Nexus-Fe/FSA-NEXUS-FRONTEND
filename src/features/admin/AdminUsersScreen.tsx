@@ -124,6 +124,7 @@ export function AdminUsersScreen() {
   const users = useApiResource(
     `admin-users:${page}:${pageSize}:${search}:${userIdFilter}:${role}:${status}`,
     (signal) => adminUsersService.list(query, signal),
+    { keepPreviousData: true },
   );
   const detail = useApiResource(selected ? `admin-user:${selected}` : null, (signal) =>
     adminUsersService.detail(selected, signal),

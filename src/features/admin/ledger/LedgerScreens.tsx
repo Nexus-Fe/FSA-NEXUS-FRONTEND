@@ -29,7 +29,7 @@ export function LedgerTransactionsScreen() {
 function LedgerTransactionsContent() {
   const [page, setPage] = useState(1); const [walletId, setWalletId] = useState(""); const [type, setType] = useState(""); const [status, setStatus] = useState(""); const [fromDate, setFromDate] = useState(""); const [toDate, setToDate] = useState("");
   const [pageSize, setPageSize] = useState(10);
-  const data = useApiResource(`finance-ledger:${page}:${pageSize}:${walletId}:${type}:${status}:${fromDate}:${toDate}`, (signal) => ledgerService.ledger({ page, pageSize, walletId, type, status, fromDate, toDate }, signal));
+  const data = useApiResource(`finance-ledger:${page}:${pageSize}:${walletId}:${type}:${status}:${fromDate}:${toDate}`, (signal) => ledgerService.ledger({ page, pageSize, walletId, type, status, fromDate, toDate }, signal), { keepPreviousData: true });
   return <div className="page-stack">
     <PageHeading title="Sổ giao dịch" description="Các khoản đã ghi nhận trong ví trên toàn hệ thống." />
     <Card className="card-pad">
@@ -52,7 +52,7 @@ export function LedgerBalancesScreen() { const enabled = useFeature("ledger"); r
 function LedgerBalancesContent() {
   const [page, setPage] = useState(1); const [walletId, setWalletId] = useState("");
   const [pageSize, setPageSize] = useState(10);
-  const data = useApiResource(`finance-balances:${page}:${pageSize}:${walletId}`, (signal) => ledgerService.balances({ page, pageSize, walletId }, signal));
+  const data = useApiResource(`finance-balances:${page}:${pageSize}:${walletId}`, (signal) => ledgerService.balances({ page, pageSize, walletId }, signal), { keepPreviousData: true });
   return <div className="page-stack">
     <PageHeading title="Đối soát số dư ví" description="So số dư hiện tại với giao dịch thành công gần nhất." />
     <Card className="card-pad">
@@ -73,7 +73,7 @@ function ReconciliationContent() {
   const [pageSize, setPageSize] = useState(10);
   const [confirm, setConfirm] = useState<"run" | "update" | null>(null);
   const runs = useApiResource("reconciliation-runs", (signal) => ledgerService.runs({ page: 1, pageSize: 10 }, signal));
-  const findings = useApiResource(`reconciliation-findings:${page}:${pageSize}:${statusFilter}:${invariant}`, (signal) => ledgerService.findings({ page, pageSize, status: statusFilter, invariantCode: invariant }, signal));
+  const findings = useApiResource(`reconciliation-findings:${page}:${pageSize}:${statusFilter}:${invariant}`, (signal) => ledgerService.findings({ page, pageSize, status: statusFilter, invariantCode: invariant }, signal), { keepPreviousData: true });
   const ledgerStatus = useApiResource("reconciliation-ledger-status", ledgerService.status);
   function askRun(event: FormEvent) { event.preventDefault(); setConfirm("run"); }
   function askUpdate(event: FormEvent) { event.preventDefault(); if (!selected || !note.trim()) return; setConfirm("update"); }

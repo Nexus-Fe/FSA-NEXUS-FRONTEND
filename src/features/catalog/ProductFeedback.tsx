@@ -32,7 +32,7 @@ export function ProductFeedback({ productId, canReport }: { productId: string; c
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
   const rating = useApiResource(`product-rating:${productId}`, (signal) => api.get<ApiResponse<Rating> | Rating>(`/api/v1/products/${encodeURIComponent(productId)}/rating-summary`, { signal }).then(unwrap));
-  const reviews = useApiResource(`product-reviews:${productId}:${page}:${pageSize}`, (signal) => api.get<ApiResponse<ReviewPage> | ReviewPage>(`/api/v1/products/${encodeURIComponent(productId)}/reviews?page=${page}&pageSize=${pageSize}`, { signal }).then(unwrap));
+  const reviews = useApiResource(`product-reviews:${productId}:${page}:${pageSize}`, (signal) => api.get<ApiResponse<ReviewPage> | ReviewPage>(`/api/v1/products/${encodeURIComponent(productId)}/reviews?page=${page}&pageSize=${pageSize}`, { signal }).then(unwrap), { keepPreviousData: true });
 
   async function report(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

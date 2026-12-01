@@ -71,6 +71,7 @@ export function SellerAuctionProductsScreen() {
         { page, pageSize, keyword: keyword || undefined, status: statusFilter || undefined },
         signal,
       ).then((res) => res.data),
+    { keepPreviousData: true },
   );
 
   const handleLockAuctionProduct = (item: SellerAuctionProductItem) => {

@@ -53,7 +53,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
   const [lookupError, setLookupError] = useState("");
   const [status, setStatus] = useState<AuctionStatus | "ALL">("ALL"); const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const resource = useApiResource(`${role}-auctions:${page}:${pageSize}:${status}`, (signal) => (role === "seller" ? auctionService.sellerList(page, status, signal, pageSize) : auctionService.adminList(page, pageSize, status, signal)).then((response) => response.data));
+  const resource = useApiResource(`${role}-auctions:${page}:${pageSize}:${status}`, (signal) => (role === "seller" ? auctionService.sellerList(page, status, signal, pageSize) : auctionService.adminList(page, pageSize, status, signal)).then((response) => response.data), { keepPreviousData: true });
   const reloadAuctions = resource.reload;
 
   useEffect(() => {
@@ -511,7 +511,7 @@ export { SellerAuctionResultScreen } from "./SellerAuctionResultScreen";
 function SellerBidHistory({ id, refreshSignal }: { id: string; refreshSignal?: number }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const bids = useApiResource(`seller-bids:${id}:${page}:${pageSize}`, (signal) => auctionService.bids(id, page, signal, pageSize).then((response) => response.data));
+  const bids = useApiResource(`seller-bids:${id}:${page}:${pageSize}`, (signal) => auctionService.bids(id, page, signal, pageSize).then((response) => response.data), { keepPreviousData: true });
   const reloadBids = bids.reload;
   useEffect(() => {
     if (refreshSignal && refreshSignal > 0) reloadBids();

@@ -25,7 +25,7 @@ export function DepositLabel({ bidder }: { bidder?: SellerAuctionParticipant }) 
 export function SellerAuctionRank({ auctionId, refreshSignal, onBidder }: { auctionId: string; refreshSignal?: number; onBidder: (value: BidderFilter) => void }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const rank = useApiResource(`seller-auction-rank:${auctionId}:${page}:${pageSize}`, (signal) => sellerAuctionService.participants(auctionId, page, signal, undefined, pageSize));
+  const rank = useApiResource(`seller-auction-rank:${auctionId}:${page}:${pageSize}`, (signal) => sellerAuctionService.participants(auctionId, page, signal, undefined, pageSize), { keepPreviousData: true });
   const reloadRank = rank.reload;
   useEffect(() => {
     if (refreshSignal && refreshSignal > 0) reloadRank();
@@ -63,7 +63,7 @@ export function SellerAuctionBidHistory({ auctionId, filter, refreshSignal, onCl
   const [pageSize, setPageSize] = useState(10);
   const [oldestFirst, setOldestFirst] = useState(false);
   const bids = useApiResource(`seller-auction-bids:${auctionId}:${filter?.bidKey ?? ""}:${oldestFirst}:${page}:${pageSize}`,
-    (signal) => sellerAuctionService.bids(auctionId, page, oldestFirst, filter?.bidKey, signal, pageSize));
+    (signal) => sellerAuctionService.bids(auctionId, page, oldestFirst, filter?.bidKey, signal, pageSize), { keepPreviousData: true });
   const reloadBids = bids.reload;
   useEffect(() => {
     if (refreshSignal && refreshSignal > 0) reloadBids();

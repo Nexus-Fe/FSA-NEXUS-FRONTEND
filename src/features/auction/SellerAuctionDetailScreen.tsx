@@ -175,7 +175,7 @@ function SellerAuctionGeneral({ workspace, refreshSignal, onEdit, onCancel, onBi
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const history = useApiResource(`seller-auction-changes:${auctionId}:${page}:${pageSize}:${detail.rowVersion}`,
-    (signal) => auctionService.history(auctionId, page, signal, pageSize).then((response) => response.data));
+    (signal) => auctionService.history(auctionId, page, signal, pageSize).then((response) => response.data), { keepPreviousData: true });
   const reloadHistory = history.reload;
   useEffect(() => {
     if (refreshSignal && refreshSignal > 0) reloadHistory();

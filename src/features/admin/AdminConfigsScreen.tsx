@@ -100,7 +100,7 @@ export function AdminConfigsScreen() {
   const [saved, setSaved] = useState("");
   const [copiedTrace, setCopiedTrace] = useState(false);
 
-  const resource = useApiResource(`admin-configs:${page}:${pageSize}`, async (signal) => adminConfigsService.list(page, pageSize, signal));
+  const resource = useApiResource(`admin-configs:${page}:${pageSize}`, async (signal) => adminConfigsService.list(page, pageSize, signal), { keepPreviousData: true });
 
   const allItems = resource.data?.items ?? [];
   const filteredItems = keyword.trim()

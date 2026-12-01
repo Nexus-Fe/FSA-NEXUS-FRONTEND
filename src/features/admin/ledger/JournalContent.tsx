@@ -44,7 +44,7 @@ export function JournalContent() {
   const [transactionId, setTransactionId] = useState("");
   const status = useApiResource(auditOpen ? "ledger-status" : null, ledgerService.status);
   const trial = useApiResource(auditOpen ? "trial-balance" : null, ledgerService.trialBalance);
-  const journal = useApiResource(auditOpen ? `journal:${transactionId}:${page}:${pageSize}` : null, (signal) => ledgerService.journal({ transactionId, page, pageSize }, signal));
+  const journal = useApiResource(auditOpen ? `journal:${transactionId}:${page}:${pageSize}` : null, (signal) => ledgerService.journal({ transactionId, page, pageSize }, signal), { keepPreviousData: true });
   const balance = trial.data;
   const journalPage = journal.data;
 

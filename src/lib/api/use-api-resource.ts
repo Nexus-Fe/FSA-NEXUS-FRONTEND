@@ -63,9 +63,14 @@ export function startResourceLoad<T>(
   }
 }
 
+export type UseApiResourceOptions = {
+  keepPreviousData?: boolean;
+};
+
 export function useApiResource<T>(
   key: string | null,
   loader: (signal: AbortSignal) => Promise<T>,
+  options?: UseApiResourceOptions,
 ): ResourceState<T> {
   const loaderRef = useRef(loader);
   const [revision, setRevision] = useState(0);
@@ -108,8 +113,12 @@ export function useApiResource<T>(
   const matchingKey = Boolean(key) && state.key === key;
   const current = matchingKey && state.revision === revision;
   const cachedData = !matchingKey ? readCachedResource<T>(key) : null;
+  const fallbackData =
+    !matchingKey && cachedData === null && Boolean(key) && options?.keepPreviousData && state.error === null
+      ? state.data
+      : null;
   return {
-    data: matchingKey ? state.data : cachedData,
+    data: matchingKey ? state.data : (cachedData ?? fallbackData),
     error: current ? state.error : null,
     loading: Boolean(key) && !current && cachedData === null,
     reload,

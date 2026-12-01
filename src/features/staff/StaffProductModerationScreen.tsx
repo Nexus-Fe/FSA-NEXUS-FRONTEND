@@ -109,6 +109,7 @@ export function StaffProductModerationScreen() {
         },
         signal,
       ),
+    { keepPreviousData: true },
   );
 
   const products = resource.data?.items ?? [];

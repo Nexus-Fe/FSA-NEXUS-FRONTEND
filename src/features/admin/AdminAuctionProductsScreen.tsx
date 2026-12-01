@@ -97,6 +97,7 @@ export function AdminAuctionProductsScreen() {
         },
         signal,
       ),
+    { keepPreviousData: true },
   );
 
   const products = resource.data?.items ?? [];

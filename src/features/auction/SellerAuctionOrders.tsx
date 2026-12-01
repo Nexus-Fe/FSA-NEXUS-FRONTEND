@@ -32,7 +32,7 @@ export function SellerAuctionOrders() {
   const [pageSize, setPageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState("");
   const orders = useApiResource(`seller-auction-orders:${page}:${pageSize}:${statusFilter}`,
-    (signal) => auctionOrderService.sellerList(page, signal, { status: statusFilter }, pageSize));
+    (signal) => auctionOrderService.sellerList(page, signal, { status: statusFilter }, pageSize), { keepPreviousData: true });
   const data = orders.data;
 
   return <div className="auction-surface">

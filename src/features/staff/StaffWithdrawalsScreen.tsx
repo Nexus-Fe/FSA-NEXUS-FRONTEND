@@ -41,7 +41,7 @@ export function StaffWithdrawalsScreen() {
   const [status, setStatus] = useState("Pending");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const list = useApiResource(`staff-withdrawals:${status}:${page}:${pageSize}`, (signal) => withdrawalService.adminList(page, pageSize, status || undefined, signal));
+  const list = useApiResource(`staff-withdrawals:${status}:${page}:${pageSize}`, (signal) => withdrawalService.adminList(page, pageSize, status || undefined, signal), { keepPreviousData: true });
   const [panel, setPanel] = useState<Panel>(null);
   const [historyId, setHistoryId] = useState("");
   const [success, setSuccess] = useState("");

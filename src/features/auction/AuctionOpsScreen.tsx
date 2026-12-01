@@ -32,7 +32,7 @@ export function AuctionOpsScreen({ role }: { role: "admin" | "staff" }) {
 function AttentionTab({ role }: { role: "admin" | "staff" }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const list = useApiResource(`ops-attention:${page}:${pageSize}`, (signal) => auctionOpsService.attention(page, signal, pageSize));
+  const list = useApiResource(`ops-attention:${page}:${pageSize}`, (signal) => auctionOpsService.attention(page, signal, pageSize), { keepPreviousData: true });
   return (
     <Card className="ap-table-card">
       <DataState loading={list.loading} error={list.error} empty={!list.data?.items.length} emptyTitle="Không có phiên nào cần chú ý" onRetry={list.reload}>
@@ -71,7 +71,7 @@ function ReportsTab() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [status, setStatus] = useState("");
-  const list = useApiResource(`ops-reports:${page}:${pageSize}:${status}`, (signal) => auctionOpsService.reports(page, status, signal, pageSize));
+  const list = useApiResource(`ops-reports:${page}:${pageSize}:${status}`, (signal) => auctionOpsService.reports(page, status, signal, pageSize), { keepPreviousData: true });
   const [target, setTarget] = useState<AuctionReport | null>(null);
   const [note, setNote] = useState("");
   const [problem, setProblem] = useState("");

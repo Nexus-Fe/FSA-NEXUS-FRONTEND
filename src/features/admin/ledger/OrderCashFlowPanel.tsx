@@ -140,8 +140,8 @@ export function OrderCashFlowPanel() {
   const [walletPage, setWalletPage] = useState(1);
   const [shippingPage, setShippingPage] = useState(1);
   const key = `${filter.fromDate}:${filter.toDate}:${filter.bucket}`;
-  const wallet = useApiResource(`order-cash-flow:${key}:${walletPage}`, (signal) => getOrderCashFlow(filter, walletPage, pageSize, signal));
-  const shipping = useApiResource(`order-shipping-expense:${key}:${shippingPage}`, (signal) => getShippingExpenses(filter, shippingPage, pageSize, signal));
+  const wallet = useApiResource(`order-cash-flow:${key}:${walletPage}`, (signal) => getOrderCashFlow(filter, walletPage, pageSize, signal), { keepPreviousData: true });
+  const shipping = useApiResource(`order-shipping-expense:${key}:${shippingPage}`, (signal) => getShippingExpenses(filter, shippingPage, pageSize, signal), { keepPreviousData: true });
   const vouchers = useApiResource("cash-flow-platform-vouchers", (signal) => subOrderRevenueService.getRevenueSummary({}, signal));
   const totals = wallet.data?.totals;
   const otherShipping = shipping.data?.total;

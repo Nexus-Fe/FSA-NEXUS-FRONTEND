@@ -16,7 +16,7 @@ export function SellerReviewsScreen() {
   const profile = useApiResource("seller-reviews-profile", (signal) => profileService.getProfile(signal));
   const reputation = useApiResource("seller-reviews-reputation", (signal) => profileService.getMyReputation(signal));
   const reviews = useApiResource(profile.data?.id ? `seller-reviews:${profile.data.id}:${page}:${pageSize}:${rating ?? "all"}` : null,
-    (signal) => profileService.getReceivedReviews(profile.data!.id, page, rating, pageSize, signal));
+    (signal) => profileService.getReceivedReviews(profile.data!.id, page, rating, pageSize, signal), { keepPreviousData: true });
 
   return <div className="seller-reviews-page">
     <PageHeading title="Đánh giá & uy tín" description="Theo dõi uy tín Seller và các đánh giá khách hàng đã gửi cho bạn." action={<Link className="button button-secondary" href={ROUTES.buyer.reputation}>Xem chính sách uy tín</Link>} />

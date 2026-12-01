@@ -105,6 +105,7 @@ export function ReputationHistoryBlock() {
   const history = useApiResource(
     userId ? `reputation-history:${userId}:${page}:${pageSize}` : null,
     (signal) => accountService.reputationHistory(userId ?? "", page, pageSize, signal),
+    { keepPreviousData: true },
   );
   const rows = history.data ?? [];
   return (

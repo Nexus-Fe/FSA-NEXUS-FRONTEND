@@ -1167,6 +1167,7 @@ export function OrdersScreen() {
       api
         .get<ApiResponse<Paged<Order>> | Paged<Order>>(`/api/v1/orders?page=${page}&pageSize=${pageSize}`, { signal })
         .then(unwrap),
+    { keepPreviousData: true },
   );
   const allItems = orders.data?.items ?? [];
   const visibleItems = allItems.filter((order) => matchesBuyerOrderTab(order.status, activeTab));

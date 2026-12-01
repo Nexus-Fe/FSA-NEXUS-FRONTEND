@@ -33,7 +33,7 @@ export function ReputationScreen() {
   const profile = useApiResource("reputation-profile", (signal) => profileService.getProfile(signal));
   const reputation = useApiResource("my-reputation", (signal) => profileService.getMyReputation(signal));
   const policy = useApiResource("reputation-policy", (signal) => profileService.getReputationPolicy(signal));
-  const penalties = useApiResource(`my-penalties:${penaltyPage}:${penaltyPageSize}`, (signal) => profileService.getMyPenalties(penaltyPage, penaltyPageSize, signal));
+  const penalties = useApiResource(`my-penalties:${penaltyPage}:${penaltyPageSize}`, (signal) => profileService.getMyPenalties(penaltyPage, penaltyPageSize, signal), { keepPreviousData: true });
   const score = reputation.data?.currentScore ?? profile.data?.reputationScore;
   const nextLevel = typeof score === "number"
     ? policy.data?.trustLevels.filter((tier) => tier.minScore > score).sort((a, b) => a.minScore - b.minScore)[0]

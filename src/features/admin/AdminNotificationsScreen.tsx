@@ -53,6 +53,7 @@ export function AdminNotificationsScreen() {
           signal,
         );
     },
+    { keepPreviousData: true },
   );
 
   // Resource: Event Logs
@@ -69,6 +70,7 @@ export function AdminNotificationsScreen() {
           signal,
         );
     },
+    { keepPreviousData: true },
   );
 
   // Resource: Event Log Detail
