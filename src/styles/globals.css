@@ -463,7 +463,7 @@ h1,h2,h3 { letter-spacing: -.025em; }
 .access-state { min-height: 55vh; display: grid; align-content: center; justify-items: start; gap: 10px; width: min(100% - 32px, 640px); margin: 0 auto; }
 .access-state h1 { margin: 0; font-size: clamp(26px,4vw,36px); }
 .access-state p { color: var(--muted); }
-.form-error,.notice[role="alert"] { color: #9f2f2c; background: #fff1f0; border: 1px solid #f1c8c6; border-radius: 8px; padding: 12px 14px; }
+.form-error,.notice[role="alert"] { color: #b42318; background: transparent; border: 1px solid transparent; box-shadow: none; border-radius: 8px; padding: 12px 14px; }
 .form-success { color: #166534; background: #effbf2; border: 1px solid #c5e9cc; border-radius: 8px; padding: 12px 14px; }
 .button:disabled { opacity: .64; }
 .account-menu-panel button { border: 0; background: transparent; color: inherit; text-align: left; padding: 9px 10px; border-radius: 6px; font-size: 13px; }
