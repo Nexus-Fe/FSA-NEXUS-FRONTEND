@@ -170,3 +170,5 @@
 }
 
 .journal-wallet-caption { margin: 0; color: var(--color-mute, #707072); font-size: .9rem; }
+
+.journal-wallet-balance.is-negative { color: var(--color-sale, #d30005); }

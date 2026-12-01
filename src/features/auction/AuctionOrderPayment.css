@@ -1,0 +1,25 @@
+.auction-payment-methods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.auction-payment-methods legend {
+  padding: 0 5px;
+  font-weight: 650;
+}
+
+.auction-payment-methods p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .auction-payment-methods .button { width: 100%; }
+}

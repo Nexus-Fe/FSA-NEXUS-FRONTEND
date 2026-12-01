@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import "./AuctionOrderPayment.css";
 import { ButtonLink } from "@/components/ui/Primitives";
 import { useToast } from "@/components/ui/Toast";
 import { ROUTES } from "@/constants/routes";
@@ -48,7 +49,17 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
   const effectiveCarrierCode = order.data?.carrierCode ?? timeline.data?.carrierCode ?? null;
   const wallet = useApiResource(payable ? `auction-order-wallet:${orderId}` : null, (signal) => walletService.getBalance(signal));
   const availableBalance = wallet.data?.availableBalance;
+  const stripeStarted = order.data?.paymentMethod?.toUpperCase() === "STRIPE";
   const insufficientWallet = Boolean(payable && order.data?.totalAmount != null && availableBalance !== undefined && availableBalance < order.data.totalAmount);
+
+  const { reload: reloadOrder, loading: orderLoading } = order;
+  useEffect(() => {
+    if (!stripeStarted || status !== "PENDINGPAYMENT" || orderLoading || busy) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") reloadOrder();
+    }, 4_000);
+    return () => window.clearInterval(timer);
+  }, [stripeStarted, status, orderLoading, busy, reloadOrder]);
 
   async function saveShipping(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,13 +76,19 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
     finally { setBusy(false); }
   }
 
-  async function pay() {
+  async function pay(method: "Wallet" | "Stripe") {
     if (busy || !payable || order.data?.totalAmount === null || order.data?.totalAmount === undefined) return;
     setBusy(true); setError(""); setSuccess("");
     try {
-      const result = await auctionOrderService.pay(orderId);
+      const result = await auctionOrderService.pay(orderId, method);
+      if (result.paymentUrl) {
+        const checkoutUrl = new URL(result.paymentUrl);
+        if (checkoutUrl.protocol !== "https:") throw new Error("Invalid checkout URL");
+        window.location.assign(checkoutUrl);
+        return;
+      }
       if (result.status.toUpperCase() === "PAID") {
-        setSuccess("Đã thanh toán bằng Ví Nexus.");
+        setSuccess("Đã xác nhận thanh toán đơn đấu giá.");
         showToast("Thanh toán đơn đấu giá thành công.", "success");
         notifyNotificationsChanged(true);
       }
@@ -109,13 +126,13 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
       <div className="info-row"><span>Cọc áp dụng</span><strong>−{formatMoney(order.data.depositAmount)}</strong></div>
       <div className="info-row"><span>Phí giao hàng</span><strong>{formatMoney(order.data.shippingFeeAmount)}</strong></div>
       <div className="info-row"><span>Còn phải trả</span><strong>{formatMoney(order.data.totalAmount)}</strong></div>
-      {payable && (
+      {payable && !stripeStarted && (
         <div className="info-row">
           <span>Số dư khả dụng</span>
           <strong>{wallet.loading && availableBalance === undefined ? "Đang tải…" : availableBalance !== undefined ? formatMoney(availableBalance) : "Không xác định"}</strong>
         </div>
       )}
-      {insufficientWallet && <p className="notice" role="status">Số dư khả dụng chưa đủ để thanh toán phần còn lại. Hãy nạp thêm vào Ví Nexus.</p>}
+      {insufficientWallet && !stripeStarted && <p className="notice" role="status">Số dư ví chưa đủ. Bạn có thể thanh toán qua Stripe hoặc nạp thêm vào Ví Nexus.</p>}
       <div className="info-row"><span>Trạng thái</span><strong>{auctionOrderStatusLabel(order.data.status)}</strong></div>
       {payable && order.data.totalAmount === null && <form className="auction-shipping-form" onSubmit={(event) => void saveShipping(event)}>
         <h3>Địa chỉ nhận hàng</h3>
@@ -133,7 +150,20 @@ export function AuctionOrderPayment({ orderId, deadlinePassed, onOrderChanged }:
         <GhnLocationSelect value={ghn} errors={ghnErrors} disabled={busy} onChange={(next) => { setGhn(next); setGhnErrors({}); }} />
         <button className="button button-secondary" disabled={busy}>{busy ? "Đang lưu…" : "Lưu địa chỉ và tính phí"}</button>
       </form>}
-      {payable && order.data.totalAmount !== null && <><button type="button" className="button button-primary" disabled={busy} onClick={() => void pay()}>{busy ? "Đang xử lý…" : order.data.totalAmount === 0 ? "Xác nhận thanh toán" : "Thanh toán bằng Ví Nexus"}</button>{order.data.totalAmount > 0 && <ButtonLink href={ROUTES.buyer.topUp} variant="secondary">Nạp tiền</ButtonLink>}</>}
+      {payable && order.data.totalAmount !== null && (
+        <fieldset className="auction-payment-methods" disabled={busy}>
+          <legend>Phương thức thanh toán</legend>
+          {!stripeStarted && <button type="button" className="button button-primary" disabled={insufficientWallet} onClick={() => void pay("Wallet")}>
+            {order.data.totalAmount === 0 ? "Xác nhận thanh toán" : "Thanh toán bằng Ví Nexus"}
+          </button>}
+          {order.data.totalAmount > 0 && <button type="button" className="button button-secondary" onClick={() => void pay("Stripe")}>
+            {stripeStarted ? "Tiếp tục qua Stripe" : "Thanh toán bằng thẻ qua Stripe"}
+          </button>}
+          {busy && <p role="status">Đang xử lý thanh toán…</p>}
+          {stripeStarted && !busy && <p role="status">Đang chờ Stripe xác nhận thanh toán.</p>}
+          {!stripeStarted && insufficientWallet && <ButtonLink href={ROUTES.buyer.topUp} variant="secondary">Nạp tiền</ButtonLink>}
+        </fieldset>
+      )}
       {status === "PAID" && <p role="status">Đã thanh toán phần còn lại. Tiền cọc đang được đối soát trước khi người bán tiếp nhận{order.data.sellerRespondDeadlineAt ? ` trước ${new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.data.sellerRespondDeadlineAt))}` : ""}.</p>}
       {canTrack && (
         <div style={{ marginTop: 14 }}>
