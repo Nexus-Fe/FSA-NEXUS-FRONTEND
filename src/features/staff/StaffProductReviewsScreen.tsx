@@ -65,6 +65,7 @@ export function StaffProductReviewsScreen() {
         },
         signal,
       ),
+    { keepPreviousData: true },
   );
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {

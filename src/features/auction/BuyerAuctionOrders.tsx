@@ -36,6 +36,7 @@ export function BuyerAuctionOrders() {
   const orders = useApiResource(
     `buyer-auction-orders:${page}:${pageSize}:${statusFilter}`,
     (signal) => auctionOrderService.buyerList(page, statusFilter || undefined, signal, pageSize),
+    { keepPreviousData: true },
   );
   const items = orders.data?.items ?? [];
 

@@ -63,7 +63,8 @@ export function startResourceLoad<T>(
   }
 }
 
-export type ResourceOptions = {
+export type UseApiResourceOptions = {
+  keepPreviousData?: boolean;
   /**
    * For screens that refresh on a timer: a failed refresh keeps what is on screen, and the error stays up until a load succeeds,
    * so the page does not empty and redraw on every attempt. The default drops the data and clears the error while reloading.
@@ -71,11 +72,14 @@ export type ResourceOptions = {
   keepOnError?: boolean;
 };
 
+export type ResourceOptions = UseApiResourceOptions;
+
 export function useApiResource<T>(
   key: string | null,
   loader: (signal: AbortSignal) => Promise<T>,
-  { keepOnError = false }: ResourceOptions = {},
+  options?: UseApiResourceOptions,
 ): ResourceState<T> {
+  const keepOnError = options?.keepOnError ?? false;
   const loaderRef = useRef(loader);
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<StoredState<T>>({
@@ -117,8 +121,12 @@ export function useApiResource<T>(
   const matchingKey = Boolean(key) && state.key === key;
   const current = matchingKey && state.revision === revision;
   const cachedData = !matchingKey ? readCachedResource<T>(key) : null;
+  const fallbackData =
+    !matchingKey && cachedData === null && Boolean(key) && options?.keepPreviousData && state.error === null
+      ? state.data
+      : null;
   return {
-    data: matchingKey ? state.data : cachedData,
+    data: matchingKey ? state.data : (cachedData ?? fallbackData),
     error: current || (keepOnError && matchingKey) ? state.error : null,
     loading: Boolean(key) && !current && cachedData === null,
     reload,

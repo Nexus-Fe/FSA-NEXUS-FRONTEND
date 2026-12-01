@@ -176,6 +176,7 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
   const usersResource = useApiResource(
     `admin-role-users:${currentRole?.code}:${page}:${pageSize}:${search}:${status}`,
     async (signal) => adminUsersService.list(usersQuery, signal),
+    { keepPreviousData: true },
   );
 
   const rawUsers = usersResource.data?.items ?? [];

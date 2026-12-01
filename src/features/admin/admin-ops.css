@@ -108,11 +108,11 @@
 }
 
 .admin-ops-progress::-webkit-progress-value {
-  background: var(--ink);
+  background: var(--color-primary, #0a7281);
 }
 
 .admin-ops-progress::-moz-progress-bar {
-  background: var(--ink);
+  background: var(--color-primary, #0a7281);
 }
 
 .admin-ops-muted {

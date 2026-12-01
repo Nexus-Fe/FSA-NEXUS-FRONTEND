@@ -40,7 +40,7 @@ function WalletsTab() {
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
-  const wallets = useApiResource(`admin-wallets:${page}:${pageSize}:${search}:${status}`, (signal) => walletToolsService.wallets({ page, pageSize, search, status }, signal));
+  const wallets = useApiResource(`admin-wallets:${page}:${pageSize}:${search}:${status}`, (signal) => walletToolsService.wallets({ page, pageSize, search, status }, signal), { keepPreviousData: true });
   return (
     <>
       <Card className="card-pad">
@@ -80,7 +80,7 @@ function HoldsTab() {
   const [pageSize, setPageSize] = useState(10);
   const [status, setStatus] = useState("");
   const [userId, setUserId] = useState("");
-  const holds = useApiResource(`admin-holds:${page}:${pageSize}:${status}:${userId}`, (signal) => walletToolsService.holds({ page, pageSize, status, userId: userId.trim() || undefined }, signal));
+  const holds = useApiResource(`admin-holds:${page}:${pageSize}:${status}:${userId}`, (signal) => walletToolsService.holds({ page, pageSize, status, userId: userId.trim() || undefined }, signal), { keepPreviousData: true });
   return (
     <>
       <Card className="card-pad">
@@ -118,7 +118,7 @@ function HoldsTab() {
 function StripeTab() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const attempts = useApiResource(`admin-stripe-attempts:${page}:${pageSize}`, (signal) => walletToolsService.stripeAttempts(page, signal, pageSize));
+  const attempts = useApiResource(`admin-stripe-attempts:${page}:${pageSize}`, (signal) => walletToolsService.stripeAttempts(page, signal, pageSize), { keepPreviousData: true });
   const [target, setTarget] = useState<{ attempt: StripeAttempt; resolution: "Failed" | "Expired" } | null>(null);
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState("");

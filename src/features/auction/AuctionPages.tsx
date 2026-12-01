@@ -90,17 +90,16 @@ export function AuctionTile({ auction, href }: { auction: AuctionSummary; href: 
       <Badge tone={auctionStatusTone(status)}>{statusLabel(status)}</Badge>
     </div>
     <div className="auction-tile-body">
-      <h3 title={title}>{title}</h3>
-      <div className="auction-tile-timing">
-        <Icon name="clock" size={15} />
-        <span>{status === "RUNNING" ? <>Còn <Countdown end={auction.scheduledEndAt} /></> :
-          `${status === "SCHEDULED" ? "Bắt đầu" : "Kết thúc"} · ${dateText(status === "SCHEDULED" ? auction.scheduledStartAt : auction.scheduledEndAt)}`}</span>
+      <div className={`auction-tile-timing${status === "RUNNING" ? " is-live" : ""}`}>
+        <span>{status === "RUNNING" ? <>Đang diễn ra · Còn <Countdown end={auction.scheduledEndAt} /></> :
+          `${status === "SCHEDULED" ? "Mở phiên" : "Kết thúc"} · ${dateText(status === "SCHEDULED" ? auction.scheduledStartAt : auction.scheduledEndAt)}`}</span>
       </div>
+      <h3 title={title}>{title}</h3>
+      <div className="auction-tile-bids">{auction.bidCount} lượt đặt giá · {priceLabel}</div>
       <div className="auction-tile-footer">
-        <div className="auction-tile-price"><span>{priceLabel}</span>
-          <strong>{formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}</strong></div>
-        <div className="auction-tile-bids"><Icon name="gavel" size={14} />{auction.bidCount} lượt đặt</div>
-        <span className="auction-tile-arrow" aria-hidden="true"><Icon name="arrow" size={17} /></span>
+        <div className="auction-tile-price">
+          <strong>{formatMoney(auction.currentPriceAmount ?? auction.startPriceAmount)}</strong>
+        </div>
       </div>
     </div>
   </Link>;
@@ -110,7 +109,7 @@ export function AuctionListScreen() {
   const [status, setStatus] = useState<AuctionStatus | "ALL">("RUNNING");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const auctions = useApiResource(`public-auctions:${status}:${page}:${pageSize}`, (signal) => auctionService.list(page, pageSize, status, signal).then((response) => response.data));
+  const auctions = useApiResource(`public-auctions:${status}:${page}:${pageSize}`, (signal) => auctionService.list(page, pageSize, status, signal).then((response) => response.data), { keepPreviousData: true });
   return <div className="auction-surface auction-market-list">
     <PageHeading title="Đấu giá" description="Khám phá các phiên đang diễn ra và sắp bắt đầu." />
     <StatusFilter status={status} setStatus={(next) => { setStatus(next); setPage(1); }} options={["RUNNING", "SCHEDULED", "ENDED", "SETTLED"]} />
@@ -176,7 +175,7 @@ export function AuctionRoomScreen() {
   const active = Boolean(!ended && now && currentStatus === "RUNNING" && Date.parse(scheduledEndAt) > now);
   const [bidPage, setBidPage] = useState(1);
   const [bidPageSize, setBidPageSize] = useState(10);
-  const bids = useApiResource(!ended && isAuctionId(id) ? `bids:${id}:${user?.id ?? "guest"}:${bidPage}:${bidPageSize}` : null, (signal) => auctionService.bids(id, bidPage, signal, bidPageSize).then((response) => response.data), { keepOnError: true });
+  const bids = useApiResource(!ended && isAuctionId(id) ? `bids:${id}:${user?.id ?? "guest"}:${bidPage}:${bidPageSize}` : null, (signal) => auctionService.bids(id, bidPage, signal, bidPageSize).then((response) => response.data), { keepPreviousData: true, keepOnError: true });
   const recentBids = useApiResource(!ended && isAuctionId(id) && bidPage > 1 ? `recent-bids:${id}:${user?.id ?? "guest"}` : null, (signal) => auctionService.bids(id, 1, signal).then((response) => response.data), { keepOnError: true });
   const reloadDetail = detail.reload; const reloadBids = bids.reload; const reloadRecentBids = recentBids.reload;
   const reloadRequirement = requirement.reload; const reloadDeposit = deposit.reload; const reloadWallet = wallet.reload;
@@ -471,7 +470,7 @@ export function AuctionRoomScreen() {
 export function MyAuctionsScreen() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const resource = useApiResource(`my-bids:${page}:${pageSize}`, (signal) => auctionService.myBids(page, signal, pageSize).then((response) => response.data));
+  const resource = useApiResource(`my-bids:${page}:${pageSize}`, (signal) => auctionService.myBids(page, signal, pageSize).then((response) => response.data), { keepPreviousData: true });
   return <div className="auction-surface">
     <PageHeading title="Lượt đặt giá của tôi" description="Mỗi thẻ là một lượt đặt giá. Mở kết quả để biết bạn có thắng cả phiên hay không." />
     <BuyerAuctionOffers />

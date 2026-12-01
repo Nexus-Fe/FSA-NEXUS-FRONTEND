@@ -192,12 +192,12 @@ function PaymentResultContent() {
           <>
             <div
               className="checkout-success-badge"
-              style={{ background: "var(--danger-bg)", borderColor: "var(--danger-line)", color: "var(--danger)" }}
+              style={{ background: "var(--red-soft)", borderColor: "var(--red)", color: "var(--red-dark)" }}
               aria-hidden="true"
             >
               !
             </div>
-            <h2 style={{ color: "var(--danger)" }}>
+            <h2 style={{ color: "var(--red-dark)" }}>
               {checkout === "cancel" ? "Bạn đã hủy thanh toán" : "Thanh toán chưa hoàn tất"}
             </h2>
             <p className="checkout-success-lead">
@@ -210,12 +210,12 @@ function PaymentResultContent() {
           <>
             <div
               className="checkout-success-badge"
-              style={{ background: "var(--warning-bg)", borderColor: "var(--warning-line)", color: "var(--warning)" }}
+              style={{ background: "var(--amber-soft)", borderColor: "var(--hairline)", color: "var(--amber)" }}
               aria-hidden="true"
             >
               …
             </div>
-            <h2 style={{ color: "var(--warning)" }}>Đang xác nhận thanh toán</h2>
+            <h2 style={{ color: "var(--amber)" }}>Đang xác nhận thanh toán</h2>
             <p className="checkout-success-lead">
               Hệ thống đang đối chiếu kết quả thanh toán từ Stripe cho đơn hàng của bạn. Vui lòng đợi trong giây lát hoặc nhấn kiểm tra lại.
             </p>

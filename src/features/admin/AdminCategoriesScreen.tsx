@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Badge, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { Modal } from "@/components/ui/Modal";
+import { SelectBox } from "@/components/ui/SelectBox";
 import { Notice } from "@/components/ui/Notice";
 import { ErrorState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -298,32 +299,33 @@ export function AdminCategoriesScreen() {
                     }
                   />
                 </label>
-                <label className="field-wrap">
-                  Danh mục cha
+                <div className="field-wrap">
+                  <label htmlFor="category-parent-select">Danh mục cha</label>
                   {editing ? (
                     <input
+                      id="category-parent-select"
                       className="field"
                       disabled
                       readOnly
                       value={form.parentId ? (categoryNames.get(form.parentId) ?? form.parentId) : "Không có (Danh mục gốc)"}
                     />
                   ) : (
-                    <select
-                      className="select-field"
+                    <SelectBox
+                      id="category-parent-select"
                       value={form.parentId ?? ""}
-                      onChange={(event) =>
-                        setForm((value) => ({ ...value, parentId: event.target.value || null }))
+                      options={[
+                        { value: "", label: "Không có (Danh mục gốc)" },
+                        ...records.map((category) => ({
+                          value: category.categoryId,
+                          label: category.name,
+                        })),
+                      ]}
+                      onChange={(nextValue) =>
+                        setForm((value) => ({ ...value, parentId: nextValue || null }))
                       }
-                    >
-                      <option value="">Không có (Danh mục gốc)</option>
-                      {records.map((category) => (
-                        <option key={category.categoryId} value={category.categoryId}>
-                          {category.name}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   )}
-                </label>
+                </div>
                 <label className="field-wrap">
                   Thứ tự hiển thị
                   <input
@@ -338,22 +340,23 @@ export function AdminCategoriesScreen() {
                   />
                 </label>
                 {editing && (
-                  <label className="field-wrap">
-                    Trạng thái
-                    <select
-                      className="select-field"
+                  <div className="field-wrap">
+                    <label htmlFor="category-status-select">Trạng thái</label>
+                    <SelectBox
+                      id="category-status-select"
                       value={form.isActive ? "active" : "inactive"}
-                      onChange={(event) =>
+                      options={[
+                        { value: "active", label: "Đang hiển thị" },
+                        { value: "inactive", label: "Đã ẩn" },
+                      ]}
+                      onChange={(nextValue) =>
                         setForm((value) => ({
                           ...value,
-                          isActive: event.target.value === "active",
+                          isActive: nextValue === "active",
                         }))
                       }
-                    >
-                      <option value="active">Đang hiển thị</option>
-                      <option value="inactive">Đã ẩn</option>
-                    </select>
-                  </label>
+                    />
+                  </div>
                 )}
               </div>
               {editing && (

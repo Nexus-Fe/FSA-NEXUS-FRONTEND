@@ -23,7 +23,7 @@ export function SubsidyBudgetsScreen() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState("");
-  const budgets = useApiResource(`admin-subsidy-budgets:${page}:${pageSize}`, (signal) => financeService.budgets(page, pageSize, signal));
+  const budgets = useApiResource(`admin-subsidy-budgets:${page}:${pageSize}`, (signal) => financeService.budgets(page, pageSize, signal), { keepPreviousData: true });
   const [creating, setCreating] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
   const [busy, setBusy] = useState(false);

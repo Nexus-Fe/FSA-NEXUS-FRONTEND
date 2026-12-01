@@ -170,6 +170,7 @@ export function extractUserFromToken(token?: string | null): JwtUserClaims | nul
 
 
 export function saveSessionTokens(accessToken: string, refreshToken: string, _roles?: string[]): void {
+  void _roles;
   lastAccountVerified = null;
   lastAccountCheckFailed = null;
   lastRefreshedAccessToken = null;
@@ -183,6 +184,7 @@ export function saveSessionTokens(accessToken: string, refreshToken: string, _ro
 }
 
 export function saveSessionRoles(_roles: string[]): void {
+  void _roles;
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(SESSION_ROLES_KEY);
 }

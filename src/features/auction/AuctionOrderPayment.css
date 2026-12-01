@@ -46,7 +46,7 @@
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--primary-border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-none);
   background: var(--primary-soft);
   font-size: 13px;
 }
@@ -95,8 +95,8 @@
   padding: 10px 12px;
   margin-bottom: 16px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--canvas);
+  border-radius: var(--radius-none);
+  background: var(--surface-2);
   font-size: 13px;
 }
 
@@ -113,10 +113,10 @@
   gap: 10px;
   margin-top: 12px;
   padding: 12px 14px;
-  border: 1px solid var(--warning-line);
-  border-radius: var(--radius-surface);
-  background: var(--warning-bg);
-  color: var(--warning);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-none);
+  background: var(--amber-soft);
+  color: var(--amber);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -135,14 +135,14 @@
   display: grid;
   gap: 10px;
   padding: 14px;
-  border: 1px solid var(--danger-line);
-  border-radius: var(--radius-surface);
-  background: var(--danger-bg);
+  border: 1px solid var(--red);
+  border-radius: var(--radius-none);
+  background: var(--red-soft);
 }
 
 .auction-checkout-decline-box p {
   margin: 0;
-  color: var(--danger);
+  color: var(--red-dark);
   font-size: 13px;
   line-height: 1.5;
 }

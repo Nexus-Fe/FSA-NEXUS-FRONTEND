@@ -3,12 +3,37 @@
 import { useState } from "react";
 import { NoData } from "./Primitives";
 
-export function BackendImage({ src, alt, compact = false }: { src: string | null; alt: string; compact?: boolean }) {
+export function BackendImage({
+  src,
+  alt,
+  compact = false,
+  priority = false,
+  width,
+  height,
+}: {
+  src: string | null;
+  alt: string;
+  compact?: boolean;
+  priority?: boolean;
+  width?: number;
+  height?: number;
+}) {
   const [failedSource, setFailedSource] = useState<string | null>(null);
   if (!src || failedSource === src) return <NoData className={compact ? "compact" : ""} />;
   // Backend image hosts are provided at runtime, so Next Image remotePatterns cannot be fixed at build time.
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} onError={() => setFailedSource(src)} />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
+      fetchPriority={priority ? "high" : undefined}
+      onError={() => setFailedSource(src)}
+    />
+  );
 }
 
 export function ThumbnailBox({
@@ -28,14 +53,14 @@ export function ThumbnailBox({
       style={{
         width: size,
         height: size,
-        borderRadius: "var(--radius-control)",
+        borderRadius: 0,
         overflow: "hidden",
-        border: "1px solid var(--line)",
-        background: "var(--canvas)",
+        border: "1px solid var(--color-hairline-soft, #e5e5e5)",
+        background: "var(--color-soft-cloud, #f5f5f5)",
         display: "grid",
         placeItems: "center",
         flexShrink: 0,
-        color: "var(--muted)",
+        color: "var(--color-mute, #707072)",
       }}
     >
       {showImage ? (
@@ -43,6 +68,10 @@ export function ThumbnailBox({
         <img
           src={src!}
           alt={alt}
+          width={size}
+          height={size}
+          loading="lazy"
+          decoding="async"
           onError={() => setFailedSource(src)}
           style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
         />

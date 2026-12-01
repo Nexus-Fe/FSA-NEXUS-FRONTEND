@@ -3,10 +3,10 @@
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, ButtonLink, Card, NoData, PageHeading } from "@/components/ui/Primitives";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Notice";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { catalogService } from "../catalog/services/catalog.service";
@@ -44,7 +44,8 @@ export function SellerAuctionProductDetailScreen() {
   const id = params?.id ? String(params.id) : "";
 
   const [submitting, setSubmitting] = useState(false);
-  const [confirming, setConfirming] = useState<{ title: string; message: string; label: string; run: () => Promise<void> } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<null | "lock" | "delete">(null);
+  const [confirmError, setConfirmError] = useState<unknown>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -78,32 +79,38 @@ export function SellerAuctionProductDetailScreen() {
     }
   };
 
-  const handleLockProduct = async () => {
+  const handleLockProduct = () => {
     if (!id || submitting) return;
-    setSubmitting(true);
-    setActionError("");
-    setActionMessage("");
-    try {
-      await sellerCatalogService.changeStatus(id, "INACTIVE");
-      setActionMessage("Đã khóa sản phẩm đấu giá.");
-      resource.reload();
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Không khóa được sản phẩm đấu giá.");
-    } finally {
-      setSubmitting(false);
-    }
+    setConfirmError(null);
+    setConfirmAction("lock");
   };
 
-  const handleDeleteProduct = async () => {
+  const handleDeleteProduct = () => {
     if (!id || submitting) return;
+    setConfirmError(null);
+    setConfirmAction("delete");
+  };
+
+  const runConfirmedAction = async () => {
+    if (!id || !confirmAction || submitting) return;
     setSubmitting(true);
+    setConfirmError(null);
     setActionError("");
     setActionMessage("");
     try {
-      await sellerCatalogService.deleteProduct(id);
-      router.replace(ROUTES.seller.auctionProducts);
+      if (confirmAction === "lock") {
+        await sellerCatalogService.changeStatus(id, "INACTIVE");
+        setConfirmAction(null);
+        setActionMessage("Đã khóa sản phẩm đấu giá.");
+        resource.reload();
+      } else {
+        await sellerCatalogService.deleteProduct(id);
+        setConfirmAction(null);
+        router.replace(ROUTES.seller.auctionProducts);
+      }
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Không xóa được sản phẩm đấu giá.");
+      setConfirmError(err);
+    } finally {
       setSubmitting(false);
     }
   };
@@ -143,7 +150,7 @@ export function SellerAuctionProductDetailScreen() {
                   type="button"
                   className="button button-secondary"
                   disabled={submitting}
-                  onClick={() => setConfirming({ title: "Khóa sản phẩm đấu giá", message: `Khóa (tạm ngừng) sản phẩm đấu giá "${product?.name ?? id}"?`, label: "Khóa sản phẩm", run: handleLockProduct })}
+                  onClick={handleLockProduct}
                 >
                   Khóa sản phẩm
                 </button>
@@ -164,7 +171,7 @@ export function SellerAuctionProductDetailScreen() {
                 type="button"
                 className="button button-danger"
                 disabled={submitting}
-                onClick={() => setConfirming({ title: "Xóa sản phẩm đấu giá", message: `Xóa sản phẩm đấu giá "${product?.name ?? id}"? Thao tác sẽ ẩn sản phẩm khỏi sàn.`, label: "Xóa sản phẩm", run: handleDeleteProduct })}
+                onClick={handleDeleteProduct}
               >
                 Xóa sản phẩm
               </button>
@@ -349,15 +356,20 @@ export function SellerAuctionProductDetailScreen() {
         </div>
       )}
       <ConfirmDialog
-        open={confirming !== null}
-        title={confirming?.title ?? ""}
-        confirmLabel={confirming?.label ?? "Xác nhận"}
-        tone="danger"
+        open={confirmAction !== null}
+        title={confirmAction === "delete" ? "Xóa sản phẩm đấu giá?" : "Khóa sản phẩm đấu giá?"}
+        confirmLabel={confirmAction === "delete" ? "Xóa sản phẩm" : "Khóa sản phẩm"}
+        tone={confirmAction === "delete" ? "danger" : "default"}
         busy={submitting}
-        onClose={() => setConfirming(null)}
-        onConfirm={() => void confirming?.run().finally(() => setConfirming(null))}
+        error={confirmError}
+        onConfirm={() => void runConfirmedAction()}
+        onClose={() => { if (!submitting) setConfirmAction(null); }}
       >
-        <p>{confirming?.message}</p>
+        <p>
+          {confirmAction === "delete"
+            ? `Xóa sản phẩm đấu giá "${product?.name ?? id}"? Thao tác sẽ ẩn sản phẩm khỏi sàn.`
+            : `Khóa (tạm ngừng) sản phẩm đấu giá "${product?.name ?? id}"?`}
+        </p>
       </ConfirmDialog>
     </>
   );

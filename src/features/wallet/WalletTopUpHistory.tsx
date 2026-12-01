@@ -25,7 +25,7 @@ export function WalletTopUpHistory() {
   const [statusFilter, setStatusFilter] = useState("");
   const [resumingId, setResumingId] = useState("");
   const [resumeError, setResumeError] = useState("");
-  const result = useApiResource(`stripe-topups:${page}:${pageSize}:${statusFilter}`, (signal) => walletService.topups(page, pageSize, signal, statusFilter || undefined));
+  const result = useApiResource(`stripe-topups:${page}:${pageSize}:${statusFilter}`, (signal) => walletService.topups(page, pageSize, signal, statusFilter || undefined), { keepPreviousData: true });
   async function resume(id: string) {
     if (resumingId) return;
     setResumingId(id); setResumeError("");

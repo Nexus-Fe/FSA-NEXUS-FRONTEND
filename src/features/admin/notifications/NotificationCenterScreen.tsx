@@ -46,7 +46,7 @@ function Deliveries({ canWrite }: { canWrite: boolean }) {
   const [failure, setFailure] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
   const requestId = useRef("");
-  const list = useApiResource(`notif-deliveries:${page}:${pageSize}:${status}:${channel}`, (signal) => notificationAdminService.deliveries({ page, pageSize, status, channel }, signal));
+  const list = useApiResource(`notif-deliveries:${page}:${pageSize}:${status}:${channel}`, (signal) => notificationAdminService.deliveries({ page, pageSize, status, channel }, signal), { keepPreviousData: true });
   const logs = useApiResource(logsFor ? `notif-logs:${logsFor}` : null, (signal) => notificationAdminService.logs(logsFor ?? "", signal));
 
   function openRetry(row: Delivery) { requestId.current = newRequestId(); setRetrying(row); setReason(""); setProblem(""); setFailure(null); }
@@ -116,7 +116,7 @@ function Templates({ canWrite }: { canWrite: boolean }) {
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
-  const list = useApiResource(`notif-templates:${page}:${pageSize}:${code}`, (signal) => notificationAdminService.templates({ page, pageSize, code }, signal));
+  const list = useApiResource(`notif-templates:${page}:${pageSize}:${code}`, (signal) => notificationAdminService.templates({ page, pageSize, code }, signal), { keepPreviousData: true });
 
   function open(row: Template) { setEditing(row); setSubject(row.subjectTemplate ?? ""); setBody(row.bodyTemplate ?? ""); setActive(row.isActive); setProblem(""); setFailure(null); }
 

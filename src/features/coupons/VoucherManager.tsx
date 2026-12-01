@@ -37,7 +37,7 @@ function VoucherManagerContent({ scope }: { scope: "admin" | "seller" }) {
   const [failure, setFailure] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
   const { showToast } = useToast();
-  const resource = useApiResource(`vouchers:${scope}:${page}:${pageSize}:${search}:${status}:${scopeType}`, (signal) => discountService.list({ page, pageSize, search, status, scopeType }, signal));
+  const resource = useApiResource(`vouchers:${scope}:${page}:${pageSize}:${search}:${status}:${scopeType}`, (signal) => discountService.list({ page, pageSize, search, status, scopeType }, signal), { keepPreviousData: true });
   const scopeOptions = Object.entries(scopeName).filter(([key]) => scope === "admin" || key !== "System");
 
   async function runPending() {

@@ -32,6 +32,7 @@ export function SellerWithdrawalList() {
   const requests = useApiResource(
     `seller-withdrawals:${page}:${pageSize}:${statusFilter}:${oldestFirst}`,
     (signal) => withdrawalService.mine(page, pageSize, statusFilter || undefined, signal, oldestFirst),
+    { keepPreviousData: true },
   );
 
   async function confirmCancel() {

@@ -139,7 +139,7 @@ export function StaffSellersScreen() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const registrations = useApiResource(`seller-registrations:${status}:${page}:${pageSize}`, (signal) => sellerRegistrationsService.list({ page, limit: pageSize, status }, signal));
+  const registrations = useApiResource(`seller-registrations:${status}:${page}:${pageSize}`, (signal) => sellerRegistrationsService.list({ page, limit: pageSize, status }, signal), { keepPreviousData: true });
   const records = registrations.data?.items ?? [];
 
   return <div className="page-stack">

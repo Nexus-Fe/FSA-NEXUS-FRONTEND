@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AdminPagination, Badge, Card, clickableRowProps, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
-import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney } from "@/lib/presentation";
@@ -26,7 +25,7 @@ export function AdminAuctionSettlements() {
   const [pageSize, setPageSize] = useState(10);
   const [status, setStatus] = useState("");
   const [determinedFrom, setDeterminedFrom] = useState("");
-  const settlements = useApiResource(`admin-auction-settlements:${page}:${pageSize}:${status}:${determinedFrom}`, (signal) => auctionService.settlements(page, status, determinedFrom, signal, pageSize));
+  const settlements = useApiResource(`admin-auction-settlements:${page}:${pageSize}:${status}:${determinedFrom}`, (signal) => auctionService.settlements(page, status, determinedFrom, signal, pageSize), { keepPreviousData: true });
   return <div className="auction-surface">
     <PageHeading title="Quyết toán đấu giá" description="Theo dõi người thắng, đơn hàng và tiến trình thanh toán của các phiên đã chốt." />
     <div className="auction-settlement-filters"><label className="field-wrap auction-settlement-filter">Trạng thái quyết toán<select className="select-field" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">Tất cả</option><option value="PendingPayment">Chờ thanh toán</option><option value="AwaitingSellerApproval">Chờ người bán duyệt</option><option value="Paid">Đã thanh toán</option><option value="Failed">Không thành công</option><option value="Expired">Hết hạn</option><option value="Cancelled">Đã hủy</option></select></label><label className="field-wrap auction-settlement-filter">Chốt từ ngày<input className="field" type="date" value={determinedFrom} onChange={(event) => { setDeterminedFrom(event.target.value); setPage(1); }} /></label></div>

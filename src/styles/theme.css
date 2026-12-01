@@ -1,69 +1,175 @@
 /**
- * NEXUS theme: design tokens for every screen and every role.
- * Change a value here and every component that reads the token follows.
- * Component rules live in globals.css, shell.css and the feature stylesheets.
+ * =========================================================================
+ * NEXUS DESIGN SYSTEM — NIKE EDITORIAL MONOCHROME COMMERCE TOKENS
+ * Nguồn chuẩn: DESIGN.md
+ * =========================================================================
+ * Triết lý cốt lõi:
+ * - "Photography speaks, the chrome doesn't."
+ * - 95% bề mặt giao diện dùng bộ ba đơn sắc: #111111 (ink), #ffffff (canvas),
+ *   và #f5f5f5 (soft-cloud).
+ * - Loại bỏ hoàn toàn bóng đổ (drop-shadow), hiệu ứng kính mờ (backdrop-filter),
+ *   lưới nền và chuyển sắc trang trí.
+ * - Mọi nút hành động, ô tìm kiếm, chip lọc dùng hình học viên thuốc (pill);
+ *   mọi thẻ sản phẩm và khung nội dung dùng góc vuông phẳng (0px radius).
+ * =========================================================================
  */
+
 :root {
-  /* Type: one family. Heading styles live in globals.css. */
-  --font-ui: var(--font-plus-jakarta-sans, "Plus Jakarta Sans"), "Segoe UI", Arial, sans-serif;
-  --text-min: 12px;
+  /* =======================================================================
+   * 1. TYPOGRAPHY FAMILIES & HIERARCHY TOKENS (DESIGN.md)
+   * ======================================================================= */
+  --font-ui: var(--font-inter, "Inter"), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-campaign: var(--font-display, "Anton"), Impact, "Arial Narrow", sans-serif;
 
-  /* Crimson: primary actions only. */
-  --primary: #c00f2f;
-  --primary-hover: #9e0c27;
-  --primary-active: #7f0a20;
-  --primary-rgb: 192, 15, 47;
+  --text-display-campaign: clamp(48px, 6.4vw, 96px);
+  --text-heading-xl: 32px;
+  --text-heading-lg: 24px;
+  --text-heading-md: 16px;
+  --text-body-md: 16px;
+  --text-button-md: 16px;
+  --text-button-sm: 14px;
+  --text-caption-md: 14px;
+  --text-caption-sm: 12px;
+  --text-utility-xs: 10px;
 
-  /* Ink and greys. */
-  --ink: #1e2b3e;
-  --ink-rgb: 30, 43, 62;
-  --muted: #556072;
-  --subtle: #667286;
-  --control-border: #7a869a;
-  --line: #d8dee7;
+  /* =======================================================================
+   * 2. CORE COLOR PALETTE (DESIGN.md — 2027 Deep Teal + Monochrome Base)
+   * ======================================================================= */
+  --color-primary: #0a7281;
+  --color-primary-hover: #085b67;
+  --color-primary-soft: #e6f3f5;
+  --color-primary-border: #b3dce2;
+  --color-on-primary: #ffffff;
+  --color-canvas: #ffffff;
+  --color-soft-cloud: #f5f5f5;
+  --color-ink: #111111;
+  --color-charcoal: #39393b;
+  --color-ash: #4b4b4d;
+  --color-mute: #707072;
+  --color-stone: #9e9ea0;
+  --color-hairline: #cacacb;
+  --color-hairline-soft: #e5e5e5;
 
-  /* Surfaces. */
-  --surface: #fff;
-  --canvas: #f5f7fa;
-  --mist: #eaf1f9;
-  --mist-strong: #bdd3ea;
+  /* Semantic Signals */
+  --color-sale: #d30005;
+  --color-sale-deep: #780700;
+  --color-success: #007d48;
+  --color-success-bright: #1eaa52;
+  --color-info: #1151ff;
+  --color-info-deep: #0034e3;
 
-  /* Status. */
-  --success: #146c43;
-  --success-bg: #eaf6ef;
-  --success-line: #b7dec8;
-  --warning: #8a5300;
-  --warning-bg: #fff4db;
-  --warning-line: #f0d69a;
-  --danger: #a3260f;
-  --danger-hover: #82190a;
-  --danger-bg: #fdede8;
-  --danger-line: #f2bfb2;
-  --info: #1f4e80;
-  --rating-star: #f59e0b;
+  /* Restrained Category Accents (chips/swatches/editorial moments only) */
+  --color-accent-pink: #ed1aa0;
+  --color-accent-pink-soft: #ffb0dd;
+  --color-accent-purple-soft: #beaffd;
+  --color-accent-purple-pale: #d6d1ff;
+  --color-accent-teal: #0a7281;
+  --color-accent-pink-deep: #4c012d;
 
-  /* Shape and depth. */
-  --radius-control: 2px;
-  --radius-surface: 4px;
-  --radius-md: var(--radius-surface);
-  --shadow-overlay: 0 16px 40px rgba(30, 43, 62, .18);
+  /* =======================================================================
+   * 3. BORDER RADIUS & SPACING SCALE (8px BASE GRID — DESIGN.md)
+   * ======================================================================= */
+  --radius-none: 0px;
+  --radius-sm: 18px;
+  --radius-md: 24px;
+  --radius-lg: 30px;
+  --radius-full: 9999px;
 
-  /* Older names still read by component stylesheets. Do not use them in new code. */
-  --primary-soft: var(--mist);
-  --primary-border: var(--mist-strong);
-  --primary-accent: var(--mist-strong);
-  --primary-accent-light: var(--mist);
-  --primary-accent-rgb: 189, 211, 234;
-  --hero-bg-deep: var(--ink);
-  --border: var(--line);
-  --surface-muted: var(--canvas);
-  --brand: var(--info);
-  --red: var(--danger);
-  --red-dark: var(--danger-hover);
-  --red-soft: var(--danger-bg);
-  --green: var(--success);
-  --green-soft: var(--success-bg);
-  --amber: var(--warning);
-  --amber-soft: var(--warning-bg);
-  --indigo: var(--info);
+  --space-xxs: 2px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 18px;
+  --space-xl: 24px;
+  --space-xxl: 30px;
+  --space-section: 48px;
+
+  /* =======================================================================
+   * 4. ELEVATION & DEPTH (FLAT + 1px HAIRLINES ONLY)
+   * ======================================================================= */
+  --elevation-flat: none;
+  --elevation-inset-bottom: inset 0 -1px 0 var(--color-hairline-soft);
+
+  /* =======================================================================
+   * 5. LEGACY / SHARED VARIABLE MAPPING (TOÀN BỘ MODULE FE)
+   * Ánh xạ các biến thương hiệu sang Deep Teal (#0a7281) trên nền đơn sắc
+   * ======================================================================= */
+  --primary: var(--color-primary);
+  --primary-hover: var(--color-primary-hover);
+  --primary-active: #064952;
+  --primary-soft: var(--color-primary-soft);
+  --primary-border: var(--color-primary-border);
+  --primary-rgb: 10, 114, 129;
+
+  --forest-mid: var(--color-primary);
+  --mint: #5eead4;
+  --mint-light: var(--color-primary-soft);
+
+  --glass-surface: #ffffff;
+  --dialog-glass-surface: #ffffff;
+  --glass-border: var(--color-hairline-soft);
+  --glass-shadow: none;
+
+  --primary-accent: #5eead4;
+  --primary-accent-light: #ffffff;
+  --primary-accent-rgb: 94, 234, 212;
+  --hero-bg-deep: #111111;
+
+  --sky: var(--color-primary);
+  --sky-dark: var(--color-primary-hover);
+  --sky-soft: var(--color-primary-soft);
+  --sky-border: var(--color-primary-border);
+  --brand: var(--color-primary);
+
+  --ink: var(--color-ink);
+  --ink-rgb: 17, 17, 17;
+  --muted: var(--color-mute);
+  --canvas: var(--color-canvas);
+  --site-background-image: none;
+  --surface: var(--color-canvas);
+  --surface-2: var(--color-soft-cloud);
+  --surface-muted: var(--color-soft-cloud);
+  --surface-soft: var(--color-soft-cloud);
+  --surface-alt: var(--color-soft-cloud);
+  --surface-hover: var(--color-soft-cloud);
+  --line: var(--color-hairline-soft);
+  --hairline: var(--color-hairline);
+  --border: var(--color-hairline-soft);
+
+  /* Semantic Business Status */
+  --red: var(--color-sale);
+  --red-dark: #991b1b;
+  --red-soft: #fef2f2;
+  --green: #065f46;
+  --green-soft: #ecfdf5;
+  --amber: #92400e;
+  --amber-soft: #fffbeb;
+  --indigo: var(--color-info);
+
+  /* Shared Semantic & Radius Aliases (used across admin-core & reputation screens) */
+  --danger: var(--color-sale);
+  --danger-line: #fca5a5;
+  --danger-bg: var(--red-soft);
+  --success: var(--green);
+  --success-line: #86efac;
+  --success-bg: var(--green-soft);
+  --warning: var(--amber);
+  --info: var(--color-primary);
+  --radius-surface: var(--radius-none);
+  --radius-control: 8px;
+
+  /* Clean White Canvas — No decorative grid, glow, or paper grain */
+  --page-bg: var(--color-canvas);
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --space-section: 32px;
+  }
+}
+
+@media (max-width: 599px) {
+  :root {
+    --space-section: 24px;
+  }
 }

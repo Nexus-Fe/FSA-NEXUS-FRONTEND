@@ -79,7 +79,7 @@
   align-items: center;
   gap: 8px;
   padding: 12px 14px;
-  border-radius: var(--radius-control);
+  border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--canvas);
   font-size: 13px;
@@ -98,7 +98,7 @@
   align-items: center;
   gap: 10px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.5;
   color: var(--ink);
 }
@@ -106,16 +106,16 @@
 .admin-shipments-force-toggle input[type="checkbox"] {
   width: 16px;
   height: 16px;
-  accent-color: var(--ink);
+  accent-color: var(--primary);
   flex: none;
 }
 
 /* GHN 5-Step Lifecycle Stepper */
 .ghn-stepper-box {
   padding: 16px 18px;
-  border-radius: var(--radius-surface);
-  border: 1px solid var(--line);
-  background: var(--canvas);
+  border-radius: 0;
+  border: 1px solid var(--color-hairline-soft, #e5e5e5);
+  background: var(--color-soft-cloud, #f5f5f5);
   display: grid;
   gap: 14px;
 }
@@ -132,7 +132,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -160,35 +160,35 @@
   align-items: flex-start;
   gap: 6px;
   padding: 10px 12px;
-  border-radius: var(--radius-control);
+  border-radius: 11px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: #fff;
   color: var(--muted);
   transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .ghn-stepper-item.is-done {
-  border-color: var(--success-line);
-  background: var(--success-bg);
+  border-color: rgba(22, 163, 74, 0.35);
+  background: var(--green-soft);
   color: var(--ink);
 }
 
 .ghn-stepper-item.is-current {
-  border-color: var(--ink);
-  background: var(--mist);
-  color: var(--ink);
+  border-color: #99cdd4;
+  background: var(--color-primary-soft, #e6f3f5);
+  color: #064952;
 }
 
 .ghn-stepper-item.is-exception {
-  border-color: var(--danger-line);
-  background: var(--danger-bg);
-  color: var(--danger);
+  border-color: rgba(220, 38, 38, 0.35);
+  background: var(--red-soft);
+  color: var(--red-dark);
 }
 
 .ghn-stepper-dot {
   width: 28px;
   height: 28px;
-  border-radius: 50%;
+  border-radius: 999px;
   display: grid;
   place-items: center;
   background: var(--canvas);
@@ -197,35 +197,54 @@
 }
 
 .ghn-stepper-item.is-done .ghn-stepper-dot {
-  background: var(--success);
-  border-color: var(--success);
-  color: var(--surface);
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
 }
 
 .ghn-stepper-item.is-current .ghn-stepper-dot {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface);
+  background: var(--color-primary, #0a7281);
+  border-color: var(--color-primary, #0a7281);
+  color: #fff;
 }
 
 .ghn-stepper-item.is-exception .ghn-stepper-dot {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: var(--surface);
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
 }
 
 .ghn-stepper-label {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   line-height: 1.3;
 }
 
 .ghn-stepper-sub {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--muted);
   line-height: 1.3;
 }
 
+.ghn-stepper-exception-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(220, 38, 38, 0.28);
+  background: var(--red-soft);
+  color: var(--red-dark);
+  font-size: 13px;
+}
+
+.ghn-stepper-exception-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
 /* Detail Header & Order/SubOrder Relationship Bar */
 .admin-shipment-detail-actions {
@@ -258,17 +277,18 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: var(--radius-surface);
+  border-radius: 14px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: #fff;
   text-align: left;
   width: 100%;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
 .admin-shipment-hierarchy-card:hover:not(:disabled) {
-  border-color: var(--ink);
-  background: var(--canvas);
+  border-color: var(--primary-border);
+  box-shadow: 0 8px 20px rgba(31, 32, 36, 0.06);
+  transform: translateY(-1px);
 }
 
 .admin-shipment-hierarchy-card:disabled {
@@ -286,8 +306,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--muted);
 }
 
@@ -302,7 +324,7 @@
 }
 
 .admin-shipment-hierarchy-sub {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -314,9 +336,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
-  color: var(--info);
+  color: var(--primary);
 }
 
 /* 2-Party Summary Cards (Seller / Buyer) */
@@ -331,17 +353,16 @@
   display: grid;
   gap: 10px;
   padding: 16px 18px;
-  border-radius: var(--radius-surface);
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border-radius: 0;
+  border: 1px solid var(--color-hairline-soft, #e5e5e5);
+  background: var(--color-soft-cloud, #f5f5f5);
   text-align: left;
   width: 100%;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition: border-color 0.16s ease-out;
 }
 
 .admin-shipment-party-card:hover {
-  border-color: var(--ink);
-  background: var(--canvas);
+  border-color: var(--color-ink, #111111);
 }
 
 .admin-shipment-party-head {
@@ -357,7 +378,9 @@
   gap: 7px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--ink);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--primary);
 }
 
 .admin-shipment-party-title {
@@ -407,12 +430,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--info);
+  color: var(--primary);
   font-weight: 600;
   text-decoration: none;
 }
 
 .admin-shipment-product-link:hover {
+  color: var(--primary-hover);
   text-decoration: underline;
 }
 
@@ -475,8 +499,9 @@
 }
 
 .admin-shipments-search-input {
+  border-radius: 999px;
+  padding: 9px 16px;
   min-height: 42px;
-  padding: 9px 12px;
 }
 
 .admin-shipments-chips {
@@ -487,7 +512,7 @@
 }
 
 .admin-shipments-chips-label {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--muted);
   margin-right: 4px;
@@ -496,24 +521,25 @@
 .admin-shipments-chip {
   min-height: 32px;
   padding: 0 12px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .admin-shipments-chip:hover {
-  border-color: var(--ink);
-  background: var(--mist);
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .admin-shipments-chip.is-active {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface);
+  background: var(--hero-bg-deep);
+  border-color: var(--hero-bg-deep);
+  color: #fff;
 }
 
 .admin-shipments-table-state {
@@ -525,8 +551,8 @@
   border-top: 1px solid var(--line);
 }
 
-.data-table tr.admin-shipments-row-selected > td {
-  background: var(--mist);
+.admin-shipments-row-selected {
+  background: var(--primary-soft);
 }
 
 .admin-shipments-cell-sub {
@@ -545,9 +571,9 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background: var(--canvas);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-surface);
+  background: var(--surface-soft, rgba(0, 0, 0, 0.02));
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 12px;
   padding: 16px;
   margin-top: 14px;
 }
@@ -580,10 +606,19 @@
 .admin-shipment-status-label {
   color: var(--muted);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
+
 /* Modals */
+.modal-panel.admin-shipment-modal {
+  width: min(100%, 760px);
+  border-radius: 16px;
+}
+
+.modal-panel.admin-shipment-modal.admin-shipment-modal-wide {
+  width: min(100%, 920px);
+}
 
 .admin-shipment-modal-stack,
 .admin-shipment-modal-sections {
@@ -598,7 +633,7 @@
 
 .admin-shipment-modal-block h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -629,7 +664,7 @@
 }
 
 .admin-shipment-muted {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--muted);
   margin: 0;
 }
@@ -641,13 +676,14 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--info);
+  color: var(--primary);
   font-weight: 700;
   cursor: pointer;
 }
 
 .admin-shipment-inline-link:hover {
   text-decoration: underline;
+  color: var(--primary-hover);
 }
 
 .admin-shipment-modal-two-col {
@@ -671,9 +707,9 @@
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: var(--radius-control);
+  border-radius: 10px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: #fff;
 }
 
 .admin-shipment-voucher-item > div {
@@ -682,17 +718,17 @@
 }
 
 .admin-shipment-discount {
-  color: var(--success);
+  color: var(--green);
 }
 
 .admin-shipment-total-row {
   border-bottom: 0;
   padding-top: 14px;
-  font-size: 14px;
+  font-size: 14.5px;
 }
 
 .admin-shipment-total-row strong {
-  color: var(--ink);
+  color: var(--primary);
   font-size: 16px;
 }
 
@@ -705,14 +741,14 @@
   display: grid;
   gap: 10px;
   padding: 14px 16px;
-  border-radius: var(--radius-surface);
+  border-radius: 12px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: #fff;
 }
 
 .admin-shipment-suborder-card.is-current {
-  border-color: var(--ink);
-  background: var(--mist);
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
 }
 
 .admin-shipment-suborder-card-head {
@@ -742,7 +778,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 18px;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--muted);
 }
 
@@ -761,7 +797,7 @@
   align-items: center;
   gap: 6px;
   padding: 5px 10px;
-  border-radius: var(--radius-control);
+  border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--canvas);
   color: var(--ink);
@@ -772,8 +808,8 @@
 }
 
 .admin-shipment-product-chip:hover {
-  border-color: var(--ink);
-  background: var(--mist);
+  border-color: var(--primary-border);
+  color: var(--primary);
 }
 
 .admin-shipment-modal-footer {
@@ -783,13 +819,6 @@
   flex-wrap: wrap;
   gap: 8px;
   width: 100%;
-}
-
-/* Full IDs need the whole row on narrower desktops. */
-@media (max-width: 1200px) {
-  .admin-shipment-facts-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 900px) {
@@ -816,51 +845,5 @@
   }
   .admin-shipments-pagination-wrap {
     padding: 12px 16px 16px;
-  }
-}
-
-/* Phones: nothing may be wider than its card or dialog. */
-@media (max-width: 640px) {
-  .admin-shipments-lookup-row,
-  .admin-shipments-two-col,
-  .admin-shipment-kv-grid,
-  .admin-shipments-form-stack,
-  .ghn-stepper-box,
-  .ghn-stepper-list,
-  .admin-shipment-facts-grid,
-  .admin-shipment-modal-stack,
-  .admin-shipment-modal-sections,
-  .admin-shipment-modal-block,
-  .admin-shipment-suborder-list,
-  .admin-shipment-suborder-card {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .admin-shipment-modal-stack,
-  .admin-shipment-modal-sections {
-    min-width: 0;
-  }
-  .admin-shipments-page .admin-shipments-form-stack .button {
-    max-width: 100%;
-    white-space: normal;
-  }
-  .admin-shipment-facts-grid .info-row > :last-child,
-  .admin-shipment-kv-grid .info-row > :last-child {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .admin-shipment-suborder-items {
-    min-width: 0;
-  }
-  .admin-shipment-product-chip {
-    max-width: 100%;
-    flex-wrap: wrap;
-  }
-  /* The shared ID chip keeps one line by default. */
-  .admin-shipment-facts-grid .info-row button,
-  .admin-shipment-kv-grid .info-row button {
-    max-width: 100%;
-    white-space: normal;
-    word-break: break-all;
-    text-align: left;
   }
 }

@@ -19,7 +19,7 @@ export function BuyerAuctionOffers() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const pendingActions = useRef(new Map<string, string>());
-  const offers = useApiResource(`buyer-auction-offers:${page}:${pageSize}`, (signal) => auctionService.myOffers(page, signal, pageSize).then((response) => response.data));
+  const offers = useApiResource(`buyer-auction-offers:${page}:${pageSize}`, (signal) => auctionService.myOffers(page, signal, pageSize).then((response) => response.data), { keepPreviousData: true });
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
 
   async function respond(auctionId: string, offerId: string, offerPrice: number, accept: boolean) {

@@ -108,12 +108,24 @@ export function SelectBox({
       setQuery("");
     };
 
+    const onDocumentKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
+        setQuery("");
+        triggerRef.current?.focus({ preventScroll: true });
+      }
+    };
+
     document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onDocumentKeyDown, true);
     window.addEventListener("scroll", onScrollOrResize, true);
     window.addEventListener("resize", onScrollOrResize);
     return () => {
       window.cancelAnimationFrame(frame);
       document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onDocumentKeyDown, true);
       window.removeEventListener("scroll", onScrollOrResize, true);
       window.removeEventListener("resize", onScrollOrResize);
     };

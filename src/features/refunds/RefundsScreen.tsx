@@ -39,7 +39,7 @@ export function RefundsScreen({ role }: { role: Role }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
-  const refunds = useApiResource(`refunds:${role}:${page}:${pageSize}:${status}`, (signal) => refundService.list(page, status, pageSize, signal));
+  const refunds = useApiResource(`refunds:${role}:${page}:${pageSize}:${status}`, (signal) => refundService.list(page, status, pageSize, signal), { keepPreviousData: true });
 
   function open(row: RefundRow, kind: "approve" | "reject") { setDecision({ row, kind }); setReason(""); setProblem(""); setFailure(null); }
 

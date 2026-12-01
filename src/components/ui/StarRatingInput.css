@@ -1,4 +1,4 @@
-/* Interactive Star Rating Picker · Lucian UX/UI aligned (#261 tokens) */
+/* Interactive Star Rating Picker · Nike Editorial Monochrome System */
 .rating-picker {
   border: 0;
   padding: 0;
@@ -8,9 +8,9 @@
 }
 
 .rating-picker legend {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink, var(--ink));
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink, #111111);
   padding: 0;
   margin-bottom: 4px;
 }
@@ -27,23 +27,23 @@
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  border-radius: var(--radius-surface);
-  background: var(--canvas);
-  border: 1px solid var(--line);
+  border-radius: 9999px;
+  background: var(--color-soft-cloud, #f5f5f5);
+  border: 1px solid var(--color-hairline-soft, #e5e5e5);
 }
 
 .rating-picker-star {
   position: relative;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-control);
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
   cursor: pointer;
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1;
-  color: var(--line);
-  transition: transform 0.16s cubic-bezier(0.3, 1.4, 0.5, 1), color 0.16s ease, background-color 0.16s ease;
+  color: var(--color-hairline, #cacacb);
+  transition: transform 0.14s ease-out, color 0.14s ease-out, background-color 0.14s ease-out;
 }
 
 .rating-picker-star input {
@@ -55,16 +55,15 @@
 }
 
 .rating-picker-star:hover {
-  background: var(--warning-bg);
-  transform: scale(1.12);
+  background: #e5e5e5;
 }
 
 .rating-picker-star.is-selected {
-  color: var(--warning);
+  color: var(--color-ink, #111111);
 }
 
 .rating-picker-star:has(input:focus-visible) {
-  outline: 2px solid var(--primary, var(--primary));
+  outline: 2px solid var(--color-ink, #111111);
   outline-offset: 2px;
 }
 
@@ -73,13 +72,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: var(--radius-control);
-  background: var(--warning-bg);
-  color: var(--warning);
-  border: 1px solid var(--warning-line);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: var(--color-soft-cloud, #f5f5f5);
+  color: var(--color-ink, #111111);
+  border: 1px solid var(--color-hairline, #cacacb);
 }
 
 @media (prefers-reduced-motion: reduce) {

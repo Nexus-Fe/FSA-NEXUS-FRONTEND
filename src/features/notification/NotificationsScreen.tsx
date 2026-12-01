@@ -26,7 +26,7 @@ export function NotificationsScreen() {
   const [markingAll, setMarkingAll] = useState(false);
   const [actionError, setActionError] = useState("");
   const resource = useApiResource(user?.id ? `notifications:${user.id}:${page}:${pageSize}:${unreadOnly}` : null,
-    (signal) => notificationService.getNotifications(page, pageSize, unreadOnly ? false : undefined, signal));
+    (signal) => notificationService.getNotifications(page, pageSize, unreadOnly ? false : undefined, signal), { keepPreviousData: true });
   const reloadNotifications = resource.reload;
 
   useEffect(() => {

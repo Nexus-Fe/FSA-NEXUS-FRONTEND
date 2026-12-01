@@ -65,7 +65,7 @@ export function Breadcrumbs({ portal = false }: { portal?: boolean }) {
 
   return <nav className="site-breadcrumb" aria-label="Đường dẫn">
     <ol>{crumbs.map((crumb, index) => <li key={`${index}-${crumb.href}`}>
-      {index > 0 && <span className="site-breadcrumb-separator" aria-hidden="true">›</span>}
+      {index > 0 && <span className="site-breadcrumb-separator" aria-hidden="true">/</span>}
       {index === crumbs.length - 1 ? <span aria-current="page"><TruncatedText text={crumb.label} label="Đường dẫn hiện tại" /></span> : <Link href={crumb.href}>{crumb.label}</Link>}
     </li>)}</ol>
   </nav>;

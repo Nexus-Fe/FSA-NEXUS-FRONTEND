@@ -8,7 +8,7 @@ import { useApiResource } from "@/lib/api/use-api-resource";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { formatMoney } from "@/lib/presentation";
 import { fulfillmentService } from "../services/fulfillment.service";
-import { shipmentStatusLabel } from "../shipment-labels";
+import { shipmentStatusLabel, shipmentStatusTone } from "../shipment-labels";
 import { TrackingCodeBar } from "./TrackingCodeBar";
 import { ShipmentTimelineList } from "./ShipmentTimelineList";
 import type { SubOrderShipment } from "../types";
@@ -80,7 +80,7 @@ function ShipmentRow({
           <Icon name="package" size={16} />
           {shipment.shopName} · {shipment.subOrderNo}
         </strong>
-        <Badge>{shipmentStatusLabel(shipment.status)}</Badge>
+        <Badge tone={shipmentStatusTone(shipment.status)}>{shipmentStatusLabel(shipment.status)}</Badge>
       </div>
 
       <TrackingCodeBar

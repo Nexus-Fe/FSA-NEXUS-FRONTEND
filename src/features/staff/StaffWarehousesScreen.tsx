@@ -110,6 +110,7 @@ export function StaffWarehousesScreen() {
       );
       return unwrap(res);
     },
+    { keepPreviousData: true },
   );
 
   const handlePageChange = useCallback(

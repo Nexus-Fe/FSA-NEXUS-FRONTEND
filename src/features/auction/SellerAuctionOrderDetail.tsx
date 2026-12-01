@@ -8,7 +8,7 @@ import { ROUTES } from "@/constants/routes";
 import { useSession } from "@/components/auth/SessionProvider";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
-import { AUCTION_ORDER_STATUS, statusLabel } from "@/lib/status-labels";
+import { AUCTION_ORDER_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
 import { AuctionOrderSellerActions } from "./AuctionOrderSellerActions";
 import { dateText } from "./AuctionPages";
 import { auctionOrderService, type AuctionOrderDetail } from "./services/auction-order.service";
@@ -56,7 +56,7 @@ export function SellerAuctionOrderDetail({ orderId, openShipping }: { orderId: s
           <Card className="card-pad">
             <h2>Thông tin đơn</h2>
             <div className="info-row"><span>Mã đơn</span><strong>{order.orderNo}</strong></div>
-            <div className="info-row"><span>Trạng thái</span><Badge>{statusLabel(AUCTION_ORDER_STATUS, order.status)}</Badge></div>
+            <div className="info-row"><span>Trạng thái</span><Badge tone={semanticStatusTone(order.status)}>{statusLabel(AUCTION_ORDER_STATUS, order.status)}</Badge></div>
             <div className="info-row"><span>Ngày tạo</span><strong>{dateText(order.createdAt)}</strong></div>
             <div className="info-row"><span>Thanh toán</span><strong>{dateText(order.paidAt)}</strong></div>
             {order.invoice && <div className="info-row"><span>Hóa đơn</span><strong>{order.invoice.invoiceNo} · {dateText(order.invoice.issuedAt)}</strong></div>}

@@ -32,7 +32,7 @@ export function MyDepositsScreen() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [status, setStatus] = useState("");
-  const deposits = useApiResource(`my-deposits:${page}:${pageSize}:${status}`, (signal) => auctionService.myDeposits(page, status, signal, pageSize));
+  const deposits = useApiResource(`my-deposits:${page}:${pageSize}:${status}`, (signal) => auctionService.myDeposits(page, status, signal, pageSize), { keepPreviousData: true });
   return <div className="auction-surface">
     <PageHeading title="Cọc của tôi" description="Khoản cọc giữ trong Ví Nexus cho từng phiên đấu giá. Màn này chỉ để xem." />
     <FluidChoiceBar mode="filter" ariaLabel="Lọc theo trạng thái cọc" options={FILTERS.map(([value, label]) => ({ value, label }))} value={status} onChange={(next) => { setStatus(next); setPage(1); }} />

@@ -359,6 +359,7 @@ export function AdminShipmentsScreen() {
         },
         signal,
       ),
+    { keepPreviousData: true },
   );
 
   const contextResource = useApiResource<EnrichedShipmentContext>(

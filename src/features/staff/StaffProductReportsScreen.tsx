@@ -87,6 +87,7 @@ export function StaffProductReportsScreen() {
         },
         signal,
       ),
+    { keepPreviousData: true },
   );
 
   const items = useMemo(() => {

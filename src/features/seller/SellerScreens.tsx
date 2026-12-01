@@ -30,9 +30,9 @@ import {
 import { ROUTES } from "@/constants/routes";
 import { useSession } from "@/components/auth/SessionProvider";
 import { Icon } from "@/components/ui/Icon";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorState } from "@/components/ui/States";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { AdminPagination, Badge, ButtonLink, Card, clickableRowProps, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
@@ -42,7 +42,8 @@ import { useToast } from "@/components/ui/Toast";
 import { ApiError, unwrap } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl, sellerProductStatusBadge } from "@/lib/presentation";
-import { countFailedAttempts, fulfillmentService, hasShipmentToTrack, OrderProgressStepper, shipmentStatusLabel, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
+import { countFailedAttempts, fulfillmentService, hasShipmentToTrack, OrderProgressStepper, shipmentStatusLabel, shipmentStatusTone, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
+import { semanticStatusTone } from "@/lib/status-labels";
 import "@/features/fulfillment/components/shipping-tracking.css";
 import { loadSafeRegistrationDraft, sellerService } from "./services/seller.service";
 import { SavedShopArea, SellerShopAddressFields, SellerShopDispatchContext, SellerShopStateContext } from "./components/SellerShopAddressFields";
@@ -149,8 +150,9 @@ export function SellerProductsScreen() {
   const [statusFilter, setStatusFilter] = useState("");
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
+  const [confirmTarget, setConfirmTarget] = useState<null | { kind: "lock" | "delete"; product: { productId: string; name: string } }>(null);
+  const [confirmError, setConfirmError] = useState<unknown>(null);
   const { showToast } = useToast();
-  const [confirming, setConfirming] = useState<{ title: string; message: string; label: string; run: () => Promise<void> } | null>(null);
 
   const prevQRef = useRef(q);
   const rowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map());
@@ -158,22 +160,12 @@ export function SellerProductsScreen() {
   const resource = useApiResource(
     `seller-products:${page}:${pageSize}:${keyword}:${statusFilter}`,
     (signal) => sellerCatalogService.list(page, keyword, signal, pageSize, statusFilter || undefined),
+    { keepPreviousData: true },
   );
 
-  const handleLockProduct = async (product: { productId: string; name: string }) => {
-    setActionBusyId(product.productId);
-    setActionError("");
-    try {
-      await sellerCatalogService.changeStatus(product.productId, "INACTIVE");
-      showToast(`Đã khóa sản phẩm "${product.name}".`, "success");
-      resource.reload();
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Không khóa được sản phẩm.";
-      setActionError(message);
-      showToast(message, "error");
-    } finally {
-      setActionBusyId(null);
-    }
+  const handleLockProduct = (product: { productId: string; name: string }) => {
+    setConfirmError(null);
+    setConfirmTarget({ kind: "lock", product });
   };
 
   const handleSubmitForApproval = async (product: { productId: string; name: string }) => {
@@ -192,15 +184,30 @@ export function SellerProductsScreen() {
     }
   };
 
-  const handleDeleteProduct = async (product: { productId: string; name: string }) => {
+  const handleDeleteProduct = (product: { productId: string; name: string }) => {
+    setConfirmError(null);
+    setConfirmTarget({ kind: "delete", product });
+  };
+
+  const runConfirmTarget = async () => {
+    if (!confirmTarget || actionBusyId) return;
+    const { kind, product } = confirmTarget;
     setActionBusyId(product.productId);
+    setConfirmError(null);
     setActionError("");
     try {
-      await sellerCatalogService.deleteProduct(product.productId);
-      showToast(`Đã xóa sản phẩm "${product.name}".`, "success");
+      if (kind === "lock") {
+        await sellerCatalogService.changeStatus(product.productId, "INACTIVE");
+        showToast(`Đã khóa sản phẩm "${product.name}".`, "success");
+      } else {
+        await sellerCatalogService.deleteProduct(product.productId);
+        showToast(`Đã xóa sản phẩm "${product.name}".`, "success");
+      }
+      setConfirmTarget(null);
       resource.reload();
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Không xóa được sản phẩm.";
+      const message = cause instanceof Error ? cause.message : (kind === "lock" ? "Không khóa được sản phẩm." : "Không xóa được sản phẩm.");
+      setConfirmError(cause);
       setActionError(message);
       showToast(message, "error");
     } finally {
@@ -494,7 +501,7 @@ export function SellerProductsScreen() {
                                   {
                                     label: isRowBusy ? "Đang xử lý…" : "Khóa sản phẩm",
                                     disabled: isRowBusy,
-                                    onClick: () => setConfirming({ title: "Khóa sản phẩm", message: `Khóa (tạm ngừng bán) sản phẩm "${p.name}"? Sản phẩm sẽ bị ẩn khỏi sàn cho đến khi được gửi duyệt mở bán lại.`, label: "Khóa sản phẩm", run: () => handleLockProduct(p) }),
+                                    onClick: () => handleLockProduct(p),
                                   },
                                 ]
                               : canSubmitApproval
@@ -517,7 +524,7 @@ export function SellerProductsScreen() {
                                     danger: true,
                                     dividerBefore: true,
                                     disabled: isRowBusy,
-                                    onClick: () => setConfirming({ title: "Xóa sản phẩm", message: `Xóa sản phẩm "${p.name}"? Thao tác sẽ ẩn sản phẩm và các biến thể khỏi sàn.`, label: "Xóa sản phẩm", run: () => handleDeleteProduct(p) }),
+                                    onClick: () => handleDeleteProduct(p),
                                   },
                                 ]
                               : []),
@@ -560,15 +567,20 @@ export function SellerProductsScreen() {
         }} loading={resource.loading} itemLabel="sản phẩm" />}
       </Card>
       <ConfirmDialog
-        open={confirming !== null}
-        title={confirming?.title ?? ""}
-        confirmLabel={confirming?.label ?? "Xác nhận"}
-        tone="danger"
-        busy={actionBusyId !== null}
-        onClose={() => setConfirming(null)}
-        onConfirm={() => void confirming?.run().finally(() => setConfirming(null))}
+        open={confirmTarget !== null}
+        title={confirmTarget?.kind === "delete" ? "Xóa sản phẩm?" : "Khóa sản phẩm?"}
+        confirmLabel={confirmTarget?.kind === "delete" ? "Xóa sản phẩm" : "Khóa sản phẩm"}
+        tone={confirmTarget?.kind === "delete" ? "danger" : "default"}
+        busy={Boolean(confirmTarget && actionBusyId === confirmTarget.product.productId)}
+        error={confirmError}
+        onConfirm={() => void runConfirmTarget()}
+        onClose={() => { if (!actionBusyId) setConfirmTarget(null); }}
       >
-        <p>{confirming?.message}</p>
+        <p>
+          {confirmTarget?.kind === "delete"
+            ? `Xóa sản phẩm "${confirmTarget.product.name}"? Thao tác sẽ ẩn sản phẩm và các biến thể khỏi sàn.`
+            : `Khóa (tạm ngừng bán) sản phẩm "${confirmTarget?.product.name ?? ""}"? Sản phẩm sẽ bị ẩn khỏi sàn cho đến khi được gửi duyệt mở bán lại.`}
+        </p>
       </ConfirmDialog>
     </>
   );
@@ -661,9 +673,10 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
   const [error, setError] = useState("");
   const [progressNote, setProgressNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<null | "lock" | "delete">(null);
+  const [confirmError, setConfirmError] = useState<unknown>(null);
   const [generatingSkuIdx, setGeneratingSkuIdx] = useState<number | null>(null);
   const [variantMatrixDirty, setVariantMatrixDirty] = useState(false);
-  const [confirming, setConfirming] = useState<{ title: string; message: string; label: string; run: () => Promise<void> } | null>(null);
   const [createStep, setCreateStep] = useState(0);
 
   async function handleGenerateSku(vIdx: number) {
@@ -1050,7 +1063,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                   <p>Tên sản phẩm rõ ràng, đúng danh mục giúp người mua dễ tìm kiếm và lọc trên sàn.</p>
                 </div>
               </div>
-              <Badge>{isBasicReady ? "Đã hoàn tất" : "Bắt buộc"}</Badge>
+              <Badge tone={isBasicReady ? "green" : "amber"}>{isBasicReady ? "Đã hoàn tất" : "Bắt buộc"}</Badge>
             </div>
 
             <div className="auth-fields">
@@ -1131,7 +1144,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                   </p>
                 </div>
               </div>
-              <Badge>{isImageReady ? `Đã chọn ${images.length} ảnh` : "Cần khi gửi duyệt"}</Badge>
+              <Badge tone={isImageReady ? "green" : "slate"}>{isImageReady ? `Đã chọn ${images.length} ảnh` : "Cần khi gửi duyệt"}</Badge>
             </div>
 
             {images.length < 5 && (
@@ -1623,17 +1636,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                         type="button"
                         className="button button-secondary"
                         disabled={busy}
-                        onClick={() => setConfirming({ title: "Khóa sản phẩm", message: `Khóa (tạm ngừng bán) sản phẩm "${initialProduct.name}"?`, label: "Khóa sản phẩm", run: async () => {
-                          setBusy(true);
-                          setError("");
-                          try {
-                            await sellerCatalogService.changeStatus(initialProduct.productId, "INACTIVE");
-                            router.push(ROUTES.seller.product(initialProduct.productId));
-                          } catch (ex) {
-                            setError(describeCategoryError(msg(ex as Error)));
-                            setBusy(false);
-                          }
-                        } })}
+                        onClick={() => { setConfirmError(null); setConfirmAction("lock"); }}
                       >
                         Khóa sản phẩm
                       </button>
@@ -1643,17 +1646,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                         type="button"
                         className="button button-danger"
                         disabled={busy}
-                        onClick={() => setConfirming({ title: "Xóa sản phẩm", message: `Xóa sản phẩm "${initialProduct.name}"? Thao tác sẽ ẩn sản phẩm và các biến thể khỏi sàn.`, label: "Xóa sản phẩm", run: async () => {
-                          setBusy(true);
-                          setError("");
-                          try {
-                            await sellerCatalogService.deleteProduct(initialProduct.productId);
-                            router.replace(ROUTES.seller.products);
-                          } catch (ex) {
-                            setError(describeCategoryError(msg(ex as Error)));
-                            setBusy(false);
-                          }
-                        } })}
+                        onClick={() => { setConfirmError(null); setConfirmAction("delete"); }}
                       >
                         Xóa sản phẩm
                       </button>
@@ -1665,17 +1658,44 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
           </Card>
         </aside>
       </div>
-      <ConfirmDialog
-        open={confirming !== null}
-        title={confirming?.title ?? ""}
-        confirmLabel={confirming?.label ?? "Xác nhận"}
-        tone="danger"
-        busy={busy}
-        onClose={() => setConfirming(null)}
-        onConfirm={() => void confirming?.run().finally(() => setConfirming(null))}
-      >
-        <p>{confirming?.message}</p>
-      </ConfirmDialog>
+      {initialProduct && (
+        <ConfirmDialog
+          open={confirmAction !== null}
+          title={confirmAction === "delete" ? "Xóa sản phẩm?" : "Khóa sản phẩm?"}
+          confirmLabel={confirmAction === "delete" ? "Xóa sản phẩm" : "Khóa sản phẩm"}
+          tone={confirmAction === "delete" ? "danger" : "default"}
+          busy={busy}
+          error={confirmError}
+          onConfirm={async () => {
+            if (!confirmAction || busy) return;
+            setBusy(true);
+            setConfirmError(null);
+            setError("");
+            try {
+              if (confirmAction === "lock") {
+                await sellerCatalogService.changeStatus(initialProduct.productId, "INACTIVE");
+                setConfirmAction(null);
+                router.push(ROUTES.seller.product(initialProduct.productId));
+              } else {
+                await sellerCatalogService.deleteProduct(initialProduct.productId);
+                setConfirmAction(null);
+                router.replace(ROUTES.seller.products);
+              }
+            } catch (ex) {
+              setConfirmError(ex);
+              setError(describeCategoryError(msg(ex as Error)));
+              setBusy(false);
+            }
+          }}
+          onClose={() => { if (!busy) setConfirmAction(null); }}
+        >
+          <p>
+            {confirmAction === "delete"
+              ? `Xóa sản phẩm "${initialProduct.name}"? Thao tác sẽ ẩn sản phẩm và các biến thể khỏi sàn.`
+              : `Khóa (tạm ngừng bán) sản phẩm "${initialProduct.name}"?`}
+          </p>
+        </ConfirmDialog>
+      )}
     </>
   );
 }
@@ -2450,6 +2470,7 @@ export function SellerShipmentsScreen() {
   const resource = useApiResource(
     `seller-shipments-list:${page}:${pageSize}`,
     (signal) => sellerOrdersService.list<SellerPaged<SellerSubOrderSummary>>(page, signal, pageSize),
+    { keepPreviousData: true },
   );
   const trackableRows = (resource.data?.items ?? []).filter((sub) => hasShipmentToTrack(sub.status));
   const rows = trackableRows.filter((sub) => matchesSellerShipmentTab(sub.status, activeTab));
@@ -2662,6 +2683,7 @@ export function SellerOrdersScreen() {
     `seller-sub-orders:${page}:${pageSize}:${statusFilter}`,
     (signal) =>
       sellerOrdersService.list<SellerPaged<SellerSubOrderSummary>>(page, signal, pageSize, statusFilter || undefined),
+    { keepPreviousData: true },
   );
 
   async function acceptOrder(sub: SellerSubOrderSummary) {
@@ -3359,7 +3381,7 @@ export function SellerShipmentDetailScreen() {
             </div>
             <div className="info-row">
               <span>Trạng thái hiện tại</span>
-              <Badge>{shipmentStatusLabel(data.currentStatus)}</Badge>
+              <Badge tone={shipmentStatusTone(data.currentStatus)}>{shipmentStatusLabel(data.currentStatus)}</Badge>
             </div>
             {data.estimatedDeliveryAt && (
               <div className="info-row">
@@ -3589,7 +3611,7 @@ export function SellerShopScreen() {
         <div className="seller-shop-columns">
           <Card className="card-pad seller-shop-summary">
             <h2>Thông tin đã lưu</h2>
-            <Badge>{profile.status}</Badge>
+            <Badge tone={semanticStatusTone(profile.status)}>{profile.status}</Badge>
             <dl className="seller-shop-facts">
               <div><dt>Tên gian hàng</dt><dd>{profile.shopName || "—"}</dd></div>
               <div><dt>Hotline</dt><dd>{profile.hotline || "—"}</dd></div>

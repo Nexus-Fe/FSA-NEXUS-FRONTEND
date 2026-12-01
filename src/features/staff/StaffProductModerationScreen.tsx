@@ -109,6 +109,7 @@ export function StaffProductModerationScreen() {
         },
         signal,
       ),
+    { keepPreviousData: true },
   );
 
   const products = resource.data?.items ?? [];
@@ -176,19 +177,6 @@ export function StaffProductModerationScreen() {
         overline="Nghiệp vụ Staff · Gian hàng & Sản phẩm"
         title="Quản lý & Duyệt sản phẩm"
         description="Kiểm tra thông tin chi tiết, gian hàng người bán, phê duyệt hoặc tạm đình chỉ sản phẩm vi phạm quy định sàn."
-        action={
-          <div className="action-row staff-page-actions">
-            <Link className="button button-secondary" href="/staff/sellers">
-              Duyệt người bán
-            </Link>
-            <Link className="button button-secondary" href="/staff/warehouses">
-              Quản lý kho
-            </Link>
-            <Link className="button button-secondary" href="/staff/product-reports">
-              Báo cáo sản phẩm
-            </Link>
-          </div>
-        }
       />
 
       {/* Tabs phân tách rõ rệt: Sản phẩm thường vs Sản phẩm đấu giá */}
@@ -484,50 +472,46 @@ export function StaffProductModerationScreen() {
           <form id="product-moderation-decision" onSubmit={handleModerateSubmit} className="staff-form staff-section">
             <h3>Thao tác kiểm duyệt</h3>
 
-            <div className="staff-radios">
-              <label className="staff-check">
-                <input
-                  type="radio"
-                  name="modAction"
-                  checked={action === "APPROVE"}
-                  onChange={() => setAction("APPROVE")}
-                  disabled={busy}
-                />
-                <span>Phê duyệt (Duyệt cho phép bán/đấu giá)</span>
-              </label>
+            <div className="action-row" role="group" aria-label="Thao tác kiểm duyệt">
+              <button
+                type="button"
+                aria-pressed={action === "APPROVE"}
+                disabled={busy}
+                className={`button button-small ${action === "APPROVE" ? "button-primary" : "button-secondary"}`}
+                onClick={() => setAction("APPROVE")}
+              >
+                Phê duyệt (Duyệt cho phép bán/đấu giá)
+              </button>
 
-              <label className="staff-check">
-                <input
-                  type="radio"
-                  name="modAction"
-                  checked={action === "REJECT"}
-                  onChange={() => setAction("REJECT")}
-                  disabled={busy}
-                />
-                <span>Từ chối duyệt</span>
-              </label>
+              <button
+                type="button"
+                aria-pressed={action === "REJECT"}
+                disabled={busy}
+                className={`button button-small ${action === "REJECT" ? "button-danger" : "button-secondary"}`}
+                onClick={() => setAction("REJECT")}
+              >
+                Từ chối duyệt
+              </button>
 
-              <label className="staff-check">
-                <input
-                  type="radio"
-                  name="modAction"
-                  checked={action === "SUSPEND"}
-                  onChange={() => setAction("SUSPEND")}
-                  disabled={busy}
-                />
-                <span>Tạm đình chỉ / Khóa vi phạm</span>
-              </label>
+              <button
+                type="button"
+                aria-pressed={action === "SUSPEND"}
+                disabled={busy}
+                className={`button button-small ${action === "SUSPEND" ? "button-danger" : "button-secondary"}`}
+                onClick={() => setAction("SUSPEND")}
+              >
+                Tạm đình chỉ / Khóa vi phạm
+              </button>
 
-              <label className="staff-check">
-                <input
-                  type="radio"
-                  name="modAction"
-                  checked={action === "UNLOCK"}
-                  onChange={() => setAction("UNLOCK")}
-                  disabled={busy}
-                />
-                <span>Mở khóa</span>
-              </label>
+              <button
+                type="button"
+                aria-pressed={action === "UNLOCK"}
+                disabled={busy}
+                className={`button button-small ${action === "UNLOCK" ? "button-primary" : "button-secondary"}`}
+                onClick={() => setAction("UNLOCK")}
+              >
+                Mở khóa
+              </button>
             </div>
 
             {(action === "REJECT" || action === "SUSPEND") && (

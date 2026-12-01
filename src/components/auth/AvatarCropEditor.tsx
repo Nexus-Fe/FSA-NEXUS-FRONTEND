@@ -213,7 +213,10 @@ export function AvatarCropEditor({ initialLetter, currentAvatar, onSave, onCance
       <div className="u069" ref={rootRef} role="dialog" aria-modal="true" aria-label="Chỉnh sửa ảnh đại diện">
         <div className="u069-top">
           <span className="u069-me" ref={meRef} aria-hidden="true">
-            {currentAvatar ? <img src={currentAvatar} alt="" /> : initialLetter}
+            {currentAvatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={currentAvatar} alt="" loading="lazy" decoding="async" />
+            ) : initialLetter}
           </span>
           <span>
             <b>Ảnh đại diện</b>

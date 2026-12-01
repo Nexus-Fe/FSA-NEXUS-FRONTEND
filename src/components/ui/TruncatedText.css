@@ -28,29 +28,28 @@
   justify-content: center;
   min-width: 24px;
   height: 20px;
-  padding: 0 6px;
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--ink);
+  padding: 0 7px;
+  border: 1px solid var(--color-hairline, #cacacb);
+  border-radius: 9999px;
+  background: var(--color-soft-cloud, #f5f5f5);
+  color: var(--color-ink, #111111);
   font-family: inherit;
-  font-size: var(--text-min);
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.04em;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.14s ease-out, border-color 0.14s ease-out, color 0.14s ease-out;
 }
 
 .truncated-text-more:hover,
 .truncated-text-more[aria-expanded="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface);
+  background: var(--color-ink, #111111);
+  border-color: var(--color-ink, #111111);
+  color: #ffffff;
 }
 
 .truncated-text-more:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--color-ink, #111111);
   outline-offset: 2px;
 }
 
@@ -60,12 +59,12 @@
   width: min(440px, calc(100vw - 24px));
   max-height: min(60vh, 360px);
   overflow: auto;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-surface);
-  background: var(--surface);
-  box-shadow: var(--shadow-overlay);
-  color: var(--ink, var(--ink));
+  padding: 16px;
+  border: 1px solid var(--color-ink, #111111);
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: none;
+  color: var(--color-ink, #111111);
 }
 
 .truncated-text-popover-head {
@@ -73,45 +72,43 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--line, var(--line));
+  border-bottom: 1px solid var(--color-hairline-soft, #e5e5e5);
 }
 
 .truncated-text-popover-head strong {
   font-size: 12px;
-  font-weight: 700;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--muted, var(--muted));
+  font-weight: 500;
+  text-transform: uppercase;
+  color: var(--color-mute, #707072);
 }
 
 .truncated-text-popover-close {
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  border: 1px solid var(--line, var(--line));
-  border-radius: var(--radius-control);
-  background: var(--surface, var(--surface));
-  color: var(--muted, var(--muted));
-  font-size: 13px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--color-soft-cloud, #f5f5f5);
+  color: var(--color-ink, #111111);
+  font-size: 14px;
   line-height: 1;
   cursor: pointer;
 }
 
 .truncated-text-popover-close:hover {
-  background: var(--mist);
-  border-color: var(--ink);
-  color: var(--ink);
+  background: var(--color-ink, #111111);
+  color: #ffffff;
 }
 
 .truncated-text-popover-body {
   margin: 0;
   font-size: 14px;
   line-height: 1.55;
-  color: var(--ink, var(--ink));
+  color: var(--color-ink, #111111);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

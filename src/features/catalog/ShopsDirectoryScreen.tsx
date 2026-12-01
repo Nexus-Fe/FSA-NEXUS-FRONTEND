@@ -94,8 +94,10 @@ export function ShopsDirectoryScreen() {
   const pageSize = [10, 30, 50].includes(requestedPageSize) ? requestedPageSize : 10;
 
   const key = toShopSearchPath({ search, page, pageSize });
-  const shops = useApiResource(key, async (signal) =>
-    catalogService.searchShops({ search, page, pageSize }, signal),
+  const shops = useApiResource(
+    key,
+    async (signal) => catalogService.searchShops({ search, page, pageSize }, signal),
+    { keepPreviousData: true },
   );
 
   const items = shops.data?.items ?? [];

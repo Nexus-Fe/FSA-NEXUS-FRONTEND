@@ -85,6 +85,7 @@ export function StaffReportsScreen() {
   const reports = useApiResource(
     `staff-reports:${page}:${pageSize}:${status}:${violationType}`,
     (signal) => adminReportsService.list(query, signal),
+    { keepPreviousData: true },
   );
 
   const records = reports.data?.items ?? [];

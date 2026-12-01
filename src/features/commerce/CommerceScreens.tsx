@@ -13,7 +13,7 @@ import { Badge, Card, PageHeading, TruncatedText } from "@/components/ui/Primiti
 import { FileDropZone, IMAGE_UPLOAD_PRESET } from "@/components/ui/FileDropZone";
 import { api, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
-import { REPORT_REFUND_STATUS, REPORT_STATUS, statusLabel } from "@/lib/status-labels";
+import { REPORT_REFUND_STATUS, REPORT_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
@@ -105,7 +105,7 @@ export function BuyerReportsScreen() {
                 {report.resolutionNote&&<p>Phản hồi: {report.resolutionNote}</p>}
                 {report.refundStatus&&report.refundStatus!=="None"&&<p>Hoàn tiền: {statusLabel(REPORT_REFUND_STATUS, report.refundStatus)}{typeof report.refundAmount==="number"&&report.refundAmount>0?` (${report.refundAmount.toLocaleString("vi-VN")} ₫)`:""}</p>}
               </div>
-              <Badge>{statusLabel(REPORT_STATUS, report.status)}</Badge>
+              <Badge tone={semanticStatusTone(report.status)}>{statusLabel(REPORT_STATUS, report.status)}</Badge>
             </div>):reports.loading?<LoadingState rows={3} label="Đang tải báo cáo…"/>:reports.error?null:<EmptyState title="Chưa gửi báo cáo nào" description="Báo cáo bạn gửi sẽ hiện ở đây cùng trạng thái xử lý."/>}
           </>
         ) : historyTab === "products" ? (
@@ -118,7 +118,7 @@ export function BuyerReportsScreen() {
                 {report.createdAt&&<time dateTime={report.createdAt}>{new Date(report.createdAt).toLocaleString("vi-VN")}</time>}
                 {report.resolutionNote&&<p>Phản hồi: {report.resolutionNote}</p>}
               </div>
-              <Badge>{statusLabel(REPORT_STATUS, report.status)}</Badge>
+              <Badge tone={semanticStatusTone(report.status)}>{statusLabel(REPORT_STATUS, report.status)}</Badge>
             </div>):productReports.loading?<LoadingState rows={3} label="Đang tải báo cáo sản phẩm…"/>:productReports.error?null:<EmptyState title="Chưa có báo cáo sản phẩm nào" description="Các báo cáo sản phẩm bạn gửi sẽ hiện ở đây cùng trạng thái xử lý."/>}
           </>
         ) : (
@@ -134,7 +134,7 @@ export function BuyerReportsScreen() {
                 {report.createdAt&&<time dateTime={report.createdAt}>{new Date(report.createdAt).toLocaleString("vi-VN")}</time>}
                 {report.adminNote&&<p>Phản hồi: {report.adminNote}</p>}
               </div>
-              <Badge>{statusLabel(REPORT_STATUS, report.status)}</Badge>
+              <Badge tone={semanticStatusTone(report.status)}>{statusLabel(REPORT_STATUS, report.status)}</Badge>
             </div>):auctionReports.loading?<LoadingState rows={3} label="Đang tải báo cáo đấu giá…"/>:auctionReports.error?null:<EmptyState title="Chưa có báo cáo đấu giá nào" description="Báo cáo vi phạm phiên đấu giá bạn gửi tại phòng đấu giá sẽ hiện ở đây."/>}
           </>
         )}

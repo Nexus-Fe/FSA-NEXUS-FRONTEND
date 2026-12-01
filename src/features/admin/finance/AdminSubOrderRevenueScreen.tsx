@@ -118,6 +118,7 @@ export function AdminSubOrderRevenueScreen() {
   const subOrdersRes = useApiResource(
     `admin-suborders:${subOrderPage}:${subOrderPageSize}:${filterKey}`,
     (signal) => subOrderRevenueService.listSubOrders(filter, signal),
+    { keepPreviousData: true },
   );
 
   const revenueSummaryRes = useApiResource(
@@ -132,6 +133,7 @@ export function AdminSubOrderRevenueScreen() {
         { page: walletPage, pageSize: walletPageSize, fromDate, toDate },
         signal,
       ),
+    { keepPreviousData: true },
   );
 
   function reloadAll() {

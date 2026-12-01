@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdminPagination, Badge, ButtonLink, Card, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import { useToast } from "@/components/ui/Toast";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Notice } from "@/components/ui/Notice";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
@@ -60,8 +60,9 @@ export function SellerAuctionProductsScreen() {
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") ?? "");
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
+  const [confirmTarget, setConfirmTarget] = useState<null | { kind: "lock" | "delete"; item: SellerAuctionProductItem }>(null);
+  const [confirmError, setConfirmError] = useState<unknown>(null);
   const { showToast } = useToast();
-  const [confirming, setConfirming] = useState<{ title: string; message: string; label: string; run: () => Promise<void> } | null>(null);
 
   const prevQRef = useRef(q);
 
@@ -72,22 +73,12 @@ export function SellerAuctionProductsScreen() {
         { page, pageSize, keyword: keyword || undefined, status: statusFilter || undefined },
         signal,
       ).then((res) => res.data),
+    { keepPreviousData: true },
   );
 
-  const handleLockAuctionProduct = async (item: SellerAuctionProductItem) => {
-    setActionBusyId(item.productId);
-    setActionError("");
-    try {
-      await sellerCatalogService.changeStatus(item.productId, "INACTIVE");
-      showToast(`Đã khóa sản phẩm đấu giá "${item.name}".`, "success");
-      resource.reload();
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Không khóa được sản phẩm đấu giá.";
-      setActionError(message);
-      showToast(message, "error");
-    } finally {
-      setActionBusyId(null);
-    }
+  const handleLockAuctionProduct = (item: SellerAuctionProductItem) => {
+    setConfirmError(null);
+    setConfirmTarget({ kind: "lock", item });
   };
 
   const handleSubmitAuctionProduct = async (item: SellerAuctionProductItem) => {
@@ -106,15 +97,30 @@ export function SellerAuctionProductsScreen() {
     }
   };
 
-  const handleDeleteAuctionProduct = async (item: SellerAuctionProductItem) => {
+  const handleDeleteAuctionProduct = (item: SellerAuctionProductItem) => {
+    setConfirmError(null);
+    setConfirmTarget({ kind: "delete", item });
+  };
+
+  const runConfirmTarget = async () => {
+    if (!confirmTarget || actionBusyId) return;
+    const { kind, item } = confirmTarget;
     setActionBusyId(item.productId);
+    setConfirmError(null);
     setActionError("");
     try {
-      await sellerCatalogService.deleteProduct(item.productId);
-      showToast(`Đã xóa sản phẩm đấu giá "${item.name}".`, "success");
+      if (kind === "lock") {
+        await sellerCatalogService.changeStatus(item.productId, "INACTIVE");
+        showToast(`Đã khóa sản phẩm đấu giá "${item.name}".`, "success");
+      } else {
+        await sellerCatalogService.deleteProduct(item.productId);
+        showToast(`Đã xóa sản phẩm đấu giá "${item.name}".`, "success");
+      }
+      setConfirmTarget(null);
       resource.reload();
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Không xóa được sản phẩm đấu giá.";
+      const message = cause instanceof Error ? cause.message : (kind === "lock" ? "Không khóa được sản phẩm đấu giá." : "Không xóa được sản phẩm đấu giá.");
+      setConfirmError(cause);
       setActionError(message);
       showToast(message, "error");
     } finally {
@@ -248,7 +254,7 @@ export function SellerAuctionProductsScreen() {
                     <th>Thương hiệu</th>
                     <th>Trạng thái</th>
                     <th>Ngày tạo</th>
-                    <th>Thao tác</th>
+                    <th className="text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -292,7 +298,7 @@ export function SellerAuctionProductsScreen() {
                         <td className="tabular-nums">
                           {formatDate(item.createdAt)}
                         </td>
-                        <td>
+                        <td className="text-right">
                           {(() => {
                             const statusKey = (item.status ?? "").toUpperCase().replace(/[^A-Z]/g, "");
                             const isBusy = actionBusyId === item.productId;
@@ -325,7 +331,7 @@ export function SellerAuctionProductsScreen() {
                                         {
                                           label: isBusy ? "Đang xử lý…" : "Khóa sản phẩm",
                                           disabled: isBusy,
-                                          onClick: () => setConfirming({ title: "Khóa sản phẩm đấu giá", message: `Khóa (tạm ngừng) sản phẩm đấu giá "${item.name}"?`, label: "Khóa sản phẩm", run: () => handleLockAuctionProduct(item) }),
+                                          onClick: () => handleLockAuctionProduct(item),
                                         },
                                       ]
                                     : canSubmit
@@ -344,7 +350,7 @@ export function SellerAuctionProductsScreen() {
                                           danger: true,
                                           dividerBefore: true,
                                           disabled: isBusy,
-                                          onClick: () => setConfirming({ title: "Xóa sản phẩm đấu giá", message: `Xóa sản phẩm đấu giá "${item.name}"? Thao tác sẽ ẩn sản phẩm khỏi sàn.`, label: "Xóa sản phẩm", run: () => handleDeleteAuctionProduct(item) }),
+                                          onClick: () => handleDeleteAuctionProduct(item),
                                         },
                                       ]
                                     : []),
@@ -378,28 +384,25 @@ export function SellerAuctionProductsScreen() {
                     : "Chưa có sản phẩm đấu giá nào."
                 }
               />
-              {!keyword && !statusFilter && (
-                <div>
-                  <ButtonLink href={ROUTES.seller.newAuctionProduct}>
-                    <Icon name="plus" size={16} /> Tạo sản phẩm đấu giá mới
-                  </ButtonLink>
-                </div>
-              )}
             </div>
           )
         )}
       </Card>
-
       <ConfirmDialog
-        open={confirming !== null}
-        title={confirming?.title ?? ""}
-        confirmLabel={confirming?.label ?? "Xác nhận"}
-        tone="danger"
-        busy={actionBusyId !== null}
-        onClose={() => setConfirming(null)}
-        onConfirm={() => void confirming?.run().finally(() => setConfirming(null))}
+        open={confirmTarget !== null}
+        title={confirmTarget?.kind === "delete" ? "Xóa sản phẩm đấu giá?" : "Khóa sản phẩm đấu giá?"}
+        confirmLabel={confirmTarget?.kind === "delete" ? "Xóa sản phẩm" : "Khóa sản phẩm"}
+        tone={confirmTarget?.kind === "delete" ? "danger" : "default"}
+        busy={Boolean(confirmTarget && actionBusyId === confirmTarget.item.productId)}
+        error={confirmError}
+        onConfirm={() => void runConfirmTarget()}
+        onClose={() => { if (!actionBusyId) setConfirmTarget(null); }}
       >
-        <p>{confirming?.message}</p>
+        <p>
+          {confirmTarget?.kind === "delete"
+            ? `Xóa sản phẩm đấu giá "${confirmTarget.item.name}"? Thao tác sẽ ẩn sản phẩm khỏi sàn.`
+            : `Khóa (tạm ngừng) sản phẩm đấu giá "${confirmTarget?.item.name ?? ""}"?`}
+        </p>
       </ConfirmDialog>
     </>
   );

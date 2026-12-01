@@ -33,6 +33,8 @@ export function NotificationBell({
   const [actionError, setActionError] = useState("");
   const [ringing, setRinging] = useState(false);
   const [badgePop, setBadgePop] = useState(false);
+  const [optimisticReadIds, setOptimisticReadIds] = useState<string[]>([]);
+  const [optimisticAllRead, setOptimisticAllRead] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
@@ -44,7 +46,14 @@ export function NotificationBell({
   const unread = useApiResource(user?.id ? `notifications:unread:${user.id}` : null,
     (signal) => notificationService.getUnreadCount(signal));
 
-  const count = unread.data ?? 0;
+  const rawItems = latest.data?.items ?? [];
+  const optimisticReadSet = new Set(optimisticReadIds);
+  const allItems = rawItems.map((item) =>
+    optimisticAllRead || optimisticReadSet.has(item.id) ? { ...item, isRead: true } : item,
+  );
+  const optimisticDelta = rawItems.filter((item) => !item.isRead && optimisticReadSet.has(item.id)).length;
+  const serverCount = unread.data ?? 0;
+  const count = optimisticAllRead ? 0 : Math.max(0, serverCount - optimisticDelta);
   const hasResourceData = latest.data !== null && unread.data !== null;
   const reloadLatest = latest.reload;
   const reloadUnread = unread.reload;
@@ -100,6 +109,10 @@ export function NotificationBell({
   if (!user) return null;
 
   async function markRead(id: string) {
+    const prevReadIds = optimisticReadIds;
+    if (!optimisticReadIds.includes(id)) {
+      setOptimisticReadIds((current) => [...current, id]);
+    }
     setBusyId(id);
     try {
       await notificationService.markAsRead(id);
@@ -107,7 +120,10 @@ export function NotificationBell({
       reloadNotifications();
       notifyNotificationsChanged();
     } catch (error) {
-      setActionError(formatError(describeError(error, { operation: "write" })));
+      setOptimisticReadIds(prevReadIds);
+      const message = formatError(describeError(error, { operation: "write" }));
+      setActionError(message);
+      showToast(message, "error");
     } finally {
       setBusyId(null);
     }
@@ -115,6 +131,8 @@ export function NotificationBell({
 
   async function markAllRead() {
     if ((count <= 0 && !allItems.some((item) => !item.isRead)) || markingAll) return;
+    const prevAllRead = optimisticAllRead;
+    setOptimisticAllRead(true);
     setMarkingAll(true);
     setActionError("");
     try {
@@ -122,13 +140,15 @@ export function NotificationBell({
       reloadNotifications();
       notifyNotificationsChanged();
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Không thể đánh dấu tất cả đã đọc.");
+      setOptimisticAllRead(prevAllRead);
+      const message = error instanceof Error ? error.message : "Không thể đánh dấu tất cả đã đọc.";
+      setActionError(message);
+      showToast(message, "error");
     } finally {
       setMarkingAll(false);
     }
   }
 
-  const allItems = latest.data?.items ?? [];
   const visibleItems = tab === "unread" ? allItems.filter((item) => !item.isRead) : allItems;
   const unreadInList = allItems.some((item) => !item.isRead);
 

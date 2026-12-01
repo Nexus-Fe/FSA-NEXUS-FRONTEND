@@ -18,7 +18,7 @@ export function InventoryLedgerPanel() {
   const [pageSize, setPageSize] = useState(10);
   const [exporting, setExporting] = useState(false);
   const [exportFailure, setExportFailure] = useState<unknown>(null);
-  const ledger = useApiResource(`inventory-ledger:${page}:${pageSize}:${JSON.stringify(filter)}`, async (signal) => asLedgerPage(unwrap(await api.get<unknown>(`/api/v1/inventories/ledgers?${ledgerQuery(filter, page, pageSize)}`, { signal }))));
+  const ledger = useApiResource(`inventory-ledger:${page}:${pageSize}:${JSON.stringify(filter)}`, async (signal) => asLedgerPage(unwrap(await api.get<unknown>(`/api/v1/inventories/ledgers?${ledgerQuery(filter, page, pageSize)}`, { signal }))), { keepPreviousData: true });
   const data = ledger.data;
 
   function change(next: LedgerFilter) { setFilter(next); setPage(1); }

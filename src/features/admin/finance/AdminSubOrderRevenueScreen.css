@@ -224,6 +224,8 @@
   display: grid;
   gap: 20px;
   padding: clamp(16px, 3vw, 28px);
+  border-color: var(--color-hairline-soft, #e5e5e5);
+  background: var(--color-soft-cloud, #f5f5f5);
 }
 
 .admin-revenue-wallet-heading,

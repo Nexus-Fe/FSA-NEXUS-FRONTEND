@@ -53,7 +53,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
   const [lookupError, setLookupError] = useState("");
   const [status, setStatus] = useState<AuctionStatus | "ALL">("ALL"); const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const resource = useApiResource(`${role}-auctions:${page}:${pageSize}:${status}`, (signal) => (role === "seller" ? auctionService.sellerList(page, status, signal, pageSize) : auctionService.adminList(page, pageSize, status, signal)).then((response) => response.data));
+  const resource = useApiResource(`${role}-auctions:${page}:${pageSize}:${status}`, (signal) => (role === "seller" ? auctionService.sellerList(page, status, signal, pageSize) : auctionService.adminList(page, pageSize, status, signal)).then((response) => response.data), { keepPreviousData: true });
   const reloadAuctions = resource.reload;
 
   useEffect(() => {
@@ -128,8 +128,8 @@ export function OperationsListScreen({ role }: { role: Role }) {
                 <tr>
                   <th style={{ width: 64 }}>Ảnh</th><th>Sản phẩm</th><th>Trạng thái</th>
                   {role === "seller" && <><th>Bắt đầu</th><th>Giá khởi điểm</th></>}
-                  <th>{role === "seller" ? "Giá cao nhất hiện tại" : "Giá hiện tại"}</th><th>Lượt đặt giá</th><th>Kết thúc</th>
-                  <th>Thao tác</th>
+                  <th>{role === "seller" ? "Giá cao nhất hiện tại" : "Giá hiện tại"}</th><th className="ap-center">Lượt đặt giá</th><th>Kết thúc</th>
+                  <th className="ap-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -165,7 +165,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
                           <span>{end.date}</span>
                         </div>
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      <td className="ap-right">
                         <ButtonLink
                           href={detailHref(role, auction.auctionId)}
                           small
@@ -410,8 +410,8 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
                     <strong>{saga.data.currentState}</strong>
                   </div>
                 )}
-                {role === "admin" && saga.data?.stateData?.waitingFor && <div className="auction-saga-wait"><span>Đang chờ</span><strong>{saga.data.stateData.waitingFor}</strong>{saga.data.stateData.deadlineAt && <small>Hạn: {dateText(saga.data.stateData.deadlineAt)}{saga.data.stateData.isOverdue ? " · Đã quá hạn" : ""}</small>}</div>}
-                {role === "admin" && saga.data?.stateData?.steps?.length ? <ol className="auction-saga-steps">{saga.data.stateData.steps.map((step, index) => <li key={`${step.name}-${index}`}><strong>{step.name}</strong><span>{step.state}</span>{step.at && <small>{dateText(step.at)}</small>}</li>)}</ol> : null}
+                {role === "admin" && saga.data?.stateData?.waitingFor && <div className={`auction-saga-wait${saga.data.stateData.isOverdue ? " is-overdue" : ""}`}><span>Đang chờ</span><strong>{saga.data.stateData.waitingFor}</strong>{saga.data.stateData.deadlineAt && <small>Hạn: {dateText(saga.data.stateData.deadlineAt)}{saga.data.stateData.isOverdue ? " · Đã quá hạn" : ""}</small>}</div>}
+                {role === "admin" && saga.data?.stateData?.steps?.length ? <ol className="auction-saga-steps">{saga.data.stateData.steps.map((step, index) => <li key={`${step.name}-${index}`} data-state={step.state.toLowerCase()}><strong>{step.name}</strong><span>{step.state}</span>{step.at && <small>{dateText(step.at)}</small>}</li>)}</ol> : null}
               </div>
 
               {role === "seller" && (
@@ -511,7 +511,7 @@ export { SellerAuctionResultScreen } from "./SellerAuctionResultScreen";
 function SellerBidHistory({ id, refreshSignal }: { id: string; refreshSignal?: number }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const bids = useApiResource(`seller-bids:${id}:${page}:${pageSize}`, (signal) => auctionService.bids(id, page, signal, pageSize).then((response) => response.data));
+  const bids = useApiResource(`seller-bids:${id}:${page}:${pageSize}`, (signal) => auctionService.bids(id, page, signal, pageSize).then((response) => response.data), { keepPreviousData: true });
   const reloadBids = bids.reload;
   useEffect(() => {
     if (refreshSignal && refreshSignal > 0) reloadBids();
