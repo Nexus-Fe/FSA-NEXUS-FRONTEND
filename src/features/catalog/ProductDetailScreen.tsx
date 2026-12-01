@@ -584,7 +584,8 @@ export function ProductDetailScreen() {
         </Card>
       </section>}
       </aside>
-      {product.sellerId && shopMoreProducts.length > 0 && (
+    </div>
+    {product.sellerId && shopMoreProducts.length > 0 && (
         <section className="product-detail-section product-detail-related-section" aria-labelledby="shop-more-products-title">
           <SectionHeading
             id="shop-more-products-title"
@@ -622,6 +623,5 @@ export function ProductDetailScreen() {
           })}
         </div> : !relatedResource.error && <p className="product-detail-muted">{relatedResource.loading ? "Đang tìm sản phẩm cùng danh mục…" : "Chưa có sản phẩm cùng danh mục."}</p>}
       </section>}
-    </div>
   </div>;
 }

@@ -1,4 +1,4 @@
-﻿/* Buyer home presentation. All business content and navigation remain in HomeScreen. */
+/* Buyer home presentation. All business content and navigation remain in HomeScreen. */
 .buyer-glass-shell {
   background: transparent;
 }
@@ -719,6 +719,10 @@
   .buyer-home-glass .hero { grid-template-columns: 1fr; }
   .buyer-home-glass .hero-visual { min-height: 210px; }
   .buyer-home-glass .auction-list-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .buyer-home-glass .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 780px) {
   .buyer-home-glass .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
