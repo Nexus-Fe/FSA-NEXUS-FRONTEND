@@ -48,6 +48,12 @@ test("a quote failure is safe to retry and never talks about money taken", () =>
   assert.match(describeQuoteFailure(api(422, "SELLER_WAREHOUSE_INCOMPLETE")).message, /quận, phường/);
 });
 
+test("checkout asks the buyer to choose another address when GHN rejects the ward", () => {
+  const { message } = describeQuoteFailure(api(400, "SHIPPING_DESTINATION_UNSUPPORTED"));
+  assert.match(message, /GHN không còn hỗ trợ mã phường\/xã/);
+  assert.match(message, /Chọn lại địa chỉ giao hàng/);
+});
+
 test("cart failures use the dictionary and never the raw message", () => {
   const m = describeCartFailure({ status: 400, errorCode: "INSUFFICIENT_STOCK", message: "Boom NullReference" });
   assert.doesNotMatch(m, /NullReference/);
