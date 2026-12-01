@@ -111,6 +111,7 @@ export const ERROR_DICTIONARY: Record<string, Entry> = {
   SHIPPING_FEE_MISMATCH: { message: "Phí vận chuyển đã thay đổi so với báo giá ban đầu.", hint: "Vui lòng lấy lại báo giá mới để tiếp tục đặt hàng.", kind: "definite" },
   VAL_INVALID_LOCATION: { message: "Tỉnh, quận và phường không khớp với danh sách GHN.", hint: "Chọn lại tỉnh, quận, phường từ danh sách.", kind: "definite" },
   WAREHOUSE_ADDRESS_INCOMPLETE: { message: "Địa chỉ kho chưa đầy đủ hoặc chưa được xác nhận với danh sách GHN.", hint: "Chọn đủ tỉnh, quận, phường cho kho rồi lưu lại.", kind: "definite" },
+  SHIPPING_DESTINATION_UNSUPPORTED: { message: "GHN không còn hỗ trợ mã phường/xã của địa chỉ này.", hint: "Chọn lại địa chỉ giao hàng hoặc dùng địa chỉ khác trước khi đặt hàng.", kind: "definite" },
   INVALID_SHIPPING_ADDRESS: { message: "Địa chỉ giao hàng chưa đủ tỉnh, quận, phường hoặc không khớp với danh sách GHN.", hint: "Chọn lại tỉnh, quận, phường từ danh sách.", kind: "definite" },
   LOCATION_SOURCE_UNAVAILABLE: { message: "Danh sách tỉnh, quận, phường của GHN tạm thời không khả dụng.", hint: "Địa chỉ của bạn vẫn được giữ nguyên. Bấm tải lại danh sách hoặc thử lại sau ít phút.", kind: "unavailable" },
   STOCK_CHECK_UNAVAILABLE: { message: "Chưa kiểm tra được tồn kho nên chưa thể đặt đơn.", hint: "Thử lại sau ít phút.", kind: "unavailable" },

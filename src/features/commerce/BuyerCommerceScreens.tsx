@@ -762,6 +762,10 @@ export function CheckoutScreen() {
       setEditingShipping(false);
     } catch (reason) {
       setQuoteState(null);
+      if (reason instanceof ApiError && reason.errorCode === "SHIPPING_DESTINATION_UNSUPPORTED") {
+        setShippingConfirmed(false);
+        setEditingShipping(true);
+      }
       setQuoteError(describeQuoteFailure(reason).message);
     } finally {
       quoteLock.current = false;
