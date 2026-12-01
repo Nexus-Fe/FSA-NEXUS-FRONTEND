@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Notice } from "@/components/ui/Notice";
 import {
   generateVariantCombinations,
   sharedVariantDimensions,
@@ -127,7 +128,7 @@ export function SellerVariantMatrix({ variants, onApply, onDirtyChange }: {
             onClick={() => { const next = inputs.filter((_, i) => i !== index); setInputs(next); onDirtyChange(next.length > 0); }}>Bỏ thuộc tính</button>
         </div>
       ))}
-      {issue && <p className="notice" role="status">{issue}</p>}
+      {issue && <Notice tone="warning" role="status">{issue}</Notice>}
       {rows.length > 0 && <>
         <label className="field-wrap">Giá chung (₫)
           <input className="field" type="number" min="1" value={bulkPrice} onChange={(event) => setBulkPrice(event.target.value)} />

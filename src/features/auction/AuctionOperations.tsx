@@ -521,7 +521,7 @@ function SellerBidHistory({ id, refreshSignal }: { id: string; refreshSignal?: n
     <p className="auction-history-note">Một người có thể có nhiều lượt trong lịch sử; bảng xếp hạng phía trên chỉ giữ một vị trí cho mỗi người.</p>
     {bids.error && <p role="alert" className="notice">{message(bids.error)}</p>}
     {bids.loading && !bids.data ? <NoData title="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>#</th><th>Người đặt</th><th>Giá đặt</th><th>Trạng thái</th><th>Thời điểm</th></tr></thead><tbody>{bids.data.items.map((bid) => <tr key={bid.bidId}><td>{bid.sequenceNo}</td><td><strong>{bid.bidderDisplayName}</strong></td><td>{formatMoney(bid.amount)}</td><td><Badge tone={bid.isInvalidated ? "red" : bid.isWinning ? "green" : "slate"}>{bid.isInvalidated ? "Không hợp lệ" : bid.isWinning ? "Dẫn đầu" : bid.isOutbid ? "Đã bị vượt" : "Hợp lệ"}</Badge></td><td>{dateText(bid.placedAt)}</td></tr>)}</tbody></table></div> : <NoData title="Chưa có lượt đặt giá" />}
-    <PaginationBar pagination={bids.data?.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+    <PaginationBar pagination={bids.data?.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="lượt đặt giá" />
   </Card>;
 }
 

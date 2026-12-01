@@ -7,12 +7,14 @@ import { AdminPagination, Badge, ButtonLink, Card, NoData, PageHeading, SectionH
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import { useToast } from "@/components/ui/Toast";
+import { Notice } from "@/components/ui/Notice";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { catalogService, type SellerAuctionProductItem } from "../catalog/services/catalog.service";
 import { sellerCatalogService } from "./services/catalog.service";
+import "./seller-portal.css";
 
 function auctionProductStatus(status?: string): { label: string; tone: "green" | "amber" | "slate" | "red" } {
   switch (status?.toUpperCase()) {
@@ -236,7 +238,7 @@ export function SellerAuctionProductsScreen() {
             onRetry={resource.reload}
           />
         )}
-        {actionError && <p role="alert" className="notice">{actionError}</p>}
+        {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
 
         {resource.loading && !resource.data && <LoadingState label="Đang tải danh sách sản phẩm đấu giá…" />}
 
@@ -312,7 +314,7 @@ export function SellerAuctionProductsScreen() {
                                     ? {
                                         label: "+ Tạo phiên",
                                         href: `${ROUTES.seller.newAuction}?productId=${encodeURIComponent(item.productId)}`,
-                                        variant: "primary",
+                                        variant: "secondary",
                                       }
                                     : {
                                         label: "Chi tiết",
@@ -329,7 +331,7 @@ export function SellerAuctionProductsScreen() {
                                         {
                                           label: isBusy ? "Đang xử lý…" : "Khóa sản phẩm",
                                           disabled: isBusy,
-                                          onClick: () => void handleLockAuctionProduct(item),
+                                          onClick: () => handleLockAuctionProduct(item),
                                         },
                                       ]
                                     : canSubmit
@@ -348,7 +350,7 @@ export function SellerAuctionProductsScreen() {
                                           danger: true,
                                           dividerBefore: true,
                                           disabled: isBusy,
-                                          onClick: () => void handleDeleteAuctionProduct(item),
+                                          onClick: () => handleDeleteAuctionProduct(item),
                                         },
                                       ]
                                     : []),

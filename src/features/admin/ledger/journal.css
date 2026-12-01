@@ -151,6 +151,8 @@
 
 .journal-wallet-caption { margin: 0; color: var(--color-mute, #707072); font-size: .9rem; }
 
+.cash-flow-filters ~ p { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+.journal-overview { margin-top: 12px; }
 .journal-wallet-balance.is-negative { color: var(--color-sale, #d30005); }
 
 .cash-flow-chart-switch {

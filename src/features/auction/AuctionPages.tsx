@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -8,7 +9,7 @@ import { BackendImage } from "@/components/ui/BackendImage";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 
 import { AdminPagination, Badge, ButtonLink, Card, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
-import { LoadingState } from "@/components/ui/States";
+import { ErrorState, LoadingState } from "@/components/ui/States";
 import { SkeletonCards, SkeletonPage } from "@/components/ui/Skeletons";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { ROUTES } from "@/constants/routes";
@@ -20,6 +21,7 @@ import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { AuctionOrderPayment } from "./AuctionOrderPayment";
 import { catalogService } from "@/features/catalog";
 import { auctionOrderService } from "./services/auction-order.service";
+import { orderedImages } from "@/features/catalog/product-images";
 import { walletService } from "@/features/wallet/services/wallet.service";
 import { fulfillmentService, OrderProgressStepper, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
 import { AuctionBidLeaderboard } from "./AuctionBidLeaderboard";
@@ -41,6 +43,8 @@ import { auctionService } from "./services/auction.service";
 import { normalizeAuctionStatus, statusLabel, auctionStatusTone } from "./contract";
 import type { AuctionStatus, AuctionSummary, Pagination, PlaceBidResponse } from "./types";
 import { isAuctionId } from "./validation";
+import "./auction-portal.css";
+import "./buyer-auction-frame.css";
 
 export { normalizeAuctionStatus, statusLabel, auctionStatusTone } from "./contract";
 
@@ -52,7 +56,7 @@ export const writeMessage = (error: Error | null) => error instanceof ApiError &
 /** Text for a failed load: the dictionary wording, never the back end's own message. */
 export const message = (error: Error | null) => error instanceof ApiError && error.status === 503 ? "Dịch vụ đấu giá hiện không khả dụng. Vui lòng thử lại sau." : error ? formatError(describeError(error, { operation: "read" })) : "";
 
-export function PaginationBar({ pagination, page, setPage, onPageSizeChange }: { pagination?: Pagination; page: number; setPage: (page: number) => void; onPageSizeChange?: (pageSize: number) => void }) {
+export function PaginationBar({ pagination, page, setPage, onPageSizeChange, itemLabel = "phiên đấu giá" }: { pagination?: Pagination; page: number; setPage: (page: number) => void; onPageSizeChange?: (pageSize: number) => void; itemLabel?: string }) {
   if (!pagination) return null;
   return (
     <AdminPagination
@@ -62,7 +66,7 @@ export function PaginationBar({ pagination, page, setPage, onPageSizeChange }: {
       totalPages={pagination.totalPages}
       onPageChange={setPage}
       onPageSizeChange={onPageSizeChange}
-      itemLabel="phiên đấu giá"
+        itemLabel={itemLabel}
     />
   );
 }
@@ -109,7 +113,7 @@ export function AuctionListScreen() {
   return <div className="auction-surface auction-market-list">
     <PageHeading title="Đấu giá" description="Khám phá các phiên đang diễn ra và sắp bắt đầu." />
     <StatusFilter status={status} setStatus={(next) => { setStatus(next); setPage(1); }} options={["RUNNING", "SCHEDULED", "ENDED", "SETTLED"]} />
-    {auctions.error && <div className="notice" role="alert">{message(auctions.error)} <button type="button" className="button button-secondary button-small" onClick={auctions.reload}>Tải lại</button></div>}
+    {auctions.error && <ErrorState cause={auctions.error} onRetry={auctions.reload} />}
     {auctions.loading && !auctions.data ? <SkeletonCards count={6} /> : auctions.data?.items.length ? <div className="auction-list-grid">{auctions.data.items.map((auction) => <AuctionTile key={auction.auctionId} auction={auction} href={ROUTES.auction.room(auction.auctionId)} />)}</div> : !auctions.error && <NoData title="Chưa có phiên phù hợp" />}
     <PaginationBar pagination={auctions.data?.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
   </div>;
@@ -129,15 +133,15 @@ const specificationRows = (value: unknown): { name: string; value: string }[] =>
 
 export function AuctionRoomScreen() {
   const id = useAuctionId(); const { user } = useSession(); const canBid = Boolean(user?.roles?.some((role) => /^(buyer|customer|seller)$/i.test(role)) || /^(buyer|customer|seller)$/i.test(user?.role ?? ""));
-  const detail = useApiResource(isAuctionId(id) ? `auction:${id}` : null, (signal) => auctionService.detail(id, signal).then(({ data, headers }) => { const serverTime = Date.parse(headers.get("Date") ?? ""); return { auction: data.data, version: String(data.data.rowVersion), clockOffsetMs: Number.isFinite(serverTime) ? serverTime - Date.now() : 0 }; }));
+  const detail = useApiResource(isAuctionId(id) ? `auction:${id}` : null, (signal) => auctionService.detail(id, signal).then(({ data, headers }) => { const serverTime = Date.parse(headers.get("Date") ?? ""); return { auction: data.data, version: String(data.data.rowVersion), clockOffsetMs: Number.isFinite(serverTime) ? serverTime - Date.now() : 0 }; }), { keepOnError: true });
   const auction = detail.data?.auction;
   const currentStatus = normalizeAuctionStatus(auction?.status ?? "");
   const detailEnded = currentStatus === "ENDED" || currentStatus === "SETTLED" || currentStatus === "FAILED" || currentStatus === "CANCELLED";
   const productId = detail.data?.auction.productId;
   const catalogProduct = useApiResource(productId ? `auction-product-images:${productId}` : null, (signal) => catalogService.getAuctionProductDetail(productId!, signal).then((response) => response.data));
-  const requirement = useApiResource(isAuctionId(id) && user?.id ? `auction-deposit-requirement:${id}:${user.id}` : null, (signal) => auctionService.depositRequirement(id, signal));
-  const deposit = useApiResource(isAuctionId(id) && user?.id ? `auction-deposit:${id}:${user.id}` : null, (signal) => auctionService.myDeposit(id, signal));
-  const wallet = useApiResource(isAuctionId(id) && user?.id && canBid ? `auction-wallet:${user.id}` : null, (signal) => walletService.getBalance(signal));
+  const requirement = useApiResource(isAuctionId(id) && user?.id ? `auction-deposit-requirement:${id}:${user.id}` : null, (signal) => auctionService.depositRequirement(id, signal), { keepOnError: true });
+  const deposit = useApiResource(isAuctionId(id) && user?.id ? `auction-deposit:${id}:${user.id}` : null, (signal) => auctionService.myDeposit(id, signal), { keepOnError: true });
+  const wallet = useApiResource(isAuctionId(id) && user?.id && canBid ? `auction-wallet:${user.id}` : null, (signal) => walletService.getBalance(signal), { keepOnError: true });
   const now = useClock(detail.data?.clockOffsetMs ?? 0);
   const [amount, setAmount] = useState(""); const [selectedImage, setSelectedImage] = useState(0); const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [success, setSuccess] = useState(""); const [latestBid, setLatestBid] = useState<(PlaceBidResponse & { bidderId: string }) | null>(null); const [liveBid, setLiveBid] = useState<BidPlacedEvent | null>(null);
   const [dismissedOutbid, setDismissedOutbid] = useState("");
@@ -156,7 +160,7 @@ export function AuctionRoomScreen() {
   const closing = currentStatus === "RUNNING" && countdownExpired;
   const watchResult = (detailEnded || closing) && isAuctionId(id);
   const result = useApiResource(watchResult ? `room-result:${id}:${user?.id ?? "guest"}` : null,
-    (signal) => auctionService.result(id, signal).then((response) => response.data));
+    (signal) => auctionService.result(id, signal).then((response) => response.data), { keepOnError: true });
   const resultPending = result.error instanceof ApiError && result.error.errorCode === "AUCTION_NOT_ENDED";
   const ended = detailEnded || Boolean(result.data);
   const outcome = result.data ? describeOutcome(result.data, user?.id) : null;
@@ -171,8 +175,8 @@ export function AuctionRoomScreen() {
   const active = Boolean(!ended && now && currentStatus === "RUNNING" && Date.parse(scheduledEndAt) > now);
   const [bidPage, setBidPage] = useState(1);
   const [bidPageSize, setBidPageSize] = useState(10);
-  const bids = useApiResource(!ended && isAuctionId(id) ? `bids:${id}:${user?.id ?? "guest"}:${bidPage}:${bidPageSize}` : null, (signal) => auctionService.bids(id, bidPage, signal, bidPageSize).then((response) => response.data), { keepPreviousData: true });
-  const recentBids = useApiResource(!ended && isAuctionId(id) && bidPage > 1 ? `recent-bids:${id}:${user?.id ?? "guest"}` : null, (signal) => auctionService.bids(id, 1, signal).then((response) => response.data));
+  const bids = useApiResource(!ended && isAuctionId(id) ? `bids:${id}:${user?.id ?? "guest"}:${bidPage}:${bidPageSize}` : null, (signal) => auctionService.bids(id, bidPage, signal, bidPageSize).then((response) => response.data), { keepPreviousData: true, keepOnError: true });
+  const recentBids = useApiResource(!ended && isAuctionId(id) && bidPage > 1 ? `recent-bids:${id}:${user?.id ?? "guest"}` : null, (signal) => auctionService.bids(id, 1, signal).then((response) => response.data), { keepOnError: true });
   const reloadDetail = detail.reload; const reloadBids = bids.reload; const reloadRecentBids = recentBids.reload;
   const reloadRequirement = requirement.reload; const reloadDeposit = deposit.reload; const reloadWallet = wallet.reload;
   const refreshAuction = useCallback(() => {
@@ -251,7 +255,8 @@ export function AuctionRoomScreen() {
   const imageUrls = [
     auction?.primaryImageUrl,
     ...[...(auction?.images ?? [])].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary)).map((image) => image.url),
-    ...[...(catalogProduct.data?.images ?? [])].filter((image) => image.isActive).sort((a, b) => a.sortOrder - b.sortOrder).map((image) => image.url),
+    // The catalog holds every picture; the auction answer may carry only the main one.
+    ...orderedImages(catalogProduct.data?.images).map((image) => image.url),
   ];
   const images = imageUrls.map((url) => resolveImageUrl(url ?? null)).filter((url, index, all): url is string => Boolean(url) && all.indexOf(url) === index);
   const activeImage = selectedImage < images.length ? selectedImage : 0;
@@ -264,7 +269,7 @@ export function AuctionRoomScreen() {
   return <div className="auction-surface auction-room">
     <PageHeading
       title={auction?.productName ?? "Phòng đấu giá"}
-      description={auction ? `Mã phiên ${auction.auctionId}` : "Đang tải thông tin phiên đấu giá"}
+      description={auction ? `Mã phiên ${auction.auctionId}` : detail.error ? undefined : "Đang tải thông tin phiên đấu giá"}
       action={
         <div className="action-row">
           {auction && canWatchAuction({ userId: user?.id, sellerId: auction.sellerId, canBid }) && user && (
@@ -286,8 +291,8 @@ export function AuctionRoomScreen() {
         </div>
       }
     />
-    {detail.error && <div className="notice" role="alert"><p>{message(detail.error)}</p><button className="button button-secondary button-small" type="button" onClick={refreshAuction}>Tải lại phiên</button></div>}
-    {error && <p className="notice" role="alert">{error}</p>}{success && <p className="form-success" role="status">{success}</p>}{outbid && <Modal open={outbidOpen} title="Bạn vừa bị vượt giá" onClose={() => setDismissedOutbid(outbidKey)}
+    {detail.error && <ErrorState cause={detail.error} onRetry={refreshAuction} retryLabel="Tải lại phiên" />}
+    {error && <Notice tone="danger" role="alert">{error}</Notice>}{success && <p className="form-success" role="status">{success}</p>}{outbid && <Modal open={outbidOpen} title="Bạn vừa bị vượt giá" onClose={() => setDismissedOutbid(outbidKey)}
       footer={<><button type="button" className="button button-secondary" onClick={() => setDismissedOutbid(outbidKey)}>Đóng</button>
         {canBid && deposit.data?.canBid && <button type="button" className="button button-primary" onClick={() => {
           setDismissedOutbid(outbidKey);
@@ -298,7 +303,7 @@ export function AuctionRoomScreen() {
         <div><span>Giá tối thiểu tiếp theo</span><strong>{formatMoney(Math.max(outbid.amount, currentPrice) + bidStep)}</strong></div>
       </div>
     </Modal>}{realtime === "reconnecting" && <p className="auction-action-note" role="status">Mất kết nối cập nhật trực tiếp, đang nối lại. Giá vẫn được làm mới định kỳ.</p>}
-    {detail.loading && !auction ? <SkeletonPage variant="detail" label="Đang tải phiên đấu giá…" /> : auction ? <>
+    {detail.loading && !auction && !detail.error ? <SkeletonPage variant="detail" label="Đang tải phiên đấu giá…" /> : auction ? <>
       {active && canBid && user && auction.sellerId !== user.id && <AuctionDepositPanel auctionId={id} userId={user.id} requirement={requirement.data ?? null} deposit={deposit.data ?? null} loading={requirement.loading || deposit.loading} error={requirement.error ?? deposit.error} reload={() => { requirement.reload(); deposit.reload(); wallet.reload(); }} wallet={wallet} />}
       <div className="auction-room-grid">
         <div className="auction-room-main">
@@ -320,7 +325,7 @@ export function AuctionRoomScreen() {
                 ? <BuyerAuctionOutcomePanel result={result.data} outcome={outcome} now={now} reload={refreshAuction} />
                 : <h2>{currentStatus === "CANCELLED" ? "Phiên đã hủy" : "Phiên đã kết thúc"}</h2>
             )
-              : result.error && !resultPending ? <><p className="notice" role="alert">{message(result.error)}</p><button type="button" className="button button-secondary" onClick={refreshAuction}>Tải lại kết quả</button></>
+              : result.error && !resultPending ? <ErrorState cause={result.error} onRetry={refreshAuction} retryLabel="Tải lại kết quả" />
               : <p role="status">Phiên đã hết giờ. Đang xác nhận kết quả…</p>}
             {ended && canBid && <ButtonLink href={ROUTES.buyer.auctionResult(id)} variant="secondary" small>Xem chi tiết kết quả</ButtonLink>}
             {ended && !user && <ButtonLink href={ROUTES.auth.login} variant="secondary" small>Đăng nhập để xem kết quả của bạn</ButtonLink>}
@@ -334,22 +339,22 @@ export function AuctionRoomScreen() {
             {(newestBid?.extensionCount ?? auction.extensionCount) > 0 && <p className="auction-extension-note" role="status">Phiên được gia hạn thêm {auction.antiSnipingExtensionMinutes} phút để nhận lượt đặt giá · lần {newestBid?.extensionCount ?? auction.extensionCount}/{auction.maxExtensionCount}</p>}<div className="auction-schedule-facts"><div><span>Bắt đầu</span><strong>{dateText(auction.scheduledStartAt)}</strong></div><div><span>Kết thúc</span><strong>{dateText(scheduledEndAt)}</strong></div></div>
             {active && <>
               {user && canBid && auction.sellerId !== user.id && (
-                <div className="auction-wallet-summary" style={{ padding: "10px 12px", borderRadius: 0, background: "var(--surface-2)", border: "1px solid var(--border)", marginBottom: 12 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                    <span style={{ fontSize: 12, color: "var(--muted)" }}>Số dư khả dụng</span>
-                    <strong style={{ fontSize: 15 }}>
+                <div className="auction-wallet-summary">
+                  <div className="ap-wallet-row">
+                    <span>Số dư khả dụng</span>
+                    <strong>
                       {wallet.loading && !wallet.data ? "Đang tải…" : wallet.data ? formatMoney(wallet.data.availableBalance) : "Không xác định"}
                     </strong>
                   </div>
                   {wallet.data && wallet.data.lockedBalance > 0 && (
-                    <small style={{ display: "block", marginTop: 4, fontSize: 12, color: "var(--muted)" }}>
+                    <small className="ap-wallet-note">
                       Đang giữ cọc: {formatMoney(wallet.data.lockedBalance)}
                     </small>
                   )}
                   {wallet.data && wallet.data.availableBalance < minimumBid && (
-                    <small style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 6, fontSize: 12 }}>
-                      <span style={{ color: "var(--muted)" }}>Số dư khả dụng đang thấp hơn mức đặt tối thiểu.</span>
-                      <Link href={ROUTES.buyer.topUp} style={{ fontWeight: 600, whiteSpace: "nowrap" }}>Nạp thêm</Link>
+                    <small className="ap-wallet-low">
+                      <span>Số dư khả dụng đang thấp hơn mức đặt tối thiểu.</span>
+                      <Link href={ROUTES.buyer.topUp}>Nạp thêm</Link>
                     </small>
                   )}
                 </div>
@@ -414,8 +419,8 @@ export function AuctionRoomScreen() {
             <div className="toolbar auction-room-table-heading">
               <h2>Lịch sử đặt giá</h2><span className="auction-room-table-note">Tự cập nhật</span>
             </div>
-            {bids.error && <p className="notice" role="alert">{message(bids.error)}</p>}
-            {bids.loading && !bids.data ? <LoadingState rows={3} label="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? (
+            {bids.error && <ErrorState cause={bids.error} onRetry={bids.reload} />}
+            {bids.loading && !bids.data && !bids.error ? <LoadingState rows={3} label="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? (
               <div className="table-scroll" role="region" aria-label="Lịch sử đặt giá" tabIndex={0}>
                 <table className="data-table">
                   <thead><tr><th scope="col">Người tham gia</th><th scope="col" className="text-right">Mức giá</th>
@@ -444,7 +449,7 @@ export function AuctionRoomScreen() {
         {outcome && result.data
           ? <BuyerAuctionOutcomePanel result={result.data} outcome={outcome} now={now} reload={refreshAuction} />
           : result.error && !resultPending
-            ? <div><p className="notice" role="alert">{message(result.error)}</p><button type="button" className="button button-secondary" onClick={reloadResult}>Tải lại kết quả</button></div>
+            ? <ErrorState cause={result.error} onRetry={reloadResult} retryLabel="Tải lại kết quả" />
             : <p role="status">Đang đợi hệ thống xác nhận kết quả. Thông báo sẽ tự cập nhật.</p>}
       </Modal>}
       {auction && (
@@ -469,7 +474,7 @@ export function MyAuctionsScreen() {
   return <div className="auction-surface">
     <PageHeading title="Lượt đặt giá của tôi" description="Mỗi thẻ là một lượt đặt giá. Mở kết quả để biết bạn có thắng cả phiên hay không." />
     <BuyerAuctionOffers />
-    {resource.error && <div className="notice" role="alert">{message(resource.error)} <button type="button" className="button button-secondary button-small" onClick={resource.reload}>Tải lại</button></div>}
+    {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
     {resource.loading && !resource.data ? <LoadingState rows={3} label="Đang tải lượt đặt giá…" /> : resource.data?.items.length ? <div className="auction-list-grid">{resource.data.items.map((item) => <Card className="card-pad auction-my-bid" key={item.bidId}>
       <div className="auction-my-bid-header">
         <h2><TruncatedText text={item.auctionTitle} label="Phiên đấu giá" block /></h2>
@@ -489,7 +494,7 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
   const id = useAuctionId();
   const { user } = useSession();
   const now = useClock();
-  const resource = useApiResource(isAuctionId(id) ? `result:${id}:${user?.id ?? "guest"}` : null, (signal) => auctionService.result(id, signal).then((response) => response.data));
+  const resource = useApiResource(isAuctionId(id) ? `result:${id}:${user?.id ?? "guest"}` : null, (signal) => auctionService.result(id, signal).then((response) => response.data), { keepOnError: true });
   const result = resource.data;
   const outcome = result ? describeOutcome(result, user?.id) : null;
   const noticeKey = !payment && result && outcome && user?.id
@@ -498,7 +503,7 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
   const resultNotice = useAuctionOutcomeNotice(noticeKey);
   const won = Boolean(outcome?.won);
   const orderId = won ? result?.orderId : null;
-  const order = useApiResource(orderId ? `auction-order:${orderId}` : null, (signal) => auctionOrderService.detail(orderId ?? "", signal));
+  const order = useApiResource(orderId ? `auction-order:${orderId}` : null, (signal) => auctionOrderService.detail(orderId ?? "", signal), { keepOnError: true });
   useAuctionStatusRefresh(isAuctionId(id) ? id : null, () => { resource.reload(); order.reload(); });
   const reloadResult = resource.reload;
   useEffect(() => {
@@ -521,7 +526,7 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
   const checkingOrder = Boolean(orderId && !order.data);
   const deadlinePassed = Boolean(now && result?.paymentDeadlineAt && new Date(result.paymentDeadlineAt).getTime() < now);
   return <div className="auction-surface">
-    <PageHeading title={payment ? "Thanh toán đơn đấu giá" : "Kết quả đấu giá"} description={`Phiên ${id}`} action={<button type="button" className="button button-secondary button-small" onClick={() => { resource.reload(); order.reload(); }} disabled={resource.loading || order.loading}>Kiểm tra lại</button>} />
+    <PageHeading title={payment ? "Thanh toán đơn đấu giá" : "Kết quả đấu giá"} description={`Phiên ${id}`} action={<button type="button" className="button button-secondary button-small" onClick={() => { resource.reload(); order.reload(); }} disabled={resource.loading && !result && !resource.error}>Kiểm tra lại</button>} />
     {result && outcome && resultNotice.open && <Modal open
       title={outcome.hasOffer ? "Bạn có lời mời mua" : "Phiên đấu giá đã kết thúc"}
       onClose={resultNotice.dismiss}
@@ -529,8 +534,8 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
       <BuyerAuctionOutcomePanel result={result} outcome={outcome} now={now} orderClosed={orderClosed}
         reload={() => { resource.reload(); order.reload(); }} />
     </Modal>}
-    {resource.error && <p role="alert" className="notice">{message(resource.error)}</p>}
-    {resource.loading && !result ? <SkeletonPage variant="detail" label="Đang tải kết quả…" /> : result && outcome ? (
+    {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
+    {resource.loading && !result && !resource.error ? <SkeletonPage variant="detail" label="Đang tải kết quả…" /> : result && outcome ? (
       payment && won && result.orderId ? (
         <AuctionOrderPayment
           orderId={result.orderId}
@@ -547,7 +552,7 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
             <div className="info-row"><span>Giá cuối</span><strong>{formatMoney(result.finalPriceAmount)}</strong></div>
             <div className="info-row"><span>Thời điểm xác định</span><strong>{dateText(result.determinedAt)}</strong></div>
             {won && result.paymentDeadlineAt && <div className="info-row"><span>Hạn thanh toán</span><strong>{dateText(result.paymentDeadlineAt)}</strong></div>}
-            {orderClosed && <p className="notice" role="status">Đơn {order.data?.orderNo} {closedOrderText}. Bạn không thể thanh toán đơn này. Trạng thái cọc được hiển thị theo dữ liệu đối soát hiện tại.</p>}
+            {orderClosed && <Notice tone="warning" role="status">Đơn {order.data?.orderNo} {closedOrderText}. Bạn không thể thanh toán đơn này. Trạng thái cọc được hiển thị theo dữ liệu đối soát hiện tại.</Notice>}
             {won && deadlinePassed && !orderClosed && ["AWAITING_WINNER_PAYMENT", "AWAITING_RUNNER_UP_PAYMENT"].includes(result.phase) && <p role="status">Đã quá hạn thanh toán. Vui lòng xem trạng thái đơn hàng.</p>}
             {checkingOrder ? <p role={order.error ? "alert" : "status"}>{order.error ? "Chưa kiểm tra được trạng thái đơn đấu giá. " + message(order.error) : "Đang đối chiếu trạng thái đơn đấu giá…"}</p> : <AuctionResultExtras result={result} showPrivate={won || outcome.hasOffer} won={won} orderStatus={order.data?.status} />}
           </Card>

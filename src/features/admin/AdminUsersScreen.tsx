@@ -454,6 +454,19 @@ export function AdminUsersScreen() {
               onChange={(event) => setKeyword(event.target.value)}
             />
           </label>
+          <label className="field-wrap admin-core-grow">
+            <span>Lọc theo User ID</span>
+            <input
+              className="field"
+              type="search"
+              placeholder="Nhập User ID (UUID)..."
+              value={userIdInput}
+              onChange={(event) => {
+                setUserIdInput(event.target.value);
+                if (filterError) setFilterError("");
+              }}
+            />
+          </label>
           <label className="field-wrap">
             <span>Vai trò</span>
             <select
@@ -513,17 +526,9 @@ export function AdminUsersScreen() {
           </div>
         </form>
 
-        {filterError && (
-          <p role="alert" className="notice" style={{ marginTop: "10px", color: "var(--red)" }}>
-            {filterError}
-          </p>
-        )}
+        {filterError && <Notice tone="danger" role="alert">{filterError}</Notice>}
 
-        {users.error && (
-          <p role="alert" className="notice">
-            {users.error.message}
-          </p>
-        )}
+        {users.error && <ErrorState cause={users.error} operation="read" onRetry={users.reload} />}
 
         {records.length ? (
           <div className="table-scroll">

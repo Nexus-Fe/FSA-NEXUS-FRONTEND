@@ -199,6 +199,27 @@
   }
 }
 
+@media (max-width: 640px) {
+  .admin-suborders-modal-stack,
+  .admin-suborders-modal-block,
+  .admin-suborders-modal-grid,
+  .admin-suborders-kv-grid {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  .admin-suborders-kv-grid .info-row > :last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* The shared ID chip keeps one line by default. */
+  .admin-suborders-kv-grid .info-row button {
+    max-width: 100%;
+    white-space: normal;
+    word-break: break-all;
+    text-align: left;
+  }
+}
+
 .admin-revenue-wallet {
   display: grid;
   gap: 20px;
@@ -226,7 +247,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   color: var(--primary);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -267,7 +288,7 @@
 .admin-revenue-wallet-metrics dd {
   margin: 4px 0 0;
   font-size: clamp(1.125rem, 2.5vw, 1.5rem);
-  font-weight: 750;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 

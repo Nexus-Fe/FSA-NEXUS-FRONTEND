@@ -1,10 +1,12 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import "./AuctionOrderPayment.css";
 import { ThumbnailBox } from "@/components/ui/BackendImage";
 import { Badge, ButtonLink, Card, TruncatedText } from "@/components/ui/Primitives";
+import { ErrorState } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
 import { ROUTES } from "@/constants/routes";
 import { notifyNotificationsChanged } from "@/features/notification";
@@ -74,7 +76,7 @@ export function AuctionOrderPayment({
   onOrderChanged?: () => void;
 }) {
   const { showToast } = useToast();
-  const order = useApiResource(`auction-order:${orderId}`, (signal) => auctionOrderService.detail(orderId, signal));
+  const order = useApiResource(`auction-order:${orderId}`, (signal) => auctionOrderService.detail(orderId, signal), { keepOnError: true });
   const [shipping, setShipping] = useState<AuctionShippingFormValues>(initialAddress);
   const [ghn, setGhn] = useState<GhnSelection>(EMPTY_GHN_SELECTION);
   const [ghnCheck, setGhnCheck] = useState<GhnCheck>({ state: "empty" });
@@ -280,12 +282,7 @@ export function AuctionOrderPayment({
   if (order.error && !order.data) {
     return (
       <section className="auction-checkout-shell" aria-label="Thanh toán đơn đấu giá">
-        <div role="alert" className="notice">
-          {formatError(describeError(order.error, { operation: "read" }))}{" "}
-          <button type="button" className="button button-secondary button-small" onClick={order.reload}>
-            Tải lại
-          </button>
-        </div>
+        <ErrorState cause={order.error} operation="read" onRetry={order.reload} />
       </section>
     );
   }
@@ -304,14 +301,6 @@ export function AuctionOrderPayment({
   if (payable) {
     return (
       <section className="auction-checkout-shell" aria-label="Thanh toán đơn đấu giá">
-        <nav className="checkout-breadcrumb" aria-label="Đường dẫn">
-          <Link href={ROUTES.buyer.auctionOrders}>Đơn đấu giá</Link>
-          <span aria-hidden="true">›</span>
-          <Link href={ROUTES.buyer.auctionResult(effectiveAuctionId)}>Kết quả phiên</Link>
-          <span aria-hidden="true">›</span>
-          <span aria-current="page">Giao hàng &amp; thanh toán</span>
-        </nav>
-
         <ol className="checkout-progress" aria-label="Tiến trình thanh toán đơn đấu giá">
           <li className="is-complete">
             <span aria-hidden="true">✓</span>
@@ -328,14 +317,14 @@ export function AuctionOrderPayment({
         </ol>
 
         {checkoutReturnParam === "cancel" && stripeStarted && (
-          <div className="notice" role="status">
+          <Notice as="div" tone="warning" role="status">
             Bạn đã rời trang thanh toán Stripe trước khi hoàn tất giao dịch. Bạn vẫn có thể tiếp tục thanh toán qua Stripe bên dưới trước hạn.
-          </div>
+          </Notice>
         )}
         {checkoutReturnParam === "return" && stripeStarted && (
-          <div className="notice" role="status">
+          <Notice as="div" tone="warning" role="status">
             Đang đối chiếu kết quả thanh toán từ Stripe cho đơn {data.orderNo}. Trạng thái sẽ tự động cập nhật sau vài giây.
-          </div>
+          </Notice>
         )}
 
         <div className="checkout-layout">
@@ -732,7 +721,7 @@ export function AuctionOrderPayment({
             {success && <p className="form-success" role="status">{success}</p>}
 
             <div className="action-row" style={{ marginTop: 14, justifyContent: "space-between" }}>
-              <Link href={ROUTES.buyer.wallet} style={{ fontSize: 13, fontWeight: 650, color: "var(--sky-dark)" }}>
+              <Link href={ROUTES.buyer.wallet} style={{ fontSize: 13, fontWeight: 650, color: "var(--info)" }}>
                 Kiểm tra Ví Nexus
               </Link>
               <Link href={ROUTES.buyer.auctionResult(effectiveAuctionId)} style={{ fontSize: 13, fontWeight: 650, color: "var(--muted)" }}>
@@ -747,14 +736,6 @@ export function AuctionOrderPayment({
 
   return (
     <section className="auction-checkout-shell" aria-label="Chi tiết thanh toán đơn đấu giá">
-      <nav className="checkout-breadcrumb" aria-label="Đường dẫn">
-        <Link href={ROUTES.buyer.auctionOrders}>Đơn đấu giá</Link>
-        <span aria-hidden="true">›</span>
-        <Link href={ROUTES.buyer.auctionResult(effectiveAuctionId)}>Kết quả phiên</Link>
-        <span aria-hidden="true">›</span>
-        <span aria-current="page">{data.orderNo}</span>
-      </nav>
-
       {showStepper && (
         <OrderProgressStepper
           status={timeline.data?.currentStatus ?? data.status}
@@ -781,20 +762,20 @@ export function AuctionOrderPayment({
       )}
 
       {deadlinePassed && status === "PENDINGPAYMENT" && (
-        <div className="notice" role="status">
+        <Notice as="div" tone="warning" role="status">
           Đơn <strong>{data.orderNo}</strong> đã quá hạn thanh toán ({formatDeadline(effectiveDeadline)}). Hệ thống đang đối soát đóng đơn và xử lý cọc theo quy định.
-        </div>
+        </Notice>
       )}
 
       {isClosed && (
-        <div className="notice" role="status">
+        <Notice as="div" tone="warning" role="status">
           Đơn <strong>{data.orderNo}</strong>{" "}
           {status === "EXPIRED"
             ? "đã quá hạn thanh toán nên không thể tiếp tục thanh toán."
             : status === "REFUNDED"
               ? "đã được hoàn tiền về Ví Nexus."
               : "đã bị hủy nên không thể thanh toán."}
-        </div>
+        </Notice>
       )}
 
       <div className="auction-postpay-grid">
@@ -830,7 +811,7 @@ export function AuctionOrderPayment({
             <div className="info-row"><span>Tổng đã thanh toán</span><strong>{formatMoney(data.totalAmount)}</strong></div>
             {data.paidAt && <div className="info-row"><span>Thời điểm thanh toán</span><strong>{formatDeadline(data.paidAt)}</strong></div>}
 
-            {error && <p role="alert" className="notice">{error}</p>}
+            {error && <Notice tone="danger" role="alert">{error}</Notice>}
             {success && <p role="status" className="form-success">{success}</p>}
 
             {confirmedReceiptOrderId !== orderId && ["SHIPPED", "DELIVERED"].includes(status ?? "") && (

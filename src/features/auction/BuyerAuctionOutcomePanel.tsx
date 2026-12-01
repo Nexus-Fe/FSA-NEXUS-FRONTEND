@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
+import { Notice } from "@/components/ui/Notice";
 import { ButtonLink } from "@/components/ui/Primitives";
 import { ROUTES } from "@/constants/routes";
 import { describeError, formatError } from "@/lib/errors/error-messages";
@@ -100,7 +101,7 @@ export function BuyerAuctionOutcomePanel({ result, outcome, now, reload, payment
     </dl>
     {!beforeDeadline && (offer || awaitingPayment) && <p role="status">Đã hết hạn. Hệ thống đang cập nhật kết quả.</p>}
     {notice && <p className="form-success" role="status">{notice}</p>}
-    {error && <p className="notice" role="alert">{error}</p>}
+    {error && <Notice tone="danger" role="alert">{error}</Notice>}
     {confirm ? <div className="buyer-auction-outcome-confirm">
       <p>{confirm === "cancel"
         ? "Nếu từ chối quyền mua, bạn có thể mất cọc và bị ghi nhận vi phạm thanh toán theo quy định phiên."

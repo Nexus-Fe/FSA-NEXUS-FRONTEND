@@ -408,16 +408,8 @@ export function SellerProductsScreen() {
           </select>
           <button type="submit" className="button button-secondary">Tìm kiếm</button>
         </form>
-        {resource.error && (
-          <p role="alert" className="notice">
-            {msg(resource.error)}
-          </p>
-        )}
-        {actionError && (
-          <p role="alert" className="notice">
-            {actionError}
-          </p>
-        )}
+        {resource.error && <ErrorState cause={resource.error} />}
+        {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
         {sortedItems.length ? (
           <div className="table-scroll">
             <table className="data-table seller-products-table">
@@ -509,7 +501,7 @@ export function SellerProductsScreen() {
                                   {
                                     label: isRowBusy ? "Đang xử lý…" : "Khóa sản phẩm",
                                     disabled: isRowBusy,
-                                    onClick: () => void handleLockProduct(p),
+                                    onClick: () => handleLockProduct(p),
                                   },
                                 ]
                               : canSubmitApproval
@@ -532,7 +524,7 @@ export function SellerProductsScreen() {
                                     danger: true,
                                     dividerBefore: true,
                                     disabled: isRowBusy,
-                                    onClick: () => void handleDeleteProduct(p),
+                                    onClick: () => handleDeleteProduct(p),
                                   },
                                 ]
                               : []),
@@ -1652,8 +1644,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                     {canDelete && (
                       <button
                         type="button"
-                        className="button button-secondary"
-                        style={{ color: "var(--red-dark)", borderColor: "#fecaca" }}
+                        className="button button-danger"
                         disabled={busy}
                         onClick={() => { setConfirmError(null); setConfirmAction("delete"); }}
                       >

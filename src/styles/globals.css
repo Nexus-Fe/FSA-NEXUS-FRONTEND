@@ -2007,6 +2007,12 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
 .seller-create-variant-options {
   margin-block: 16px;
 }
+.seller-variant-stack > .seller-section-head {
+  flex-wrap: wrap;
+}
+.seller-variant-stack > .seller-section-head > div:first-child {
+  flex: 1 1 240px;
+}
 .seller-create-variant-options > summary,
 .seller-studio-main details > summary {
   cursor: pointer;

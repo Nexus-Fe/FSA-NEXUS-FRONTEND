@@ -150,7 +150,7 @@ export function SellerAuctionProductDetailScreen() {
                   type="button"
                   className="button button-secondary"
                   disabled={submitting}
-                  onClick={() => void handleLockProduct()}
+                  onClick={handleLockProduct}
                 >
                   Khóa sản phẩm
                 </button>
@@ -169,10 +169,9 @@ export function SellerAuctionProductDetailScreen() {
             {canDelete && (
               <button
                 type="button"
-                className="button button-secondary"
-                style={{ color: "var(--red-dark)", borderColor: "#fecaca" }}
+                className="button button-danger"
                 disabled={submitting}
-                onClick={() => void handleDeleteProduct()}
+                onClick={handleDeleteProduct}
               >
                 Xóa sản phẩm
               </button>
