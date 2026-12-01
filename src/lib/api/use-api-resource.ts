@@ -63,9 +63,18 @@ export function startResourceLoad<T>(
   }
 }
 
+export type ResourceOptions = {
+  /**
+   * For screens that refresh on a timer: a failed refresh keeps what is on screen, and the error stays up until a load succeeds,
+   * so the page does not empty and redraw on every attempt. The default drops the data and clears the error while reloading.
+   */
+  keepOnError?: boolean;
+};
+
 export function useApiResource<T>(
   key: string | null,
   loader: (signal: AbortSignal) => Promise<T>,
+  { keepOnError = false }: ResourceOptions = {},
 ): ResourceState<T> {
   const loaderRef = useRef(loader);
   const [revision, setRevision] = useState(0);
@@ -90,16 +99,16 @@ export function useApiResource<T>(
     };
     const onError = (error: unknown) => {
       resourceCache.delete(key);
-      setState({
+      setState((previous) => ({
         key,
         revision: currentRevision,
-        data: null,
+        data: keepOnError && previous.key === key ? previous.data : null,
         error: error instanceof Error ? error : new Error("Không tải được dữ liệu."),
-      });
+      }));
     };
     startResourceLoad(loaderRef.current, controller.signal, onSuccess, onError);
     return () => controller.abort();
-  }, [key, revision]);
+  }, [key, revision, keepOnError]);
 
   const reload = useCallback(() => {
     if (key) resourceCache.delete(key);
@@ -110,7 +119,7 @@ export function useApiResource<T>(
   const cachedData = !matchingKey ? readCachedResource<T>(key) : null;
   return {
     data: matchingKey ? state.data : cachedData,
-    error: current ? state.error : null,
+    error: current || (keepOnError && matchingKey) ? state.error : null,
     loading: Boolean(key) && !current && cachedData === null,
     reload,
   };

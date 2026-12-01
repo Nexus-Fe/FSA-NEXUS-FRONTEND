@@ -134,15 +134,15 @@ const specificationRows = (value: unknown): { name: string; value: string }[] =>
 
 export function AuctionRoomScreen() {
   const id = useAuctionId(); const { user } = useSession(); const canBid = Boolean(user?.roles?.some((role) => /^(buyer|customer|seller)$/i.test(role)) || /^(buyer|customer|seller)$/i.test(user?.role ?? ""));
-  const detail = useApiResource(isAuctionId(id) ? `auction:${id}` : null, (signal) => auctionService.detail(id, signal).then(({ data, headers }) => { const serverTime = Date.parse(headers.get("Date") ?? ""); return { auction: data.data, version: String(data.data.rowVersion), clockOffsetMs: Number.isFinite(serverTime) ? serverTime - Date.now() : 0 }; }));
+  const detail = useApiResource(isAuctionId(id) ? `auction:${id}` : null, (signal) => auctionService.detail(id, signal).then(({ data, headers }) => { const serverTime = Date.parse(headers.get("Date") ?? ""); return { auction: data.data, version: String(data.data.rowVersion), clockOffsetMs: Number.isFinite(serverTime) ? serverTime - Date.now() : 0 }; }), { keepOnError: true });
   const auction = detail.data?.auction;
   const currentStatus = normalizeAuctionStatus(auction?.status ?? "");
   const detailEnded = currentStatus === "ENDED" || currentStatus === "SETTLED" || currentStatus === "FAILED" || currentStatus === "CANCELLED";
   const productId = detail.data?.auction.productId;
   const catalogProduct = useApiResource(productId ? `auction-product-images:${productId}` : null, (signal) => catalogService.getAuctionProductDetail(productId!, signal).then((response) => response.data));
-  const requirement = useApiResource(isAuctionId(id) && user?.id ? `auction-deposit-requirement:${id}:${user.id}` : null, (signal) => auctionService.depositRequirement(id, signal));
-  const deposit = useApiResource(isAuctionId(id) && user?.id ? `auction-deposit:${id}:${user.id}` : null, (signal) => auctionService.myDeposit(id, signal));
-  const wallet = useApiResource(isAuctionId(id) && user?.id && canBid ? `auction-wallet:${user.id}` : null, (signal) => walletService.getBalance(signal));
+  const requirement = useApiResource(isAuctionId(id) && user?.id ? `auction-deposit-requirement:${id}:${user.id}` : null, (signal) => auctionService.depositRequirement(id, signal), { keepOnError: true });
+  const deposit = useApiResource(isAuctionId(id) && user?.id ? `auction-deposit:${id}:${user.id}` : null, (signal) => auctionService.myDeposit(id, signal), { keepOnError: true });
+  const wallet = useApiResource(isAuctionId(id) && user?.id && canBid ? `auction-wallet:${user.id}` : null, (signal) => walletService.getBalance(signal), { keepOnError: true });
   const now = useClock(detail.data?.clockOffsetMs ?? 0);
   const [amount, setAmount] = useState(""); const [selectedImage, setSelectedImage] = useState(0); const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [success, setSuccess] = useState(""); const [latestBid, setLatestBid] = useState<(PlaceBidResponse & { bidderId: string }) | null>(null); const [liveBid, setLiveBid] = useState<BidPlacedEvent | null>(null);
   const [dismissedOutbid, setDismissedOutbid] = useState("");
@@ -161,7 +161,7 @@ export function AuctionRoomScreen() {
   const closing = currentStatus === "RUNNING" && countdownExpired;
   const watchResult = (detailEnded || closing) && isAuctionId(id);
   const result = useApiResource(watchResult ? `room-result:${id}:${user?.id ?? "guest"}` : null,
-    (signal) => auctionService.result(id, signal).then((response) => response.data));
+    (signal) => auctionService.result(id, signal).then((response) => response.data), { keepOnError: true });
   const resultPending = result.error instanceof ApiError && result.error.errorCode === "AUCTION_NOT_ENDED";
   const ended = detailEnded || Boolean(result.data);
   const outcome = result.data ? describeOutcome(result.data, user?.id) : null;
@@ -176,8 +176,8 @@ export function AuctionRoomScreen() {
   const active = Boolean(!ended && now && currentStatus === "RUNNING" && Date.parse(scheduledEndAt) > now);
   const [bidPage, setBidPage] = useState(1);
   const [bidPageSize, setBidPageSize] = useState(10);
-  const bids = useApiResource(!ended && isAuctionId(id) ? `bids:${id}:${user?.id ?? "guest"}:${bidPage}:${bidPageSize}` : null, (signal) => auctionService.bids(id, bidPage, signal, bidPageSize).then((response) => response.data));
-  const recentBids = useApiResource(!ended && isAuctionId(id) && bidPage > 1 ? `recent-bids:${id}:${user?.id ?? "guest"}` : null, (signal) => auctionService.bids(id, 1, signal).then((response) => response.data));
+  const bids = useApiResource(!ended && isAuctionId(id) ? `bids:${id}:${user?.id ?? "guest"}:${bidPage}:${bidPageSize}` : null, (signal) => auctionService.bids(id, bidPage, signal, bidPageSize).then((response) => response.data), { keepOnError: true });
+  const recentBids = useApiResource(!ended && isAuctionId(id) && bidPage > 1 ? `recent-bids:${id}:${user?.id ?? "guest"}` : null, (signal) => auctionService.bids(id, 1, signal).then((response) => response.data), { keepOnError: true });
   const reloadDetail = detail.reload; const reloadBids = bids.reload; const reloadRecentBids = recentBids.reload;
   const reloadRequirement = requirement.reload; const reloadDeposit = deposit.reload; const reloadWallet = wallet.reload;
   const refreshAuction = useCallback(() => {
@@ -304,7 +304,7 @@ export function AuctionRoomScreen() {
         <div><span>Giá tối thiểu tiếp theo</span><strong>{formatMoney(Math.max(outbid.amount, currentPrice) + bidStep)}</strong></div>
       </div>
     </Modal>}{realtime === "reconnecting" && <p className="auction-action-note" role="status">Mất kết nối cập nhật trực tiếp, đang nối lại. Giá vẫn được làm mới định kỳ.</p>}
-    {detail.loading && !auction ? <SkeletonPage variant="detail" label="Đang tải phiên đấu giá…" /> : auction ? <>
+    {detail.loading && !auction && !detail.error ? <SkeletonPage variant="detail" label="Đang tải phiên đấu giá…" /> : auction ? <>
       {active && canBid && user && auction.sellerId !== user.id && <AuctionDepositPanel auctionId={id} userId={user.id} requirement={requirement.data ?? null} deposit={deposit.data ?? null} loading={requirement.loading || deposit.loading} error={requirement.error ?? deposit.error} reload={() => { requirement.reload(); deposit.reload(); wallet.reload(); }} wallet={wallet} />}
       <div className="auction-room-grid">
         <div className="auction-room-main">
@@ -421,7 +421,7 @@ export function AuctionRoomScreen() {
               <h2>Lịch sử đặt giá</h2><span className="auction-room-table-note">Tự cập nhật</span>
             </div>
             {bids.error && <ErrorState cause={bids.error} onRetry={bids.reload} />}
-            {bids.loading && !bids.data ? <LoadingState rows={3} label="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? (
+            {bids.loading && !bids.data && !bids.error ? <LoadingState rows={3} label="Đang tải lịch sử đặt giá…" /> : bids.data?.items.length ? (
               <div className="table-scroll" role="region" aria-label="Lịch sử đặt giá" tabIndex={0}>
                 <table className="data-table">
                   <thead><tr><th scope="col">Người tham gia</th><th scope="col" className="text-right">Mức giá</th>
@@ -495,7 +495,7 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
   const id = useAuctionId();
   const { user } = useSession();
   const now = useClock();
-  const resource = useApiResource(isAuctionId(id) ? `result:${id}:${user?.id ?? "guest"}` : null, (signal) => auctionService.result(id, signal).then((response) => response.data));
+  const resource = useApiResource(isAuctionId(id) ? `result:${id}:${user?.id ?? "guest"}` : null, (signal) => auctionService.result(id, signal).then((response) => response.data), { keepOnError: true });
   const result = resource.data;
   const outcome = result ? describeOutcome(result, user?.id) : null;
   const noticeKey = !payment && result && outcome && user?.id
@@ -504,7 +504,7 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
   const resultNotice = useAuctionOutcomeNotice(noticeKey);
   const won = Boolean(outcome?.won);
   const orderId = won ? result?.orderId : null;
-  const order = useApiResource(orderId ? `auction-order:${orderId}` : null, (signal) => auctionOrderService.detail(orderId ?? "", signal));
+  const order = useApiResource(orderId ? `auction-order:${orderId}` : null, (signal) => auctionOrderService.detail(orderId ?? "", signal), { keepOnError: true });
   useAuctionStatusRefresh(isAuctionId(id) ? id : null, () => { resource.reload(); order.reload(); });
   const reloadResult = resource.reload;
   useEffect(() => {
@@ -527,7 +527,7 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
   const checkingOrder = Boolean(orderId && !order.data);
   const deadlinePassed = Boolean(now && result?.paymentDeadlineAt && new Date(result.paymentDeadlineAt).getTime() < now);
   return <div className="auction-surface">
-    <PageHeading title={payment ? "Thanh toán đơn đấu giá" : "Kết quả đấu giá"} description={`Phiên ${id}`} action={<button type="button" className="button button-secondary button-small" onClick={() => { resource.reload(); order.reload(); }} disabled={resource.loading || order.loading}>Kiểm tra lại</button>} />
+    <PageHeading title={payment ? "Thanh toán đơn đấu giá" : "Kết quả đấu giá"} description={`Phiên ${id}`} action={<button type="button" className="button button-secondary button-small" onClick={() => { resource.reload(); order.reload(); }} disabled={resource.loading && !result && !resource.error}>Kiểm tra lại</button>} />
     {result && outcome && resultNotice.open && <Modal open
       title={outcome.hasOffer ? "Bạn có lời mời mua" : "Phiên đấu giá đã kết thúc"}
       onClose={resultNotice.dismiss}
@@ -536,7 +536,7 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
         reload={() => { resource.reload(); order.reload(); }} />
     </Modal>}
     {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
-    {resource.loading && !result ? <SkeletonPage variant="detail" label="Đang tải kết quả…" /> : result && outcome ? <div className="split">
+    {resource.loading && !result && !resource.error ? <SkeletonPage variant="detail" label="Đang tải kết quả…" /> : result && outcome ? <div className="split">
       <Card className="card-pad">
         <Badge tone={won ? "green" : outcome.hasOffer ? "sky" : "slate"}>{statusLabel(result.status)}</Badge>
         <h2>{orderClosed ? `Bạn đã thắng phiên, nhưng đơn ${closedOrderText}` : outcome.title}</h2>
