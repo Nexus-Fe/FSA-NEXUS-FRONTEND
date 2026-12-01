@@ -334,7 +334,7 @@ export function AuctionRoomScreen() {
             {(newestBid?.extensionCount ?? auction.extensionCount) > 0 && <p className="auction-extension-note" role="status">Phiên được gia hạn thêm {auction.antiSnipingExtensionMinutes} phút để nhận lượt đặt giá · lần {newestBid?.extensionCount ?? auction.extensionCount}/{auction.maxExtensionCount}</p>}<div className="auction-schedule-facts"><div><span>Bắt đầu</span><strong>{dateText(auction.scheduledStartAt)}</strong></div><div><span>Kết thúc</span><strong>{dateText(scheduledEndAt)}</strong></div></div>
             {active && <>
               {user && canBid && auction.sellerId !== user.id && (
-                <div className="auction-wallet-summary" style={{ padding: "10px 12px", borderRadius: 8, background: "var(--surface-2, #f8fafc)", border: "1px solid var(--border)", marginBottom: 12 }}>
+                <div className="auction-wallet-summary" style={{ padding: "10px 12px", borderRadius: 0, background: "var(--surface-2)", border: "1px solid var(--border)", marginBottom: 12 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                     <span style={{ fontSize: 12, color: "var(--muted)" }}>Số dư khả dụng</span>
                     <strong style={{ fontSize: 15 }}>
