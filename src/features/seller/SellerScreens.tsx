@@ -30,6 +30,7 @@ import {
 import { ROUTES } from "@/constants/routes";
 import { useSession } from "@/components/auth/SessionProvider";
 import { Icon } from "@/components/ui/Icon";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import { ErrorState } from "@/components/ui/States";
@@ -149,6 +150,8 @@ export function SellerProductsScreen() {
   const [statusFilter, setStatusFilter] = useState("");
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
+  const [confirmTarget, setConfirmTarget] = useState<null | { kind: "lock" | "delete"; product: { productId: string; name: string } }>(null);
+  const [confirmError, setConfirmError] = useState<unknown>(null);
   const { showToast } = useToast();
 
   const prevQRef = useRef(q);
@@ -159,21 +162,9 @@ export function SellerProductsScreen() {
     (signal) => sellerCatalogService.list(page, keyword, signal, pageSize, statusFilter || undefined),
   );
 
-  const handleLockProduct = async (product: { productId: string; name: string }) => {
-    if (!window.confirm(`Khóa (tạm ngừng bán) sản phẩm "${product.name}"? Sản phẩm sẽ bị ẩn khỏi sàn cho đến khi được gửi duyệt mở bán lại.`)) return;
-    setActionBusyId(product.productId);
-    setActionError("");
-    try {
-      await sellerCatalogService.changeStatus(product.productId, "INACTIVE");
-      showToast(`Đã khóa sản phẩm "${product.name}".`, "success");
-      resource.reload();
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Không khóa được sản phẩm.";
-      setActionError(message);
-      showToast(message, "error");
-    } finally {
-      setActionBusyId(null);
-    }
+  const handleLockProduct = (product: { productId: string; name: string }) => {
+    setConfirmError(null);
+    setConfirmTarget({ kind: "lock", product });
   };
 
   const handleSubmitForApproval = async (product: { productId: string; name: string }) => {
@@ -192,16 +183,30 @@ export function SellerProductsScreen() {
     }
   };
 
-  const handleDeleteProduct = async (product: { productId: string; name: string }) => {
-    if (!window.confirm(`Xóa sản phẩm "${product.name}"? Thao tác sẽ ẩn sản phẩm và các biến thể khỏi sàn.`)) return;
+  const handleDeleteProduct = (product: { productId: string; name: string }) => {
+    setConfirmError(null);
+    setConfirmTarget({ kind: "delete", product });
+  };
+
+  const runConfirmTarget = async () => {
+    if (!confirmTarget || actionBusyId) return;
+    const { kind, product } = confirmTarget;
     setActionBusyId(product.productId);
+    setConfirmError(null);
     setActionError("");
     try {
-      await sellerCatalogService.deleteProduct(product.productId);
-      showToast(`Đã xóa sản phẩm "${product.name}".`, "success");
+      if (kind === "lock") {
+        await sellerCatalogService.changeStatus(product.productId, "INACTIVE");
+        showToast(`Đã khóa sản phẩm "${product.name}".`, "success");
+      } else {
+        await sellerCatalogService.deleteProduct(product.productId);
+        showToast(`Đã xóa sản phẩm "${product.name}".`, "success");
+      }
+      setConfirmTarget(null);
       resource.reload();
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Không xóa được sản phẩm.";
+      const message = cause instanceof Error ? cause.message : (kind === "lock" ? "Không khóa được sản phẩm." : "Không xóa được sản phẩm.");
+      setConfirmError(cause);
       setActionError(message);
       showToast(message, "error");
     } finally {
@@ -568,6 +573,22 @@ export function SellerProductsScreen() {
           router.push(`${ROUTES.seller.products}?${params.toString()}`);
         }} loading={resource.loading} itemLabel="sản phẩm" />}
       </Card>
+      <ConfirmDialog
+        open={confirmTarget !== null}
+        title={confirmTarget?.kind === "delete" ? "Xóa sản phẩm?" : "Khóa sản phẩm?"}
+        confirmLabel={confirmTarget?.kind === "delete" ? "Xóa sản phẩm" : "Khóa sản phẩm"}
+        tone={confirmTarget?.kind === "delete" ? "danger" : "default"}
+        busy={Boolean(confirmTarget && actionBusyId === confirmTarget.product.productId)}
+        error={confirmError}
+        onConfirm={() => void runConfirmTarget()}
+        onClose={() => { if (!actionBusyId) setConfirmTarget(null); }}
+      >
+        <p>
+          {confirmTarget?.kind === "delete"
+            ? `Xóa sản phẩm "${confirmTarget.product.name}"? Thao tác sẽ ẩn sản phẩm và các biến thể khỏi sàn.`
+            : `Khóa (tạm ngừng bán) sản phẩm "${confirmTarget?.product.name ?? ""}"? Sản phẩm sẽ bị ẩn khỏi sàn cho đến khi được gửi duyệt mở bán lại.`}
+        </p>
+      </ConfirmDialog>
     </>
   );
 }
@@ -659,6 +680,8 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
   const [error, setError] = useState("");
   const [progressNote, setProgressNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<null | "lock" | "delete">(null);
+  const [confirmError, setConfirmError] = useState<unknown>(null);
   const [generatingSkuIdx, setGeneratingSkuIdx] = useState<number | null>(null);
   const [variantMatrixDirty, setVariantMatrixDirty] = useState(false);
   const [createStep, setCreateStep] = useState(0);
@@ -1620,18 +1643,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                         type="button"
                         className="button button-secondary"
                         disabled={busy}
-                        onClick={async () => {
-                          if (!window.confirm(`Khóa (tạm ngừng bán) sản phẩm "${initialProduct.name}"?`)) return;
-                          setBusy(true);
-                          setError("");
-                          try {
-                            await sellerCatalogService.changeStatus(initialProduct.productId, "INACTIVE");
-                            router.push(ROUTES.seller.product(initialProduct.productId));
-                          } catch (ex) {
-                            setError(describeCategoryError(msg(ex as Error)));
-                            setBusy(false);
-                          }
-                        }}
+                        onClick={() => { setConfirmError(null); setConfirmAction("lock"); }}
                       >
                         Khóa sản phẩm
                       </button>
@@ -1642,18 +1654,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                         className="button button-secondary"
                         style={{ color: "var(--red-dark)", borderColor: "#fecaca" }}
                         disabled={busy}
-                        onClick={async () => {
-                          if (!window.confirm(`Xóa sản phẩm "${initialProduct.name}"? Thao tác sẽ ẩn sản phẩm và các biến thể khỏi sàn.`)) return;
-                          setBusy(true);
-                          setError("");
-                          try {
-                            await sellerCatalogService.deleteProduct(initialProduct.productId);
-                            router.replace(ROUTES.seller.products);
-                          } catch (ex) {
-                            setError(describeCategoryError(msg(ex as Error)));
-                            setBusy(false);
-                          }
-                        }}
+                        onClick={() => { setConfirmError(null); setConfirmAction("delete"); }}
                       >
                         Xóa sản phẩm
                       </button>
@@ -1665,6 +1666,44 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
           </Card>
         </aside>
       </div>
+      {initialProduct && (
+        <ConfirmDialog
+          open={confirmAction !== null}
+          title={confirmAction === "delete" ? "Xóa sản phẩm?" : "Khóa sản phẩm?"}
+          confirmLabel={confirmAction === "delete" ? "Xóa sản phẩm" : "Khóa sản phẩm"}
+          tone={confirmAction === "delete" ? "danger" : "default"}
+          busy={busy}
+          error={confirmError}
+          onConfirm={async () => {
+            if (!confirmAction || busy) return;
+            setBusy(true);
+            setConfirmError(null);
+            setError("");
+            try {
+              if (confirmAction === "lock") {
+                await sellerCatalogService.changeStatus(initialProduct.productId, "INACTIVE");
+                setConfirmAction(null);
+                router.push(ROUTES.seller.product(initialProduct.productId));
+              } else {
+                await sellerCatalogService.deleteProduct(initialProduct.productId);
+                setConfirmAction(null);
+                router.replace(ROUTES.seller.products);
+              }
+            } catch (ex) {
+              setConfirmError(ex);
+              setError(describeCategoryError(msg(ex as Error)));
+              setBusy(false);
+            }
+          }}
+          onClose={() => { if (!busy) setConfirmAction(null); }}
+        >
+          <p>
+            {confirmAction === "delete"
+              ? `Xóa sản phẩm "${initialProduct.name}"? Thao tác sẽ ẩn sản phẩm và các biến thể khỏi sàn.`
+              : `Khóa (tạm ngừng bán) sản phẩm "${initialProduct.name}"?`}
+          </p>
+        </ConfirmDialog>
+      )}
     </>
   );
 }

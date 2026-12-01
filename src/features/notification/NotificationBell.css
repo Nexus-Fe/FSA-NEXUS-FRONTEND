@@ -25,10 +25,10 @@
 .u074-pan{position:absolute;right:0;top:calc(100% + 10px);width:min(368px,calc(100vw - 24px));max-height:min(460px,70vh);display:flex;flex-direction:column;border-radius:0;background:var(--ux-surface);border:1px solid var(--ux-line);box-shadow:none;z-index:1000;transition:transform .16s ease-out,opacity .16s ease-out,visibility 0s}
 .u074.is-closed .u074-pan{transform:translateY(-4px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .14s ease-out,opacity .14s ease-out,visibility 0s .14s}
 .u074-ph{display:flex;align-items:center;gap:6px;padding:12px 14px;border-bottom:1px solid #e5e5e5}
-.u074-tab{height:32px;padding:0 14px;border:1px solid var(--ux-line);border-radius:9999px;background:#ffffff;font-size:12px;font-weight:500;color:var(--ux-ink);cursor:pointer;transition:background-color .16s ease-out,color .16s ease-out,border-color .16s ease-out}
+.u074-tab{height:32px;padding:0 14px;border:1px solid var(--ux-line);border-radius:9999px;background:#ffffff;font-size:12px;font-weight:500;color:var(--ux-ink);white-space:nowrap;flex-shrink:0;cursor:pointer;transition:background-color .16s ease-out,color .16s ease-out,border-color .16s ease-out}
 .u074-tab[aria-selected="true"]{background:var(--ux-accent);border-color:var(--ux-accent);color:#ffffff}
 .u074-tab:focus-visible,.u074-all:focus-visible,.u074-foot a:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
-.u074-all{margin-left:auto;border:0;padding:4px 6px;background:none;font-size:12px;font-weight:500;color:var(--ux-ink);text-decoration:underline;cursor:pointer}
+.u074-all{margin-left:auto;border:0;padding:4px 6px;background:none;font-size:12px;font-weight:500;color:var(--ux-ink);text-decoration:underline;white-space:nowrap;flex-shrink:0;cursor:pointer}
 .u074-all:disabled{color:var(--ux-ink-3);text-decoration:none;cursor:default}
 .u074-list{position:relative;flex:1;margin:0;padding:0;list-style:none;overflow-y:auto}
 .u074-it{border-bottom:1px solid #e5e5e5}
@@ -49,7 +49,7 @@
 .u074-foot a{font-size:13px;font-weight:500;color:var(--ux-ink);text-decoration:underline}
 .notification-bell-portal .u074-bell{background:var(--ux-surface-2);border:0;box-shadow:none}
 .notification-bell-portal .u074-bell:hover{background:#e5e5e5}
-.notification-bell-portal .u074-pan{top:auto;bottom:calc(100% + 10px);left:auto;right:0;width:min(260px,calc(100vw - 24px))}
+.notification-bell-portal .u074-pan{top:auto;bottom:calc(100% + 10px);left:0;right:auto;width:min(368px,calc(100vw - 24px))}
 @media (max-width:780px){
   .mobile-menu .notification-bell-portal .u074-pan{top:calc(100% + 8px);bottom:auto;left:auto;right:0}
 }

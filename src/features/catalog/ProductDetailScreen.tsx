@@ -581,14 +581,17 @@ export function ProductDetailScreen() {
         <SectionHeading id="product-seller-title" title="Gian hàng" />
         <Card className="card-pad product-detail-seller">
           {sellerResource.data ? <>
-            {sellerResource.data.logoUrl && <div className="product-detail-seller-logo"><BackendImage src={resolveImageUrl(sellerResource.data.logoUrl)} alt={`Logo ${sellerResource.data.shopName}`} compact /></div>}
-            <div style={{ minWidth: 0 }}><h3><Link href={ROUTES.catalog.shop(product.sellerId)}><TruncatedText text={sellerResource.data.shopName} label="Tên gian hàng" block /></Link></h3>
-              <div className="product-detail-seller-facts">
-                {typeof sellerResource.data.ratingAvg === "number" && sellerResource.data.ratingAvg > 0 && <span>★ {sellerResource.data.ratingAvg.toFixed(1)}/5</span>}
-                {typeof sellerResource.data.totalProducts === "number" && sellerResource.data.totalProducts > 0 && <span>{sellerResource.data.totalProducts} sản phẩm</span>}
+            <div className="product-detail-seller-head">
+              {sellerResource.data.logoUrl && <div className="product-detail-seller-logo"><BackendImage src={resolveImageUrl(sellerResource.data.logoUrl)} alt={`Logo ${sellerResource.data.shopName}`} compact /></div>}
+              <div className="product-detail-seller-identity">
+                <h3><Link href={ROUTES.catalog.shop(product.sellerId)}><TruncatedText text={sellerResource.data.shopName} label="Tên gian hàng" block /></Link></h3>
+                <div className="product-detail-seller-facts">
+                  {typeof sellerResource.data.ratingAvg === "number" && sellerResource.data.ratingAvg > 0 && <span>★ {sellerResource.data.ratingAvg.toFixed(1)}/5</span>}
+                  {typeof sellerResource.data.totalProducts === "number" && sellerResource.data.totalProducts > 0 && <span>{sellerResource.data.totalProducts} sản phẩm</span>}
+                </div>
               </div>
-              <Link className="button button-secondary button-small product-detail-shop-link" href={shopProductsHref || ROUTES.catalog.shop(product.sellerId)}>Chọn thêm sản phẩm của gian hàng</Link>
             </div>
+            <Link className="button button-secondary button-small product-detail-shop-link" href={shopProductsHref || ROUTES.catalog.shop(product.sellerId)}>Chọn thêm sản phẩm của gian hàng</Link>
           </> : <div>
             <p role={sellerResource.error ? "alert" : "status"}>{sellerResource.loading ? "Đang tải thông tin gian hàng…" : "Tên gian hàng tạm thời chưa tải được. Bạn vẫn có thể xem các sản phẩm của gian hàng."}</p>
             {sellerResource.error && <button type="button" className="button button-secondary button-small" onClick={sellerResource.reload}>Thử lại</button>}

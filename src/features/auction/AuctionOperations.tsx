@@ -128,8 +128,8 @@ export function OperationsListScreen({ role }: { role: Role }) {
                 <tr>
                   <th style={{ width: 64 }}>Ảnh</th><th>Sản phẩm</th><th>Trạng thái</th>
                   {role === "seller" && <><th>Bắt đầu</th><th>Giá khởi điểm</th></>}
-                  <th>{role === "seller" ? "Giá cao nhất hiện tại" : "Giá hiện tại"}</th><th>Lượt đặt giá</th><th>Kết thúc</th>
-                  <th>Thao tác</th>
+                  <th>{role === "seller" ? "Giá cao nhất hiện tại" : "Giá hiện tại"}</th><th className="ap-center">Lượt đặt giá</th><th>Kết thúc</th>
+                  <th className="ap-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -165,7 +165,7 @@ export function OperationsListScreen({ role }: { role: Role }) {
                           <span>{end.date}</span>
                         </div>
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      <td className="ap-right">
                         <ButtonLink
                           href={detailHref(role, auction.auctionId)}
                           small
@@ -410,8 +410,8 @@ export function OperationsDetailScreen({ role }: { role: Role }) {
                     <strong>{saga.data.currentState}</strong>
                   </div>
                 )}
-                {role === "admin" && saga.data?.stateData?.waitingFor && <div className="auction-saga-wait"><span>Đang chờ</span><strong>{saga.data.stateData.waitingFor}</strong>{saga.data.stateData.deadlineAt && <small>Hạn: {dateText(saga.data.stateData.deadlineAt)}{saga.data.stateData.isOverdue ? " · Đã quá hạn" : ""}</small>}</div>}
-                {role === "admin" && saga.data?.stateData?.steps?.length ? <ol className="auction-saga-steps">{saga.data.stateData.steps.map((step, index) => <li key={`${step.name}-${index}`}><strong>{step.name}</strong><span>{step.state}</span>{step.at && <small>{dateText(step.at)}</small>}</li>)}</ol> : null}
+                {role === "admin" && saga.data?.stateData?.waitingFor && <div className={`auction-saga-wait${saga.data.stateData.isOverdue ? " is-overdue" : ""}`}><span>Đang chờ</span><strong>{saga.data.stateData.waitingFor}</strong>{saga.data.stateData.deadlineAt && <small>Hạn: {dateText(saga.data.stateData.deadlineAt)}{saga.data.stateData.isOverdue ? " · Đã quá hạn" : ""}</small>}</div>}
+                {role === "admin" && saga.data?.stateData?.steps?.length ? <ol className="auction-saga-steps">{saga.data.stateData.steps.map((step, index) => <li key={`${step.name}-${index}`} data-state={step.state.toLowerCase()}><strong>{step.name}</strong><span>{step.state}</span>{step.at && <small>{dateText(step.at)}</small>}</li>)}</ol> : null}
               </div>
 
               {role === "seller" && (

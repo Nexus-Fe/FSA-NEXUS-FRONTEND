@@ -71,6 +71,7 @@
   border-color: #cacacb;
 }
 
+.seller-auction-card-head { justify-content: space-between; margin-bottom: 12px; }
 .seller-auction-result-card .action-row h2 { margin: 0; }
 .seller-auction-tracking summary { cursor: pointer; font-weight: 500; margin: 12px 0; }
 .seller-auction-print-heading { display: none; }
