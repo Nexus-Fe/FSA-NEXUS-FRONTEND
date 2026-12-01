@@ -1,0 +1,2 @@
+/* The page is a grid with a 20px gap, so the title only adds the rest of the shared 24px. */
+:root[data-design="nexus"] .buyer-main .my-reputation-page > .page-heading { margin-bottom: 4px; }

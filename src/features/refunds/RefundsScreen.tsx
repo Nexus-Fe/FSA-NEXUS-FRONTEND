@@ -12,6 +12,7 @@ import { formatMoney } from "@/lib/presentation";
 import { REFUND_STATUS, statusLabel } from "@/lib/status-labels";
 import { REFUND_FILTERS, canDecideRefund, parseRejectReason, type RefundRow } from "./refund-rules";
 import { refundService } from "./refund.service";
+import "./refunds.css";
 
 const DATE = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" });
 const when = (value: string | null) => (value ? DATE.format(new Date(value)) : "—");
@@ -66,7 +67,7 @@ export function RefundsScreen({ role }: { role: Role }) {
   }
 
   const data = refunds.data;
-  return <div className="page-stack">
+  return <div className="page-stack refunds-screen">
     <PageHeading title="Yêu cầu hoàn tiền" description={role === "buyer" ? "Các yêu cầu hoàn tiền của đơn bạn đã mua." : "Duyệt hoặc từ chối yêu cầu hoàn tiền. Duyệt sẽ hoàn tiền vào ví người mua."} />
     <FluidChoiceBar mode="filter" ariaLabel="Lọc theo trạng thái hoàn tiền" options={REFUND_FILTERS.map(([value, label]) => ({ value, label }))} value={status} onChange={(next) => { setStatus(next); setPage(1); }} />
     {notice && <Notice tone="success" role="status">{notice}</Notice>}

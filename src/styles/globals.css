@@ -1695,9 +1695,11 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
 .route-loading,.shell-loading { min-height: 42vh; display: flex; align-items: center; justify-content: center; gap: 9px; color: var(--muted); font-size: 14px; }
 .route-loading-mark { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--primary); border-radius: 50%; animation: nexus-spin .8s linear infinite; }
 .shell-loading { min-height: 100vh; }
-.access-state { min-height: 44vh; display: grid; align-content: center; justify-items: start; gap: 12px; width: min(100% - 32px, 600px); margin: 36px auto; padding: 32px 28px; border-radius: var(--radius-surface); border: 1px solid var(--line); background: var(--surface); box-shadow: none; }
-.access-state h1 { margin: 0; font-size: clamp(24px,3.6vw,32px); }
-.access-state p { color: var(--muted); margin: 0; }
+.access-state { min-height: 44vh; display: grid; align-content: center; justify-items: start; gap: 16px; width: min(100% - 32px, 760px); margin: 36px auto; padding: 32px 28px; }
+.access-state h1 { margin: 0; font-size: clamp(26px,3.6vw,38px); }
+.access-state p { color: var(--muted); margin: 0; font-size: 18px; }
+.access-state .button { min-height: 52px; margin-top: 4px; padding-inline: 30px; font-size: 16px; }
+@media (max-width: 560px) { .access-state p { font-size: 16px; } }
 .form-error,.notice[role="alert"] { color: var(--danger); background: transparent; border: 1px solid transparent; border-radius: var(--radius-surface); padding: 14px 18px; box-shadow: none; }
 .form-success { color: var(--success); background: var(--success-bg); border: 1px solid var(--success-line); border-radius: var(--radius-surface); padding: 14px 18px; }
 .button:disabled { opacity: .64; }

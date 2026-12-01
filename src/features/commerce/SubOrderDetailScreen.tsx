@@ -25,6 +25,7 @@ import { TrackingCodeBar } from "@/features/fulfillment/components/TrackingCodeB
 import { ShipmentTimelineList } from "@/features/fulfillment/components/ShipmentTimelineList";
 import type { TimelineEvent } from "@/features/fulfillment/types";
 import "@/features/fulfillment/components/shipping-tracking.css";
+import "@/features/commerce/commerce.css";
 
 type AppliedVoucherDetail = { code: string; scopeType: string; ownerSellerId?: string | null; discountAmount: number };
 type SubOrderItem = {

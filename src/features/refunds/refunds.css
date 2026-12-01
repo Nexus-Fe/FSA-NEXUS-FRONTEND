@@ -1,0 +1,2 @@
+/* Buyer frame only (seller, staff and admin keep their spacing): the stack gap already separates the heading, so 4px + 20px = 24px. */
+:root[data-design="nexus"] .buyer-main .refunds-screen > .page-heading { margin-bottom: 4px; }
