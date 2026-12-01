@@ -9,7 +9,6 @@
   line-height: 1.25;
 }
 
-
 .admin-suborders-stat-value.is-green {
   color: var(--success);
 }
@@ -219,4 +218,96 @@
     word-break: break-all;
     text-align: left;
   }
+}
+
+.admin-revenue-wallet {
+  display: grid;
+  gap: 20px;
+  padding: clamp(16px, 3vw, 28px);
+}
+
+.admin-revenue-wallet-heading,
+.admin-revenue-wallet-message,
+.admin-revenue-wallet-history {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.admin-revenue-wallet-heading .button,
+.admin-revenue-wallet-history > div:last-child:not(:first-child) {
+  margin-inline-start: auto;
+}
+
+.admin-revenue-wallet-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-control);
+  color: var(--primary);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.admin-revenue-wallet h2,
+.admin-revenue-wallet-history h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.admin-revenue-wallet-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-revenue-wallet-id,
+.admin-revenue-wallet-metrics dt,
+.admin-revenue-wallet-history p,
+.admin-revenue-wallet-history span {
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.admin-revenue-wallet p,
+.admin-revenue-wallet-history p {
+  margin: 0;
+}
+
+.admin-revenue-wallet-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin: 0;
+}
+
+.admin-revenue-wallet-metrics dd {
+  margin: 4px 0 0;
+  font-size: clamp(1.125rem, 2.5vw, 1.5rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.admin-revenue-wallet-metrics > div:first-child dd {
+  color: var(--primary);
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  line-height: 1.15;
+}
+
+.admin-suborders-order-metrics {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+}
+
+.admin-revenue-wallet-history {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-revenue-wallet-history strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
 }

@@ -32,6 +32,7 @@ import { useSession } from "@/components/auth/SessionProvider";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorState } from "@/components/ui/States";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { AdminPagination, Badge, ButtonLink, Card, clickableRowProps, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
@@ -62,6 +63,7 @@ import { InventoryLedgerPanel } from "./components/InventoryLedgerPanel";
 import { describeCategoryError, leafCategoryOptions } from "./services/category-options";
 import { canSellerAccept, describeSellerOrderStatus, isCodPayment, paymentMethodLabel, sellerOrderStatusTone } from "./seller-order-rules";
 import { expandNewSkuSizes } from "@/features/catalog/variant-options";
+import { SellerVariantMatrix, type SellerVariantDraft } from "./components/SellerVariantMatrix";
 
 export { BecomeSellerScreen } from "./BecomeSellerScreen";
 
@@ -80,18 +82,7 @@ type DraftImageItem = {
   isPrimary: boolean;
 };
 
-type DraftVariantItem = {
-  id: string;
-  variantId?: string;
-  skuCode: string;
-  name: string;
-  price: string;
-  weightGrams: string;
-  currency: string;
-  isActive: boolean;
-  hasOrder?: boolean;
-  attributes: Array<{ attrName: string; attrValue: string }>;
-};
+type DraftVariantItem = SellerVariantDraft;
 
 function canEditProductSku(product?: SellerProductDetail): boolean {
   if (!product) return true;
@@ -156,6 +147,10 @@ export function SellerProductsScreen() {
   const [q, setQ] = useState("");
   const [keyword, setKeyword] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+  const { showToast } = useToast();
+  const [confirming, setConfirming] = useState<{ title: string; message: string; label: string; run: () => Promise<void> } | null>(null);
 
   const prevQRef = useRef(q);
   const rowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map());
@@ -164,6 +159,54 @@ export function SellerProductsScreen() {
     `seller-products:${page}:${pageSize}:${keyword}:${statusFilter}`,
     (signal) => sellerCatalogService.list(page, keyword, signal, pageSize, statusFilter || undefined),
   );
+
+  const handleLockProduct = async (product: { productId: string; name: string }) => {
+    setActionBusyId(product.productId);
+    setActionError("");
+    try {
+      await sellerCatalogService.changeStatus(product.productId, "INACTIVE");
+      showToast(`Đã khóa sản phẩm "${product.name}".`, "success");
+      resource.reload();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Không khóa được sản phẩm.";
+      setActionError(message);
+      showToast(message, "error");
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const handleSubmitForApproval = async (product: { productId: string; name: string }) => {
+    setActionBusyId(product.productId);
+    setActionError("");
+    try {
+      await sellerCatalogService.changeStatus(product.productId, "PENDING_APPROVAL");
+      showToast(`Đã gửi duyệt sản phẩm "${product.name}".`, "success");
+      resource.reload();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Không gửi duyệt được sản phẩm.";
+      setActionError(message);
+      showToast(message, "error");
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const handleDeleteProduct = async (product: { productId: string; name: string }) => {
+    setActionBusyId(product.productId);
+    setActionError("");
+    try {
+      await sellerCatalogService.deleteProduct(product.productId);
+      showToast(`Đã xóa sản phẩm "${product.name}".`, "success");
+      resource.reload();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Không xóa được sản phẩm.";
+      setActionError(message);
+      showToast(message, "error");
+    } finally {
+      setActionBusyId(null);
+    }
+  };
 
   // Sync URL when page is restored from sessionStorage and not yet present in URL query
   useEffect(() => {
@@ -359,6 +402,7 @@ export function SellerProductsScreen() {
           <button type="submit" className="button button-secondary">Tìm kiếm</button>
         </form>
         {resource.error && <ErrorState cause={resource.error} />}
+        {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
         {sortedItems.length ? (
           <div className="table-scroll">
             <table className="data-table seller-products-table">
@@ -431,18 +475,65 @@ export function SellerProductsScreen() {
                         })()}
                       </td>
                       <td>
-                        <ButtonLink
-                          href={`${ROUTES.seller.editProduct(p.productId)}?fromPage=${page}`}
-                          variant="secondary"
-                          onClick={() => {
-                            if (typeof window !== "undefined") {
-                              sessionStorage.setItem("seller_products_last_page", String(page));
-                              sessionStorage.setItem("seller_products_highlight_id", p.productId);
-                            }
-                          }}
-                        >
-                          Điều chỉnh
-                        </ButtonLink>
+                        {(() => {
+                          const statusKey = (p.status ?? "").toUpperCase().replace(/[^A-Z]/g, "");
+                          const reasonKey = (p.statusReason ?? "").toUpperCase().replace(/[^A-Z]/g, "");
+                          const isRowBusy = actionBusyId === p.productId;
+                          const canLock = statusKey === "ACTIVE";
+                          const canSubmitApproval =
+                            statusKey === "DRAFT" || (statusKey === "INACTIVE" && reasonKey !== "ADMINLOCKED");
+                          const canDelete = !["BANNED", "INAUCTION", "AUCTIONED"].includes(statusKey);
+
+                          const items = [
+                            {
+                              label: "Xem chi tiết",
+                              href: `${ROUTES.seller.product(p.productId)}?fromPage=${page}`,
+                            },
+                            ...(canLock
+                              ? [
+                                  {
+                                    label: isRowBusy ? "Đang xử lý…" : "Khóa sản phẩm",
+                                    disabled: isRowBusy,
+                                    onClick: () => setConfirming({ title: "Khóa sản phẩm", message: `Khóa (tạm ngừng bán) sản phẩm "${p.name}"? Sản phẩm sẽ bị ẩn khỏi sàn cho đến khi được gửi duyệt mở bán lại.`, label: "Khóa sản phẩm", run: () => handleLockProduct(p) }),
+                                  },
+                                ]
+                              : canSubmitApproval
+                                ? [
+                                    {
+                                      label: isRowBusy
+                                        ? "Đang xử lý…"
+                                        : statusKey === "INACTIVE"
+                                          ? "Gửi duyệt mở bán lại"
+                                          : "Gửi duyệt mở bán",
+                                      disabled: isRowBusy,
+                                      onClick: () => void handleSubmitForApproval(p),
+                                    },
+                                  ]
+                                : []),
+                            ...(canDelete
+                              ? [
+                                  {
+                                    label: isRowBusy ? "Đang xử lý…" : "Xóa sản phẩm",
+                                    danger: true,
+                                    dividerBefore: true,
+                                    disabled: isRowBusy,
+                                    onClick: () => setConfirming({ title: "Xóa sản phẩm", message: `Xóa sản phẩm "${p.name}"? Thao tác sẽ ẩn sản phẩm và các biến thể khỏi sàn.`, label: "Xóa sản phẩm", run: () => handleDeleteProduct(p) }),
+                                  },
+                                ]
+                              : []),
+                          ];
+
+                          return (
+                            <RowActionsMenu
+                              ariaLabel={`Thao tác sản phẩm ${p.name}`}
+                              primary={{
+                                label: "Điều chỉnh",
+                                href: `${ROUTES.seller.editProduct(p.productId)}?fromPage=${page}`,
+                              }}
+                              items={items}
+                            />
+                          );
+                        })()}
                       </td>
                     </tr>
                   );
@@ -468,6 +559,17 @@ export function SellerProductsScreen() {
           router.push(`${ROUTES.seller.products}?${params.toString()}`);
         }} loading={resource.loading} itemLabel="sản phẩm" />}
       </Card>
+      <ConfirmDialog
+        open={confirming !== null}
+        title={confirming?.title ?? ""}
+        confirmLabel={confirming?.label ?? "Xác nhận"}
+        tone="danger"
+        busy={actionBusyId !== null}
+        onClose={() => setConfirming(null)}
+        onConfirm={() => void confirming?.run().finally(() => setConfirming(null))}
+      >
+        <p>{confirming?.message}</p>
+      </ConfirmDialog>
     </>
   );
 }
@@ -527,7 +629,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
   // Dynamic specifications (JSON object per R105_POST_PRODUCTS.md)
   const [specs, setSpecs] = useState<Array<{ key: string; value: string }>>(() => initialProduct
     ? (Array.isArray(initialProduct.specifications) ? initialProduct.specifications : []).map((spec) => ({ key: spec.name, value: spec.value }))
-    : [{ key: "Bảo hành", value: "12 tháng chính hãng" }, { key: "Xuất xứ", value: "Việt Nam" }]);
+    : []);
 
   // Product images (1-5 images uploaded during creation)
   const [images, setImages] = useState<DraftImageItem[]>(() => initialProduct?.images
@@ -560,6 +662,9 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
   const [progressNote, setProgressNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [generatingSkuIdx, setGeneratingSkuIdx] = useState<number | null>(null);
+  const [variantMatrixDirty, setVariantMatrixDirty] = useState(false);
+  const [confirming, setConfirming] = useState<{ title: string; message: string; label: string; run: () => Promise<void> } | null>(null);
+  const [createStep, setCreateStep] = useState(0);
 
   async function handleGenerateSku(vIdx: number) {
     if (generatingSkuIdx !== null) return;
@@ -835,7 +940,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
         brand: brand.trim() || undefined,
         weightGrams: shippingWeight,
         specifications,
-        variants: preparedVariants,
+        variants: [...preparedVariants].sort((a, b) => Number(b.isActive) - Number(a.isActive)),
       });
 
       const productId = created.id || created.productId;
@@ -880,7 +985,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
   const maxPreviewPrice = validPrices.length ? Math.max(...validPrices) : null;
   const isBasicReady = Boolean(name.trim() && categoryId && Number.isSafeInteger(Number(weightGrams)) && Number(weightGrams) > 0);
   const isVariantsReady =
-    variants.length > 0 &&
+    !variantMatrixDirty && variants.length > 0 &&
     variants.every(
       (v) =>
         Number.isFinite(Number(v.price)) &&
@@ -889,12 +994,24 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
     );
   const isImageReady = images.length > 0 || Boolean(initialProduct?.images.some((image) => image.variantId && !deletedImageIds.includes(image.id)));
 
+  const createSteps = ["Thông tin sản phẩm", "Ảnh sản phẩm", "Giá và biến thể"];
+  const missingBasics = [
+    !name.trim() ? "tên sản phẩm" : "",
+    !categoryId ? "danh mục" : "",
+    !Number.isSafeInteger(Number(weightGrams)) || Number(weightGrams) <= 0 ? "khối lượng vận chuyển" : "",
+  ].filter(Boolean);
+
+  function goToCreateStep(step: number) {
+    setCreateStep(step);
+    window.requestAnimationFrame(() => document.getElementById(`seller-product-step-${step}`)?.focus());
+  }
+
   return (
     <>
       <PageHeading
         overline="Kênh người bán"
         title={initialProduct ? "Chỉnh sửa sản phẩm" : "Tạo sản phẩm"}
-        description={initialProduct ? "Chỉnh sửa thông tin, ảnh và biến thể sản phẩm." : "Tạo sản phẩm và SKU trước, sau đó nhập hàng tại Quản lý kho."}
+        description={initialProduct ? "Chỉnh sửa thông tin, ảnh và biến thể sản phẩm." : undefined}
       />
 
       {error && (
@@ -908,15 +1025,28 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
         </Notice>
       )}
 
+      {!initialProduct && (
+        <nav className="seller-create-steps" aria-label="Các bước tạo sản phẩm">
+          {createSteps.map((label, index) => (
+            <button type="button" key={label} className={`button ${index === createStep ? "button-primary" : "button-secondary"}`}
+              aria-current={index === createStep ? "step" : undefined}
+              disabled={busy || (index > 0 && !isBasicReady)}
+              onClick={() => goToCreateStep(index)}>
+              <span>{index + 1}.</span> {label}
+            </button>
+          ))}
+        </nav>
+      )}
+
       <div className="seller-studio-layout">
         <div className="seller-studio-main">
-          {/* SECTION 1: BASIC INFO */}
+          <section className="seller-create-section" id="seller-product-step-0" tabIndex={-1}
+            aria-label={createSteps[0]} hidden={!initialProduct && createStep !== 0}>
           <Card className="card-pad">
             <div className="seller-section-head">
               <div className="seller-section-title-group">
-                <span className="seller-section-step">1</span>
                 <div>
-                  <h2>Thông tin cơ bản & Ngành hàng</h2>
+                  <h2>Thông tin cơ bản</h2>
                   <p>Tên sản phẩm rõ ràng, đúng danh mục giúp người mua dễ tìm kiếm và lọc trên sàn.</p>
                 </div>
               </div>
@@ -964,7 +1094,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                 </label>
 
                 <label className="field-wrap">
-                  <span>Thương hiệu (Brand)</span>
+                  <span>Thương hiệu (tùy chọn)</span>
                   <input
                     className="field"
                     maxLength={150}
@@ -976,7 +1106,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
               </div>
 
               <label className="field-wrap">
-                <span>Mô tả chi tiết sản phẩm</span>
+                <span>Mô tả sản phẩm (tùy chọn)</span>
                 <textarea
                   className="textarea-field"
                   maxLength={4000}
@@ -988,16 +1118,16 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
             </div>
           </Card>
 
-          {/* SECTION 2: IMAGES */}
+          </section>
+          <section className="seller-create-section" id="seller-product-step-1" tabIndex={-1}
+            aria-label={createSteps[1]} hidden={!initialProduct && createStep !== 1}>
           <Card className="card-pad">
             <div className="seller-section-head">
               <div className="seller-section-title-group">
-                <span className="seller-section-step">2</span>
                 <div>
                   <h2>Hình ảnh sản phẩm ({images.length}/5 ảnh)</h2>
                   <p>
-                    Tải lên từ 1–5 ảnh (.jpg, .png, .webp, tối đa 5 MB/ảnh). Cần ít nhất 1 ảnh bìa để kích hoạt mở bán
-                    ngay.
+                    Chọn tối đa 5 ảnh. Ảnh bìa là ảnh đầu tiên người mua nhìn thấy.
                   </p>
                 </div>
               </div>
@@ -1010,14 +1140,14 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   multiple
-                  style={{ display: "none" }}
+                  className="seller-image-input"
                   onChange={(e) => {
                     handleSelectImages(e.target.files);
                     e.currentTarget.value = "";
                   }}
                 />
                 <Icon name="plus" size={24} />
-                <strong>Bấm để chọn ảnh sản phẩm (có thể chọn nhiều ảnh cùng lúc)</strong>
+                <strong>Chọn ảnh sản phẩm</strong>
                 <small>Hỗ trợ định dạng JPG, PNG, WEBP · Dung lượng tối đa 5 MB / ảnh</small>
               </label>
             )}
@@ -1082,14 +1212,15 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
             )}
           </Card>
 
-          {/* SECTION 3: SPECIFICATIONS JSON */}
+          </section>
+          <div hidden={!initialProduct && createStep !== 0}>
           <Card className="card-pad">
+            <details open={initialProduct ? true : undefined}>
+              <summary>Thông số kỹ thuật (tùy chọn)</summary>
             <div className="seller-section-head">
               <div className="seller-section-title-group">
-                <span className="seller-section-step">3</span>
                 <div>
-                  <h2>Thông số kỹ thuật (Specifications)</h2>
-                  <p>Hiển thị tại bảng thông số chi tiết sản phẩm, tự động đóng gói chuẩn JSON Object.</p>
+                  <p>Thêm chất liệu, xuất xứ hoặc bảo hành nếu cần.</p>
                 </div>
               </div>
               <button
@@ -1140,18 +1271,33 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                 </div>
               ))}
             </div>
+          </details>
           </Card>
+          </div>
 
-          {/* SECTION 4: WAREHOUSE & SKU VARIANTS */}
+          <section className="seller-create-section" id="seller-product-step-2" tabIndex={-1}
+            aria-label={createSteps[2]} hidden={!initialProduct && createStep !== 2}>
           <Card className="card-pad">
             <div className="seller-section-head">
               <div className="seller-section-title-group">
-                <span className="seller-section-step">4</span>
                 <div>
                   <h2>Biến thể SKU ({variants.length}/10)</h2>
-                  <p>Ở biến thể mới, nhập các kích cỡ cách nhau bằng dấu phẩy để tạo từng SKU. Nhập số lượng cho mỗi SKU tại Quản lý kho.</p>
+                  <p>Tạo tổ hợp theo thuộc tính. Nhập tồn kho cho mỗi SKU tại Quản lý kho.</p>
                 </div>
               </div>
+            </div>
+            {!variantMatrixDirty && variants.length === 1 && !variants[0].attributes.some(({ attrValue }) => attrValue.trim()) && (
+              <label className="field-wrap">Giá bán (₫)
+                <input type="number" min="1" className="field" value={variants[0].price}
+                  onChange={(event) => updateVariantField(0, "price", event.target.value)} />
+              </label>
+            )}
+            <details className="seller-create-variant-options" open={initialProduct ? true : undefined}>
+              <summary>Tạo biến thể theo màu, size hoặc chất liệu</summary>
+              <SellerVariantMatrix variants={variants} onApply={setVariants} onDirtyChange={setVariantMatrixDirty} />
+            </details>
+            <details className="seller-variant-stack">
+              <summary>Chi tiết từng SKU ({variants.length})</summary>
               {variants.length < 10 && (
                 <button
                   type="button"
@@ -1161,7 +1307,6 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                   <Icon name="plus" size={14} /> Thêm biến thể SKU
                 </button>
               )}
-            </div>
 
             {/* Variants List */}
             <div className="seller-variant-stack">
@@ -1331,7 +1476,36 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                 </div>
               ))}
             </div>
+            </details>
           </Card>
+          </section>
+          {!initialProduct && (
+            <div className="seller-create-actions">
+              {createStep === 0 && missingBasics.length > 0 && <p className="status-note">Cần điền {missingBasics.join(", ")}.</p>}
+              {createStep === 1 && !isImageReady && <p className="status-note">Có thể thêm ảnh sau khi lưu nháp. Cần ít nhất một ảnh để gửi duyệt.</p>}
+              {createStep === 2 && !isVariantsReady && <p className="status-note">{variantMatrixDirty
+                ? "Bấm Dùng các tổ hợp này trong phần biến thể trước khi lưu."
+                : "Nhập giá bán lớn hơn 0 cho từng SKU. Khối lượng riêng, nếu có, phải là số nguyên dương."}</p>}
+              {createStep === 2 && !isImageReady && <p className="status-note">Thêm ít nhất một ảnh ở bước 2 nếu muốn gửi duyệt.</p>}
+              <div className="action-row">
+                <button type="button" className="button button-secondary" disabled={busy}
+                  onClick={() => createStep > 0 ? goToCreateStep(createStep - 1) : handleBackToList()}>
+                  {createStep > 0 ? "Quay lại" : "Về danh sách"}
+                </button>
+                {createStep < 2 ? (
+                  <button type="button" className="button button-primary" disabled={busy || !isBasicReady}
+                    onClick={() => goToCreateStep(createStep + 1)}>Tiếp tục</button>
+                ) : (
+                  <>
+                    <button type="button" className="button button-secondary" disabled={busy || !isBasicReady || !isVariantsReady}
+                      onClick={() => void submitProduct(false)}>{busy ? "Đang lưu…" : "Lưu bản nháp"}</button>
+                    <button type="button" className="button button-primary" disabled={busy || !isBasicReady || !isVariantsReady || !isImageReady}
+                      onClick={() => void submitProduct(true)}>{busy ? "Đang lưu…" : "Gửi duyệt"}</button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* STICKY RIGHT RAIL: LIVE PREVIEW & READINESS CHECKLIST */}
@@ -1393,7 +1567,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                 </span>
                 <span>
                   <strong>Biến thể & Giá bán:</strong>{" "}
-                  {isVariantsReady
+                  {variantMatrixDirty ? "Bấm Dùng các tổ hợp này để cập nhật SKU." : isVariantsReady
                     ? `${variants.length} SKU hợp lệ`
                     : "Nhập giá bán lớn hơn 0"}
                 </span>
@@ -1411,7 +1585,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
               </li>
             </ul>
 
-            <div className="seller-studio-actions">
+            {initialProduct && <div className="seller-studio-actions">
               <button
                 type="button"
                 className="button button-primary"
@@ -1427,7 +1601,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                 disabled={busy || !isBasicReady || !isVariantsReady}
                 onClick={() => void submitProduct(false)}
               >
-                {busy ? "Đang lưu…" : initialProduct ? "Lưu thay đổi" : "Lưu bản nháp"}
+                {busy ? "Đang lưu…" : "Lưu thay đổi"}
               </button>
 
               <button
@@ -1437,10 +1611,71 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
               >
                 Quay lại danh sách
               </button>
-            </div>
+
+              {initialProduct && (() => {
+                const statusKey = initialProduct.status.toUpperCase().replace(/[^A-Z]/g, "");
+                const canLock = statusKey === "ACTIVE";
+                const canDelete = !["BANNED", "INAUCTION", "AUCTIONED"].includes(statusKey);
+                return (
+                  <>
+                    {canLock && (
+                      <button
+                        type="button"
+                        className="button button-secondary"
+                        disabled={busy}
+                        onClick={() => setConfirming({ title: "Khóa sản phẩm", message: `Khóa (tạm ngừng bán) sản phẩm "${initialProduct.name}"?`, label: "Khóa sản phẩm", run: async () => {
+                          setBusy(true);
+                          setError("");
+                          try {
+                            await sellerCatalogService.changeStatus(initialProduct.productId, "INACTIVE");
+                            router.push(ROUTES.seller.product(initialProduct.productId));
+                          } catch (ex) {
+                            setError(describeCategoryError(msg(ex as Error)));
+                            setBusy(false);
+                          }
+                        } })}
+                      >
+                        Khóa sản phẩm
+                      </button>
+                    )}
+                    {canDelete && (
+                      <button
+                        type="button"
+                        className="button button-danger"
+                        disabled={busy}
+                        onClick={() => setConfirming({ title: "Xóa sản phẩm", message: `Xóa sản phẩm "${initialProduct.name}"? Thao tác sẽ ẩn sản phẩm và các biến thể khỏi sàn.`, label: "Xóa sản phẩm", run: async () => {
+                          setBusy(true);
+                          setError("");
+                          try {
+                            await sellerCatalogService.deleteProduct(initialProduct.productId);
+                            router.replace(ROUTES.seller.products);
+                          } catch (ex) {
+                            setError(describeCategoryError(msg(ex as Error)));
+                            setBusy(false);
+                          }
+                        } })}
+                      >
+                        Xóa sản phẩm
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
+            </div>}
           </Card>
         </aside>
       </div>
+      <ConfirmDialog
+        open={confirming !== null}
+        title={confirming?.title ?? ""}
+        confirmLabel={confirming?.label ?? "Xác nhận"}
+        tone="danger"
+        busy={busy}
+        onClose={() => setConfirming(null)}
+        onConfirm={() => void confirming?.run().finally(() => setConfirming(null))}
+      >
+        <p>{confirming?.message}</p>
+      </ConfirmDialog>
     </>
   );
 }
@@ -2442,7 +2677,7 @@ export function SellerOrdersScreen() {
       showToast(okMsg, "success");
       resource.reload();
     } catch (reason) {
-      setActionError(msg(reason as Error));
+      setActionError(describeShipmentRetryFailure(reason).message);
       resource.reload();
     } finally {
       setBusyId(null);
@@ -2679,7 +2914,7 @@ export function SellerOrderDetailScreen() {
       resource.reload();
       shipmentInfo.reload();
     } catch (reason) {
-      setActionError(msg(reason as Error));
+      setActionError(describeShipmentRetryFailure(reason).message);
       resource.reload();
       shipmentInfo.reload();
     } finally {
@@ -3297,6 +3532,37 @@ export function SellerShopScreen() {
   }
 
   const formResetKey = `${state.formKey}:${state.resetVersion}`;
+  const [identityBusy, setIdentityBusy] = useState(false);
+  const [identityError, setIdentityError] = useState("");
+  const [identitySaved, setIdentitySaved] = useState(false);
+
+  async function saveIdentity(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (identityBusy) return;
+    const form = event.currentTarget;
+    const identityCardNumber = String(new FormData(form).get("identityCardNumber") ?? "").trim();
+    setIdentitySaved(false);
+    if (!/^(?:[0-9]{9}|[0-9]{12})$/.test(identityCardNumber)) {
+      setIdentityError("Số CCCD/CMND cần có 9 hoặc 12 chữ số.");
+      return;
+    }
+    setIdentityBusy(true);
+    setIdentityError("");
+    try {
+      await sellerService.updateProfile({ identityCardNumber });
+      form.reset();
+      setIdentitySaved(true);
+    } catch (reason) {
+      const code = reason instanceof ApiError ? reason.errorCode : undefined;
+      setIdentityError(code === "IDENTITY_CARD_ALREADY_USED"
+        ? "Số CCCD/CMND này đã được dùng cho gian hàng khác."
+        : code === "VAL_INVALID_IDENTITY_CARD"
+          ? "Số CCCD/CMND cần có 9 hoặc 12 chữ số."
+          : "Chưa thể cập nhật số CCCD/CMND. Vui lòng thử lại.");
+    } finally {
+      setIdentityBusy(false);
+    }
+  }
 
   return (
     <SellerShopDispatchContext.Provider value={dispatch}>
@@ -3387,6 +3653,23 @@ export function SellerShopScreen() {
             </form>
           </Card>
         </div>
+        {shop.data && <Card className="card-pad seller-shop-editor">
+          <h2>Thông tin định danh</h2>
+          <form className="auth-fields" onSubmit={(event) => void saveIdentity(event)}>
+            <label className="field-wrap">Số CCCD/CMND mới
+              <input className="field" name="identityCardNumber" type="password" inputMode="numeric"
+                autoComplete="off" maxLength={12} required disabled={identityBusy}
+                onChange={() => { setIdentityError(""); setIdentitySaved(false); }} />
+            </label>
+            {identityError && <p className="form-error" role="alert">{identityError}</p>}
+            {identitySaved && <p className="form-success" role="status">Đã cập nhật số CCCD/CMND.</p>}
+            <div className="action-row">
+              <button type="submit" className="button button-primary" disabled={identityBusy}>
+                {identityBusy ? "Đang lưu…" : "Lưu số định danh"}
+              </button>
+            </div>
+          </form>
+        </Card>}
         {state.saved && (
           <div className="app-notification" role="status" aria-live="polite" aria-atomic="true">
             <span className="app-notification-mark" aria-hidden="true">✓</span>

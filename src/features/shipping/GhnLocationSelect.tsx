@@ -168,7 +168,7 @@ export function GhnLocationSelect({
           {errors.ward && <small className="checkout-field-error" role="alert">{errors.ward}</small>}
         </label>
         <Notice role="status">
-          Danh sách địa chỉ GHN đang tạm gián đoạn — bạn đang nhập địa chỉ thủ công cho đơn <strong>Vận chuyển Mô phỏng (Simulator)</strong>.{" "}
+          Danh sách địa chỉ đang tạm gián đoạn. Bạn có thể nhập địa chỉ thủ công để tiếp tục.{" "}
           <button type="button" className="button button-secondary button-small" onClick={retry}>Tải lại danh sách GHN</button>
         </Notice>
       </>

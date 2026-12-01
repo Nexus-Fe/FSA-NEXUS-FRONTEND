@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CopyableId } from "@/components/ui/CopyableId";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
+import { Icon } from "@/components/ui/Icon";
 import { AdminPagination, Card, NoData } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
@@ -67,25 +68,45 @@ function OrderChildren({ orderId }: { orderId: string }) {
   </details>;
 }
 
-const series = [
-  { key: "buyerReceipts", label: "Tổng thu", color: "var(--success)" },
-  { key: "totalExpense", label: "Tổng chi", color: "var(--warning)" },
-  { key: "netPlatformRevenue", label: "Thực nhận của sàn", color: "var(--info)" },
+const actualSeries = [
+  { key: "netPlatformRevenue", label: "Lãi sàn sau trợ giá", color: "var(--success)" },
+  { key: "platformFees", label: "Chiết khấu đã ghi có", color: "var(--ink)" },
+  { key: "sellerCredits", label: "Seller đã nhận", color: "var(--info)" },
+  { key: "simulatedShipping", label: "Phí phải trả GHN", color: "var(--warning)" },
+  { key: "voucherFunding", label: "Sàn đã trợ giá", color: "var(--primary)" },
 ] as const;
+const movementSeries = [
+  { key: "buyerReceipts", label: "Buyer đã thanh toán", color: "var(--success)" },
+  { key: "buyerRefunds", label: "Đã hoàn buyer", color: "var(--primary)" },
+  { key: "sellerCredits", label: "Chuyển vào ví seller", color: "var(--info)" },
+  { key: "platformFees", label: "Chuyển vào ví sàn", color: "var(--ink)" },
+  { key: "simulatedShipping", label: "Phân bổ cho GHN", color: "var(--warning)" },
+] as const;
+const compactAmount = new Intl.NumberFormat("vi-VN", { notation: "compact", maximumFractionDigits: 1 });
 
-function CashFlowChart({ points, bucket }: {
+function CashFlowChart({ points, bucket, title, series }: {
+  title: string;
+  series: typeof actualSeries | typeof movementSeries;
   points: { period: string; amounts: CashFlowAmounts }[];
   bucket: CashFlowFilter["bucket"];
 }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const [highlight, setHighlight] = useState<string | null>(null);
   const active = points.find((point) => point.period === selected) ?? points.at(-1);
-  if (!active) return <NoData title="Chưa có kỳ báo cáo" />;
-  const values = points.flatMap((point) => series.map(({ key }) => point.amounts[key]));
-  const max = Math.max(1, ...values);
-  const min = Math.min(0, ...values);
-  const x = (i: number) => points.length === 1 ? 360 : 20 + i * 680 / (points.length - 1);
-  const y = (value: number) => 190 - (value - min) * 170 / (max - min);
-  const activeX = x(points.indexOf(active));
+  if (!active) return <Card className="card-pad"><NoData title="Chưa có kỳ báo cáo" /></Card>;
+  let max = 0;
+  let min = 0;
+  for (const { amounts } of points) {
+    for (const { key } of series) {
+      max = Math.max(max, amounts[key]);
+      min = Math.min(min, amounts[key]);
+    }
+  }
+  const span = max - min || 1;
+  const x = (i: number) => points.length === 1 ? 330 : 72 + i * 516 / (points.length - 1);
+  const y = (value: number) => 160 - (value - min) * 148 / span;
+  const activeIndex = points.indexOf(active);
+  const activeX = x(activeIndex);
   function label(date: string) {
     const [year, month, day] = date.split("-");
     if (bucket === "year") return year;
@@ -94,15 +115,32 @@ function CashFlowChart({ points, bucket }: {
   }
 
   return <Card className="card-pad cash-flow-chart">
-    <h2>Thu và chi theo thời điểm phát sinh</h2>
-    <svg viewBox="0 0 720 210" role="img" aria-label="Biểu đồ đường tổng thu, tổng chi và thực nhận của sàn">
-      <line x1="20" x2="700" y1={y(0)} y2={y(0)} stroke="currentColor" opacity=".22" />
-      <line x1={activeX} x2={activeX} y1="15" y2="195" stroke="currentColor" opacity=".22" strokeDasharray="4 4" />
-      {series.map(({ key, color }) => <g key={key}>
-        <polyline fill="none" stroke={color} strokeWidth="3" strokeLinejoin="round"
-          points={points.map((point, i) => `${x(i)},${y(point.amounts[key])}`).join(" ")} />
-        <circle cx={activeX} cy={y(active.amounts[key])} r="5" fill={color} />
-      </g>)}
+    <header className="cash-flow-chart-heading">
+      <h2>{title}</h2>
+    </header>
+    <svg viewBox="0 0 600 172" role="img" aria-label={title}>
+      {[0, 1, 2, 3, 4].map((step) => {
+        const row = 12 + step * 37;
+        return <g key={step}>
+          <line className="cash-flow-chart-grid" x1="72" x2="588" y1={row} y2={row} />
+          {(max !== min || step === 4) && <text className="cash-flow-chart-text" x="64" y={row}
+            textAnchor="end" dominantBaseline="middle">{compactAmount.format(max - step * (max - min) / 4)}</text>}
+        </g>;
+      })}
+      {min < 0 && max > 0 && <line className="cash-flow-chart-zero" x1="72" x2="588" y1={y(0)} y2={y(0)} />}
+      <line className="cash-flow-chart-guide" x1={activeX} x2={activeX} y1="12" y2="160" />
+      {series.map(({ key, color }) => {
+        const path = points.map((point, i) => {
+          const end = y(point.amounts[key]);
+          if (i === 0) return `M ${x(i)} ${end}`;
+          const mid = (x(i - 1) + x(i)) / 2;
+          return `C ${mid} ${y(points[i - 1].amounts[key])} ${mid} ${end} ${x(i)} ${end}`;
+        }).join(" ");
+        return <g key={key} opacity={highlight && highlight !== key ? 0.12 : 1}>
+          <path d={path} className="cash-flow-chart-line" stroke={color} />
+          <circle className="cash-flow-chart-marker" cx={activeX} cy={y(active.amounts[key])} r="4" fill={color} />
+        </g>;
+      })}
     </svg>
     {points.length > 1 && <div className="cash-flow-chart-range">
       <span>{label(points[0].period)}</span><span>{label(points[points.length - 1].period)}</span>
@@ -110,8 +148,9 @@ function CashFlowChart({ points, bucket }: {
     <label>Kỳ đang xem <select className="select-field" value={active.period} onChange={(e) => setSelected(e.target.value)}>
       {points.map(({ period }) => <option key={period} value={period}>{label(period)}</option>)}
     </select></label>
-    <dl className="journal-metrics">{series.map(({ key, label, color }) => <div key={key}>
-      <dt><span className="cash-flow-dot" style={{ backgroundColor: color }} />{label}</dt>
+    <dl className="cash-flow-chart-values">{series.map(({ key, label, color }) => <div key={key}>
+      <dt><button type="button" aria-pressed={highlight === key} onClick={() => setHighlight(highlight === key ? null : key)}
+        style={{ color, fontWeight: highlight === key ? 750 : 500 }}><span className="cash-flow-dot" style={{ backgroundColor: color }} />{label}</button></dt>
       <dd>{formatMoney(active.amounts[key])}</dd>
     </div>)}</dl>
   </Card>;
@@ -135,26 +174,52 @@ export function OrderCashFlowPanel() {
     amounts: {
       ...point.amounts,
       totalExpense: point.amounts.totalExpense + (extraPoints.get(point.period)?.amount ?? 0),
-      netPlatformRevenue: point.amounts.netPlatformRevenue - (extraPoints.get(point.period)?.codAmount ?? 0),
+      simulatedShipping: point.amounts.simulatedShipping + (extraPoints.get(point.period)?.amount ?? 0),
     },
   }));
   const metrics = [
     ["Tổng thu từ buyer", totals?.buyerReceipts, "Tiền thanh toán và thu thêm cho đơn qua Wallet hoặc Stripe."],
-    ["Tổng chi cho đơn", totals && otherShipping != null ? totals.totalExpense + otherShipping : null, "Tiền vào ví seller, hoàn buyer và chi GHN giả lập. Trợ giá đã nằm trong tiền seller."],
-    ["Thực nhận của sàn", totals && shipping.data ? totals.netPlatformRevenue - shipping.data.codTotal : null,
-      "Phí đã ghi có trừ trợ giá và chi GHN giả lập cho COD."],
-    ["Ví doanh thu hiện tại", wallet.data?.platformWalletBalance,
-      wallet.data && wallet.data.platformWalletBalance == null ? "Chưa có ví doanh thu sàn." : "Số dư hiện tại của ví nhận phí sàn."],
-    ["Ví giữ hộ hiện tại", wallet.data?.orderEscrowBalance, "Số dư giữ cho đơn hàng, gồm tiền hàng và ship chưa phân bổ."],
-    ["Dự kiến trả seller", shipping.data?.heldForSellers, "Phần seller của đơn đã thanh toán, đang chờ quyết toán."],
-    ["Đã chi GHN giả lập", totals && otherShipping != null ? totals.simulatedShipping + otherShipping : null, "Tính theo phí ship của các đơn con đã quyết toán."],
+    ["Tổng hoàn và phân bổ", totals && otherShipping != null ? totals.totalExpense + otherShipping : null, "Tiền vào ví seller, hoàn buyer và phí dành cho GHN. Trợ giá đã nằm trong tiền seller."],
+    ["Thực nhận của sàn", totals?.netPlatformRevenue,
+      "Chiết khấu thực ghi vào ví sàn, trừ voucher sàn đã tài trợ."],
+    ["Seller đã nhận", totals?.sellerCredits, "Tiền quyết toán và trợ giá đã vào ví seller trong kỳ."],
+    ["Phí phải trả GHN", totals && otherShipping != null ? totals.simulatedShipping + otherShipping : null, "Tính theo phí ship của các đơn con đã quyết toán."],
     ["Phí sàn đã ghi có", totals?.platformFees, "Tổng giao dịch ghi có thành công."],
     ["Voucher sàn · toàn thời gian", vouchers.data?.platformVoucherDiscountAmount,
       vouchers.data?.platformVoucherBuyerCount != null && vouchers.data?.platformVoucherUseCount != null
         ? `${vouchers.data.platformVoucherBuyerCount} người dùng · ${vouchers.data.platformVoucherUseCount} lượt dùng` : "Tiền giảm đã dùng."],
   ] as const;
 
+  const heldMetrics = [
+    ["Phí ship buyer đã trả, đang giữ", shipping.data?.heldShipping, "Phí giao hàng của đơn trả trước đang chờ quyết toán."],
+    ["Chiết khấu chờ ghi có", shipping.data?.heldPlatformFees, "Phần của sàn khi các đơn đang giữ được quyết toán."],
+    ["Voucher chờ quyết toán", shipping.data?.heldVoucherFunding, "Phần sàn tài trợ cho các đơn đang giữ."],
+    ["Dự kiến trả seller", shipping.data?.heldForSellers, "Phần seller của đơn đã thanh toán, đang chờ quyết toán."],
+  ] as const;
+
+  const wallets = [
+    { title: "Ví doanh thu sàn", balance: wallet.data?.platformWalletBalance,
+      hint: "Số dư nhận phí sàn đã ghi có.", missing: "Ví doanh thu chưa được khởi tạo." },
+    { title: "Ví giữ hộ đơn hàng", balance: wallet.data?.orderEscrowBalance,
+      hint: "Tiền buyer đã trả đang chờ phân bổ.", missing: "Chưa có dữ liệu giữ hộ." },
+  ];
+
   return <div className="page-stack">
+    <section className="journal-wallets" aria-label="Số dư ví hiện tại">
+      {wallets.map(({ title, balance, hint, missing }, index) => <Card key={title}
+        className={index === 0 ? "journal-wallet is-revenue" : "journal-wallet"}>
+        <div className="journal-wallet-heading">
+          <span className="journal-wallet-icon"><Icon name="wallet" size={22} /></span>
+          <h2>{title}</h2>
+        </div>
+        {balance != null ? <>
+          <p className="journal-wallet-balance">{formatMoney(balance)}</p>
+          <p className="journal-wallet-caption">{hint}</p>
+        </> : <p className="journal-wallet-caption" role="status">
+          {wallet.loading ? "Đang tải số dư…" : wallet.error ? "Không tải được số dư." : missing}
+        </p>}
+      </Card>)}
+    </section>
     <Card className="card-pad">
       <form className="ops-filters cash-flow-filters" onSubmit={(event) => {
         event.preventDefault();
@@ -178,20 +243,25 @@ export function OrderCashFlowPanel() {
         <button type="button" className="button button-secondary" onClick={() => { wallet.reload(); shipping.reload(); vouchers.reload(); }}>Làm mới</button>
       </form>
       {rangeError && <p role="alert">{rangeError}</p>}
-      <p>Số dư ví và phần dự kiến trả seller tính tại thời điểm hiện tại. Các khoản thu, chi tính theo kỳ đã chọn.</p>
+      <p>Bộ lọc áp dụng cho giao dịch và biểu đồ. Số dư ví và tiền chờ phân bổ được hiển thị tại thời điểm hiện tại.</p>
     </Card>
     <div className="journal-nav"><FluidChoiceBar options={tabs} value={tab} onChange={setTab} ariaLabel="Sổ dòng tiền" compact /></div>
     {wallet.error && <ErrorState cause={wallet.error} operation="read" onRetry={wallet.reload} />}
     {shipping.error && <ErrorState cause={shipping.error} operation="read" onRetry={shipping.reload} />}
-    {tab === "overview" && <section role="tabpanel" aria-label="Tổng quan" className="journal-overview">
-      {metrics.map(([label, amount, hint]) => <Card key={label} className="journal-kpi">
-        <div><h2>{label}</h2><p className="journal-kpi-amount">{amount == null ? "—" : formatMoney(amount)}</p>
-          <p className="journal-kpi-hint">{hint}</p></div>
-      </Card>)}
-    </section>}
-    {tab === "chart" && <section role="tabpanel" aria-label="Biểu đồ">
-      {points && shipping.data ? <CashFlowChart points={points} bucket={filter.bucket} />
-        : !wallet.error && !shipping.error && <p role="status">Đang tải biểu đồ…</p>}
+    {tab === "overview" && <div role="tabpanel" aria-label="Tổng quan" className="page-stack">
+      {([{ title: "Thu và phân bổ", items: metrics }, { title: "Tiền giữ hộ chờ phân bổ", items: heldMetrics }]).map(({ title, items }) =>
+        <section key={title}><h2>{title}</h2><div className="journal-overview">
+          {items.map(([label, amount, hint]) => <Card key={label} className="journal-kpi">
+            <div><h3>{label}</h3><p className="journal-kpi-amount">{amount == null ? "—" : formatMoney(amount)}</p>
+              <p className="journal-kpi-hint">{hint}</p></div>
+          </Card>)}
+        </div></section>)}
+    </div>}
+    {tab === "chart" && <section role="tabpanel" aria-label="Biểu đồ" className="cash-flow-chart-panel">
+      {points && totals && otherShipping != null ? <div className="cash-flow-charts">
+        <CashFlowChart title="Tiền thực tế theo kỳ" series={actualSeries} points={points} bucket={filter.bucket} />
+        <CashFlowChart title="Tiền lưu chuyển theo kỳ" series={movementSeries} points={points} bucket={filter.bucket} />
+      </div> : !wallet.error && !shipping.error && <p role="status">Đang tải biểu đồ…</p>}
     </section>}
     {tab === "history" && <section role="tabpanel" aria-label="Lịch sử" className="page-stack">
       <Card className="card-pad">
@@ -209,7 +279,7 @@ export function OrderCashFlowPanel() {
                   {row.kind === "OrderAllocation" && <dl className="cash-flow-breakdown">
                     <div><dt>Seller</dt><dd>{formatMoney(row.sellerAmount)}</dd></div>
                     <div><dt>Phí sàn phân bổ</dt><dd>{formatMoney(row.platformFee)}</dd></div>
-                    <div><dt>Chi GHN giả lập</dt><dd>{formatMoney(row.shipping)}</dd></div>
+                    <div><dt>Phí phải trả GHN</dt><dd>{formatMoney(row.shipping)}</dd></div>
                     <div><dt>Voucher</dt><dd>{formatMoney(row.voucher)}</dd></div>
                   </dl>}
                   {row.escrowBefore != null && row.escrowAfter != null &&
@@ -229,7 +299,7 @@ export function OrderCashFlowPanel() {
           totalPages={wallet.data.entries.pagination.totalPages} onPageChange={setWalletPage} itemLabel="dòng" />}
       </Card>
       <Card className="card-pad">
-        <h2>Chi GHN giả lập · COD và đơn quyết toán cũ</h2>
+        <h2>Phí phải trả GHN · COD và đơn quyết toán cũ</h2>
         {shipping.loading ? <p role="status">Đang tải…</p> : shipping.data && (
           shipping.data.entries.items.length ? <div className="table-scroll"><table className="data-table">
             <thead><tr><th>Thời điểm</th><th>Nguồn → Đích</th><th>Phí ship</th><th>Đơn con</th></tr></thead>

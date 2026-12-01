@@ -114,11 +114,12 @@ const userPath = (id: string) => `${basePath}/${encodeURIComponent(id)}`;
 
 export const adminUsersService = {
   async list(
-    query: { page: number; limit: number; keyword: string; role: string; status: string },
+    query: { page: number; limit: number; keyword: string; userId?: string; role: string; status: string },
     signal?: AbortSignal,
   ): Promise<AdminUserPage> {
     const params = new URLSearchParams({ page: String(query.page), pageSize: String(query.limit) });
     if (query.keyword) params.set("keyword", query.keyword);
+    if (query.userId?.trim()) params.set("userId", query.userId.trim());
     if (query.role) params.set("role", query.role);
     if (query.status) params.set("status", query.status);
     const response = await api.get<ApiResponse<UserListPayload> | UserListPayload>(

@@ -1,11 +1,12 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, ButtonLink, Card, NoData, PageHeading } from "@/components/ui/Primitives";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Notice";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { catalogService } from "../catalog/services/catalog.service";
@@ -39,9 +40,11 @@ function formatDate(dateStr?: string | null): string {
 
 export function SellerAuctionProductDetailScreen() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const id = params?.id ? String(params.id) : "";
 
   const [submitting, setSubmitting] = useState(false);
+  const [confirming, setConfirming] = useState<{ title: string; message: string; label: string; run: () => Promise<void> } | null>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -52,9 +55,12 @@ export function SellerAuctionProductDetailScreen() {
   );
 
   const product = resource.data;
-  const isApproved = product?.status?.toUpperCase() === "ACTIVE";
-  const isDraft = product?.status?.toUpperCase() === "DRAFT";
-  const isPending = product?.status?.toUpperCase() === "PENDING_APPROVAL" || product?.status?.toUpperCase() === "PENDINGAPPROVAL";
+  const statusKey = (product?.status ?? "").toUpperCase().replace(/[^A-Z]/g, "");
+  const isApproved = statusKey === "ACTIVE";
+  const isDraft = statusKey === "DRAFT";
+  const isPending = statusKey === "PENDINGAPPROVAL";
+  const isInactive = statusKey === "INACTIVE";
+  const canDelete = Boolean(product) && !["BANNED", "INAUCTION", "AUCTIONED"].includes(statusKey);
 
   const handleSendForApproval = async () => {
     if (!id || submitting) return;
@@ -68,6 +74,36 @@ export function SellerAuctionProductDetailScreen() {
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Gửi kiểm duyệt thất bại.");
     } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleLockProduct = async () => {
+    if (!id || submitting) return;
+    setSubmitting(true);
+    setActionError("");
+    setActionMessage("");
+    try {
+      await sellerCatalogService.changeStatus(id, "INACTIVE");
+      setActionMessage("Đã khóa sản phẩm đấu giá.");
+      resource.reload();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Không khóa được sản phẩm đấu giá.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteProduct = async () => {
+    if (!id || submitting) return;
+    setSubmitting(true);
+    setActionError("");
+    setActionMessage("");
+    try {
+      await sellerCatalogService.deleteProduct(id);
+      router.replace(ROUTES.seller.auctionProducts);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Không xóa được sản phẩm đấu giá.");
       setSubmitting(false);
     }
   };
@@ -99,9 +135,39 @@ export function SellerAuctionProductDetailScreen() {
               ← Danh sách sản phẩm đấu giá
             </ButtonLink>
             {isApproved && (
-              <ButtonLink href={`${ROUTES.seller.newAuction}?productId=${encodeURIComponent(id)}`}>
-                <Icon name="plus" size={16} /> Tạo phiên đấu giá
-              </ButtonLink>
+              <>
+                <ButtonLink href={`${ROUTES.seller.newAuction}?productId=${encodeURIComponent(id)}`}>
+                  <Icon name="plus" size={16} /> Tạo phiên đấu giá
+                </ButtonLink>
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  disabled={submitting}
+                  onClick={() => setConfirming({ title: "Khóa sản phẩm đấu giá", message: `Khóa (tạm ngừng) sản phẩm đấu giá "${product?.name ?? id}"?`, label: "Khóa sản phẩm", run: handleLockProduct })}
+                >
+                  Khóa sản phẩm
+                </button>
+              </>
+            )}
+            {isInactive && (
+              <button
+                type="button"
+                className="button button-primary"
+                disabled={submitting}
+                onClick={() => void handleSendForApproval()}
+              >
+                Gửi duyệt mở bán lại
+              </button>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                className="button button-danger"
+                disabled={submitting}
+                onClick={() => setConfirming({ title: "Xóa sản phẩm đấu giá", message: `Xóa sản phẩm đấu giá "${product?.name ?? id}"? Thao tác sẽ ẩn sản phẩm khỏi sàn.`, label: "Xóa sản phẩm", run: handleDeleteProduct })}
+              >
+                Xóa sản phẩm
+              </button>
             )}
           </div>
         }
@@ -282,6 +348,17 @@ export function SellerAuctionProductDetailScreen() {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={confirming !== null}
+        title={confirming?.title ?? ""}
+        confirmLabel={confirming?.label ?? "Xác nhận"}
+        tone="danger"
+        busy={submitting}
+        onClose={() => setConfirming(null)}
+        onConfirm={() => void confirming?.run().finally(() => setConfirming(null))}
+      >
+        <p>{confirming?.message}</p>
+      </ConfirmDialog>
     </>
   );
 }

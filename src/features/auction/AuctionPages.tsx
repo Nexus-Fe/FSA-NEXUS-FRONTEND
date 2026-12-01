@@ -3,7 +3,7 @@
 import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/auth/SessionProvider";
 import { BackendImage } from "@/components/ui/BackendImage";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
@@ -15,6 +15,7 @@ import { describeError, formatError } from "@/lib/errors/error-messages";
 import { ROUTES } from "@/constants/routes";
 import { ApiError } from "@/lib/api/client";
 import { Icon } from "@/components/ui/Icon";
+import { Modal } from "@/components/ui/Modal";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { AuctionOrderPayment } from "./AuctionOrderPayment";
@@ -26,6 +27,7 @@ import { fulfillmentService, OrderProgressStepper, ShipmentTimelineList, Trackin
 import { AuctionBidLeaderboard } from "./AuctionBidLeaderboard";
 import { AuctionUnavailableState } from "./AuctionUnavailableState";
 import { BuyerAuctionOffers } from "./BuyerAuctionOffers";
+import { BuyerAuctionOutcomePanel } from "./BuyerAuctionOutcomePanel";
 import { AuctionResultExtras } from "./AuctionResultExtras";
 import { AuctionDepositPanel } from "./AuctionDepositPanel";
 import { AuctionBuyNowPanel } from "./AuctionBuyNowPanel";
@@ -34,7 +36,8 @@ import { AuctionReportModal } from "./components/AuctionReportModal";
 import { canOfferBuyNow } from "./buy-now-outcome";
 import { canWatchAuction } from "./watch";
 import { useAuctionRealtime, useAuctionStatusRefresh } from "./use-auction-realtime";
-import { accumulateQuickBid, describeBidIncrement, isOutbid, minNextBidAmount, outbidText, parsePositiveBidInput, QUICK_BID_STEPS, refreshIntervalMs } from "./realtime-rules";
+import { auctionOutcomeNoticeKey, useAuctionOutcomeNotice } from "./use-auction-outcome-notice";
+import { accumulateQuickBid, describeBidIncrement, latestOutbid, minNextBidAmount, parsePositiveBidInput, QUICK_BID_STEPS, refreshIntervalMs, type BidPlacedEvent } from "./realtime-rules";
 import { describeOutcome } from "./auction-outcome";
 import { auctionService } from "./services/auction.service";
 import { normalizeAuctionStatus, statusLabel, auctionStatusTone } from "./contract";
@@ -132,61 +135,120 @@ const specificationRows = (value: unknown): { name: string; value: string }[] =>
 export function AuctionRoomScreen() {
   const id = useAuctionId(); const { user } = useSession(); const canBid = Boolean(user?.roles?.some((role) => /^(buyer|customer|seller)$/i.test(role)) || /^(buyer|customer|seller)$/i.test(user?.role ?? ""));
   const detail = useApiResource(isAuctionId(id) ? `auction:${id}` : null, (signal) => auctionService.detail(id, signal).then(({ data, headers }) => { const serverTime = Date.parse(headers.get("Date") ?? ""); return { auction: data.data, version: String(data.data.rowVersion), clockOffsetMs: Number.isFinite(serverTime) ? serverTime - Date.now() : 0 }; }));
+  const auction = detail.data?.auction;
+  const currentStatus = normalizeAuctionStatus(auction?.status ?? "");
+  const detailEnded = currentStatus === "ENDED" || currentStatus === "SETTLED" || currentStatus === "FAILED" || currentStatus === "CANCELLED";
   const productId = detail.data?.auction.productId;
   const catalogProduct = useApiResource(productId ? `auction-product-images:${productId}` : null, (signal) => catalogService.getAuctionProductDetail(productId!, signal).then((response) => response.data));
   const requirement = useApiResource(isAuctionId(id) && user?.id ? `auction-deposit-requirement:${id}:${user.id}` : null, (signal) => auctionService.depositRequirement(id, signal));
   const deposit = useApiResource(isAuctionId(id) && user?.id ? `auction-deposit:${id}:${user.id}` : null, (signal) => auctionService.myDeposit(id, signal));
   const wallet = useApiResource(isAuctionId(id) && user?.id && canBid ? `auction-wallet:${user.id}` : null, (signal) => walletService.getBalance(signal));
   const now = useClock(detail.data?.clockOffsetMs ?? 0);
-  const [bidPage, setBidPage] = useState(1);
-  const [bidPageSize, setBidPageSize] = useState(10);
-  const bids = useApiResource(isAuctionId(id) ? `bids:${id}:${bidPage}:${bidPageSize}` : null, (signal) => auctionService.bids(id, bidPage, signal, bidPageSize).then((response) => response.data));
-  const recentBids = useApiResource(isAuctionId(id) && bidPage > 1 ? `recent-bids:${id}` : null, (signal) => auctionService.bids(id, 1, signal).then((response) => response.data));
-  const reloadDetail = detail.reload; const reloadBids = bids.reload; const reloadRecentBids = recentBids.reload;
-  const reloadRequirement = requirement.reload; const reloadDeposit = deposit.reload; const reloadWallet = wallet.reload;
-  const [amount, setAmount] = useState(""); const [selectedImage, setSelectedImage] = useState(0); const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [success, setSuccess] = useState(""); const [latestBid, setLatestBid] = useState<PlaceBidResponse | null>(null); const [outbidNotice, setOutbidNotice] = useState("");
+  const [amount, setAmount] = useState(""); const [selectedImage, setSelectedImage] = useState(0); const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [success, setSuccess] = useState(""); const [latestBid, setLatestBid] = useState<(PlaceBidResponse & { bidderId: string }) | null>(null); const [liveBid, setLiveBid] = useState<BidPlacedEvent | null>(null);
+  const [dismissedOutbid, setDismissedOutbid] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
   const [refreshSignal, setRefreshSignal] = useState(0);
+  const sessionBid = latestBid?.auctionId === id && latestBid.bidderId === user?.id ? latestBid : null;
+  const pushedBid = liveBid?.auctionId.toLowerCase() === id.toLowerCase() &&
+    (liveBid.rowVersion ?? -1) >= (auction?.rowVersion ?? 0) ? liveBid : null;
+  const newestBid = pushedBid && (pushedBid.rowVersion ?? -1) >= (sessionBid?.rowVersion ?? 0)
+    ? pushedBid : sessionBid && sessionBid.rowVersion >= (auction?.rowVersion ?? 0) ? sessionBid : null;
+  const scheduledEndAt = newestBid?.scheduledEndAt ?? auction?.scheduledEndAt ?? "";
+  const scheduled = currentStatus === "SCHEDULED";
+  const pendingApproval = currentStatus === "PENDING_APPROVAL";
+  const countdownTarget = scheduled ? auction?.scheduledStartAt ?? "" : currentStatus === "RUNNING" ? scheduledEndAt : "";
+  const countdownExpired = Boolean(now && countdownTarget && Date.parse(countdownTarget) <= now);
+  const closing = currentStatus === "RUNNING" && countdownExpired;
+  const watchResult = (detailEnded || closing) && isAuctionId(id);
+  const result = useApiResource(watchResult ? `room-result:${id}:${user?.id ?? "guest"}` : null,
+    (signal) => auctionService.result(id, signal).then((response) => response.data));
+  const resultPending = result.error instanceof ApiError && result.error.errorCode === "AUCTION_NOT_ENDED";
+  const ended = detailEnded || Boolean(result.data);
+  const outcome = result.data ? describeOutcome(result.data, user?.id) : null;
+  const offerKey = outcome?.hasOffer ? result.data?.secondChance?.offerId : null;
+  const outcomeKey = (closing || ended) && user?.id && canBid && auction?.sellerId !== user.id
+    ? auctionOutcomeNoticeKey(id, user.id, offerKey)
+    : "";
+  const outcomeNotice = useAuctionOutcomeNotice(outcomeKey);
+  const outcomeOpen = outcomeNotice.open;
+  const dismissOutcome = result.data ? outcomeNotice.dismiss : outcomeNotice.closePreview;
+  const reloadResult = result.reload;
+  const active = Boolean(!ended && now && currentStatus === "RUNNING" && Date.parse(scheduledEndAt) > now);
+  const [bidPage, setBidPage] = useState(1);
+  const [bidPageSize, setBidPageSize] = useState(10);
+  const bids = useApiResource(!ended && isAuctionId(id) ? `bids:${id}:${user?.id ?? "guest"}:${bidPage}:${bidPageSize}` : null, (signal) => auctionService.bids(id, bidPage, signal, bidPageSize).then((response) => response.data));
+  const recentBids = useApiResource(!ended && isAuctionId(id) && bidPage > 1 ? `recent-bids:${id}:${user?.id ?? "guest"}` : null, (signal) => auctionService.bids(id, 1, signal).then((response) => response.data));
+  const reloadDetail = detail.reload; const reloadBids = bids.reload; const reloadRecentBids = recentBids.reload;
+  const reloadRequirement = requirement.reload; const reloadDeposit = deposit.reload; const reloadWallet = wallet.reload;
   const refreshAuction = useCallback(() => {
     reloadDetail();
+    reloadResult();
     reloadBids();
     if (bidPage > 1) reloadRecentBids();
     reloadWallet();
     reloadDeposit();
     reloadRequirement();
     setRefreshSignal((current) => current + 1);
-  }, [bidPage, reloadDetail, reloadBids, reloadRecentBids, reloadWallet, reloadDeposit, reloadRequirement]);
+  }, [bidPage, reloadDetail, reloadBids, reloadRecentBids, reloadWallet, reloadDeposit, reloadRequirement, reloadResult]);
+  const refreshBidding = useCallback(() => {
+    reloadDetail();
+    reloadBids();
+    if (bidPage > 1) reloadRecentBids();
+  }, [bidPage, reloadDetail, reloadBids, reloadRecentBids]);
+
   const realtime = useAuctionRealtime(isAuctionId(id) ? id : null, {
-    onBid: (event) => { reloadDetail(); reloadBids(); if (bidPage > 1) reloadRecentBids(); setRefreshSignal((current) => current + 1); if (isOutbid(event, latestBid ? { bidId: latestBid.bidId, amount: latestBid.amount } : null)) setOutbidNotice(outbidText(event.amount)); },
+    onBid: (event) => {
+      setLiveBid((previous) => previous?.auctionId === event.auctionId &&
+        (previous.rowVersion ?? previous.bidCount) >= (event.rowVersion ?? event.bidCount) ? previous : event);
+      refreshBidding();
+    },
+    onConnected: refreshAuction,
     onStatusChanged: refreshAuction,
     onCancelled: refreshAuction,
   });
   const liveConnected = realtime === "connected";
-  useEffect(() => { if (!isAuctionId(id)) return; const timer = window.setInterval(() => { if (document.visibilityState === "visible") { reloadDetail(); reloadBids(); if (bidPage > 1) reloadRecentBids(); } }, refreshIntervalMs(liveConnected)); return () => window.clearInterval(timer); }, [id, bidPage, liveConnected, reloadDetail, reloadBids, reloadRecentBids]);
-  const auction = detail.data?.auction; const currentStatus = normalizeAuctionStatus(auction?.status ?? ""); const useLatestBid = Boolean(latestBid && latestBid.auctionId === id && latestBid.rowVersion >= (auction?.rowVersion ?? 0)); const scheduledEndAt = useLatestBid ? latestBid!.scheduledEndAt : auction?.scheduledEndAt ?? ""; const active = Boolean(now && currentStatus === "RUNNING" && new Date(scheduledEndAt).getTime() > now); const scheduled = currentStatus === "SCHEDULED"; const pendingApproval = currentStatus === "PENDING_APPROVAL";
-  const countdownTarget = scheduled ? auction?.scheduledStartAt ?? "" : currentStatus === "RUNNING" ? scheduledEndAt : "";
-  const countdownExpired = Boolean(now && countdownTarget && new Date(countdownTarget).getTime() <= now);
-  const lastAutoRefreshKeyRef = useRef("");
   useEffect(() => {
-    if (!isAuctionId(id) || !countdownExpired || !countdownTarget) return;
-    const refreshKey = `${currentStatus}:${countdownTarget}`;
-    if (lastAutoRefreshKeyRef.current === refreshKey) return;
-    const firstTimer = window.setTimeout(() => {
-      refreshAuction();
-    }, 2_500);
-    const secondTimer = window.setTimeout(() => {
-      lastAutoRefreshKeyRef.current = refreshKey;
-      refreshAuction();
-    }, 5_500);
-    return () => {
-      window.clearTimeout(firstTimer);
-      window.clearTimeout(secondTimer);
+    if (!isAuctionId(id)) return;
+    const refreshWhenVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      if (watchResult) {
+        if (!result.loading) reloadResult();
+        if (!detailEnded && !detail.loading) reloadDetail();
+      } else if (!detail.loading) {
+        refreshBidding();
+      }
     };
-  }, [id, currentStatus, countdownExpired, countdownTarget, refreshAuction]);
+    const timer = window.setInterval(refreshWhenVisible, refreshIntervalMs(liveConnected));
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [id, watchResult, detailEnded, detail.loading, result.loading, liveConnected, reloadDetail, reloadResult, refreshBidding]);
+
+  const waitingForOrder = Boolean(outcome?.won && !result.data?.orderId);
+  useEffect(() => {
+    if (!watchResult || result.loading || !resultPending && !waitingForOrder) return;
+    const timer = window.setTimeout(reloadResult, resultPending ? 2_000 : 5_000);
+    return () => window.clearTimeout(timer);
+  }, [watchResult, result.loading, resultPending, waitingForOrder, result.data, reloadResult]);
+
+  useEffect(() => {
+    if (!scheduled || !countdownExpired || detail.loading) return;
+    const timer = window.setTimeout(reloadDetail, 2_000);
+    return () => window.clearTimeout(timer);
+  }, [scheduled, countdownExpired, detail.loading, detail.data, reloadDetail]);
+
+  const recentBidItems = (bidPage === 1 ? bids.data : recentBids.data)?.items;
+  const outbid = active && user?.id ? latestOutbid(recentBidItems ?? [], user.id, sessionBid && {
+    bidId: sessionBid.bidId, sequenceNo: sessionBid.bidSeq, bidderId: user.id, amount: sessionBid.amount,
+  }) : null;
+  const outbidKey = outbid ? `${id}:${user?.id}:${outbid.bidId}` : "";
+  const outbidOpen = Boolean(outbidKey && outbidKey !== dismissedOutbid && !reportOpen && !busy);
   const startPrice = auction?.startPriceAmount ?? 0;
   const bidStep = auction?.bidStepAmount ?? 0;
-  const hasBids = Boolean(useLatestBid || auction?.currentPriceAmount != null);
-  const currentPrice = useLatestBid ? latestBid!.currentPriceAmount : auction?.currentPriceAmount ?? startPrice;
+  const hasBids = Boolean(newestBid || auction?.currentPriceAmount != null);
+  const currentPrice = newestBid?.currentPriceAmount ?? auction?.currentPriceAmount ?? startPrice;
   const minimumBid = minNextBidAmount(startPrice, bidStep, hasBids ? currentPrice : null);
   const parsedInputAmount = parsePositiveBidInput(amount);
   const bidIncrement = describeBidIncrement({ inputAmount: parsedInputAmount, basePrice: currentPrice, bidStep });
@@ -199,10 +261,10 @@ export function AuctionRoomScreen() {
   ];
   const images = imageUrls.map((url) => resolveImageUrl(url ?? null)).filter((url, index, all): url is string => Boolean(url) && all.indexOf(url) === index);
   const activeImage = selectedImage < images.length ? selectedImage : 0;
-  const currentVersion = useLatestBid ? String(latestBid!.rowVersion) : detail.data?.version;
+  const currentVersion = newestBid?.rowVersion != null ? String(newestBid.rowVersion) : detail.data?.version;
   const canSubmit = active && canBid && deposit.data?.canBid === true && auction?.sellerId !== user?.id && Boolean(currentVersion) && validAmount && !busy;
-  const showBuyNow = Boolean(auction && auction.buyNowPriceAmount != null && canOfferBuyNow({ buyNowAvailable: auction.buyNowAvailable, buyNowPriceAmount: auction.buyNowPriceAmount, status: auction.status, sellerId: auction.sellerId, userId: user?.id, canBid }) && active && deposit.data?.canBid !== false);
-  async function submit(event: FormEvent) { event.preventDefault(); setError(""); setSuccess(""); if (!active) { setError("Phiên không còn nhận lượt đặt giá."); return; } if (!canBid) { setError("Tài khoản này không có quyền đặt giá."); return; } if (deposit.data?.canBid !== true) { setError("Bạn cần có cọc hợp lệ trước khi đặt giá. Hãy kiểm tra trạng thái cọc."); return; } if (auction?.sellerId === user?.id) { setError("Bạn không thể đặt giá cho phiên của mình."); return; } if (!currentVersion) { setError("Chưa thể đặt giá vì phiên chưa có mã phiên bản mới nhất. Hãy tải lại thông tin."); return; } if (!validAmount) { setError(`Giá đặt phải từ ${formatMoney(minimumBid)} trở lên.`); return; } setBusy(true); try { const placed = await auctionService.placeBid(id, { amount: amountValue }, currentVersion!); setLatestBid(placed); setSuccess("Đã đặt giá thành công."); setAmount(""); refreshAuction(); } catch (cause) { if (cause instanceof ApiError && (cause.status === 409 || cause.status === 412)) { setError("Giá phiên vừa thay đổi. Đang tải lại thông tin; hãy kiểm tra trước khi đặt lại giá."); refreshAuction(); } else setError(writeMessage(cause as Error)); } finally { setBusy(false); } }
+  const showBuyNow = Boolean(auction && auction.buyNowPriceAmount != null && canOfferBuyNow({ buyNowAvailable: pushedBid?.buyNowAvailable ?? auction.buyNowAvailable, buyNowPriceAmount: auction.buyNowPriceAmount, status: auction.status, sellerId: auction.sellerId, userId: user?.id, canBid }) && active && deposit.data?.canBid !== false);
+  async function submit(event: FormEvent) { event.preventDefault(); setError(""); setSuccess(""); if (!active) { setError("Phiên không còn nhận lượt đặt giá."); return; } if (!canBid) { setError("Tài khoản này không có quyền đặt giá."); return; } if (deposit.data?.canBid !== true) { setError("Bạn cần có cọc hợp lệ trước khi đặt giá. Hãy kiểm tra trạng thái cọc."); return; } if (auction?.sellerId === user?.id) { setError("Bạn không thể đặt giá cho phiên của mình."); return; } if (!currentVersion) { setError("Chưa thể đặt giá vì phiên chưa có mã phiên bản mới nhất. Hãy tải lại thông tin."); return; } if (!validAmount) { setError(`Giá đặt phải từ ${formatMoney(minimumBid)} trở lên.`); return; } setBusy(true); try { const placed = await auctionService.placeBid(id, { amount: amountValue }, currentVersion!); setLatestBid({ ...placed, bidderId: user?.id ?? "" }); setSuccess("Đã đặt giá thành công."); setAmount(""); refreshAuction(); } catch (cause) { if (cause instanceof ApiError && (cause.status === 409 || cause.status === 412)) { setError("Giá phiên vừa thay đổi. Đang tải lại thông tin; hãy kiểm tra trước khi đặt lại giá."); refreshAuction(); } else setError(writeMessage(cause as Error)); } finally { setBusy(false); } }
   if (!isAuctionId(id)) return <NoData title="Mã phiên đấu giá không hợp lệ" />;
   if (detail.error instanceof ApiError && detail.error.status === 404) return <AuctionUnavailableState />;
   return <div className="auction-surface auction-room">
@@ -231,7 +293,17 @@ export function AuctionRoomScreen() {
       }
     />
     {detail.error && <ErrorState cause={detail.error} onRetry={refreshAuction} retryLabel="Tải lại phiên" />}
-    {error && <Notice tone="danger" role="alert">{error}</Notice>}{success && <p className="form-success" role="status">{success}</p>}{outbidNotice && <Notice tone="warning" role="status">{outbidNotice} <button type="button" className="button button-secondary button-small" onClick={() => setOutbidNotice("")}>Đã hiểu</button></Notice>}{realtime === "reconnecting" && <p className="auction-action-note" role="status">Mất kết nối cập nhật trực tiếp, đang nối lại. Giá vẫn được làm mới định kỳ.</p>}
+    {error && <Notice tone="danger" role="alert">{error}</Notice>}{success && <p className="form-success" role="status">{success}</p>}{outbid && <Modal open={outbidOpen} title="Bạn vừa bị vượt giá" onClose={() => setDismissedOutbid(outbidKey)}
+      footer={<><button type="button" className="button button-secondary" onClick={() => setDismissedOutbid(outbidKey)}>Đóng</button>
+        {canBid && deposit.data?.canBid && <button type="button" className="button button-primary" onClick={() => {
+          setDismissedOutbid(outbidKey);
+          requestAnimationFrame(() => document.getElementById("auction-bid-amount")?.focus());
+        }}>Đến ô đặt giá</button>}</>}>
+      <div className="auction-price-facts">
+        <div><span>Giá dẫn đầu</span><strong>{formatMoney(Math.max(outbid.amount, currentPrice))}</strong></div>
+        <div><span>Giá tối thiểu tiếp theo</span><strong>{formatMoney(Math.max(outbid.amount, currentPrice) + bidStep)}</strong></div>
+      </div>
+    </Modal>}{realtime === "reconnecting" && <p className="auction-action-note" role="status">Mất kết nối cập nhật trực tiếp, đang nối lại. Giá vẫn được làm mới định kỳ.</p>}
     {detail.loading && !auction ? <SkeletonPage variant="detail" label="Đang tải phiên đấu giá…" /> : auction ? <>
       {active && canBid && user && auction.sellerId !== user.id && <AuctionDepositPanel auctionId={id} userId={user.id} requirement={requirement.data ?? null} deposit={deposit.data ?? null} loading={requirement.loading || deposit.loading} error={requirement.error ?? deposit.error} reload={() => { requirement.reload(); deposit.reload(); wallet.reload(); }} wallet={wallet} />}
       <div className="auction-room-grid">
@@ -248,13 +320,24 @@ export function AuctionRoomScreen() {
         </div>
         <aside className="auction-room-rail">
           {showBuyNow && auction.buyNowPriceAmount != null && <div id="auction-buy-now"><AuctionBuyNowPanel auctionId={id} price={auction.buyNowPriceAmount} version={currentVersion} reload={refreshAuction} availableBalance={wallet.data?.availableBalance} authorizedDepositAmount={deposit.data?.status.toUpperCase() === "AUTHORIZED" ? (deposit.data.amount ?? 0) : 0} /></div>}
+          {ended || closing ? <Card className="card-pad">
+            {ended && outcome && result.data ? (
+              user?.id && canBid && auction.sellerId !== user.id && !outcomeOpen
+                ? <BuyerAuctionOutcomePanel result={result.data} outcome={outcome} now={now} reload={refreshAuction} />
+                : <h2>{currentStatus === "CANCELLED" ? "Phiên đã hủy" : "Phiên đã kết thúc"}</h2>
+            )
+              : result.error && !resultPending ? <ErrorState cause={result.error} onRetry={refreshAuction} retryLabel="Tải lại kết quả" />
+              : <p role="status">Phiên đã hết giờ. Đang xác nhận kết quả…</p>}
+            {ended && canBid && <ButtonLink href={ROUTES.buyer.auctionResult(id)} variant="secondary" small>Xem chi tiết kết quả</ButtonLink>}
+            {ended && !user && <ButtonLink href={ROUTES.auth.login} variant="secondary" small>Đăng nhập để xem kết quả của bạn</ButtonLink>}
+          </Card> : <>
           <Card className="card-pad auction-bid-panel">
             <div className="auction-status-line"><Badge tone={auctionTone(auction.status)}>{statusLabel(auction.status)}</Badge><div><span>{scheduled || pendingApproval ? "Bắt đầu sau" : "Thời gian còn"}</span><strong><Countdown end={scheduled || pendingApproval ? auction.scheduledStartAt : scheduledEndAt} offsetMs={detail.data?.clockOffsetMs} /></strong></div></div>
             <p className="auction-price-label">{hasBids ? "Giá hiện tại" : "Giá khởi điểm (chưa có lượt đặt)"}</p><strong className="auction-live-price">{formatMoney(currentPrice)}</strong>
-            <div className="auction-price-facts"><div><span>Giá khởi điểm</span><strong>{formatMoney(auction.startPriceAmount)}</strong></div><div><span>Lượt đặt giá</span><strong>{useLatestBid ? latestBid!.bidCount : auction.bidCount}</strong></div><div><span>Bước giá</span><strong>{formatMoney(auction.bidStepAmount)}</strong></div>{auction.hasReservePrice && <div><span>Giá sàn</span><strong>{auction.isReserveMet ? "Đã đạt" : "Chưa đạt"}</strong></div>}</div>
-            {latestBid && auction.isReserveMet && showBuyNow && auction.buyNowPriceAmount != null && <div className="auction-buy-now-choice" role="status"><p>Giá đặt của bạn đã đạt giá sàn. Bạn muốn mua ngay với {formatMoney(auction.buyNowPriceAmount)} hay tiếp tục đấu giá?</p><div className="action-row"><a className="button button-primary button-small" href="#auction-buy-now">Xem Mua ngay</a><a className="button button-secondary button-small" href="#auction-bid-amount">Tiếp tục đặt giá</a></div></div>}
-            {latestBid && auction.isReserveMet && !auction.buyNowAvailable && auction.buyNowPriceAmount != null && <p className="auction-action-note" role="status">Giá sàn đã đạt. Mua ngay hiện không còn khả dụng theo quy tắc phiên; bạn có thể tiếp tục đấu giá.</p>}
-            {(useLatestBid ? latestBid!.extensionCount : auction.extensionCount) > 0 && <p className="auction-extension-note" role="status">Phiên được gia hạn thêm {auction.antiSnipingExtensionMinutes} phút để nhận lượt đặt giá · lần {useLatestBid ? latestBid!.extensionCount : auction.extensionCount}/{auction.maxExtensionCount}</p>}<div className="auction-schedule-facts"><div><span>Bắt đầu</span><strong>{dateText(auction.scheduledStartAt)}</strong></div><div><span>Kết thúc</span><strong>{dateText(scheduledEndAt)}</strong></div></div>
+            <div className="auction-price-facts"><div><span>Giá khởi điểm</span><strong>{formatMoney(auction.startPriceAmount)}</strong></div><div><span>Lượt đặt giá</span><strong>{newestBid?.bidCount ?? auction.bidCount}</strong></div><div><span>Bước giá</span><strong>{formatMoney(auction.bidStepAmount)}</strong></div>{auction.hasReservePrice && <div><span>Giá sàn</span><strong>{auction.isReserveMet ? "Đã đạt" : "Chưa đạt"}</strong></div>}</div>
+            {sessionBid && auction.isReserveMet && showBuyNow && auction.buyNowPriceAmount != null && <div className="auction-buy-now-choice" role="status"><p>Giá đặt của bạn đã đạt giá sàn. Bạn muốn mua ngay với {formatMoney(auction.buyNowPriceAmount)} hay tiếp tục đấu giá?</p><div className="action-row"><a className="button button-primary button-small" href="#auction-buy-now">Xem Mua ngay</a><a className="button button-secondary button-small" href="#auction-bid-amount">Tiếp tục đặt giá</a></div></div>}
+            {sessionBid && auction.isReserveMet && !auction.buyNowAvailable && auction.buyNowPriceAmount != null && <p className="auction-action-note" role="status">Giá sàn đã đạt. Mua ngay hiện không còn khả dụng theo quy tắc phiên; bạn có thể tiếp tục đấu giá.</p>}
+            {(newestBid?.extensionCount ?? auction.extensionCount) > 0 && <p className="auction-extension-note" role="status">Phiên được gia hạn thêm {auction.antiSnipingExtensionMinutes} phút để nhận lượt đặt giá · lần {newestBid?.extensionCount ?? auction.extensionCount}/{auction.maxExtensionCount}</p>}<div className="auction-schedule-facts"><div><span>Bắt đầu</span><strong>{dateText(auction.scheduledStartAt)}</strong></div><div><span>Kết thúc</span><strong>{dateText(scheduledEndAt)}</strong></div></div>
             {active && <>
               {user && canBid && auction.sellerId !== user.id && (
                 <div className="auction-wallet-summary">
@@ -329,11 +412,10 @@ export function AuctionRoomScreen() {
             </>}
             {pendingApproval && <p className="auction-action-note">Phiên đang chờ Admin/Staff duyệt. Phiên sẽ mở lịch sau khi được phê duyệt.</p>}
             {scheduled && <p className="auction-action-note">Phiên chưa bắt đầu. Bạn có thể đặt giá khi phiên chuyển sang trạng thái đang diễn ra.</p>}
-            {(currentStatus === "ENDED" || currentStatus === "SETTLED") && <div className="auction-terminal-actions"><p>Phiên đã kết thúc. {canBid ? "Xem kết quả để biết trạng thái lượt đấu của bạn." : "Đăng nhập bằng tài khoản người mua để xem kết quả cá nhân."}</p>{canBid && <ButtonLink href={ROUTES.buyer.auctionResult(id)}>Xem kết quả phiên</ButtonLink>}{!user && <ButtonLink href={ROUTES.auth.login} variant="secondary">Đăng nhập</ButtonLink>}</div>}
-            {(currentStatus === "FAILED" || currentStatus === "CANCELLED" || currentStatus === "DRAFT") && <p className="auction-action-note">Phiên này hiện không nhận lượt đặt giá.</p>}
+            {(currentStatus === "DRAFT") && <p className="auction-action-note">Phiên này hiện không nhận lượt đặt giá.</p>}
             <button className="button button-secondary button-small auction-refresh" type="button" onClick={refreshAuction}>Tải lại thông tin phiên</button>
           </Card>
-          <AuctionBidLeaderboard inRoom auctionId={id} recentBids={bidPage === 1 ? bids.data?.items : recentBids.data?.items} refreshSignal={refreshSignal} />
+          <AuctionBidLeaderboard inRoom auctionId={id} recentBids={recentBidItems} refreshSignal={refreshSignal + (newestBid?.bidCount ?? auction.bidCount)} />
           <Card className="auction-bid-history auction-room-table-card">
             <div className="toolbar auction-room-table-heading">
               <h2>Lịch sử đặt giá</h2><span className="auction-room-table-note">Tự cập nhật</span>
@@ -359,11 +441,21 @@ export function AuctionRoomScreen() {
               <PaginationBar pagination={bids.data.pagination} page={bidPage} setPage={setBidPage} onPageSizeChange={(size) => { setBidPage(1); setBidPageSize(size); }} />
             </div>}
           </Card>
+          </>}
         </aside>
       </div>
+      {outcomeOpen && <Modal open title={outcome?.hasOffer ? "Bạn có lời mời mua" : ended ? "Phiên đấu giá đã kết thúc" : "Đang chốt phiên đấu giá"}
+        onClose={dismissOutcome}
+        footer={<button type="button" className="button button-secondary" onClick={dismissOutcome}>Đóng thông báo</button>}>
+        {outcome && result.data
+          ? <BuyerAuctionOutcomePanel result={result.data} outcome={outcome} now={now} reload={refreshAuction} />
+          : result.error && !resultPending
+            ? <ErrorState cause={result.error} onRetry={reloadResult} retryLabel="Tải lại kết quả" />
+            : <p role="status">Đang đợi hệ thống xác nhận kết quả. Thông báo sẽ tự cập nhật.</p>}
+      </Modal>}
       {auction && (
         <AuctionReportModal
-          open={reportOpen}
+          open={reportOpen && !ended}
           auctionId={id}
           auctionTitle={auction.productName}
           onClose={() => setReportOpen(false)}
@@ -403,13 +495,25 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
   const id = useAuctionId();
   const { user } = useSession();
   const now = useClock();
-  const resource = useApiResource(isAuctionId(id) ? `result:${id}` : null, (signal) => auctionService.result(id, signal).then((response) => response.data));
+  const resource = useApiResource(isAuctionId(id) ? `result:${id}:${user?.id ?? "guest"}` : null, (signal) => auctionService.result(id, signal).then((response) => response.data));
   const result = resource.data;
   const outcome = result ? describeOutcome(result, user?.id) : null;
+  const noticeKey = !payment && result && outcome && user?.id
+    ? auctionOutcomeNoticeKey(id, user.id, outcome.hasOffer ? result.secondChance?.offerId : null)
+    : "";
+  const resultNotice = useAuctionOutcomeNotice(noticeKey);
   const won = Boolean(outcome?.won);
   const orderId = won ? result?.orderId : null;
   const order = useApiResource(orderId ? `auction-order:${orderId}` : null, (signal) => auctionOrderService.detail(orderId ?? "", signal));
   useAuctionStatusRefresh(isAuctionId(id) ? id : null, () => { resource.reload(); order.reload(); });
+  const reloadResult = resource.reload;
+  useEffect(() => {
+    if (!won || orderId) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") reloadResult();
+    }, 5_000);
+    return () => window.clearInterval(timer);
+  }, [won, orderId, reloadResult]);
   const actualOrderStatus = order.data?.status.replace(/[^a-z]/gi, "").toUpperCase();
   const canTrackAuctionShipping = Boolean(
     orderId && actualOrderStatus && ["CONFIRMED", "SELLERACCEPTED", "SHIPPING", "SHIPPED", "DELIVERED", "COMPLETED", "RETURNING", "RETURNED"].includes(actualOrderStatus),
@@ -424,6 +528,13 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
   const deadlinePassed = Boolean(now && result?.paymentDeadlineAt && new Date(result.paymentDeadlineAt).getTime() < now);
   return <div className="auction-surface">
     <PageHeading title={payment ? "Thanh toán đơn đấu giá" : "Kết quả đấu giá"} description={`Phiên ${id}`} action={<button type="button" className="button button-secondary button-small" onClick={() => { resource.reload(); order.reload(); }} disabled={resource.loading || order.loading}>Kiểm tra lại</button>} />
+    {result && outcome && resultNotice.open && <Modal open
+      title={outcome.hasOffer ? "Bạn có lời mời mua" : "Phiên đấu giá đã kết thúc"}
+      onClose={resultNotice.dismiss}
+      footer={<button type="button" className="button button-secondary" onClick={resultNotice.dismiss}>Đóng thông báo</button>}>
+      <BuyerAuctionOutcomePanel result={result} outcome={outcome} now={now} orderClosed={orderClosed}
+        reload={() => { resource.reload(); order.reload(); }} />
+    </Modal>}
     {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
     {resource.loading && !result ? <SkeletonPage variant="detail" label="Đang tải kết quả…" /> : result && outcome ? <div className="split">
       <Card className="card-pad">
@@ -437,7 +548,8 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
         {checkingOrder ? <p role={order.error ? "alert" : "status"}>{order.error ? "Chưa kiểm tra được trạng thái đơn đấu giá. " + message(order.error) : "Đang đối chiếu trạng thái đơn đấu giá…"}</p> : <AuctionResultExtras result={result} showPrivate={won || outcome.hasOffer} won={won} orderStatus={order.data?.status} />}
       </Card>
       <Card className="card-pad">
-        <h2>Bước tiếp theo</h2>
+        {!resultNotice.open && <BuyerAuctionOutcomePanel result={result} outcome={outcome} now={now} paymentPage={payment} orderClosed={orderClosed}
+          reload={() => { resource.reload(); order.reload(); }} />}
         {won && result.orderId ? <>
           <p>{orderClosed ? `Đơn đấu giá ${closedOrderText}. Mở chi tiết để xem trạng thái và khoản cọc.` : "Đơn hàng thắng đấu giá đã được tạo. Kiểm tra số tiền, trạng thái và phương thức thanh toán trong chi tiết đơn hàng."}</p>
           {payment && <>
@@ -446,9 +558,10 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
             <AuctionOrderPayment orderId={result.orderId} deadlinePassed={deadlinePassed} onOrderChanged={() => { order.reload(); resource.reload(); }} />
             {!orderClosed && <ButtonLink href={ROUTES.buyer.wallet} variant="secondary">Kiểm tra Ví Nexus</ButtonLink>}
           </>}
-          {!payment && <ButtonLink href={ROUTES.buyer.auctionPayment(id)} variant="secondary">{orderClosed ? "Xem chi tiết đơn" : "Thông tin thanh toán"}</ButtonLink>}
-        </> : <p>{won ? "Đang chờ tạo đơn hoặc người bán duyệt bán dưới giá sàn. Trạng thái sẽ tự cập nhật khi có kết quả." : payment && !outcome.hasOffer ? "Chỉ người đang giữ quyền mua có thể thanh toán phiên này." : outcome.nextStep}</p>}
-        <div className="action-row"><ButtonLink href={ROUTES.buyer.auctions} variant={outcome.hasOffer ? "primary" : "secondary"}>{outcome.hasOffer ? "Phản hồi lời mời" : "Đấu giá của tôi"}</ButtonLink></div>
+          {!payment && (orderClosed || !["AWAITING_WINNER_PAYMENT", "AWAITING_RUNNER_UP_PAYMENT"].includes(result.phase)) &&
+            <ButtonLink href={ROUTES.buyer.auctionPayment(id)} variant="secondary">Xem chi tiết đơn</ButtonLink>}
+        </> : null}
+        <div className="action-row"><ButtonLink href={ROUTES.buyer.auctions} variant="secondary">Đấu giá của tôi</ButtonLink></div>
       </Card>
     </div> : <NoData title="Chưa có kết quả phiên đấu giá" />}
     {canTrackAuctionShipping && order.data && (

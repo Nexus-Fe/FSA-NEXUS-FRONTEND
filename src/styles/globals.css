@@ -1958,6 +1958,57 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
   gap: 20px;
   min-width: 0;
 }
+.seller-create-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.seller-create-steps .button {
+  min-height: 44px;
+}
+.seller-create-section {
+  scroll-margin-top: 24px;
+}
+.seller-create-actions {
+  display: grid;
+  gap: 10px;
+}
+.seller-create-actions .status-note {
+  margin: 0;
+}
+.seller-create-actions .action-row {
+  justify-content: flex-end;
+}
+.seller-create-variant-options {
+  margin-block: 16px;
+}
+.seller-variant-stack > .seller-section-head {
+  flex-wrap: wrap;
+}
+.seller-variant-stack > .seller-section-head > div:first-child {
+  flex: 1 1 240px;
+}
+.seller-create-variant-options > summary,
+.seller-studio-main details > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.seller-create-variant-options[open] > summary,
+.seller-studio-main details[open] > summary {
+  margin-bottom: 12px;
+}
+.seller-image-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.seller-image-dropzone:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
 .seller-studio-rail {
   position: sticky;
   top: 24px;

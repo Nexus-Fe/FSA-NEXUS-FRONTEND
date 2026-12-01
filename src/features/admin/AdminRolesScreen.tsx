@@ -425,7 +425,7 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
               <input
                 className="field"
                 type="search"
-                placeholder="Nhập họ tên, username hoặc email…"
+                placeholder="Nhập họ tên, username, email hoặc User ID…"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
               />

@@ -275,10 +275,14 @@ export function SubOrderDetailScreen({
     setActionError("");
     setActionMessage("");
     try {
-      await api.post(`/api/v1/sub-orders/${encodeURIComponent(sub.subOrderId)}/confirm-receipt`, {});
+      const receipt = unwrap(await api.post<ApiResponse<{ escrowSettled: boolean }> | { escrowSettled: boolean }>(
+        `/api/v1/sub-orders/${encodeURIComponent(sub.subOrderId)}/confirm-receipt`, {},
+      ));
       setConfirmedReceiptSubId(sub.subOrderId);
       setAwaitingReceiptConfirm(false);
-      const message = "Đã xác nhận nhận hàng. Tiền hàng đã được giải ngân cho người bán và hệ thống.";
+      const message = receipt?.escrowSettled === true
+        ? "Đã xác nhận nhận hàng và ghi nhận quyết toán đơn."
+        : "Đã xác nhận nhận hàng. Đơn đang chờ quyết toán.";
       setActionMessage(message);
       showToast(message, "success");
       clearApiResourceCache();
@@ -306,6 +310,11 @@ export function SubOrderDetailScreen({
           },
         ),
       );
+      if (result?.refundStatus === "Completed" && result.refundTransactionId) {
+        clearApiResourceCache("buyer-wallet-balance");
+        clearApiResourceCache("buyer-wallet-transactions");
+        clearApiResourceCache("checkout-buyer-wallet");
+      }
       const feedback = describeSubOrderCancellation(result, resolvedShopName);
       setCancelModalOpen(false);
       setActionMessage(feedback);
@@ -781,7 +790,7 @@ export function SubOrderDetailScreen({
               <p>
                 Đơn hàng <strong>{sub.subOrderNo}</strong> của <strong>{resolvedShopName}</strong> đã được thanh toán qua{" "}
                 <strong>{isStripePaymentMethod(sub.paymentMethod) ? "Stripe" : "Ví Nexus"}</strong>. Khi hủy trước khi người bán xác nhận, số tiền{" "}
-                <strong>{formatMoney(Math.max(0, sub.totalAmount - (sub.shippingFeeAmount ?? 0)))}</strong> (tiền hàng thực tế sau giảm giá, không bao gồm phí vận chuyển) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã giảm giá (nếu
+                <strong>{formatMoney(sub.totalAmount)}</strong> (gồm phí vận chuyển, sau giảm giá) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã giảm giá (nếu
                 có).
               </p>
             ) : (

@@ -4,11 +4,16 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdminPagination, Badge, ButtonLink, Card, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
+import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
+import { useToast } from "@/components/ui/Toast";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Notice } from "@/components/ui/Notice";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { catalogService, type SellerAuctionProductItem } from "../catalog/services/catalog.service";
+import { sellerCatalogService } from "./services/catalog.service";
 import "./seller-portal.css";
 
 function auctionProductStatus(status?: string): { label: string; tone: "green" | "amber" | "slate" | "red" } {
@@ -53,6 +58,10 @@ export function SellerAuctionProductsScreen() {
   const [q, setQ] = useState(searchParams.get("keyword") ?? "");
   const [keyword, setKeyword] = useState(searchParams.get("keyword") ?? "");
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") ?? "");
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+  const { showToast } = useToast();
+  const [confirming, setConfirming] = useState<{ title: string; message: string; label: string; run: () => Promise<void> } | null>(null);
 
   const prevQRef = useRef(q);
 
@@ -64,6 +73,54 @@ export function SellerAuctionProductsScreen() {
         signal,
       ).then((res) => res.data),
   );
+
+  const handleLockAuctionProduct = async (item: SellerAuctionProductItem) => {
+    setActionBusyId(item.productId);
+    setActionError("");
+    try {
+      await sellerCatalogService.changeStatus(item.productId, "INACTIVE");
+      showToast(`Đã khóa sản phẩm đấu giá "${item.name}".`, "success");
+      resource.reload();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Không khóa được sản phẩm đấu giá.";
+      setActionError(message);
+      showToast(message, "error");
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const handleSubmitAuctionProduct = async (item: SellerAuctionProductItem) => {
+    setActionBusyId(item.productId);
+    setActionError("");
+    try {
+      await sellerCatalogService.changeStatus(item.productId, "PENDING_APPROVAL");
+      showToast(`Đã gửi duyệt sản phẩm đấu giá "${item.name}".`, "success");
+      resource.reload();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Không gửi duyệt được sản phẩm đấu giá.";
+      setActionError(message);
+      showToast(message, "error");
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const handleDeleteAuctionProduct = async (item: SellerAuctionProductItem) => {
+    setActionBusyId(item.productId);
+    setActionError("");
+    try {
+      await sellerCatalogService.deleteProduct(item.productId);
+      showToast(`Đã xóa sản phẩm đấu giá "${item.name}".`, "success");
+      resource.reload();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Không xóa được sản phẩm đấu giá.";
+      setActionError(message);
+      showToast(message, "error");
+    } finally {
+      setActionBusyId(null);
+    }
+  };
 
   const handlePageChange = useCallback(
     (newPage: number) => {
@@ -175,6 +232,7 @@ export function SellerAuctionProductsScreen() {
             onRetry={resource.reload}
           />
         )}
+        {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
 
         {resource.loading && !resource.data && <LoadingState label="Đang tải danh sách sản phẩm đấu giá…" />}
 
@@ -235,24 +293,65 @@ export function SellerAuctionProductsScreen() {
                           {formatDate(item.createdAt)}
                         </td>
                         <td>
-                          <div className="action-row seller-ap-row-actions">
-                            <ButtonLink
-                              href={ROUTES.seller.auctionProduct(item.productId)}
-                              variant="secondary"
-                              small
-                            >
-                              Chi tiết
-                            </ButtonLink>
-                            {isApproved && (
-                              <ButtonLink
-                                href={`${ROUTES.seller.newAuction}?productId=${encodeURIComponent(item.productId)}`}
-                                variant="secondary"
-                                small
-                              >
-                                + Tạo phiên
-                              </ButtonLink>
-                            )}
-                          </div>
+                          {(() => {
+                            const statusKey = (item.status ?? "").toUpperCase().replace(/[^A-Z]/g, "");
+                            const isBusy = actionBusyId === item.productId;
+                            const canLock = statusKey === "ACTIVE";
+                            const canSubmit = statusKey === "DRAFT" || statusKey === "INACTIVE";
+                            const canDelete = !["BANNED", "INAUCTION", "AUCTIONED"].includes(statusKey);
+
+                            return (
+                              <RowActionsMenu
+                                ariaLabel={`Thao tác sản phẩm đấu giá ${item.name}`}
+                                primary={
+                                  isApproved
+                                    ? {
+                                        label: "+ Tạo phiên",
+                                        href: `${ROUTES.seller.newAuction}?productId=${encodeURIComponent(item.productId)}`,
+                                        variant: "secondary",
+                                      }
+                                    : {
+                                        label: "Chi tiết",
+                                        href: ROUTES.seller.auctionProduct(item.productId),
+                                        variant: "secondary",
+                                      }
+                                }
+                                items={[
+                                  ...(isApproved
+                                    ? [{ label: "Xem chi tiết", href: ROUTES.seller.auctionProduct(item.productId) }]
+                                    : []),
+                                  ...(canLock
+                                    ? [
+                                        {
+                                          label: isBusy ? "Đang xử lý…" : "Khóa sản phẩm",
+                                          disabled: isBusy,
+                                          onClick: () => setConfirming({ title: "Khóa sản phẩm đấu giá", message: `Khóa (tạm ngừng) sản phẩm đấu giá "${item.name}"?`, label: "Khóa sản phẩm", run: () => handleLockAuctionProduct(item) }),
+                                        },
+                                      ]
+                                    : canSubmit
+                                      ? [
+                                          {
+                                            label: isBusy ? "Đang xử lý…" : "Gửi duyệt mở bán",
+                                            disabled: isBusy,
+                                            onClick: () => void handleSubmitAuctionProduct(item),
+                                          },
+                                        ]
+                                      : []),
+                                  ...(canDelete
+                                    ? [
+                                        {
+                                          label: isBusy ? "Đang xử lý…" : "Xóa sản phẩm",
+                                          danger: true,
+                                          dividerBefore: true,
+                                          disabled: isBusy,
+                                          onClick: () => setConfirming({ title: "Xóa sản phẩm đấu giá", message: `Xóa sản phẩm đấu giá "${item.name}"? Thao tác sẽ ẩn sản phẩm khỏi sàn.`, label: "Xóa sản phẩm", run: () => handleDeleteAuctionProduct(item) }),
+                                        },
+                                      ]
+                                    : []),
+                                ]}
+                              />
+                            );
+                          })()}
                         </td>
                       </tr>
                     );
@@ -290,6 +389,18 @@ export function SellerAuctionProductsScreen() {
           )
         )}
       </Card>
+
+      <ConfirmDialog
+        open={confirming !== null}
+        title={confirming?.title ?? ""}
+        confirmLabel={confirming?.label ?? "Xác nhận"}
+        tone="danger"
+        busy={actionBusyId !== null}
+        onClose={() => setConfirming(null)}
+        onConfirm={() => void confirming?.run().finally(() => setConfirming(null))}
+      >
+        <p>{confirming?.message}</p>
+      </ConfirmDialog>
     </>
   );
 }

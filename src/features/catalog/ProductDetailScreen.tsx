@@ -18,7 +18,8 @@ import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import type { ProductSpecification } from "./types/product-specification";
 import { ProductFeedback } from "./ProductFeedback";
 import { describeError, formatError } from "@/lib/errors/error-messages";
-import { isVariantChoiceAttribute, variantAttribute, variantSizesForColor } from "./variant-options";
+import { compareSizes } from "./variant-options";
+import { sharedVariantDimensions, variantDimensionKey, variantValues } from "./variant-matrix";
 import { orderedImages } from "./product-images";
 import "./product-purchase.css";
 
@@ -127,6 +128,10 @@ const specificationLabels: Record<string, string> = {
   weight: "Trọng lượng", pages: "Số trang", publisher: "Nhà xuất bản", language: "Ngôn ngữ",
 };
 
+function dimensionLabel(key: string, fallback = key): string {
+  return specificationLabels[key] ?? fallback;
+}
+
 function readSpecifications(value: ProductSpecification[] | null | undefined): { entries: Array<[string, string]>; text: string } {
   return {
     entries: (value ?? []).map(({ name, value: item }) => [specificationLabels[name.toLowerCase()] ?? name, item]),
@@ -189,8 +194,7 @@ export function ProductDetailScreen() {
 
   const [selectedSkuId, setSelectedSkuId] = useState("");
   const [selectionProductId, setSelectionProductId] = useState("");
-  const [selectedColor, setSelectedColor] = useState("");
-  const [selectedSize, setSelectedSize] = useState("");
+  const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
   const [selectedImageUrl, setSelectedImageUrl] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [adding, setAdding] = useState(false);
@@ -209,26 +213,19 @@ export function ProductDetailScreen() {
     product && product.saleType?.toUpperCase() === "REGULAR" && product.status?.toUpperCase() === "ACTIVE",
   );
   const preAvailableVariants = product && preRegularProduct ? product.variants.filter(purchasableVariant) : [];
-  const preColorChoice = product && selectionProductId === product.productId ? selectedColor : "";
-  const preSizeChoice = product && selectionProductId === product.productId ? selectedSize : "";
-  const preColors = [...new Set(preAvailableVariants.map((variant) => variantAttribute(variant, "color")).filter(Boolean))];
-  const preSizes = variantSizesForColor(preAvailableVariants, "");
-  const preCanChooseAttributes =
-    (preColors.length > 0 || preSizes.length > 0) &&
-    preAvailableVariants.every(
-      (variant) => (!preColors.length || variantAttribute(variant, "color")) && (!preSizes.length || variantAttribute(variant, "size")),
-    ) &&
-    new Set(preAvailableVariants.map((variant) => `${variantAttribute(variant, "color")}\u0000${variantAttribute(variant, "size")}`)).size ===
-      preAvailableVariants.length;
+  const choices = product && selectionProductId === product.productId ? selectedAttributes : {};
+  const dimensions = sharedVariantDimensions(preAvailableVariants);
+  const dimensionKeys = dimensions.map(({ name }) => variantDimensionKey(name));
+  const variantMatches = (variant: ProductVariant, selections: Record<string, string>) =>
+    dimensionKeys.every((key) => !selections[key] || variantValues(variant, key)[0] === selections[key]);
+  const preCanChooseAttributes = dimensions.length > 0 &&
+    new Set(preAvailableVariants.map((variant) => JSON.stringify(dimensionKeys.map((key) => variantValues(variant, key)[0])))).size ===
+    preAvailableVariants.length;
   const preMatchingVariants = preCanChooseAttributes
-    ? preAvailableVariants.filter(
-        (variant) =>
-          (!preColorChoice || variantAttribute(variant, "color") === preColorChoice) &&
-          (!preSizeChoice || variantAttribute(variant, "size") === preSizeChoice),
-      )
+    ? preAvailableVariants.filter((variant) => variantMatches(variant, choices))
     : preAvailableVariants;
   const preChosenVariant =
-    preCanChooseAttributes && (!preColors.length || preColorChoice) && (!preSizes.length || preSizeChoice)
+    preCanChooseAttributes && dimensionKeys.every((key) => choices[key])
       ? preMatchingVariants[0]
       : undefined;
   const preEffectiveSkuId = preCanChooseAttributes
@@ -271,12 +268,6 @@ export function ProductDetailScreen() {
 
   const regularProduct = preRegularProduct;
   const availableVariants = preAvailableVariants;
-  const colorChoice = preColorChoice;
-  const sizeChoice = preSizeChoice;
-  const colors = preColors;
-  const sizes = preSizes;
-  // Every size stays on screen, so nothing below moves; sizes the chosen colour does not offer are disabled.
-  const offeredSizes = variantSizesForColor(availableVariants, colorChoice);
   const canChooseAttributes = preCanChooseAttributes;
   const matchingVariants = preMatchingVariants;
   const effectiveSkuId = preEffectiveSkuId;
@@ -349,11 +340,14 @@ export function ProductDetailScreen() {
     hint = "Sản phẩm hiện đã hết hàng.";
     hintIsProblem = true;
   } else {
-    const missing = !canChooseAttributes ? "phiên bản" : colors.length && sizes.length ? "màu sắc và kích cỡ" : colors.length ? "màu sắc" : "kích cỡ";
+    const unchosen = dimensions.flatMap(({ name }, index) =>
+      choices[dimensionKeys[index]] ? [] : [dimensionLabel(dimensionKeys[index], name).toLowerCase()]);
+    const missing = !canChooseAttributes ? "phiên bản"
+      : [unchosen.slice(0, -1).join(", "), ...unchosen.slice(-1)].filter(Boolean).join(" và ");
     hint = `Chọn ${missing} để thêm vào giỏ.`;
   }
   const extraAttributes = selectedVariant?.attributes?.filter((attribute) => attribute.attrName && attribute.attrValue &&
-    (!canChooseAttributes || !isVariantChoiceAttribute(attribute))) ?? [];
+    (!canChooseAttributes || !dimensionKeys.includes(variantDimensionKey(attribute.attrName)))) ?? [];
   const showPriceFrom = !selectedVariant && new Set(validPrices).size > 1;
 
   const reviewCount = product.rating?.reviewCount ?? 0;
@@ -431,65 +425,48 @@ export function ProductDetailScreen() {
       <div className="product-detail-purchase product-purchase">
         <p className="product-detail-price">{showPriceFrom && <small>Từ</small>}{formatMoney(price)}</p>
         {canChooseAttributes ? <div className="product-detail-options">
-          {colors.length > 0 && <fieldset className="product-detail-option-group"><legend>Màu sắc</legend>
-            <div className="product-detail-option-list">{colors.map((color) => {
-              const colorMatches = availableVariants.filter(
-                (variant) => variantAttribute(variant, "color") === color,
-              );
-              const isColorOut =
-                colorMatches.length > 0 &&
-                colorMatches.every((variant) => typeof variant.availableQuantity === "number" && variant.availableQuantity <= 0);
-              return <button key={color} type="button"
-                className={`product-detail-option${colorChoice === color ? " active" : ""}${isColorOut ? " is-out-of-stock" : ""}`}
-                aria-pressed={colorChoice === color}
-                onClick={() => {
-                  const nextColor = colorChoice === color ? "" : color;
-                  setSelectionProductId(product.productId);
-                  setSelectedColor(nextColor);
-                  const nextSize = nextColor && variantSizesForColor(availableVariants, nextColor).includes(sizeChoice)
-                    ? sizeChoice
-                    : "";
-                  setSelectedSize(nextSize);
-                  if ((!colors.length || nextColor) && (!sizes.length || nextSize)) {
-                    const nextVariant = availableVariants.find((variant) =>
-                      (!nextColor || variantAttribute(variant, "color") === nextColor) &&
-                      (!nextSize || variantAttribute(variant, "size") === nextSize));
-                    syncQuantityForVariant(nextVariant);
-                  }
-                  setSelectedImageUrl(""); setCartError("");
-                }}>{color}{isColorOut ? " (Hết hàng)" : ""}</button>;
-            })}</div>
-          </fieldset>}
-          {sizes.length > 0 && <fieldset className="product-detail-option-group"><legend>Kích cỡ</legend>
-            <div className="product-detail-option-list">{sizes.map((size) => {
-              const isOffered = offeredSizes.includes(size);
-              const sizeMatches = availableVariants.filter(
-                (variant) =>
-                  variantAttribute(variant, "size") === size &&
-                  (!colorChoice || variantAttribute(variant, "color") === colorChoice),
-              );
-              const isSizeOut =
-                sizeMatches.length > 0 &&
-                sizeMatches.every((variant) => typeof variant.availableQuantity === "number" && variant.availableQuantity <= 0);
-              return <button key={size} type="button"
-                className={`product-detail-option${sizeChoice === size ? " active" : ""}${isSizeOut ? " is-out-of-stock" : ""}`}
-                aria-pressed={sizeChoice === size}
-                disabled={!isOffered}
-                title={isOffered ? undefined : "Màu đã chọn không có cỡ này"}
-                onClick={() => {
-                  const nextSize = sizeChoice === size ? "" : size;
-                  setSelectionProductId(product.productId);
-                  setSelectedSize(nextSize);
-                  if (nextSize) {
-                    const nextVariant = availableVariants.find((variant) =>
-                      (!colorChoice || variantAttribute(variant, "color") === colorChoice) &&
-                      variantAttribute(variant, "size") === nextSize);
-                    syncQuantityForVariant(nextVariant);
-                  }
-                  setCartError("");
-                }}>{size}{isSizeOut ? " (Hết hàng)" : ""}</button>;
-            })}</div>
-          </fieldset>}
+          {dimensions.map(({ name, values }, index) => {
+            const key = dimensionKeys[index];
+            // Every value stays on screen, so nothing below moves; values the earlier choices do not offer are disabled.
+            const precedingChoices = Object.fromEntries(dimensionKeys.slice(0, index)
+              .filter((previous) => choices[previous])
+              .map((previous) => [previous, choices[previous]]));
+            const candidates = availableVariants.filter((variant) => variantMatches(variant, precedingChoices));
+            const options = key === "size" ? [...values].sort(compareSizes) : values;
+
+            return <fieldset className="product-detail-option-group" key={key}>
+              <legend>{dimensionLabel(key, name)}</legend>
+              <div className="product-detail-option-list">{options.map((value) => {
+                const matching = candidates.filter((variant) => variantValues(variant, key).includes(value));
+                const isOffered = matching.length > 0;
+                const outOfStock = isOffered && matching.every((variant) =>
+                  typeof variant.availableQuantity === "number" && variant.availableQuantity <= 0);
+                const selected = choices[key] === value;
+                return <button key={value} type="button"
+                  className={`product-detail-option${selected ? " active" : ""}${outOfStock ? " is-out-of-stock" : ""}`}
+                  aria-pressed={selected}
+                  disabled={!isOffered}
+                  title={isOffered ? undefined : "Lựa chọn trước đó không có phiên bản này"}
+                  onClick={() => {
+                    const nextChoices: Record<string, string> = { ...precedingChoices };
+                    if (!selected) nextChoices[key] = value;
+                    // Later choices survive as long as some SKU still offers them.
+                    for (const later of dimensionKeys.slice(index + 1)) {
+                      if (!choices[later]) continue;
+                      const preferred = { ...nextChoices, [later]: choices[later] };
+                      if (availableVariants.some((variant) => variantMatches(variant, preferred))) nextChoices[later] = choices[later];
+                    }
+                    setSelectionProductId(product.productId);
+                    setSelectedAttributes(nextChoices);
+                    if (dimensionKeys.every((dimension) => nextChoices[dimension])) {
+                      syncQuantityForVariant(availableVariants.find((variant) => variantMatches(variant, nextChoices)));
+                    }
+                    if (key === "color") setSelectedImageUrl("");
+                    setCartError("");
+                  }}>{value}{outOfStock ? " (Hết hàng)" : ""}</button>;
+              })}</div>
+            </fieldset>;
+          })}
         </div> : <label className="field-wrap" htmlFor="product-detail-variant">Phiên bản
           <select id="product-detail-variant" className="select-field" value={effectiveSkuId} onChange={(event) => {
             const nextId = event.target.value;

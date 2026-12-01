@@ -39,6 +39,9 @@ type OrderCashFlow = {
 };
 type ShippingExpenses = {
   heldForSellers: number;
+  heldShipping: number;
+  heldPlatformFees: number;
+  heldVoucherFunding: number;
   total: number;
   codTotal: number;
   points: { period: string; amount: number; codAmount: number }[];

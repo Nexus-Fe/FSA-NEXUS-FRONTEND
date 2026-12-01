@@ -68,6 +68,8 @@ export const ERROR_DICTIONARY: Record<string, Entry> = {
   SHIPMENT_NOT_RETURNING: { message: "Vận đơn này chưa ở trạng thái hoàn hàng nên chưa xác nhận hoàn được.", hint: RELOAD },
   SHIPMENT_ALREADY_EXISTS: { message: "Đơn hàng này đã được tạo vận đơn GHN rồi.", hint: "Hệ thống đã đồng bộ lại mã vận đơn mới nhất." },
   FULFILLMENT_SERVICE_UNAVAILABLE: { message: "Hệ thống vận chuyển chưa phản hồi.", hint: "Thử lại sau ít phút.", kind: "unavailable" },
+  SELLER_WAREHOUSE_PHONE_INVALID: { message: "Số điện thoại lấy hàng của kho không hợp lệ.", hint: "Vào Quản lý kho, sửa số điện thoại liên hệ rồi chấp nhận đơn lại.", kind: "definite" },
+  SHIPMENT_PHONE_INVALID: { message: "GHN từ chối số điện thoại của vận đơn.", hint: "Kiểm tra số điện thoại lấy hàng của kho và số điện thoại người nhận trước khi thử lại.", kind: "definite" },
   WAREHOUSE_NOT_FOUND: { message: "Không tìm thấy kho." },
   WITHDRAWAL_NOT_FOUND: { message: "Không tìm thấy yêu cầu rút tiền." },
   WITHDRAWAL_INVALID_TRANSITION: { message: "Yêu cầu rút tiền không còn ở trạng thái cho phép thao tác này.", hint: RELOAD },

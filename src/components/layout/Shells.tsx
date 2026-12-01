@@ -232,8 +232,12 @@ function PortalAccountMenu({ role }: { role: string }) {
   }
 
   const portalItems: AccountMenuItem[] = [];
-  if (canAccessMarketplace) {
-    portalItems.push({ href: ROUTES.home, label: "Xem sàn thương mại", icon: "bag", highlight: true, dividerAfter: true });
+  if (canAccessMarketplace && isSeller) {
+    portalItems.push(
+      { href: ROUTES.home, label: "Về trang mua hàng", icon: "home", highlight: true },
+      { href: ROUTES.buyer.orders, label: "Đơn mua", icon: "orders" },
+      { href: ROUTES.buyer.cart, label: "Giỏ hàng", icon: "bag", dividerAfter: true },
+    );
   }
   if (user) {
     portalItems.push(
@@ -519,15 +523,13 @@ export function BuyerShell({ children }: { children: ReactNode }) {
 
   const dashboardLinks = dashboardsForRoles(user);
   const hasPrivilegedRole = dashboardLinks.length > 0;
-  const homeHref = getRoleHomeRoute(user);
-  const homeLabel = getRoleHomeLabel(user);
   const isSeller = getNormalizedRoles(user).includes("seller");
 
   return (
     <div className="site-shell buyer-glass-shell">
       <header className="buyer-header">
         <div className="buyer-header-inner">
-          <Link href={homeHref} aria-label={`NEXUS - ${homeLabel}`} title={homeLabel}>
+          <Link href={ROUTES.home} aria-label="Nexus · Trang chủ" title="Trang chủ">
             <Brand />
           </Link>
           <Suspense
@@ -556,16 +558,16 @@ export function BuyerShell({ children }: { children: ReactNode }) {
               dashboardLinks.map(({ role, label, href, icon }) => (
                 <Link
                   key={role}
-                  className="button button-secondary button-small role-dashboard-link"
+                  className="header-action-pill"
                   href={href}
                   aria-label={label}
                   title={label}
                 >
-                  <Icon name={icon} size={18} />
+                  <Icon name={icon} size={16} />
                   <span>{label}</span>
                 </Link>
               ))}
-            <Link href={ROUTES.buyer.orders} className="header-action-pill">
+            <Link href={ROUTES.buyer.orders} className="header-action-pill" aria-label="Đơn mua" title="Đơn mua">
               <Icon name="orders" size={16} />
               <span>Đơn mua</span>
             </Link>

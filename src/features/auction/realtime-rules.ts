@@ -1,6 +1,6 @@
 /** Rules for what the auction room does with a pushed event. The hub only pushes; the room's own data still comes from the API. */
 
-export type BidPlacedEvent = { auctionId: string; bidId: string; amount: number; currentPriceAmount: number; bidCount: number; scheduledEndAt: string; extensionCount: number };
+export type BidPlacedEvent = { auctionId: string; bidId: string; amount: number; currentPriceAmount: number; bidCount: number; scheduledEndAt: string; extensionCount: number; rowVersion?: number; isReserveMet?: boolean; buyNowAvailable?: boolean };
 export type StatusChangedEvent = { auctionId: string; status: string; reason?: string | null };
 
 export function asBidPlaced(payload: unknown): BidPlacedEvent | null {
@@ -16,6 +16,22 @@ export function isOutbid(event: Pick<BidPlacedEvent, "bidId" | "amount">, myLast
 
 export function outbidText(amount: number): string {
   return `Bạn vừa bị vượt giá: có lượt đặt ${new Intl.NumberFormat("vi-VN").format(amount)} ₫. Hãy đặt giá mới nếu bạn vẫn muốn mua.`;
+}
+
+type RoomBid = { bidId: string; sequenceNo: number; bidderId: string; amount: number; isInvalidated?: boolean };
+
+export function latestOutbid(bids: readonly RoomBid[], userId: string, placed?: RoomBid | null) {
+  const currentPlaced = placed && !bids.some((bid) => bid.bidId === placed.bidId) ? placed : null;
+  const mine = [currentPlaced, ...bids].reduce<RoomBid | null>((latest, bid) =>
+    bid && !bid.isInvalidated && bid.bidderId.toLowerCase() === userId.toLowerCase() &&
+    (!latest || bid.sequenceNo > latest.sequenceNo) ? bid : latest, null);
+  if (!mine) return null;
+  const higher = bids.reduce<RoomBid | null>((latest, bid) =>
+    !bid.isInvalidated && bid.sequenceNo > mine.sequenceNo && (!latest || bid.sequenceNo > latest.sequenceNo)
+      ? bid : latest, null);
+  return higher && higher.bidderId.toLowerCase() !== userId.toLowerCase() && higher.amount > mine.amount
+    ? { bidId: mine.bidId, amount: higher.amount }
+    : null;
 }
 
 /** The room refreshes every 5 seconds without realtime; with a live connection a slower safety refresh is enough. */
