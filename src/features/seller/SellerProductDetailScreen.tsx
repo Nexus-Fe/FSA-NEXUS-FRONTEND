@@ -21,6 +21,7 @@ import {
   type SellerProductDetail,
 } from "./services/catalog.service";
 import type { ProductSpecification } from "@/features/catalog/types/product-specification";
+import { ProductReviewsPanel } from "@/components/catalog/ProductReviewsPanel";
 import "./seller-portal.css";
 
 const maxImageBytes = 5 * 1024 * 1024;
@@ -496,6 +497,11 @@ export function SellerProductDetailScreen() {
                 <Link className="button button-secondary" href={ROUTES.seller.inventory}>
                   Quản lý kho
                 </Link>
+                {data.status.toUpperCase() === "ACTIVE" && (
+                  <Link className="button button-secondary" href={ROUTES.catalog.product(data.productId)}>
+                    Xem trên sàn
+                  </Link>
+                )}
                 {data.status.toUpperCase() === "ACTIVE" ? (
                   <button
                     type="button"
@@ -882,6 +888,15 @@ export function SellerProductDetailScreen() {
                       : data.status.toUpperCase() === "PENDING_APPROVAL" ? "Đang chờ duyệt" : "Gửi sản phẩm để staff duyệt"}
               </button>
             </div>
+          </Card>
+
+          <Card className="card-pad">
+            <ProductReviewsPanel
+              productId={data.productId}
+              title="Đánh giá sản phẩm từ người mua"
+              description="Tổng hợp điểm sao và các đánh giá công khai đã xuất bản cho sản phẩm này."
+              showSort
+            />
           </Card>
         </div>
       )}
