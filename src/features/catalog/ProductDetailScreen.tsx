@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/auth/SessionProvider";
 import { BackendImage } from "@/components/ui/BackendImage";
-import { Badge, Card, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
+import { Card, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/States";
 import { SkeletonPage } from "@/components/ui/Skeletons";
@@ -19,6 +19,8 @@ import type { ProductSpecification } from "./types/product-specification";
 import { ProductFeedback } from "./ProductFeedback";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { isVariantChoiceAttribute, variantAttribute, variantSizesForColor } from "./variant-options";
+import { orderedImages } from "./product-images";
+import "./product-purchase.css";
 
 type ProductImage = {
   url: string;
@@ -96,12 +98,6 @@ type RelatedPage = {
   pagination?: { hasNextPage: boolean };
 };
 
-function activeImages(images: ProductImage[] | undefined): ProductImage[] {
-  return (Array.isArray(images) ? images : [])
-    .filter((image) => image && typeof image.url === "string" && image.url.trim() && image.isActive !== false)
-    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-}
-
 function uniqueImages(images: ProductImage[]): ProductImage[] {
   return images.filter((image, index) => images.findIndex((candidate) => candidate.url === image.url) === index);
 }
@@ -118,10 +114,10 @@ function normalizeProduct(value: ProductDetail): ProductDetail {
   }
   return {
     ...value,
-    images: activeImages(value.images),
+    images: orderedImages(value.images),
     variants: (Array.isArray(value.variants) ? value.variants : [])
       .filter((variant) => variant && typeof variant.variantId === "string")
-      .map((variant) => ({ ...variant, images: activeImages(variant.images) })),
+      .map((variant) => ({ ...variant, images: orderedImages(variant.images) })),
   };
 }
 
@@ -279,13 +275,14 @@ export function ProductDetailScreen() {
   const sizeChoice = preSizeChoice;
   const colors = preColors;
   const sizes = preSizes;
-  const visibleSizes = colors.length && !colorChoice ? [] : variantSizesForColor(availableVariants, colorChoice);
+  // Every size stays on screen, so nothing below moves; sizes the chosen colour does not offer are disabled.
+  const offeredSizes = variantSizesForColor(availableVariants, colorChoice);
   const canChooseAttributes = preCanChooseAttributes;
   const matchingVariants = preMatchingVariants;
   const effectiveSkuId = preEffectiveSkuId;
   const selectedVariant = preSelectedVariant;
-  const variantImages = activeImages(selectedVariant?.images);
-  const productImages = activeImages(product.images);
+  const variantImages = orderedImages(selectedVariant?.images);
+  const productImages = orderedImages(product.images);
   const gallery = uniqueImages(selectedVariant
     ? [...variantImages, ...productImages.filter((image) => !image.variantId || image.variantId === selectedVariant.variantId)]
     : productImages);
@@ -334,27 +331,30 @@ export function ProductDetailScreen() {
     }
   }
 
-  let availabilityMessage = "";
+  // The stock figure sits beside the quantity box. This line only says what still stands between the buyer and the cart.
+  let hint = "";
+  let hintIsProblem = false;
   if (!regularProduct || availableVariants.length === 0) {
-    availabilityMessage = "Sản phẩm hiện chưa thể mua.";
+    hint = "Sản phẩm hiện chưa thể mua.";
   } else if (selectedVariant) {
+    hintIsProblem = true;
     if (!purchasableVariant(selectedVariant)) {
-      availabilityMessage = "Phiên bản này chưa thể mua.";
+      hint = "Phiên bản này chưa thể mua.";
     } else if (isSelectedOutOfStock) {
-      availabilityMessage = "Phiên bản này hiện đã hết hàng.";
+      hint = "Phiên bản này hiện đã hết hàng.";
     } else if (hasExceededStock) {
-      availabilityMessage = `Số lượng chọn vượt quá số lượng trong kho (còn ${selectedVariantStock.toLocaleString("vi-VN")} sản phẩm).`;
-    } else if (selectedVariantStock !== undefined) {
-      availabilityMessage = `Kho của gian hàng hiện có ${selectedVariantStock.toLocaleString("vi-VN")} sản phẩm có sẵn.`;
+      hint = `Số lượng chọn vượt quá số lượng trong kho (còn ${selectedVariantStock.toLocaleString("vi-VN")} sản phẩm).`;
     }
   } else if (isProductOutOfStock) {
-    availabilityMessage = "Sản phẩm hiện đã hết hàng.";
+    hint = "Sản phẩm hiện đã hết hàng.";
+    hintIsProblem = true;
   } else {
-    const productStockNote = typeof product.availableQuantity === "number"
-      ? `Tổng kho khả dụng: ${product.availableQuantity.toLocaleString("vi-VN")} sản phẩm có sẵn. `
-      : "";
-    availabilityMessage = `${productStockNote}${canChooseAttributes ? "Chọn màu sắc và kích cỡ để thêm vào giỏ." : "Chọn phiên bản để thêm vào giỏ."}`;
+    const missing = !canChooseAttributes ? "phiên bản" : colors.length && sizes.length ? "màu sắc và kích cỡ" : colors.length ? "màu sắc" : "kích cỡ";
+    hint = `Chọn ${missing} để thêm vào giỏ.`;
   }
+  const extraAttributes = selectedVariant?.attributes?.filter((attribute) => attribute.attrName && attribute.attrValue &&
+    (!canChooseAttributes || !isVariantChoiceAttribute(attribute))) ?? [];
+  const showPriceFrom = !selectedVariant && new Set(validPrices).size > 1;
 
   const reviewCount = product.rating?.reviewCount ?? 0;
   const specifications = readSpecifications(product.specifications);
@@ -404,14 +404,15 @@ export function ProductDetailScreen() {
 
     <div className="product-detail-hero">
       <div className="product-detail-heading">
-        {product.category?.name && <Badge>{product.category.name}</Badge>}
         <h1><TruncatedText text={product.name} label="Tên sản phẩm" block /></h1>
-        {product.brand && <p className="product-detail-brand">Thương hiệu: {product.brand}</p>}
-        <p className="product-detail-rating">
-          {reviewCount > 0
-            ? <>{typeof product.rating?.avgRating === "number" && <><span aria-hidden="true">★</span> {product.rating.avgRating.toFixed(1)}/5 · </>}{reviewCount} đánh giá</>
-            : "Chưa có đánh giá"}
-        </p>
+        <div className="product-detail-meta">
+          {product.brand && <p>{product.brand}</p>}
+          <p className="product-detail-rating">
+            {reviewCount > 0
+              ? <>{typeof product.rating?.avgRating === "number" && <><span aria-hidden="true">★</span> {product.rating.avgRating.toFixed(1)}/5, </>}{reviewCount} đánh giá</>
+              : "Chưa có đánh giá"}
+          </p>
+        </div>
       </div>
 
       <div className="product-detail-gallery">
@@ -427,10 +428,8 @@ export function ProductDetailScreen() {
         </div>}
       </div>
 
-      <div className="product-detail-purchase">
-        <p className="product-detail-price-label">{selectedVariant || price === null ? "Giá bán" : "Giá từ"}</p>
-        <p className="product-detail-price">{formatMoney(price)}</p>
-        <div className="product-detail-divider" />
+      <div className="product-detail-purchase product-purchase">
+        <p className="product-detail-price">{showPriceFrom && <small>Từ</small>}{formatMoney(price)}</p>
         {canChooseAttributes ? <div className="product-detail-options">
           {colors.length > 0 && <fieldset className="product-detail-option-group"><legend>Màu sắc</legend>
             <div className="product-detail-option-list">{colors.map((color) => {
@@ -461,8 +460,9 @@ export function ProductDetailScreen() {
                 }}>{color}{isColorOut ? " (Hết hàng)" : ""}</button>;
             })}</div>
           </fieldset>}
-          {visibleSizes.length > 0 && <fieldset className="product-detail-option-group"><legend>Kích cỡ</legend>
-            <div className="product-detail-option-list">{visibleSizes.map((size) => {
+          {sizes.length > 0 && <fieldset className="product-detail-option-group"><legend>Kích cỡ</legend>
+            <div className="product-detail-option-list">{sizes.map((size) => {
+              const isOffered = offeredSizes.includes(size);
               const sizeMatches = availableVariants.filter(
                 (variant) =>
                   variantAttribute(variant, "size") === size &&
@@ -474,6 +474,8 @@ export function ProductDetailScreen() {
               return <button key={size} type="button"
                 className={`product-detail-option${sizeChoice === size ? " active" : ""}${isSizeOut ? " is-out-of-stock" : ""}`}
                 aria-pressed={sizeChoice === size}
+                disabled={!isOffered}
+                title={isOffered ? undefined : "Màu đã chọn không có cỡ này"}
                 onClick={() => {
                   const nextSize = sizeChoice === size ? "" : size;
                   setSelectionProductId(product.productId);
@@ -484,7 +486,7 @@ export function ProductDetailScreen() {
                       variantAttribute(variant, "size") === nextSize);
                     syncQuantityForVariant(nextVariant);
                   }
-                  setSelectedImageUrl(""); setCartError("");
+                  setCartError("");
                 }}>{size}{isSizeOut ? " (Hết hàng)" : ""}</button>;
             })}</div>
           </fieldset>}
@@ -510,18 +512,7 @@ export function ProductDetailScreen() {
         })}
           </select>
         </label>}
-        {selectedVariant && <div className="product-detail-variant-facts">
-          <span>Mã SKU: {selectedVariant.skuCode}</span>
-          {selectedVariant.attributes?.filter((attribute) => attribute.attrName && attribute.attrValue &&
-            (!canChooseAttributes || !isVariantChoiceAttribute(attribute))).map((attribute) =>
-            <span key={`${attribute.attrName}-${attribute.attrValue}`}><strong>{attribute.attrName}:</strong> {attribute.attrValue}</span>)}
-        </div>}
-        {availabilityMessage && (
-          <p className={`product-detail-availability${isSelectedOutOfStock || (!selectedVariant && isProductOutOfStock) ? " is-out-of-stock" : ""}`} role="status">
-            {availabilityMessage}
-          </p>
-        )}
-        <div className="field-wrap">
+        <div className="product-purchase-quantity">
           <label htmlFor="product-detail-quantity">Số lượng</label>
           <div className="product-detail-quantity-row">
             <div className="cart-quantity-control" style={{ width: "fit-content" }} role="group" aria-label="Chọn số lượng">
@@ -563,16 +554,16 @@ export function ProductDetailScreen() {
         </div>
         {!validQuantity && <p className="product-detail-field-error" role="alert">Nhập số lượng nguyên lớn hơn 0.</p>}
         <div className="product-detail-actions">
-          <button type="button" className="button button-primary" disabled={!canAdd || adding} onClick={() => void addToCart()}>
+          <button type="button" className="button button-primary" disabled={!canAdd || adding} aria-describedby="product-purchase-hint" onClick={() => void addToCart()}>
             {adding ? "Đang thêm…" : isSelectedOutOfStock || (!selectedVariant && isProductOutOfStock) ? "Hết hàng" : "Thêm vào giỏ"}
           </button>
-          <Link className="button button-secondary" href={ROUTES.buyer.cart}>Xem giỏ hàng</Link>
-          {shopProductsHref && (
-            <Link className="button button-secondary" href={shopProductsHref}>
-              Chọn thêm từ gian hàng
-            </Link>
-          )}
+          {shopProductsHref && <Link className="button button-secondary" href={shopProductsHref}>Xem gian hàng</Link>}
         </div>
+        <p id="product-purchase-hint" className={`product-purchase-hint${hintIsProblem && hint ? " is-problem" : ""}`} role="status">{hint}</p>
+        {selectedVariant && <p className="product-purchase-sku">
+          <span>SKU: {selectedVariant.skuCode}</span>
+          {extraAttributes.map((attribute) => <span key={`${attribute.attrName}-${attribute.attrValue}`}>{attribute.attrName}: {attribute.attrValue}</span>)}
+        </p>}
         {cartError && <Notice tone="danger" role="alert">{cartError}</Notice>}
       </div>
     </div>

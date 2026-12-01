@@ -20,6 +20,7 @@ import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { AuctionOrderPayment } from "./AuctionOrderPayment";
 import { catalogService } from "@/features/catalog";
 import { auctionOrderService } from "./services/auction-order.service";
+import { orderedImages } from "@/features/catalog/product-images";
 import { walletService } from "@/features/wallet/services/wallet.service";
 import { fulfillmentService, OrderProgressStepper, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
 import { AuctionBidLeaderboard } from "./AuctionBidLeaderboard";
@@ -192,7 +193,8 @@ export function AuctionRoomScreen() {
   const imageUrls = [
     auction?.primaryImageUrl,
     ...[...(auction?.images ?? [])].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary)).map((image) => image.url),
-    ...[...(catalogProduct.data?.images ?? [])].filter((image) => image.isActive).sort((a, b) => a.sortOrder - b.sortOrder).map((image) => image.url),
+    // The catalog holds every picture; the auction answer may carry only the main one.
+    ...orderedImages(catalogProduct.data?.images).map((image) => image.url),
   ];
   const images = imageUrls.map((url) => resolveImageUrl(url ?? null)).filter((url, index, all): url is string => Boolean(url) && all.indexOf(url) === index);
   const activeImage = selectedImage < images.length ? selectedImage : 0;
