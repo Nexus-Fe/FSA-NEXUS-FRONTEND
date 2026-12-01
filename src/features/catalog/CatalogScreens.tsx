@@ -206,7 +206,7 @@ export function HomeScreen() {
     <section className="hero campaign-tile" aria-label="Chiến dịch tâm điểm">
       {heroSpotlightImage && (
         <div className="campaign-tile-stage" aria-hidden="true">
-          <BackendImage src={heroSpotlightImage} alt="" compact />
+          <BackendImage src={heroSpotlightImage} alt="" compact priority />
         </div>
       )}
       <div className="hero-copy">

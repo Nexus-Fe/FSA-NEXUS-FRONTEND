@@ -216,11 +216,13 @@ export function InventoryAlertsPanel({ products }: InventoryAlertsPanelProps = {
                                     title="Nhấn để phóng to ảnh"
                                     style={{ width: 36, height: 36, minWidth: 36, maxWidth: 36 }}
                                   >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img
                                       src={info.imageUrl}
                                       alt={info.productName}
                                       className="inventory-alert-thumb-img"
                                       loading="lazy"
+                                      decoding="async"
                                       style={{ width: "100%", height: "100%", maxWidth: 36, maxHeight: 36, objectFit: "cover", display: "block" }}
                                     />
                                     <span className="inventory-alert-thumb-zoom-icon" aria-hidden="true">
@@ -324,11 +326,13 @@ export function InventoryAlertsPanel({ products }: InventoryAlertsPanelProps = {
                                     title="Nhấn để phóng to ảnh"
                                     style={{ width: 36, height: 36, minWidth: 36, maxWidth: 36 }}
                                   >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img
                                       src={info.imageUrl}
                                       alt={info.productName}
                                       className="inventory-alert-thumb-img"
                                       loading="lazy"
+                                      decoding="async"
                                       style={{ width: "100%", height: "100%", maxWidth: 36, maxHeight: 36, objectFit: "cover", display: "block" }}
                                     />
                                     <span className="inventory-alert-thumb-zoom-icon" aria-hidden="true">

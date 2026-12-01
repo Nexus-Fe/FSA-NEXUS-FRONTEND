@@ -12,7 +12,7 @@ import { useSession } from "@/components/auth/SessionProvider";
 import { ROUTES } from "@/constants/routes";
 import { unwrap } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
-import { describeProductStatus, formatMoney, resolveImageUrl, sellerProductStatusBadge } from "@/lib/presentation";
+import { formatMoney, resolveImageUrl, sellerProductStatusBadge } from "@/lib/presentation";
 import { sellerService } from "./services/seller.service";
 import {
   sellerCatalogService,

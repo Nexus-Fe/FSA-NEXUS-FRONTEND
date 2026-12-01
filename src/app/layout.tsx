@@ -4,6 +4,7 @@ import "@/styles/theme.css";
 import "@/styles/globals.css";
 import "@/styles/shell.css";
 import { FormHints } from "@/components/ui/FormHints";
+import { WebVitalsReporter } from "@/components/analytics/WebVitalsReporter";
 import { SessionProvider } from "@/components/auth/SessionProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import { FeatureProvider } from "@/lib/features/FeatureProvider";
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className={`${inter.variable} ${anton.variable}`}>
-      <body><FeatureProvider><SessionProvider><ToastProvider>{children}<FormHints /></ToastProvider></SessionProvider></FeatureProvider></body>
+      <body><FeatureProvider><SessionProvider><ToastProvider>{children}<FormHints /><WebVitalsReporter /></ToastProvider></SessionProvider></FeatureProvider></body>
     </html>
   );
 }

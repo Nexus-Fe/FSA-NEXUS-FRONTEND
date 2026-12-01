@@ -180,7 +180,12 @@ const CART_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 export function CartScreen() {
   const router = useRouter();
   const cart = useCart();
-  const items = cart.data?.items ?? [];
+  const [optimisticQty, setOptimisticQty] = useState<Record<string, number>>({});
+  const [optimisticRemovedIds, setOptimisticRemovedIds] = useState<string[]>([]);
+  const rawItems = cart.data?.items ?? [];
+  const items = rawItems
+    .filter((item) => !optimisticRemovedIds.includes(item.id))
+    .map((item) => (optimisticQty[item.id] !== undefined ? { ...item, quantity: optimisticQty[item.id] } : item));
   const productIds = [...new Set(items.map((item) => item.productId).filter(Boolean))];
   const imageKey = productIds.length ? `cart-images:${productIds.join(",")}` : null;
   const productDetails = useApiResource(imageKey, async (signal) => {
@@ -311,7 +316,9 @@ export function CartScreen() {
   async function updateQuantity(item: CartItem, nextQuantity: number) {
     const valid = validateQuantity(item, String(nextQuantity));
     if (valid === null || valid === item.quantity) return;
+    const prevOptimisticQty = optimisticQty;
     setActionError("");
+    setOptimisticQty((current) => ({ ...current, [item.id]: valid }));
     setBusyId(item.id);
     try {
       await api.patch(`/api/v1/carts/me/items/${encodeURIComponent(item.id)}`, { quantity: valid });
@@ -320,15 +327,23 @@ export function CartScreen() {
         delete next[item.id];
         return next;
       });
+      setOptimisticQty((current) => {
+        const next = { ...current };
+        delete next[item.id];
+        return next;
+      });
       cart.reload();
     } catch (reason) {
+      setOptimisticQty(prevOptimisticQty);
       setActionError(describeCartFailure(reason));
     } finally {
       setBusyId(null);
     }
   }
   async function removeItem(item: CartItem) {
+    const prevRemovedIds = optimisticRemovedIds;
     setActionError("");
+    setOptimisticRemovedIds((current) => (current.includes(item.id) ? current : [...current, item.id]));
     setBusyId(item.id);
     try {
       await api.delete(`/api/v1/carts/me/items/${encodeURIComponent(item.id)}`);
@@ -340,6 +355,7 @@ export function CartScreen() {
       });
       cart.reload();
     } catch (reason) {
+      setOptimisticRemovedIds(prevRemovedIds);
       setActionError(describeCartFailure(reason));
     } finally {
       setBusyId(null);

@@ -84,7 +84,7 @@ test("seller product creation payload links initial inventory to active warehous
   saveSessionTokens("test-access", "test-refresh");
 
   let capturedBody = null;
-  globalThis.fetch = async (url, options) => {
+  globalThis.fetch = async (url) => {
     if (url.endsWith("/me")) {
       return json({ id: "seller-123", status: "Active" });
     }
@@ -180,7 +180,7 @@ test("inventory batch query and warehouse filtering isolate products correctly",
   browserSession();
   saveSessionTokens("test-access", "test-refresh");
 
-  globalThis.fetch = async (url, options) => {
+  globalThis.fetch = async (url) => {
     if (url.endsWith("/me")) {
       return json({ id: "seller-123", status: "Active" });
     }
