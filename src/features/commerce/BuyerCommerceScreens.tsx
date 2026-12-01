@@ -6,7 +6,8 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSession } from "@/components/auth/SessionProvider";
 import { ThumbnailBox } from "@/components/ui/BackendImage";
-import { AdminPagination, Badge, Card, PageHeading, TruncatedText } from "@/components/ui/Primitives";
+import { AdminPagination, Badge, ButtonLink, Card, PageHeading, TruncatedText } from "@/components/ui/Primitives";
+import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
 import { EmailInput } from "@/components/ui/EmailInput";
@@ -16,6 +17,7 @@ import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { Icon } from "@/components/ui/Icon";
 import "@/features/fulfillment/components/shipping-tracking.css";
+import "@/features/commerce/commerce.css";
 import { walletService } from "@/features/wallet";
 import { CheckoutVoucherPanel } from "@/features/coupons/CheckoutVoucherPanel";
 import { estimateCheckoutDiscounts, type VoucherCalcInput } from "@/features/coupons/voucher-calculator";
@@ -437,8 +439,11 @@ export function CartScreen() {
   }
 
   return <div className="buyer-cart-shell">
-    <nav className="checkout-breadcrumb" aria-label="Đường dẫn"><Link href={ROUTES.home}>Trang chủ</Link><span aria-hidden="true">›</span><span aria-current="page">Giỏ hàng</span></nav>
-    <div className="cart-page-heading"><div><h1>Giỏ hàng</h1><p>{items.length ? `${items.length} sản phẩm trong giỏ` : "Chọn sản phẩm cần mua trước khi đặt hàng."}</p></div><Link className="cart-continue-link" href={ROUTES.catalog.index}>Tiếp tục mua sắm</Link></div>
+    <PageHeading
+      title="Giỏ hàng"
+      description={items.length ? `${items.length} sản phẩm trong giỏ` : "Chọn sản phẩm cần mua trước khi đặt hàng."}
+      action={<ButtonLink href={ROUTES.catalog.index} variant="secondary" small>Tiếp tục mua sắm</ButtonLink>}
+    />
     {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
     {cart.error && <ErrorState cause={cart.error} onRetry={cart.reload} />}
     {stock.error && <ErrorState cause={stock.error} onRetry={stock.reload} />}
@@ -899,17 +904,10 @@ export function CheckoutScreen() {
   if (completedOrder) {
     return (
       <>
-        <nav className="checkout-breadcrumb" aria-label="Đường dẫn">
-          <Link href={ROUTES.buyer.cart}>Giỏ hàng</Link>
-          <span aria-hidden="true">›</span>
-          <span>Thông tin giao hàng</span>
-          <span aria-hidden="true">›</span>
-          <span aria-current="page">Thanh toán thành công</span>
-        </nav>
+        <PageHeading title="Thanh toán thành công" />
         <ol className="checkout-progress" aria-label="Tiến trình đặt hàng"><li className="is-complete"><span aria-hidden="true">✓</span>Giỏ hàng</li><li className="is-complete"><span aria-hidden="true">✓</span>Giao hàng &amp; thanh toán</li><li className="is-current" aria-current="step"><span aria-hidden="true">✓</span>Xác nhận</li></ol>
-        <Card className="card-pad checkout-success-card">
+        <Card className="card-pad checkout-success-card commerce-result-card">
           <div className="checkout-success-badge" aria-hidden="true">✓</div>
-          <h1>Thanh toán thành công</h1>
           <p className="checkout-success-lead">
             Đơn hàng của bạn sẽ sớm được giao và số tiền <strong>{formatMoney(completedOrder.totalAmount)}</strong> đã được trừ trực tiếp trên <strong>Ví Nexus</strong>. Đơn hàng đã được chuyển đến người bán (Seller) để xử lý; vận đơn sẽ cập nhật khi được tạo.
           </p>
@@ -964,11 +962,11 @@ export function CheckoutScreen() {
   }
 
   return <>
-    <nav className="checkout-breadcrumb" aria-label="Đường dẫn"><Link href={ROUTES.buyer.cart}>Giỏ hàng</Link><span aria-hidden="true">›</span><span aria-current="page">Thông tin giao hàng &amp; Thanh toán</span></nav>
+    <PageHeading title="Thông tin giao hàng & Thanh toán" description="Điền thông tin để xem tổng thanh toán trước khi đặt hàng." />
     <ol className="checkout-progress" aria-label="Tiến trình đặt hàng"><li className="is-complete"><span aria-hidden="true">✓</span>Giỏ hàng</li><li className="is-current" aria-current="step"><span aria-hidden="true">2</span>Giao hàng &amp; thanh toán</li><li><span aria-hidden="true">3</span>Xác nhận</li></ol>
     {cart.error && <ErrorState cause={cart.error} onRetry={cart.reload} />}
     <div className="checkout-layout"><div className="checkout-main">
-      <section className="checkout-panel" aria-labelledby="checkout-address-heading"><div className="checkout-panel-heading"><div><h1 id="checkout-address-heading">Địa chỉ nhận hàng</h1><p>Điền thông tin để xem tổng thanh toán trước khi đặt hàng.</p></div></div>
+      <section className="checkout-panel" aria-labelledby="checkout-address-heading"><div className="checkout-panel-heading"><h2 id="checkout-address-heading">Địa chỉ nhận hàng</h2></div>
         {shippingConfirmed && !editingShipping && <div className="checkout-address-review"><div><span>Liên hệ</span><strong>{form.receiverName} · {form.phone}</strong>{extra.email && <small>{extra.email}</small>}</div><div><span>Giao tới</span><strong>{formatAddressLine(form.address, ghn)}</strong></div>{!submitting && !unknownOutcome && <button className="button button-secondary" type="button" onClick={() => { setEditingShipping(true); setSubmitError(""); setQuoteError(""); }}>Sửa thông tin</button>}</div>}
         <form className="checkout-form" onSubmit={(e) => void handleCheckoutSubmit(e)} noValidate>
           <fieldset className="checkout-payment-methods" disabled={unknownOutcome || quoting || submitting} style={{ marginBottom: 16 }}>
@@ -1173,25 +1171,16 @@ export function OrdersScreen() {
       title="Đơn mua của tôi"
       description="Theo dõi trạng thái giao hàng và xác nhận khi bạn đã nhận được hàng."
     />
-    <div className="order-tabs" role="tablist" aria-label="Lọc trạng thái đơn mua">
-      {BUYER_ORDER_TABS.map((tab) => {
-        const count = tab.key === "all" ? allItems.length : allItems.filter((item) => matchesBuyerOrderTab(item.status, tab.key)).length;
-        const selected = activeTab === tab.key;
-        return (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            className={`order-tab${selected ? " is-active" : ""}`}
-            onClick={() => setActiveTab(tab.key)}
-          >
-            <span>{tab.label}</span>
-            {count > 0 && <span className="order-tab-count">{count}</span>}
-          </button>
-        );
-      })}
-    </div>
+    <FluidChoiceBar
+      ariaLabel="Lọc trạng thái đơn mua"
+      value={activeTab}
+      onChange={setActiveTab}
+      options={BUYER_ORDER_TABS.map((tab) => ({
+        value: tab.key,
+        label: tab.label,
+        count: allItems.filter((item) => matchesBuyerOrderTab(item.status, tab.key)).length,
+      }))}
+    />
     {orders.error && <ErrorState cause={orders.error} onRetry={orders.reload} />}
     <Card className="card-pad">
       {visibleItems.length ? (
@@ -1199,19 +1188,19 @@ export function OrdersScreen() {
           const resolvedId = order.orderId ?? order.id ?? "";
           const resolvedNo = order.orderNo ?? `ORD-${resolvedId.slice(0, 8).toUpperCase()}`;
           return (
-            <div className="info-row order-list-row" key={resolvedId}>
+            <div className="order-list-row" key={resolvedId}>
               <div>
-                <Link href={ROUTES.buyer.order(resolvedId)} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <Link className="order-list-title" href={ROUTES.buyer.order(resolvedId)}>
                   <Icon name="package" size={16} />
                   <strong>Đơn hàng {resolvedNo}</strong>
                 </Link>
-                <p style={{ margin: "6px 0 0", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                <p className="order-list-meta">
                   <Badge>{describeOrderStatus(order.status, order.subOrders?.[0]?.paymentMethod)}</Badge>
-                  {order.createdAt ? <span style={{ color: "var(--muted)", fontSize: 13 }}>Đặt lúc {new Date(order.createdAt).toLocaleString("vi-VN")}</span> : null}
+                  {order.createdAt ? <span>Đặt lúc {new Date(order.createdAt).toLocaleString("vi-VN")}</span> : null}
                 </p>
               </div>
-              <div style={{ textAlign: "right" }}>
-                <strong style={{ display: "block", marginBottom: 6, fontVariantNumeric: "tabular-nums" }}>{formatMoney(order.totalAmount)}</strong>
+              <div className="order-list-side">
+                <strong>{formatMoney(order.totalAmount)}</strong>
                 <Link className="button button-secondary" href={ROUTES.buyer.order(resolvedId)}>
                   Xem chi tiết
                 </Link>
@@ -1248,13 +1237,13 @@ export function OrdersScreen() {
 }
 
 const SUBORDER_PROGRESS_TABS = [
-  { key: "all", label: "Tất cả", icon: "orders" },
-  { key: "pending", label: "Chờ thanh toán", icon: "clock" },
-  { key: "paid", label: "Đã thanh toán", icon: "wallet" },
-  { key: "confirmed", label: "Chờ lấy hàng", icon: "package" },
-  { key: "shipping", label: "Đang giao hàng", icon: "truck" },
-  { key: "delivered", label: "Đã giao / Hoàn tất", icon: "packageCheck" },
-  { key: "cancelled", label: "Đã hủy / Hoàn hàng", icon: "xCircle" },
+  { key: "all", label: "Tất cả" },
+  { key: "pending", label: "Chờ thanh toán" },
+  { key: "paid", label: "Đã thanh toán" },
+  { key: "confirmed", label: "Chờ lấy hàng" },
+  { key: "shipping", label: "Đang giao hàng" },
+  { key: "delivered", label: "Đã giao / Hoàn tất" },
+  { key: "cancelled", label: "Đã hủy / Hoàn hàng" },
 ] as const;
 
 type SubOrderProgressTabKey = (typeof SUBORDER_PROGRESS_TABS)[number]["key"];
@@ -1445,30 +1434,16 @@ export function OrderDetailScreen() {
             </span>
             <Badge>{describeOrderStatus(primaryStatus, firstSub?.paymentMethod)}</Badge>
           </div>
-          <div className="order-progress-tabs" role="tablist" aria-label="Lọc đơn hàng shop theo trạng thái">
-            {SUBORDER_PROGRESS_TABS.map((tab) => {
-              const count = tab.key === "all"
-                ? subOrders.length
-                : subOrders.filter((s) => matchesSubOrderProgressTab(s.status, tab.key)).length;
-              const selected = activeSubTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  className={`order-progress-tab${selected ? " is-active" : ""}${count > 0 ? " has-items" : ""}`}
-                  onClick={() => setActiveSubTab(tab.key)}
-                >
-                  <span className="order-progress-tab-icon">
-                    <Icon name={tab.icon} size={16} />
-                  </span>
-                  <span className="order-progress-tab-label">{tab.label}</span>
-                  <span className="order-progress-tab-count tabular-nums">{count}</span>
-                </button>
-              );
-            })}
-          </div>
+          <FluidChoiceBar
+            ariaLabel="Lọc đơn hàng shop theo trạng thái"
+            value={activeSubTab}
+            onChange={setActiveSubTab}
+            options={SUBORDER_PROGRESS_TABS.map((tab) => ({
+              value: tab.key,
+              label: tab.label,
+              count: subOrders.filter((s) => matchesSubOrderProgressTab(s.status, tab.key)).length,
+            }))}
+          />
         </section>
       )}
 

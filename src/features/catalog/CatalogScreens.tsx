@@ -24,6 +24,7 @@ import type { AuctionSummary } from "@/features/auction/types";
 import { CatalogPromoBanner } from "./CatalogPromoBanner";
 import { categoryGroups, loadCategories, type Category } from "./categories";
 import { catalogService, toShopSearchPath, type PublicSellerSummary } from "./services/catalog.service";
+import "./catalog-frame.css";
 
 type Product = { id: string; productId?: string; name: string; description?: string; price: number; minPrice?: number | null; maxPrice?: number | null; primaryImageUrl?: string | null; imageUrl?: string; brand?: string; status?: string; categoryId?: string; categoryName?: string; variantCount?: number; totalQuantity?: number; availableQuantity?: number; variants?: Array<{ id: string; skuId?: string; name?: string; sku?: string; price?: number | null; status?: string; stock?: number; availableQuantity?: number }> };
 type ProductPage = { items: Product[]; pagination: { pageIndex: number; pageSize: number; totalCount: number; totalPages: number; hasPreviousPage: boolean; hasNextPage: boolean } };

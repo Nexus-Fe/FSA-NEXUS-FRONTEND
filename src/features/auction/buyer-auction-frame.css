@@ -1,0 +1,2 @@
+/* Buyer auction pages: the status filter sits at the same distance under the title as the content of other pages. */
+:root[data-design="nexus"] .buyer-main .auction-surface > .page-heading + .fluid-choice-bar { margin-top: 0; }

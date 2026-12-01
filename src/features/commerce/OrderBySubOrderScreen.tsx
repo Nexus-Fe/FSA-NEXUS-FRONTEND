@@ -4,7 +4,7 @@ import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Card, NoData } from "@/components/ui/Primitives";
+import { Card, NoData, PageHeading } from "@/components/ui/Primitives";
 import { ROUTES } from "@/constants/routes";
 import { ApiError, api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -29,22 +29,24 @@ export function OrderBySubOrderScreen() {
     if (orderId && subOrderId) router.replace(ROUTES.buyer.subOrder(orderId, subOrderId));
   }, [orderId, subOrderId, router]);
 
+  const heading = <PageHeading title="Chi tiết đơn hàng shop" />;
+
   if (resource.error) {
     const status = resource.error instanceof ApiError ? resource.error.status : 0;
     const message = status === 404 || status === 403
       ? "Không tìm thấy đơn hàng này, hoặc đơn không thuộc tài khoản của bạn."
       : "Không mở được đơn hàng lúc này.";
-    return <Card className="card-pad">
+    return <div className="order-page-shell">{heading}<Card className="card-pad">
       <Notice tone="danger" role="alert">{message}</Notice>
       <div className="action-row">
         {status !== 404 && status !== 403 && <button type="button" className="button button-secondary" onClick={resource.reload}>Thử lại</button>}
         <Link className="button button-primary" href={ROUTES.buyer.orders}>Về danh sách đơn mua</Link>
       </div>
-    </Card>;
+    </Card></div>;
   }
 
   if (resource.data && !orderId)
-    return <Card className="card-pad"><Notice tone="warning" role="alert">Đơn hàng này chưa có mã đơn để mở.</Notice><Link className="button button-primary" href={ROUTES.buyer.orders}>Về danh sách đơn mua</Link></Card>;
+    return <div className="order-page-shell">{heading}<Card className="card-pad"><Notice tone="warning" role="alert">Đơn hàng này chưa có mã đơn để mở.</Notice><Link className="button button-primary" href={ROUTES.buyer.orders}>Về danh sách đơn mua</Link></Card></div>;
 
-  return <NoData title="Đang mở đơn hàng…" />;
+  return <div className="order-page-shell">{heading}<NoData title="Đang mở đơn hàng…" /></div>;
 }

@@ -12,6 +12,7 @@ import { formatMoney } from "@/lib/presentation";
 import { semanticStatusTone } from "@/lib/status-labels";
 import { depositStatusLabel } from "./auction-outcome";
 import { auctionService } from "./services/auction.service";
+import "./buyer-auction-frame.css";
 
 const DATE = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" });
 /** The auction service names why a deposit was taken in English; the buyer reads it in Vietnamese. */

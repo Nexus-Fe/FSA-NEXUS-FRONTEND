@@ -6,6 +6,7 @@ import { ReputationHistoryBlock, ReputationPolicyBlock } from "@/features/accoun
 import { semanticStatusTone } from "@/lib/status-labels";
 import { reviewService } from "./services/review.service";
 import { ErrorState, LoadingState } from "@/components/ui/States";
+import "./my-reputation.css";
 
 const TRUST_LEVEL: Record<string, string> = {
   untrusted: "Chưa tin cậy",
@@ -122,7 +123,7 @@ export function MyReputationScreen() {
   const reputation = useApiResource("my-reputation", (signal) => reviewService.myReputation(signal));
   const data = reputation.data;
   return (
-    <div style={{ display: "grid", gap: "20px" }}>
+    <div className="my-reputation-page" style={{ display: "grid", gap: "20px" }}>
       <PageHeading
         title="Uy tín của tôi"
         description="Điểm uy tín thay đổi theo đánh giá từ các đơn đã hoàn tất và theo chế tài. Mỗi vai trò có điểm riêng."

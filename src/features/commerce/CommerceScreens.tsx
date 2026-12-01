@@ -16,6 +16,8 @@ import { useApiResource } from "@/lib/api/use-api-resource";
 import { REPORT_REFUND_STATUS, REPORT_STATUS, statusLabel } from "@/lib/status-labels";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
+import "./commerce.css";
 
 const unwrap = <T,>(value: ApiResponse<T> | T): T => value && typeof value === "object" && "data" in value ? value.data : value;
 
@@ -66,11 +68,18 @@ export function BuyerReportsScreen() {
       <Card className="buyer-report-history-card">
         <div className="card-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <h2>Báo cáo đã gửi</h2>
-          <div className="action-row" style={{ margin: 0 }}>
-            <button type="button" aria-pressed={historyTab === "orders"} className={`button button-small bu-tab ${historyTab === "orders" ? "button-primary" : "button-secondary"}`} onClick={() => setHistoryTab("orders")}>Đơn hàng / Người dùng</button>
-            <button type="button" aria-pressed={historyTab === "products"} className={`button button-small bu-tab ${historyTab === "products" ? "button-primary" : "button-secondary"}`} onClick={() => setHistoryTab("products")}>Sản phẩm</button>
-            <button type="button" aria-pressed={historyTab === "auctions"} className={`button button-small bu-tab ${historyTab === "auctions" ? "button-primary" : "button-secondary"}`} onClick={() => setHistoryTab("auctions")}>Đấu giá</button>
-          </div>
+          <FluidChoiceBar
+            mode="filter"
+            compact
+            ariaLabel="Loại báo cáo đã gửi"
+            value={historyTab}
+            onChange={setHistoryTab}
+            options={[
+              { value: "orders", label: "Đơn hàng / Người dùng" },
+              { value: "products", label: "Sản phẩm" },
+              { value: "auctions", label: "Đấu giá" },
+            ]}
+          />
         </div>
         <div style={{ padding: "0 18px 12px" }}>
           <select className="select-field" aria-label="Lọc trạng thái báo cáo" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={{ maxWidth: 220 }}>

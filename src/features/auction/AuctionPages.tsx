@@ -41,6 +41,7 @@ import { normalizeAuctionStatus, statusLabel, auctionStatusTone } from "./contra
 import type { AuctionStatus, AuctionSummary, Pagination, PlaceBidResponse } from "./types";
 import { isAuctionId } from "./validation";
 import "./auction-portal.css";
+import "./buyer-auction-frame.css";
 
 export { normalizeAuctionStatus, statusLabel, auctionStatusTone } from "./contract";
 
