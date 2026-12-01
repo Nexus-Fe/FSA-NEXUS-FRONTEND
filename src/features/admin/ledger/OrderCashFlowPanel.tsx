@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CopyableId } from "@/components/ui/CopyableId";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { RegroupingBudgetBubbles } from "@/components/ui/RegroupingBudgetBubbles";
+import { ResplittingDonutChart } from "@/components/ui/ResplittingDonutChart";
 import { Icon } from "@/components/ui/Icon";
 import { AdminPagination, Card, NoData } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
@@ -93,8 +94,9 @@ const movementSeries = [
 ] as const;
 const outgoingMeasures = new Set<keyof CashFlowAmounts>(["sellerCredits", "simulatedShipping", "voucherFunding", "buyerRefunds"]);
 
-function CashFlowChart({ points, bucket, title, series }: {
+function CashFlowChart({ points, bucket, title, series, showDonut }: {
   title: string;
+  showDonut: boolean;
   series: typeof actualSeries | typeof movementSeries;
   points: { period: string; amounts: CashFlowAmounts }[];
   bucket: CashFlowFilter["bucket"];
@@ -118,7 +120,8 @@ function CashFlowChart({ points, bucket, title, series }: {
 
   return <Card className="card-pad cash-flow-chart">
     <header className="cash-flow-chart-heading"><h2>{title}</h2></header>
-    <RegroupingBudgetBubbles periods={chartPeriods} series={series} label={title} />
+    <div hidden={showDonut}><RegroupingBudgetBubbles periods={chartPeriods} series={series} label={title} /></div>
+    <div hidden={!showDonut}><ResplittingDonutChart periods={chartPeriods} series={series} label={title} /></div>
     <label>Kỳ đang xem <select className="select-field" value={active.period} onChange={(e) => setSelected(e.target.value)}>
       {points.map(({ period }) => <option key={period} value={period}>{label(period)}</option>)}
     </select></label>
@@ -130,6 +133,7 @@ function CashFlowChart({ points, bucket, title, series }: {
 }
 
 export function OrderCashFlowPanel() {
+  const [showDonut, setShowDonut] = useState(false);
   const [tab, setTab] = useState<(typeof tabs)[number]["value"]>("overview");
   const [filter, setFilter] = useState(initialFilter);
   const [rangeError, setRangeError] = useState("");
@@ -232,10 +236,17 @@ export function OrderCashFlowPanel() {
         </div></section>)}
     </div>}
     {tab === "chart" && <section role="tabpanel" aria-label="Biểu đồ" className="cash-flow-chart-panel">
-      {points && totals && otherShipping != null ? <div className="cash-flow-charts">
-        <CashFlowChart title="Tiền thực tế theo kỳ" series={actualSeries} points={points} bucket={filter.bucket} />
-        <CashFlowChart title="Tiền lưu chuyển theo kỳ" series={movementSeries} points={points} bucket={filter.bucket} />
-      </div> : !wallet.error && !shipping.error && <p role="status">Đang tải biểu đồ…</p>}
+      {points && totals && otherShipping != null ? <>
+        <div className="cash-flow-chart-switch">
+          <button type="button" className="button button-secondary button-small" onClick={() => setShowDonut(!showDonut)}>
+            {showDonut ? "Xem biểu đồ bong bóng" : "Xem biểu đồ bánh"}
+          </button>
+        </div>
+        <div className="cash-flow-charts">
+          <CashFlowChart title="Tiền thực tế theo kỳ" series={actualSeries} points={points} bucket={filter.bucket} showDonut={showDonut} />
+          <CashFlowChart title="Tiền lưu chuyển theo kỳ" series={movementSeries} points={points} bucket={filter.bucket} showDonut={showDonut} />
+        </div>
+      </> : !wallet.error && !shipping.error && <p role="status">Đang tải biểu đồ…</p>}
     </section>}
     {tab === "history" && <section role="tabpanel" aria-label="Lịch sử" className="page-stack">
       <Card className="card-pad">
