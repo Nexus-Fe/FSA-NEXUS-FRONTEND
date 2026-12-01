@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CopyableId } from "@/components/ui/CopyableId";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
+import { RegroupingBudgetBubbles } from "@/components/ui/RegroupingBudgetBubbles";
 import { Icon } from "@/components/ui/Icon";
 import { AdminPagination, Card, NoData } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
@@ -77,20 +78,20 @@ function OrderChildren({ orderId }: { orderId: string }) {
 }
 
 const actualSeries = [
-  { key: "netPlatformRevenue", label: "Lãi sàn sau trợ giá", color: "#087c59" },
-  { key: "platformFees", label: "Chiết khấu đã ghi có", color: "#7754c5" },
-  { key: "sellerCredits", label: "Seller đã nhận", color: "#2868c5" },
-  { key: "simulatedShipping", label: "Phí phải trả GHN", color: "#b45b10" },
-  { key: "voucherFunding", label: "Sàn đã trợ giá", color: "#a63678" },
+  { key: "netPlatformRevenue", label: "Lãi sàn sau trợ giá", color: "#10B981" },
+  { key: "platformFees", label: "Chiết khấu đã ghi có", color: "#6366F1" },
+  { key: "sellerCredits", label: "Seller đã nhận", color: "#F59E0B" },
+  { key: "simulatedShipping", label: "Phí phải trả GHN", color: "#38BDF8" },
+  { key: "voucherFunding", label: "Sàn đã trợ giá", color: "#F472B6" },
 ] as const;
 const movementSeries = [
-  { key: "buyerReceipts", label: "Buyer đã thanh toán", color: "#107d88" },
-  { key: "buyerRefunds", label: "Đã hoàn buyer", color: "#bc4545" },
-  { key: "sellerCredits", label: "Chuyển vào ví seller", color: "#2868c5" },
-  { key: "platformFees", label: "Chuyển vào ví sàn", color: "#7754c5" },
-  { key: "simulatedShipping", label: "Phân bổ cho GHN", color: "#b45b10" },
+  { key: "buyerReceipts", label: "Buyer đã thanh toán", color: "#10B981" },
+  { key: "buyerRefunds", label: "Đã hoàn buyer", color: "#F472B6" },
+  { key: "sellerCredits", label: "Chuyển vào ví seller", color: "#F59E0B" },
+  { key: "platformFees", label: "Chuyển vào ví sàn", color: "#6366F1" },
+  { key: "simulatedShipping", label: "Phân bổ cho GHN", color: "#38BDF8" },
 ] as const;
-const compactAmount = new Intl.NumberFormat("vi-VN", { notation: "compact", maximumFractionDigits: 1 });
+const outgoingMeasures = new Set<keyof CashFlowAmounts>(["sellerCredits", "simulatedShipping", "voucherFunding", "buyerRefunds"]);
 
 function CashFlowChart({ points, bucket, title, series }: {
   title: string;
@@ -99,22 +100,8 @@ function CashFlowChart({ points, bucket, title, series }: {
   bucket: CashFlowFilter["bucket"];
 }) {
   const [selected, setSelected] = useState<string | null>(null);
-  const [highlight, setHighlight] = useState<string | null>(null);
   const active = points.find((point) => point.period === selected) ?? points.at(-1);
   if (!active) return <Card className="card-pad"><NoData title="Chưa có kỳ báo cáo" /></Card>;
-  let max = 0;
-  let min = 0;
-  for (const { amounts } of points) {
-    for (const { key } of series) {
-      max = Math.max(max, amounts[key]);
-      min = Math.min(min, amounts[key]);
-    }
-  }
-  const span = max - min || 1;
-  const x = (i: number) => points.length === 1 ? 330 : 72 + i * 516 / (points.length - 1);
-  const y = (value: number) => 160 - (value - min) * 148 / span;
-  const activeIndex = points.indexOf(active);
-  const activeX = x(activeIndex);
   function label(date: string) {
     const [year, month, day] = date.split("-");
     if (bucket === "year") return year;
@@ -122,44 +109,22 @@ function CashFlowChart({ points, bucket, title, series }: {
     return bucket === "month" ? `${month}/${year}` : `${day}/${month}/${year}`;
   }
 
+  const chartPeriods = points.map(point => ({
+    label: label(point.period),
+    amounts: Object.fromEntries(series.map(({ key }) => [
+      key, outgoingMeasures.has(key) ? -point.amounts[key] : point.amounts[key],
+    ])) as Record<(typeof series)[number]["key"], number>,
+  }));
+
   return <Card className="card-pad cash-flow-chart">
-    <header className="cash-flow-chart-heading">
-      <h2>{title}</h2>
-    </header>
-    <svg viewBox="0 0 600 172" role="img" aria-label={title}>
-      {[0, 1, 2, 3, 4].map((step) => {
-        const row = 12 + step * 37;
-        return <g key={step}>
-          <line className="cash-flow-chart-grid" x1="72" x2="588" y1={row} y2={row} />
-          {(max !== min || step === 4) && <text className="cash-flow-chart-text" x="64" y={row}
-            textAnchor="end" dominantBaseline="middle">{compactAmount.format(max - step * (max - min) / 4)}</text>}
-        </g>;
-      })}
-      {min < 0 && max > 0 && <line className="cash-flow-chart-zero" x1="72" x2="588" y1={y(0)} y2={y(0)} />}
-      <line className="cash-flow-chart-guide" x1={activeX} x2={activeX} y1="12" y2="160" />
-      {series.map(({ key, color }) => {
-        const path = points.map((point, i) => {
-          const end = y(point.amounts[key]);
-          if (i === 0) return `M ${x(i)} ${end}`;
-          const mid = (x(i - 1) + x(i)) / 2;
-          return `C ${mid} ${y(points[i - 1].amounts[key])} ${mid} ${end} ${x(i)} ${end}`;
-        }).join(" ");
-        return <g key={key} opacity={highlight && highlight !== key ? 0.12 : 1}>
-          <path d={path} className="cash-flow-chart-line" stroke={color} />
-          <circle className="cash-flow-chart-marker" cx={activeX} cy={y(active.amounts[key])} r="4" fill={color} />
-        </g>;
-      })}
-    </svg>
-    {points.length > 1 && <div className="cash-flow-chart-range">
-      <span>{label(points[0].period)}</span><span>{label(points[points.length - 1].period)}</span>
-    </div>}
+    <header className="cash-flow-chart-heading"><h2>{title}</h2></header>
+    <RegroupingBudgetBubbles periods={chartPeriods} series={series} label={title} />
     <label>Kỳ đang xem <select className="select-field" value={active.period} onChange={(e) => setSelected(e.target.value)}>
       {points.map(({ period }) => <option key={period} value={period}>{label(period)}</option>)}
     </select></label>
-    <dl className="cash-flow-chart-values">{series.map(({ key, label, color }) => <div key={key}>
-      <dt><button type="button" aria-pressed={highlight === key} onClick={() => setHighlight(highlight === key ? null : key)}
-        style={{ color, fontWeight: highlight === key ? 750 : 500 }}><span className="cash-flow-dot" style={{ backgroundColor: color }} />{label}</button></dt>
-      <dd>{formatMoney(active.amounts[key])}</dd>
+    <dl className="cash-flow-chart-values">{series.map(({ key, label: name }) => <div key={key}>
+      <dt>{name}</dt>
+      <dd>{formatMoney(outgoingMeasures.has(key) ? -active.amounts[key] : active.amounts[key])}</dd>
     </div>)}</dl>
   </Card>;
 }
