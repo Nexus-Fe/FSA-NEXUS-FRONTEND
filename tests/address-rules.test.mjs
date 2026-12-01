@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { describeAddress, sortAddresses, toAddressInput, toGhnSelection, validateAddressBookForm, EMPTY_ADDRESS_FORM } from "../src/features/profile/address-rules.ts";
+import { describeAddress, savedAddressStreet, sortAddresses, toAddressInput, toGhnSelection, validateAddressBookForm, EMPTY_ADDRESS_FORM } from "../src/features/profile/address-rules.ts";
 
 const ghn = { provinceId: 202, provinceName: "Hồ Chí Minh", districtId: 1446, districtName: "Quận 1", wardCode: "20201", wardName: "Phường Bến Nghé" };
 const ok = { recipientName: "An", phone: "0912345678", label: "Nhà", addressLine: "12 Nguyễn Huệ", isDefault: false };
@@ -34,4 +34,11 @@ test("a saved address round-trips into a selection; the default is listed first"
   assert.deepEqual(toGhnSelection(saved("a", false)), ghn);
   assert.deepEqual(sortAddresses([saved("a", false), saved("b", true), saved("c", false)]).map((a) => a.id), ["b", "a", "c"]);
   assert.equal(describeAddress(saved("a", false)), "12 Nguyễn Huệ, Phường Bến Nghé, Quận 1, Hồ Chí Minh");
+});
+
+test("checkout uses only the street from a legacy saved address with locality names", () => {
+  const address = { ...saved("default", true), addressLine: "Tầng 2, 12 Nguyễn Huệ, phường Bến Nghé, Quận 1, Hồ Chí Minh" };
+  assert.equal(savedAddressStreet(address), "Tầng 2, 12 Nguyễn Huệ");
+  assert.equal(describeAddress(address), "Tầng 2, 12 Nguyễn Huệ, Phường Bến Nghé, Quận 1, Hồ Chí Minh");
+  assert.equal(savedAddressStreet({ ...address, addressLine: "12 Nguyễn Huệ, căn hộ 4" }), "12 Nguyễn Huệ, căn hộ 4");
 });
