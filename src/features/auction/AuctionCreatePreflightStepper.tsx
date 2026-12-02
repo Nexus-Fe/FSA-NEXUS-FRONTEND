@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Badge, Card } from "@/components/ui/Primitives";
 import { Icon } from "@/components/ui/Icon";
 import type { CatalogProductDetail } from "@/features/catalog/services/catalog.service";
@@ -61,6 +61,7 @@ export function AuctionCreatePreflightStepper({
 }: Props) {
   const [openNode, setOpenNode] = useState<"reputation" | "product" | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const detailsId = useId();
 
   useEffect(() => {
     if (!openNode) return;
@@ -170,6 +171,7 @@ export function AuctionCreatePreflightStepper({
               type="button"
               className="auction-preflight-trigger"
               aria-expanded={openNode === "reputation"}
+              aria-controls={openNode === "reputation" ? detailsId : undefined}
               onClick={() => setOpenNode((current) => (current === "reputation" ? null : "reputation"))}
             >
               <span className="shipment-step-icon">
@@ -184,38 +186,6 @@ export function AuctionCreatePreflightStepper({
                     : `${sellerScore ?? 0}/${minReputation} điểm · Bấm xem`}
               </span>
             </button>
-
-            {openNode === "reputation" && (
-              <div className="auction-preflight-popover" role="dialog" aria-label="Chi tiết uy tín Seller">
-                <div className="auction-preflight-popover-head">
-                  <strong>Điều kiện uy tín Seller</strong>
-                  <Badge tone={reputationState === "done" ? "green" : reputationState === "warning" ? "amber" : undefined}>
-                    {reputationState === "done" ? "Đủ điều kiện" : reputationState === "warning" ? "Chưa đủ" : "Đang tải"}
-                  </Badge>
-                </div>
-                <dl className="auction-preflight-kv">
-                  <div>
-                    <dt>Uy tín hiện tại</dt>
-                    <dd><strong>{sellerScore !== undefined ? `${sellerScore} điểm` : "Đang tải…"}</strong></dd>
-                  </div>
-                  <div>
-                    <dt>Uy tín tối thiểu để tạo đấu giá</dt>
-                    <dd><strong>{minReputation} điểm</strong></dd>
-                  </div>
-                  <div>
-                    <dt>Còn thiếu</dt>
-                    <dd>
-                      <strong className={missingPoints > 0 ? "text-warning" : "text-ok"}>
-                        {missingPoints > 0 ? `${missingPoints} điểm nữa để đủ điều kiện` : "0 điểm (Đã đạt ngưỡng)"}
-                      </strong>
-                    </dd>
-                  </div>
-                </dl>
-                {preflight?.reputationFailureReason && (
-                  <p className="auction-preflight-reason">{reputationReasonLabel(preflight.reputationFailureReason)}</p>
-                )}
-              </div>
-            )}
           </li>
 
           <li className={`shipment-step auction-preflight-step is-${productState}`}>
@@ -223,6 +193,7 @@ export function AuctionCreatePreflightStepper({
               type="button"
               className="auction-preflight-trigger"
               aria-expanded={openNode === "product"}
+              aria-controls={openNode === "product" ? detailsId : undefined}
               onClick={() => setOpenNode((current) => (current === "product" ? null : "product"))}
             >
               <span className="shipment-step-icon">
@@ -239,52 +210,84 @@ export function AuctionCreatePreflightStepper({
                       : `Còn ${missingProductItems.length} vấn đề · Bấm xem`}
               </span>
             </button>
-
-            {openNode === "product" && (
-              <div className="auction-preflight-popover" role="dialog" aria-label="Chi tiết tình trạng sản phẩm">
-                <div className="auction-preflight-popover-head">
-                  <strong>Điều kiện sản phẩm đấu giá</strong>
-                  <Badge tone={productState === "done" ? "green" : productState === "warning" ? "amber" : undefined}>
-                    {productState === "done" ? "Sẵn sàng" : productState === "warning" ? "Chưa đạt" : "Chưa chọn"}
-                  </Badge>
-                </div>
-
-                {!productId ? (
-                  <p className="auction-preflight-empty">
-                    Vui lòng chọn một sản phẩm bên dưới để kiểm tra trạng thái duyệt, mô tả, hình ảnh và điều kiện tham gia đấu giá.
-                  </p>
-                ) : productLoading || !product ? (
-                  <p className="auction-preflight-empty">Đang tải thông tin sản phẩm…</p>
-                ) : (
-                  <>
-                    <dl className="auction-preflight-kv">
-                      <div>
-                        <dt>Sản phẩm</dt>
-                        <dd><strong>{product.name}</strong></dd>
-                      </div>
-                      <div>
-                        <dt>Trạng thái hiện tại</dt>
-                        <dd><strong>{productStatusLabel(product.status)}</strong></dd>
-                      </div>
-                    </dl>
-
-                    <ul className="auction-preflight-checklist">
-                      {productChecks.map((check) => (
-                        <li key={check.label} className={check.ok ? "is-pass" : "is-fail"}>
-                          <Icon name={check.ok ? "check" : "alertTriangle"} size={14} />
-                          <div>
-                            <strong>{check.label}</strong>
-                            <span>{check.detail}</span>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
-            )}
           </li>
         </ol>
+
+        {openNode === "reputation" && (
+          <div id={detailsId} className="auction-preflight-details" role="region" aria-label="Chi tiết uy tín Seller">
+            <div className="auction-preflight-details-head">
+              <strong>Điều kiện uy tín Seller</strong>
+              <Badge tone={reputationState === "done" ? "green" : reputationState === "warning" ? "amber" : undefined}>
+                {reputationState === "done" ? "Đủ điều kiện" : reputationState === "warning" ? "Chưa đủ" : "Đang tải"}
+              </Badge>
+            </div>
+            <dl className="auction-preflight-kv">
+              <div>
+                <dt>Uy tín hiện tại</dt>
+                <dd><strong>{sellerScore !== undefined ? `${sellerScore} điểm` : "Đang tải…"}</strong></dd>
+              </div>
+              <div>
+                <dt>Uy tín tối thiểu để tạo đấu giá</dt>
+                <dd><strong>{minReputation} điểm</strong></dd>
+              </div>
+              <div>
+                <dt>Còn thiếu</dt>
+                <dd>
+                  <strong className={missingPoints > 0 ? "text-warning" : "text-ok"}>
+                    {missingPoints > 0 ? `${missingPoints} điểm nữa để đủ điều kiện` : "0 điểm (Đã đạt ngưỡng)"}
+                  </strong>
+                </dd>
+              </div>
+            </dl>
+            {preflight?.reputationFailureReason && (
+              <p className="auction-preflight-reason">{reputationReasonLabel(preflight.reputationFailureReason)}</p>
+            )}
+          </div>
+        )}
+
+        {openNode === "product" && (
+          <div id={detailsId} className="auction-preflight-details" role="region" aria-label="Chi tiết tình trạng sản phẩm">
+            <div className="auction-preflight-details-head">
+              <strong>Điều kiện sản phẩm đấu giá</strong>
+              <Badge tone={productState === "done" ? "green" : productState === "warning" ? "amber" : undefined}>
+                {productState === "done" ? "Sẵn sàng" : productState === "warning" ? "Chưa đạt" : "Chưa chọn"}
+              </Badge>
+            </div>
+
+            {!productId ? (
+              <p className="auction-preflight-empty">
+                Vui lòng chọn một sản phẩm bên dưới để kiểm tra trạng thái duyệt, mô tả, hình ảnh và điều kiện tham gia đấu giá.
+              </p>
+            ) : productLoading || !product ? (
+              <p className="auction-preflight-empty">Đang tải thông tin sản phẩm…</p>
+            ) : (
+              <>
+                <dl className="auction-preflight-kv">
+                  <div>
+                    <dt>Sản phẩm</dt>
+                    <dd><strong>{product.name}</strong></dd>
+                  </div>
+                  <div>
+                    <dt>Trạng thái hiện tại</dt>
+                    <dd><strong>{productStatusLabel(product.status)}</strong></dd>
+                  </div>
+                </dl>
+
+                <ul className="auction-preflight-checklist">
+                  {productChecks.map((check) => (
+                    <li key={check.label} className={check.ok ? "is-pass" : "is-fail"}>
+                      <Icon name={check.ok ? "check" : "alertTriangle"} size={14} />
+                      <div>
+                        <strong>{check.label}</strong>
+                        <span>{check.detail}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
       </Card>
     </div>
   );
