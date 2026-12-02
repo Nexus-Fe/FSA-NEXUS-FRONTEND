@@ -6,6 +6,7 @@ export type ResourceState<T> = {
   data: T | null;
   error: Error | null;
   loading: boolean;
+  refreshing: boolean;
   reload: () => void;
 };
 
@@ -125,10 +126,13 @@ export function useApiResource<T>(
     !matchingKey && cachedData === null && Boolean(key) && options?.keepPreviousData && state.error === null
       ? state.data
       : null;
+  const resolvedData = matchingKey ? state.data : (cachedData ?? fallbackData);
+  const isLoading = Boolean(key) && !current && cachedData === null;
   return {
-    data: matchingKey ? state.data : (cachedData ?? fallbackData),
+    data: resolvedData,
     error: current || (keepOnError && matchingKey) ? state.error : null,
-    loading: Boolean(key) && !current && cachedData === null,
+    loading: isLoading,
+    refreshing: isLoading && resolvedData !== null,
     reload,
   };
 }

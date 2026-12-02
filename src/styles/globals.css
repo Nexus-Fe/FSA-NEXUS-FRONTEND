@@ -2482,6 +2482,7 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
    Admin Pagination - Centered & Optimized Modern UI
    ========================================================================== */
 .admin-pagination-bar {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2496,6 +2497,33 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
   box-sizing: border-box;
   border-bottom-left-radius: inherit;
   border-bottom-right-radius: inherit;
+  overflow: hidden;
+}
+
+.admin-pagination-bar[data-loading="true"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--primary), transparent);
+  animation: admin-pagination-sweep 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes admin-pagination-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+.card:has(> .admin-pagination-bar[data-loading="true"]) > :not(.admin-pagination-bar),
+.catalog-results:has(> .admin-pagination-bar[data-loading="true"]) > :not(.admin-pagination-bar):not(.section-heading),
+.shop-directory-page:has(> .admin-pagination-bar[data-loading="true"]) > .shop-directory-grid,
+.data-state-region[data-refreshing="true"] {
+  opacity: 0.66;
+  transition: opacity 160ms ease-out;
+  pointer-events: none;
 }
 
 .admin-pagination-controls {
@@ -2508,12 +2536,6 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
 .admin-pagination-size { display:inline-flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; white-space:nowrap; }
 .admin-pagination-size select { min-width:68px; height:38px; min-height:38px; padding:6px 10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); font:inherit; font-weight:600; line-height:1.4; }
 .admin-pagination-size select:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
-
-.admin-pagination-pages {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
 
 .admin-pagination-btn {
   display: inline-flex;
@@ -2533,14 +2555,8 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
   line-height: 1;
   cursor: pointer;
   user-select: none;
-  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background-color 0.16s ease-out, border-color 0.16s ease-out, color 0.16s ease-out, transform 0.16s ease-out;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.admin-pagination-btn.is-number {
-  min-width: 38px;
-  padding: 0 8px;
-  font-variant-numeric: tabular-nums;
 }
 
 .admin-pagination-btn.is-edge {
@@ -2550,7 +2566,7 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
   font-size: 15px;
 }
 
-.admin-pagination-btn:hover:not(:disabled):not(.is-active) {
+.admin-pagination-btn:hover:not(:disabled) {
   background: #f5f5f5;
   border-color: #cacacb;
   color: var(--sky-dark);
@@ -2559,16 +2575,7 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
 }
 
 .admin-pagination-btn:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-.admin-pagination-btn.is-active {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
-  border-color: var(--primary);
-  color: #ffffff;
-  font-weight: 700;
-  box-shadow: 0 2px 6px rgba(var(--primary-rgb), 0.35);
-  cursor: default;
+  transform: scale(0.95);
 }
 
 .admin-pagination-btn:disabled {
@@ -2581,34 +2588,12 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
   box-shadow: none;
 }
 
-.admin-pagination-nav-btn {
-  padding: 0 14px;
-  font-size: 13px;
-}
-
-.admin-pagination-nav-btn span[aria-hidden="true"] {
-  font-size: 16px;
-  line-height: 1;
-  font-weight: 700;
-}
-
-.admin-pagination-ellipsis {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 30px;
-  height: 38px;
-  color: #9e9ea0;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  user-select: none;
-}
-
 .admin-pagination-info {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: flex-start;
+  gap: 8px 12px;
   font-size: 12.5px;
   color: var(--muted);
   line-height: 1.5;
@@ -2619,10 +2604,29 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
   font-weight: 600;
 }
 
-.admin-pagination-dot {
-  display: inline-block;
-  margin: 0 8px;
-  color: #cacacb;
+.admin-pagination-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.admin-pagination-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--primary);
+  animation: admin-pagination-dot-pulse 1s ease-in-out infinite;
+}
+
+@keyframes admin-pagination-dot-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
 }
 
 @media (max-width: 640px) {
@@ -2630,13 +2634,10 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
     padding: 14px 10px;
     gap: 8px;
   }
-  .admin-pagination-info { width:100%; }
+  .admin-pagination-info { width:100%; font-size: 11.5px; }
   .admin-pagination-controls {
     gap: 4px;
     width:100%;
-  }
-  .admin-pagination-pages {
-    gap: 3px;
   }
   .admin-pagination-btn {
     min-width: 34px;
@@ -2644,14 +2645,19 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
     font-size: 12px;
     padding: 0 6px;
   }
-  .admin-pagination-nav-label {
-    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-pagination-bar[data-loading="true"]::before,
+  .admin-pagination-status-dot {
+    animation: none;
   }
-  .admin-pagination-nav-btn {
-    padding: 0 10px;
-  }
-  .admin-pagination-info {
-    font-size: 11.5px;
+  .admin-pagination-btn,
+  .card:has(> .admin-pagination-bar[data-loading="true"]) > :not(.admin-pagination-bar),
+  .catalog-results:has(> .admin-pagination-bar[data-loading="true"]) > :not(.admin-pagination-bar):not(.section-heading),
+  .shop-directory-page:has(> .admin-pagination-bar[data-loading="true"]) > .shop-directory-grid,
+  .data-state-region[data-refreshing="true"] {
+    transition: none;
   }
 }
 
