@@ -44,7 +44,7 @@ const DEPOSIT_TIERS = [
   { key: "excellent", label: "Uy tín Rất Tốt", range: "80–100 điểm", ratePercent: 5 },
   { key: "good", label: "Uy tín Khá", range: "60–79 điểm", ratePercent: 10 },
   { key: "average", label: "Uy tín Trung bình", range: "40–59 điểm", ratePercent: 15 },
-  { key: "low", label: "Uy tín Thấp / Khách mới", range: "0–39 điểm hoặc chưa có điểm", ratePercent: 20 },
+  { key: "low", label: "Uy tín Thấp", range: "0–39 điểm hoặc chưa có điểm", ratePercent: 20 },
 ] as const;
 
 type DepositTierKey = (typeof DEPOSIT_TIERS)[number]["key"];

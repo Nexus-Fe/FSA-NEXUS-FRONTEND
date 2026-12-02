@@ -12,7 +12,7 @@ import { ErrorState } from "@/components/ui/States";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
-import { SELLER_PROFILE_STATUS, TRUST_LEVEL, statusLabel as mapStatusLabel } from "@/lib/status-labels";
+import { SELLER_PROFILE_STATUS, TRUST_LEVEL, semanticStatusTone, statusLabel as mapStatusLabel } from "@/lib/status-labels";
 import { StaffWarehouseRetry } from "./StaffWarehouseRetry";
 import { sellerRegistrationsService, type SellerRegistration } from "./services/seller-registrations.service";
 import "./staff.css";
@@ -344,7 +344,7 @@ export function StaffSellerDetailScreen() {
           <StaffWarehouseRetry sellerProfileId={id} />
           {sellerProfile.data && (
             <div className="staff-facts">
-              <div className="info-row"><span>Trạng thái gian hàng:</span><strong><Badge tone={sellerProfile.data.status === "Active" ? "green" : "red"}>{mapStatusLabel(SELLER_PROFILE_STATUS, sellerProfile.data.status || "Active")}</Badge></strong></div>
+              <div className="info-row"><span>Trạng thái gian hàng:</span><strong><Badge tone={semanticStatusTone(sellerProfile.data.status || "Active")}>{mapStatusLabel(SELLER_PROFILE_STATUS, sellerProfile.data.status || "Active")}</Badge></strong></div>
               <div className="info-row"><span>Điểm uy tín:</span><strong>{sellerProfile.data.reputationScore ?? 100} ({mapStatusLabel(TRUST_LEVEL, sellerProfile.data.trustLevel || "Standard")})</strong></div>
               <div className="info-row"><span>Số lần bị kỷ luật:</span><strong>{sellerProfile.data.penaltyCount ?? 0}</strong></div>
             </div>
