@@ -2,11 +2,11 @@ import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 
 export type AuctionOrderDetail = {
   id: string; orderNo: string; auctionId: string; productId?: string; skuId?: string | null; productName: string;
-  sellerId: string; imageUrl?: string | null; createdAt: string; platformFeeAmount: number; sellerReceiveAmount: number;
+  buyerId?: string; sellerId: string; imageUrl?: string | null; createdAt: string; platformFeeAmount: number; sellerReceiveAmount: number;
   invoice?: { invoiceNo: string; status: string; issuedAt: string; totalAmount: number } | null;
   winningAmount: number; depositAmount: number; remainingAmount?: number; shippingFeeAmount: number | null; totalAmount: number | null;
   status: string; paymentMethod?: string; orderSource?: string; paymentDeadlineAt: string; sellerRespondDeadlineAt: string | null;
-  paidAt: string | null; shippedAt: string | null; deliveredAt: string | null;
+  paidAt: string | null; shippedAt: string | null; deliveredAt: string | null; completedAt?: string | null;
   shippingAddress?: string | null; contactPhone?: string | null;
   carrierCode?: string | null; trackingCode?: string | null; labelPrintUrl?: string | null; estimatedDeliveryAt?: string | null;
 };
