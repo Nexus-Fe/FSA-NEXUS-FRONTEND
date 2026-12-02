@@ -15,6 +15,9 @@ import {
 } from "@/components/ui/chart-math";
 import { Icon } from "@/components/ui/Icon";
 import { AdminPagination, Card, NoData } from "@/components/ui/Primitives";
+import { Modal } from "@/components/ui/Modal";
+import { ApiError } from "@/lib/api/client";
+import { auctionOrderService } from "@/features/auction/services/auction-order.service";
 import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -26,6 +29,7 @@ import {
   getOrderSubOrders,
   getShippingExpenses,
   type CashFlowAmounts,
+  type CashFlowEntry,
   type CashFlowFilter,
 } from "./order-cash-flow.service";
 
@@ -62,10 +66,13 @@ const entryLabels: Record<string, [event: string, source: string, destination: s
   EscrowRelease: ["Trả seller", "Tiền giữ cho đơn", "Ví seller"],
   PlatformSubsidyCredit: ["Trợ giá trả seller", "Chi phí trợ giá sàn", "Ví seller"],
   PlatformFeeCredit: ["Ghi có phí sàn", "Tiền giữ cho đơn", "Ví doanh thu sàn"],
-  OrderAllocation: ["Phân bổ khi quyết toán", "Ví giữ hộ và nguồn bổ sung", "Seller, sàn và GHN"],
+  OrderAllocation: ["Phân bổ khi quyết toán", "Ví giữ hộ", "Ví seller, ví sàn và GHN"],
+  SellerWithdrawal: ["Seller rút tiền", "Tiền hệ thống giữ", "Ngân hàng của seller"],
 };
 
 const outgoingKinds = new Set([
+  "SellerWithdrawal",
+  "OrderAllocation",
   "OrderPaymentAdjustmentRefund",
   "EscrowCancellationRefund",
   "RefundCredit",
@@ -114,7 +121,7 @@ function amountsForScope(
     scope === "all" ? points : scope === "group" ? points.filter((p) => p.period.startsWith(year)) : [points[index]];
   const total = { ...points[index].amounts };
   for (const key of Object.keys(total) as (keyof CashFlowAmounts)[]) {
-    total[key] = list.reduce((sum, p) => sum + p.amounts[key], 0);
+    total[key] = list.reduce((sum, p) => sum + (p.amounts[key] ?? 0), 0);
   }
   return total;
 }
@@ -173,42 +180,86 @@ function formatFlowDisplay(amount: number, mode: "in" | "out" | "net"): string {
   return `${mode === "out" ? "−" : "+"}${formatMoney(Math.abs(amount))}`;
 }
 
-function OrderChildren({ orderId }: { orderId: string }) {
-  const [expanded, setExpanded] = useState(false);
-  const order = useApiResource(expanded ? `cash-flow-parent:${orderId}` : null, (signal) =>
-    getOrderSubOrders(orderId, signal),
-  );
-  return (
-    <details onToggle={(event) => setExpanded(event.currentTarget.open)}>
-      <summary>Xem phân bổ theo đơn</summary>
-      {order.error ? (
-        <ErrorState cause={order.error} operation="read" onRetry={order.reload} />
-      ) : order.loading ? (
-        <p>Đang tải đơn…</p>
-      ) : (
-        order.data && (
-          <div>
-            <strong>{order.data.orderNo}</strong>
-            <ul>
-              {order.data.subOrders.map((sub) => (
-                <li key={sub.subOrderId}>
-                  <Link href={orderUrl(sub.subOrderId)}>{sub.subOrderNo}</Link>
-                  <dl className="cash-flow-breakdown">
-                    <div><dt>Tiền hàng</dt><dd>{formatMoney(sub.itemsAmount)}</dd></div>
-                    <div><dt>Phí vận chuyển</dt><dd>{formatMoney(sub.shippingFeeAmount)}</dd></div>
-                    <div><dt>Mã giảm giá sàn</dt><dd>{formatMoney(sub.systemDiscountAmount)}</dd></div>
-                    <div><dt>Người mua thanh toán theo đơn</dt><dd>{formatMoney(sub.totalAmount)}</dd></div>
-                    <div><dt>Phân bổ người bán</dt><dd>{formatMoney(sub.sellerReceiveAmount)}</dd></div>
-                    <div><dt>Phí sàn theo đơn</dt><dd>{formatMoney(sub.platformFeeAmount)}</dd></div>
-                  </dl>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )
-      )}
-    </details>
-  );
+function OrderChildren({ orderId, isAuction }: { orderId: string; isAuction: boolean }) {
+  const order = useApiResource(`cash-flow-parent:${isAuction ? "auction" : "auto"}:${orderId}`, async (signal) => {
+    if (isAuction) return { auction: await auctionOrderService.detail(orderId, signal) };
+    try {
+      return { standard: await getOrderSubOrders(orderId, signal) };
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 404) throw error;
+      return { auction: await auctionOrderService.detail(orderId, signal) };
+    }
+  });
+  if (order.error) return <ErrorState cause={order.error} operation="read" onRetry={order.reload} />;
+  if (order.loading && !order.data) return <p role="status">Đang tải phân bổ theo đơn…</p>;
+  const auction = order.data?.auction;
+  const standard = order.data?.standard;
+  if (auction) return <section>
+    <h3><Link href={`${ROUTES.admin.subOrders}?auctionOrderId=${encodeURIComponent(auction.id)}`}>{auction.orderNo}</Link></h3>
+    <dl className="cash-flow-modal-grid">
+      <CashFlowFact label="Giá đặt của người mua" amount={auction.winningAmount} />
+      <CashFlowFact label="Cọc áp dụng" amount={auction.depositAmount} />
+      <CashFlowFact label="Phí giao hàng" amount={auction.shippingFeeAmount} tone="shipping" />
+      <CashFlowFact label="Phân bổ seller" amount={auction.sellerReceiveAmount} tone="seller" />
+      <CashFlowFact label="Phí sàn" amount={auction.platformFeeAmount} tone="platform" />
+    </dl>
+  </section>;
+  return standard && <section>
+    <h3>Đơn tổng {standard.orderNo}</h3>
+    {standard.subOrders.map((sub) => <section className="cash-flow-order-section" key={sub.subOrderId}>
+      <h4><Link href={orderUrl(sub.subOrderId)}>{sub.subOrderNo}</Link></h4>
+      <dl className="cash-flow-modal-grid">
+        <CashFlowFact label="Tiền hàng" amount={sub.itemsAmount} />
+        <CashFlowFact label="Phí giao hàng" amount={sub.shippingFeeAmount} tone="shipping" />
+        <CashFlowFact label="Giảm giá từ sàn" amount={sub.systemDiscountAmount} />
+        <CashFlowFact label="Thanh toán theo đơn" amount={sub.totalAmount} />
+        <CashFlowFact label="Phân bổ seller" amount={sub.sellerReceiveAmount} tone="seller" />
+        <CashFlowFact label="Phí sàn" amount={sub.platformFeeAmount} tone="platform" />
+      </dl>
+    </section>)}
+  </section>;
+}
+
+function CashFlowFact({ label, amount, tone }: { label: string; amount?: number | null; tone?: "seller" | "platform" | "shipping" }) {
+  if (amount == null) return null;
+  return <div data-tone={tone}><dt>{label}</dt><dd>{formatMoney(amount)}</dd></div>;
+}
+
+function CashFlowDetail({ row, isAuction, onClose }: { row: CashFlowEntry; isAuction: boolean; onClose: () => void }) {
+  const [label, source, destination] = entryLabels[row.kind] ?? [row.kind, "—", "—"];
+  const allocation = row.kind === "OrderAllocation";
+  const isPayment = row.kind === "PurchaseDebit" || row.kind === "DirectGatewayPayment";
+  const linkedOrder = isAuction && row.orderId && !isPayment
+    ? `${ROUTES.admin.subOrders}?auctionOrderId=${encodeURIComponent(row.orderId)}`
+    : row.subOrderId ? orderUrl(row.subOrderId) : null;
+  return <Modal open title={label} size="lg" onClose={onClose}
+    footer={<button type="button" className="button button-secondary" onClick={onClose}>Đóng</button>}>
+    <div className="page-stack">
+      <div><strong>{source} → {destination}</strong><div>{formatDateTimeVN(row.occurredAt)} · <CopyableId id={row.id} /></div></div>
+      <dl className="cash-flow-modal-grid">
+        <CashFlowFact label={allocation ? "Tiền rời ví giữ hộ" : "Tổng biến động"} amount={row.amount} />
+        {row.additionalPaymentAmount != null && <>
+          <CashFlowFact label="Tiền cọc đã chuyển vào giữ hộ" amount={row.depositAmount} />
+          <CashFlowFact label="Buyer trả thêm" amount={row.additionalPaymentAmount} />
+        </>}
+        {allocation && <>
+          <CashFlowFact label="Chuyển vào ví seller" amount={row.sellerAmount} tone="seller" />
+          <CashFlowFact label="Chuyển vào ví sàn" amount={row.platformFee} tone="platform" />
+          <CashFlowFact label="Phân bổ cho GHN" amount={row.shipping} tone="shipping" />
+          <CashFlowFact label="Sàn tài trợ voucher" amount={row.voucher} />
+        </>}
+        <CashFlowFact label="Giữ hộ trước" amount={row.escrowBefore} />
+        <CashFlowFact label="Giữ hộ sau" amount={row.escrowAfter} />
+        {row.balanceBefore !== row.balanceAfter && <>
+          <CashFlowFact label="Số dư ví giao dịch trước" amount={row.balanceBefore} />
+          <CashFlowFact label="Số dư ví giao dịch sau" amount={row.balanceAfter} />
+        </>}
+      </dl>
+      {linkedOrder && <Link className="button button-secondary" href={linkedOrder}>{isAuction ? "Mở đơn đấu giá" : "Mở đơn con"}</Link>}
+      {row.orderId && isPayment && <OrderChildren orderId={row.orderId} isAuction={isAuction} />}
+      {row.kind === "SellerWithdrawal" && <Link className="button button-secondary" href={ROUTES.admin.withdrawals}>Mở danh sách lệnh rút</Link>}
+    </div>
+  </Modal>;
 }
 
 type PlatformMeasureKey = "platformFees" | "voucherFunding" | "netPlatformRevenue";
@@ -438,7 +489,7 @@ function CashFlowMovementChartCard({
   const shown = amountsForScope(points, activeIndex, detailScope);
   const yearCount = new Set(points.map((p) => p.period.slice(0, 4))).size;
   const yearText = `Cả năm ${active.period.slice(0, 4)}`;
-  const sumKey = (key: keyof CashFlowAmounts) => shown[key];
+  const sumKey = (key: keyof CashFlowAmounts) => shown[key] ?? 0;
 
   const scopeBuyerReceipts = sumKey("buyerReceipts");
   const allocationParts: DonutPart<AllocationKey>[] = [
@@ -563,6 +614,7 @@ export function OrderCashFlowPanel() {
   const [filter, setFilter] = useState(initialFilter);
   const [rangeError, setRangeError] = useState("");
   const [walletPage, setWalletPage] = useState(1);
+  const [selectedMovement, setSelectedMovement] = useState<CashFlowEntry | null>(null);
   const [shippingPage, setShippingPage] = useState(1);
   const key = `${filter.fromDate}:${filter.toDate}:${filter.bucket}`;
   const wallet = useApiResource(
@@ -608,6 +660,7 @@ export function OrderCashFlowPanel() {
       totals && otherShipping != null ? totals.simulatedShipping + otherShipping : null,
       "Tính theo phí ship của các đơn con đã quyết toán.",
     ],
+    ["Seller đã rút về ngân hàng", totals?.sellerWithdrawals, "Chỉ tính lệnh đã xác nhận chuyển thành công."],
     ["Phí sàn đã ghi có", totals?.platformFees, "Tổng giao dịch ghi có thành công."],
     [
       "Trợ giá voucher đã quyết toán",
@@ -632,10 +685,16 @@ export function OrderCashFlowPanel() {
 
   const wallets = [
     {
-      title: "Số dư ròng ví hệ thống",
+      title: "Doanh thu ròng của sàn",
       balance: wallet.data?.platformNetRevenueBalance,
       hint: "Phí sàn đã ghi có trừ toàn bộ trợ giá đã quyết toán.",
       missing: "Chưa có dữ liệu số dư ròng.",
+    },
+    {
+      title: "Tiền hệ thống đang giữ",
+      balance: wallet.data?.custodyBalance,
+      hint: "Gồm số dư các ví, tiền giữ hộ và lệnh rút đang chờ xác nhận. Khoản đã chuyển thành công được trừ khỏi số này.",
+      missing: "Chưa có dữ liệu tiền đang giữ.",
     },
     {
       title: "Ví giữ hộ đơn hàng",
@@ -849,6 +908,17 @@ export function OrderCashFlowPanel() {
         <section role="tabpanel" aria-label="Lịch sử" className="page-stack">
           <Card className="card-pad">
             <h2>Biến động qua Wallet</h2>
+            {selectedMovement && <CashFlowDetail
+              row={selectedMovement}
+              isAuction={Boolean(selectedMovement.orderId && (
+                (selectedMovement.depositAmount ?? 0) > 0 ||
+                selectedMovement.kind === "AuctionDepositRefund" ||
+                selectedMovement.orderId === selectedMovement.subOrderId ||
+                wallet.data?.entries.items.some((entry) =>
+                  entry.kind === "OrderAllocation" && entry.orderId === selectedMovement.orderId && entry.subOrderId === entry.orderId)
+              ))}
+              onClose={() => setSelectedMovement(null)}
+            />}
             {wallet.loading && !wallet.data ? (
               <p role="status">Đang tải…</p>
             ) : (
@@ -862,7 +932,7 @@ export function OrderCashFlowPanel() {
                         <th>Biến động</th>
                         <th>Nguồn → Đích</th>
                         <th>Số tiền</th>
-                        <th>Đơn và đối chiếu</th>
+                        <th>Chi tiết</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -879,49 +949,11 @@ export function OrderCashFlowPanel() {
                             <td>
                               {outgoingKinds.has(row.kind) ? "−" : incomingKinds.has(row.kind) ? "+" : ""}
                               {formatMoney(row.amount)}
-                              {row.kind === "OrderAllocation" && (
-                                <dl className="cash-flow-breakdown">
-                                  <div>
-                                    <dt>Người bán</dt>
-                                    <dd>{row.sellerAmount > 0 ? "−" : ""}{formatMoney(row.sellerAmount)}</dd>
-                                  </div>
-                                  <div>
-                                    <dt>Phí sàn phân bổ</dt>
-                                    <dd>{formatMoney(row.platformFee)}</dd>
-                                  </div>
-                                  <div>
-                                    <dt>Phí phải trả GHN</dt>
-                                    <dd>{row.shipping > 0 ? "−" : ""}{formatMoney(row.shipping)}</dd>
-                                  </div>
-                                  <div>
-                                    <dt>Mã giảm giá</dt>
-                                    <dd>{row.voucher > 0 ? "−" : ""}{formatMoney(row.voucher)}</dd>
-                                  </div>
-                                </dl>
-                              )}
-                              {row.escrowBefore != null && row.escrowAfter != null && (
-                                <small className="cash-flow-balances">
-                                  Giữ hộ của đơn: {formatMoney(row.escrowBefore)} → {formatMoney(row.escrowAfter)}
-                                </small>
-                              )}
-                              {row.balanceBefore != null &&
-                                row.balanceAfter != null &&
-                                row.balanceBefore !== row.balanceAfter && (
-                                  <small className="cash-flow-balances">
-                                    Số dư ví: {formatMoney(row.balanceBefore)} → {formatMoney(row.balanceAfter)}
-                                  </small>
-                                )}
                             </td>
                             <td>
-                              {row.subOrderId ? (
-                                <Link href={orderUrl(row.subOrderId)}>Mở đơn con</Link>
-                              ) : row.orderId ? (
-                                <OrderChildren orderId={row.orderId} />
-                              ) : row.referenceId ? (
-                                <CopyableId id={row.referenceId} />
-                              ) : (
-                                "—"
-                              )}
+                              <button type="button" className="button button-secondary button-small" onClick={() => setSelectedMovement(row)}>
+                                Xem chi tiết
+                              </button>
                             </td>
                           </tr>
                         );

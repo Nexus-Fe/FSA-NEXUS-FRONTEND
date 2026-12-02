@@ -168,3 +168,22 @@
 .cash-flow-chart-switch { align-items: flex-end; }
 .cash-flow-chart-switch .chart-control { display: grid; gap: 6px; }
 .cash-flow-chart-switch .chart-control-label { color: var(--color-mute, #707072); font-size: 11.5px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+
+.cash-flow-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.cash-flow-modal-grid > div {
+  padding: 12px 14px;
+  background: var(--mist);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+}
+.cash-flow-modal-grid dt { font-size: 13px; }
+.cash-flow-modal-grid dd { margin: 4px 0 0; font-size: 1.2rem; font-weight: 650; }
+.cash-flow-modal-grid [data-tone="seller"] { color: #92400e; background: #fffbeb; }
+.cash-flow-modal-grid [data-tone="platform"] { color: #166534; background: #f0fdf4; }
+.cash-flow-modal-grid [data-tone="shipping"] { color: #1e40af; background: #eff6ff; }
+.cash-flow-order-section { margin-top: 16px; }

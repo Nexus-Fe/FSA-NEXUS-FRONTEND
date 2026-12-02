@@ -313,3 +313,74 @@
   display: block;
   font-variant-numeric: tabular-nums;
 }
+
+.admin-parent-order {
+  display: grid;
+  gap: 12px;
+  margin-block-end: 16px;
+  padding: clamp(12px, 2vw, 18px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+}
+
+.admin-parent-order-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.admin-parent-order-header h3,
+.admin-parent-order-header p {
+  margin: 0;
+}
+
+.admin-parent-order-header p,
+.admin-parent-order-item-copy > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-parent-order-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-parent-order-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.admin-parent-order-item:hover,
+.admin-parent-order-item[aria-current] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.admin-parent-order-item-copy {
+  display: grid;
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-parent-order-current {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}

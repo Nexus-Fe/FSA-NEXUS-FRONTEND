@@ -9,6 +9,8 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
+import { AdminAuctionOrderList } from "./AdminAuctionOrderList";
+import { getOrderSubOrders } from "../ledger/order-cash-flow.service";
 import { SelectBox, type SelectBoxOption } from "@/components/ui/SelectBox";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { DataState, ErrorState } from "@/components/ui/States";
@@ -17,7 +19,7 @@ import { OrderProgressStepper, ShipmentTimelineList } from "@/features/fulfillme
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
-import { SUB_ORDER_STATUS, statusLabel } from "@/lib/status-labels";
+import { ORDER_STATUS, SUB_ORDER_STATUS, statusLabel } from "@/lib/status-labels";
 import {
   subOrderRevenueService,
   type AdminSubOrderSummary,
@@ -77,7 +79,12 @@ function settlementBadge(subOrder: AdminSubOrderSummary): { label: string; tone:
 }
 
 export function AdminSubOrderRevenueScreen() {
-  const [activeTab, setActiveTab] = useState<"suborders" | "wallet-credits">("suborders");
+  const [auctionOrderId, setAuctionOrderId] = useState(() => {
+    if (typeof window === "undefined") return null;
+    const id = new URLSearchParams(window.location.search).get("auctionOrderId");
+    return id && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ? id : null;
+  });
+  const [activeTab, setActiveTab] = useState<"suborders" | "auction-orders" | "wallet-credits">(auctionOrderId ? "auction-orders" : "suborders");
   const [subOrderPage, setSubOrderPage] = useState(1);
   const [subOrderPageSize, setSubOrderPageSize] = useState(10);
   const [walletPage, setWalletPage] = useState(1);
@@ -279,14 +286,15 @@ export function AdminSubOrderRevenueScreen() {
         ariaLabel="Đơn con và giao dịch ví"
         mode="tabs"
         value={activeTab}
-        onChange={setActiveTab}
+        onChange={(tab) => { setActiveTab(tab); setAuctionOrderId(null); }}
         options={[
-          { value: "suborders", label: `Đơn con (${summary?.totalSubOrders ?? subOrderPaging?.totalCount ?? 0})` },
+          { value: "suborders", label: `Đơn con thường (${summary?.totalSubOrders ?? subOrderPaging?.totalCount ?? 0})` },
+          { value: "auction-orders", label: "Đơn đấu giá" },
           { value: "wallet-credits", label: `Giao dịch ví (${wallet?.totalTransactions ?? 0})` },
         ]}
       />
 
-      <Card className="card-pad">
+      {activeTab !== "auction-orders" && <Card className="card-pad">
         <form className="ops-filters" style={{ margin: 0 }} onSubmit={applySearch}>
           {activeTab === "suborders" && (
             <>
@@ -378,9 +386,9 @@ export function AdminSubOrderRevenueScreen() {
             </button>
           </div>
         </form>
-      </Card>
+      </Card>}
 
-      {activeTab === "suborders" ? (
+      {activeTab === "auction-orders" ? <AdminAuctionOrderList initialId={auctionOrderId} /> : activeTab === "suborders" ? (
         <Card>
           {summary && (
             <div className="admin-suborders-summary-strip">
@@ -614,6 +622,7 @@ export function AdminSubOrderRevenueScreen() {
         open={selectedSubOrderId !== null}
         subOrderId={selectedSubOrderId}
         summaryHint={selectedSummary}
+        onOpenSibling={openSubOrderModal}
         onClose={() => {
           setSelectedSubOrderId(null);
           setSelectedSummary(null);
@@ -627,13 +636,16 @@ function AdminSubOrderTrackingModal({
   open,
   subOrderId,
   summaryHint,
+  onOpenSibling,
   onClose,
 }: {
   open: boolean;
   subOrderId: string | null;
   summaryHint: AdminSubOrderSummary | null;
+  onOpenSibling: (id: string) => void;
   onClose: () => void;
 }) {
+  const [siblingOrderId, setSiblingOrderId] = useState<string | null>(null);
   const detailKey = open && subOrderId ? `admin-suborder-detail:${subOrderId}` : null;
   const breakdownKey = open && subOrderId ? `admin-suborder-breakdown:${subOrderId}` : null;
   const timelineKey = open && subOrderId ? `admin-suborder-timeline:${subOrderId}` : null;
@@ -650,6 +662,15 @@ function AdminSubOrderTrackingModal({
 
   const detail = detailRes.data;
   const breakdown = breakdownRes.data;
+  const parentOrderId = detail?.orderId ?? summaryHint?.orderId ?? siblingOrderId;
+  const parent = useApiResource(open && parentOrderId ? `admin-parent-order:${parentOrderId}` : null,
+    (signal) => getOrderSubOrders(parentOrderId!, signal));
+
+  function close() {
+    setSiblingOrderId(null);
+    onClose();
+  }
+
   const timeline = timelineRes.data;
   const feeRes = useApiResource(open && subOrderId ? `admin-suborder-fee:${subOrderId}` : null, (signal) =>
     subOrderRevenueService.getPlatformRevenue({ subOrderId: subOrderId!, pageSize: 1 }, signal),
@@ -662,8 +683,8 @@ function AdminSubOrderTrackingModal({
   return (
     <Modal
       open={open}
-      title={`Theo dõi SubOrder${displayNo ? `: ${displayNo}` : ""}`}
-      onClose={onClose}
+      title={displayNo ? `Chi tiết đơn con ${displayNo}` : "Chi tiết đơn con"}
+      onClose={close}
       size="lg"
       footer={
         <div className="admin-suborders-modal-footer">
@@ -676,12 +697,49 @@ function AdminSubOrderTrackingModal({
               Mở trong Giả lập GHN
             </Link>
           )}
-          <button type="button" className="button button-secondary button-small" onClick={onClose}>
+          <button type="button" className="button button-secondary button-small" onClick={close}>
             Đóng
           </button>
         </div>
       }
     >
+      {parentOrderId && <section className="admin-parent-order" aria-label="Đơn tổng và các đơn con">
+        {parent.error && <ErrorState cause={parent.error} onRetry={parent.reload} />}
+        {parent.loading && !parent.data && <p role="status">Đang tải đơn tổng…</p>}
+        {parent.data && <>
+          <header className="admin-parent-order-header">
+            <div>
+              <h3>Đơn tổng {parent.data.orderNo}</h3>
+              <p>{parent.data.subOrders.length} đơn con · {formatMoney(parent.data.totalAmount ?? null)}</p>
+            </div>
+            {parent.data.status && <Badge tone={operationsOrderStatusTone(parent.data.status)}>
+              {statusLabel(ORDER_STATUS, parent.data.status)}
+            </Badge>}
+          </header>
+          <ul className="admin-parent-order-list" aria-label="Các đơn con theo gian hàng">
+            {parent.data.subOrders.map((item) => {
+              const isCurrent = item.subOrderId === subOrderId;
+              const shopName = item.shopName?.trim() || (item.sellerId ? `Gian hàng ${item.sellerId.slice(0, 8)}` : "Chưa có tên gian hàng");
+              return <li key={item.subOrderId}>
+                <button type="button" className="admin-parent-order-item" aria-current={isCurrent ? "true" : undefined}
+                  onClick={() => {
+                    if (isCurrent) return;
+                    setSiblingOrderId(parentOrderId);
+                    onOpenSibling(item.subOrderId);
+                  }}>
+                  <Icon name="store" size={18} />
+                  <span className="admin-parent-order-item-copy">
+                    <strong>{shopName}</strong>
+                    <span>{item.subOrderNo} · {formatMoney(item.totalAmount)}</span>
+                  </span>
+                  <Badge tone={operationsOrderStatusTone(item.status)}>{statusLabel(SUB_ORDER_STATUS, item.status)}</Badge>
+                  {isCurrent ? <span className="admin-parent-order-current">Đang xem</span> : <Icon name="arrow" size={16} />}
+                </button>
+              </li>;
+            })}
+          </ul>
+        </>}
+      </section>}
       {detailRes.loading && breakdownRes.loading && !detail && !breakdown ? (
         <NoData title="Đang tải chi tiết theo dõi SubOrder…" />
       ) : (

@@ -5,6 +5,7 @@ export type CashFlowBucket = "day" | "month" | "quarter" | "year";
 export type CashFlowFilter = { fromDate: string; toDate: string; bucket: CashFlowBucket };
 export type CashFlowAmounts = {
   buyerReceipts: number;
+  sellerWithdrawals?: number;
   sellerCredits: number;
   buyerRefunds: number;
   platformFees: number;
@@ -29,9 +30,12 @@ export type CashFlowEntry = {
   shipping: number;
   voucher: number;
   occurredAt: string;
+  depositAmount?: number;
+  additionalPaymentAmount?: number | null;
 };
 type OrderCashFlow = {
   orderEscrowBalance: number;
+  custodyBalance?: number;
   platformNetRevenueBalance?: number;
   totals: CashFlowAmounts;
   points: { period: string; amounts: CashFlowAmounts }[];
@@ -71,8 +75,11 @@ export async function getShippingExpenses(filter: CashFlowFilter, page: number, 
 export async function getOrderSubOrders(orderId: string, signal: AbortSignal) {
   type Order = {
     orderNo: string;
+    totalAmount?: number | null;
+    status?: string;
     subOrders: {
-      subOrderId: string; subOrderNo: string; itemsAmount: number; shippingFeeAmount: number;
+      subOrderId: string; subOrderNo: string; sellerId: string; shopName?: string | null; status: string;
+      itemsAmount: number; shippingFeeAmount: number;
       totalAmount: number; systemDiscountAmount: number; sellerReceiveAmount: number; platformFeeAmount: number;
     }[];
   };
