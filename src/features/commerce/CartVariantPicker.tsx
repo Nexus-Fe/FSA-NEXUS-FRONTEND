@@ -6,35 +6,18 @@ import {
   variantCombinationKey,
   variantDimensionKey,
   variantValues,
-  type VariantAttribute,
 } from "@/features/catalog/variant-matrix";
 import { formatMoney } from "@/lib/presentation";
-
-export type CartProductVariant = {
-  variantId: string;
-  name?: string;
-  skuCode?: string;
-  price?: number | null;
-  status?: string;
-  isActive?: boolean;
-  primaryImageUrl?: string | null;
-  images?: Array<{ url: string; isActive?: boolean }>;
-  attributes?: VariantAttribute[];
-  availableQuantity?: number;
-};
+import type { CartProductVariant } from "./cart-variants";
+import "./commerce.css";
 
 type Props = {
   variants: CartProductVariant[];
   currentSkuId: string;
+  currentVariant?: CartProductVariant;
   disabled?: boolean;
   onConfirm: (newSkuId: string) => void;
 };
-
-function isVariantActive(variant: CartProductVariant): boolean {
-  if (variant.isActive === false) return false;
-  if (variant.status && variant.status.toUpperCase() !== "ACTIVE") return false;
-  return true;
-}
 
 function variantSummary(variant: CartProductVariant | undefined, fallbackId: string): string {
   if (!variant) return fallbackId;
@@ -45,48 +28,27 @@ function variantSummary(variant: CartProductVariant | undefined, fallbackId: str
   return variant.name || variant.skuCode || fallbackId;
 }
 
-export function CartVariantPicker({ variants, currentSkuId, disabled = false, onConfirm }: Props) {
+export function CartVariantPicker({ variants, currentSkuId, currentVariant, disabled = false, onConfirm }: Props) {
   const [open, setOpen] = useState(false);
+  const [draftVariantId, setDraftVariantId] = useState(currentSkuId);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const selectableVariants = useMemo(() => {
-    const active = variants.filter(isVariantActive);
-    return active.length > 0 ? active : variants;
+  const dimensions = useMemo(() => {
+    const shared = sharedVariantDimensions(variants);
+    const combinations = new Set(variants.map((entry) => variantCombinationKey(shared.map(({ name }) => ({
+      attrName: name,
+      attrValue: variantValues(entry, variantDimensionKey(name))[0],
+    })))));
+    return combinations.size === variants.length ? shared : [];
   }, [variants]);
 
-  const currentVariant = useMemo(
-    () => variants.find((entry) => entry.variantId === currentSkuId),
-    [variants, currentSkuId],
-  );
-
-  const dimensions = useMemo(
-    () => sharedVariantDimensions(selectableVariants),
-    [selectableVariants],
-  );
-
-  const [selectedAttrs, setSelectedAttrs] = useState<Record<string, string>>({});
-  const [draftVariantId, setDraftVariantId] = useState<string>(currentSkuId);
-
-  const variantByCombo = useMemo(() => {
-    const map = new Map<string, CartProductVariant>();
-    for (const variant of selectableVariants) {
-      if (variant.attributes?.length) {
-        map.set(variantCombinationKey(variant.attributes), variant);
-      }
-    }
-    return map;
-  }, [selectableVariants]);
+  const resolvedVariant = variants.find((entry) => entry.variantId === draftVariantId);
 
   function openPopover() {
     if (disabled) return;
-    const nextAttrs: Record<string, string> = {};
-    for (const dim of dimensions) {
-      const dimKey = variantDimensionKey(dim.name);
-      const fromCurrent = currentVariant ? variantValues(currentVariant, dimKey)[0] : undefined;
-      nextAttrs[dimKey] = fromCurrent ?? dim.values[0] ?? "";
-    }
-    setSelectedAttrs(nextAttrs);
-    setDraftVariantId(currentSkuId);
+    setDraftVariantId(variants.some((entry) => entry.variantId === currentSkuId)
+      ? currentSkuId
+      : variants[0]?.variantId ?? "");
     setOpen((prev) => !prev);
   }
 
@@ -108,68 +70,19 @@ export function CartVariantPicker({ variants, currentSkuId, disabled = false, on
     };
   }, [open]);
 
-  const resolvedVariant = useMemo(() => {
-    if (dimensions.length > 0) {
-      const attrs: VariantAttribute[] = dimensions.map((dim) => ({
-        attrName: dim.name,
-        attrValue: selectedAttrs[variantDimensionKey(dim.name)] ?? "",
-      }));
-      if (attrs.some((entry) => !entry.attrValue)) return undefined;
-      return variantByCombo.get(variantCombinationKey(attrs));
-    }
-    return selectableVariants.find((entry) => entry.variantId === draftVariantId);
-  }, [dimensions, selectedAttrs, variantByCombo, selectableVariants, draftVariantId]);
-
-  function isOptionAvailable(dimName: string, value: string): boolean {
-    const targetKey = variantDimensionKey(dimName);
-    return selectableVariants.some((variant) => {
-      if (!isVariantActive(variant)) return false;
-      const values = variantValues(variant, targetKey);
-      if (!values.includes(value)) return false;
-      return dimensions.every((otherDim) => {
-        const otherKey = variantDimensionKey(otherDim.name);
-        if (otherKey === targetKey) return true;
-        const chosen = selectedAttrs[otherKey];
-        if (!chosen) return true;
-        return variantValues(variant, otherKey).includes(chosen);
-      });
-    });
-  }
-
-  function handleSelectAttribute(dimName: string, value: string) {
-    const targetKey = variantDimensionKey(dimName);
-    const nextAttrs = { ...selectedAttrs, [targetKey]: value };
-    const comboKey = variantCombinationKey(
-      dimensions.map((dim) => ({
-        attrName: dim.name,
-        attrValue: nextAttrs[variantDimensionKey(dim.name)] ?? "",
-      })),
-    );
-    if (variantByCombo.has(comboKey)) {
-      setSelectedAttrs(nextAttrs);
-      return;
-    }
-    // Fall back to the first active variant carrying the newly clicked attribute value.
-    const fallback = selectableVariants.find((variant) =>
-      variantValues(variant, targetKey).includes(value),
-    );
-    if (fallback) {
-      const aligned: Record<string, string> = {};
-      for (const dim of dimensions) {
-        const key = variantDimensionKey(dim.name);
-        aligned[key] = variantValues(fallback, key)[0] ?? "";
-      }
-      setSelectedAttrs(aligned);
-    } else {
-      setSelectedAttrs(nextAttrs);
-    }
+  function handleSelectAttribute(targetKey: string, value: string) {
+    const matches = variants.filter((entry) => variantValues(entry, targetKey).includes(value));
+    const closest = matches.find((entry) => dimensions.every(({ name }) => {
+      const key = variantDimensionKey(name);
+      return key === targetKey || !resolvedVariant ||
+        variantValues(entry, key)[0] === variantValues(resolvedVariant, key)[0];
+    }));
+    const next = closest ?? matches[0];
+    if (next) setDraftVariantId(next.variantId);
   }
 
   function handleConfirm() {
-    if (!resolvedVariant || resolvedVariant.variantId === currentSkuId) {
-      setOpen(false);
-      return;
-    }
+    if (disabled || !resolvedVariant || resolvedVariant.variantId === currentSkuId) return;
     setOpen(false);
     onConfirm(resolvedVariant.variantId);
   }
@@ -185,7 +98,7 @@ export function CartVariantPicker({ variants, currentSkuId, disabled = false, on
         onClick={openPopover}
       >
         <span className="cart-variant-trigger-label">Phân loại:</span>
-        <strong className="cart-variant-trigger-value">{variantSummary(currentVariant, currentSkuId)}</strong>
+        <strong className="cart-variant-trigger-value">{variantSummary(currentVariant, "Chọn phân loại")}</strong>
         <span className={`cart-variant-chevron${open ? " is-open" : ""}`} aria-hidden="true">▾</span>
       </button>
 
@@ -195,21 +108,20 @@ export function CartVariantPicker({ variants, currentSkuId, disabled = false, on
             <div className="cart-variant-groups">
               {dimensions.map((dim) => {
                 const dimKey = variantDimensionKey(dim.name);
-                const activeValue = selectedAttrs[dimKey] ?? "";
+                const activeValue = resolvedVariant ? variantValues(resolvedVariant, dimKey)[0] : undefined;
                 return (
                   <div className="cart-variant-group" key={dimKey}>
                     <span className="cart-variant-group-label">{dim.name}</span>
                     <div className="cart-variant-pills">
                       {dim.values.map((value) => {
                         const selected = activeValue === value;
-                        const available = isOptionAvailable(dim.name, value);
                         return (
                           <button
                             key={value}
                             type="button"
-                            className={`cart-variant-pill${selected ? " is-selected" : ""}${!available ? " is-muted" : ""}`}
+                            className={`cart-variant-pill${selected ? " is-selected" : ""}`}
                             aria-pressed={selected}
-                            onClick={() => handleSelectAttribute(dim.name, value)}
+                            onClick={() => handleSelectAttribute(dimKey, value)}
                           >
                             {value}
                           </button>
@@ -224,7 +136,7 @@ export function CartVariantPicker({ variants, currentSkuId, disabled = false, on
             <div className="cart-variant-group">
               <span className="cart-variant-group-label">Phiên bản</span>
               <div className="cart-variant-pills">
-                {selectableVariants.map((entry) => {
+                {variants.map((entry) => {
                   const selected = draftVariantId === entry.variantId;
                   return (
                     <button
@@ -234,7 +146,7 @@ export function CartVariantPicker({ variants, currentSkuId, disabled = false, on
                       aria-pressed={selected}
                       onClick={() => setDraftVariantId(entry.variantId)}
                     >
-                      {entry.name ?? entry.skuCode ?? entry.variantId}
+                      {entry.name || entry.skuCode || variantSummary(entry, entry.variantId)}
                     </button>
                   );
                 })}
@@ -262,7 +174,7 @@ export function CartVariantPicker({ variants, currentSkuId, disabled = false, on
             <button
               type="button"
               className="button button-primary button-small"
-              disabled={!resolvedVariant || resolvedVariant.variantId === currentSkuId || !isVariantActive(resolvedVariant)}
+              disabled={disabled || !resolvedVariant || resolvedVariant.variantId === currentSkuId}
               onClick={handleConfirm}
             >
               Xác nhận

@@ -94,7 +94,6 @@
   color: var(--primary-hover);
   font-weight: 700;
 }
-.cart-variant-pill.is-muted { opacity: 0.55; border-style: dashed; }
 .cart-variant-meta {
   display: flex;
   justify-content: space-between;
@@ -108,3 +107,9 @@
 .cart-variant-meta strong { color: var(--primary-hover); font-size: 13px; }
 .cart-variant-unavailable { color: var(--danger); font-weight: 600; }
 .cart-variant-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+@media (max-width: 600px) {
+  .cart-variant-picker { display: block; }
+  .cart-variant-popover { position: static; min-width: 0; max-width: 100%; margin-top: 6px; padding: 10px; }
+  .cart-variant-meta, .cart-variant-actions { flex-wrap: wrap; }
+}

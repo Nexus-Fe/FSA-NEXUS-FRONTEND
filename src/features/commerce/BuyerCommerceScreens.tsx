@@ -18,11 +18,13 @@ import { Icon } from "@/components/ui/Icon";
 import "@/features/fulfillment/components/shipping-tracking.css";
 import { walletService } from "@/features/wallet";
 import { CheckoutVoucherPanel } from "@/features/coupons/CheckoutVoucherPanel";
-import { CartVariantPicker, type CartProductVariant } from "./CartVariantPicker";
+import { CartVariantPicker } from "./CartVariantPicker";
+import { getCartCatalogVariants, getSelectableCartVariants, type CartProductDetail } from "./cart-variants";
 import { estimateCheckoutDiscounts, type VoucherCalcInput } from "@/features/coupons/voucher-calculator";
 import { describeRejectedVoucher } from "@/features/coupons/voucher-outcome";
 import { Modal } from "@/components/ui/Modal";
 import { cartService } from "@/features/commerce/services/cart.service";
+import type { Cart, CartItem } from "./types";
 import {
   areCartSelectionRecordsEqual,
   clearCartSelection,
@@ -52,8 +54,6 @@ import { notifyNotificationsChanged } from "@/features/notification";
 import { notifyCartChanged } from "@/features/commerce/services/commerce.service";
 
 
-type CartItem = { id: string; productId: string; skuId: string; sellerId: string; productName: string; quantity: number; unitPriceSnapshot: number; isAvailable?: boolean; disabledReason?: string | null };
-type Cart = { id: string; buyerId: string; status: string; itemCount: number; subtotalAmount: number; items: CartItem[] };
 type AppliedVoucherDetail = { code: string; scopeType: string; ownerSellerId?: string | null; discountAmount: number };
 type SubOrderItem = { orderItemId?: string; itemId?: string; productId: string; skuId: string; productName: string; skuCode?: string | null; quantity: number; unitPrice: number; lineTotal: number; unitPriceAfterDiscount?: number | null };
 type ShippingAddressSnapshot = { receiverName: string; receiverPhone: string; street: string; ward: string; district?: string | null; province: string; fullAddress?: string | null };
@@ -184,7 +184,9 @@ export function CartScreen() {
   const cart = useCart();
   const [optimisticQty, setOptimisticQty] = useState<Record<string, number>>({});
   const [optimisticRemovedIds, setOptimisticRemovedIds] = useState<string[]>([]);
-  const rawItems = cart.data?.items ?? [];
+  const [variantChange, setVariantChange] = useState<{ previous: Cart; updated: Cart } | null>(null);
+  const displayedCart = variantChange?.previous === cart.data ? variantChange.updated : cart.data;
+  const rawItems = displayedCart?.items ?? [];
   const items = rawItems
     .filter((item) => !optimisticRemovedIds.includes(item.id))
     .map((item) => (optimisticQty[item.id] !== undefined ? { ...item, quantity: optimisticQty[item.id] } : item));
@@ -201,7 +203,14 @@ export function CartScreen() {
     }));
     return Object.fromEntries(results) as Record<string, CartProductDetail | null>;
   });
-  const skuIds = [...new Set(items.map((item) => item.skuId).filter(Boolean))].sort();
+  const catalogOptions = Object.fromEntries(Object.entries(productDetails.data ?? {}).map(([productId, detail]) => [
+    productId,
+    getCartCatalogVariants(detail),
+  ]));
+  const skuIds = [...new Set([
+    ...items.map((item) => item.skuId),
+    ...Object.values(catalogOptions).flat().map((variant) => variant.variantId),
+  ].filter(Boolean))].sort();
   const stockKey = skuIds.length ? `cart-stock:${skuIds.join(",")}` : null;
   const stock = useApiResource(stockKey, async (signal) => {
     const result = unwrap(await api.request<ApiResponse<InventoryBalance[]> | InventoryBalance[]>("/api/v1/inventories/by-skus", "POST", {
@@ -225,7 +234,10 @@ export function CartScreen() {
   const [validating, setValidating] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const cartActionsBusy = busyId !== null || bulkBusy || validating || cart.refreshing;
+  const variantSwitchPending = busyId !== null || cart.refreshing;
   const itemIds = items.map((item) => item.id);
+  const quantityBySku = new Map(items.map((item) => [item.skuId, item.quantity]));
   const selectableItems = items.filter((item) => {
     const available = stock.data?.[item.skuId];
     return item.isAvailable !== false && !(stock.data !== null && (available === undefined || available <= 0));
@@ -440,14 +452,37 @@ export function CartScreen() {
     }
   }
   async function changeVariant(item: CartItem, newSkuId: string) {
-    if (!newSkuId || newSkuId === item.skuId) return;
+    if (cartActionsBusy || !cart.data || newSkuId === item.skuId) return;
     setBusyId(item.id);
     setActionError("");
     try {
-      await cartService.changeVariant(item.id, newSkuId);
+      const updated = await cartService.changeVariant(item.id, newSkuId);
+      const changedItem = updated.items.find((entry) => entry.skuId === newSkuId);
+      const knownIds = updated.items.map((entry) => entry.id);
+      const selectedIds = (reconciledSelection?.selectedIds ?? []).map((id) =>
+        id === item.id && changedItem ? changedItem.id : id);
+      commitSelection({ selectedIds: [...new Set(selectedIds)].filter((id) => knownIds.includes(id)), knownIds });
+      setVariantChange({
+        previous: cart.data,
+        updated: {
+          ...updated,
+          items: updated.items.map((entry) => {
+            if (entry.id === changedItem?.id) return entry;
+            const previous = rawItems.find((row) => row.id === entry.id && row.skuId === entry.skuId);
+            return previous ? { ...entry, isAvailable: previous.isAvailable, disabledReason: previous.disabledReason } : entry;
+          }),
+        },
+      });
+      const affectedIds = [item.id, changedItem?.id];
+      setDraftQuantities((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !affectedIds.includes(id))));
+      setQuantityErrors((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !affectedIds.includes(id))));
+      setValidation(null);
       cart.reload();
+      stock.reload();
     } catch (reason) {
       setActionError(describeCartFailure(reason));
+      stock.reload();
+      productDetails.reload();
     } finally {
       setBusyId(null);
     }
@@ -467,6 +502,7 @@ export function CartScreen() {
               <input
                 type="checkbox"
                 checked={allSelected}
+                disabled={variantSwitchPending}
                 ref={(el) => {
                   if (el) el.indeterminate = someSelected;
                 }}
@@ -475,8 +511,8 @@ export function CartScreen() {
               <span>Chọn tất cả ({selectedItems.length}/{items.length})</span>
             </label>
             <div className="cart-bulk-actions">
-              <button type="button" className="button button-secondary button-small" disabled={!selectedItems.length || bulkBusy} onClick={() => void removeSelected()}>{bulkBusy ? "Đang xóa…" : `Xóa mục đã chọn (${selectedItems.length})`}</button>
-              <button type="button" className="button button-secondary button-small" disabled={bulkBusy} onClick={() => setClearOpen(true)}>Xóa cả giỏ hàng</button>
+              <button type="button" className="button button-secondary button-small" disabled={!selectedItems.length || cartActionsBusy} onClick={() => void removeSelected()}>{bulkBusy ? "Đang xóa…" : `Xóa mục đã chọn (${selectedItems.length})`}</button>
+              <button type="button" className="button button-secondary button-small" disabled={cartActionsBusy} onClick={() => setClearOpen(true)}>Xóa cả giỏ hàng</button>
             </div>
           </div>
           {Object.entries(sellerGroups).map(([sellerId, group], groupIndex) => {
@@ -493,7 +529,7 @@ export function CartScreen() {
                   type="checkbox"
                   className="cart-shop-check"
                   checked={shopAllSelected}
-                  disabled={shopSelectableIds.length === 0}
+                  disabled={shopSelectableIds.length === 0 || variantSwitchPending}
                   ref={(el) => {
                     if (el) el.indeterminate = shopPartial;
                   }}
@@ -525,32 +561,36 @@ export function CartScreen() {
                 : (quantityErrors[item.id] || (stock.data && !Number.isInteger(desiredQuantity) ? "Nhập số lượng nguyên hợp lệ." : stock.data && desiredQuantity < 1 ? "Số lượng phải từ 1 trở lên." : available !== undefined && desiredQuantity > available ? `Kho chỉ còn ${available} sản phẩm.` : ""));
               const detail = productDetails.data?.[item.productId];
               const variant = detail?.variants?.find((entry) => entry.variantId === item.skuId);
-              const image = variant?.primaryImageUrl ?? variant?.images?.find((entry) => entry.isActive !== false)?.url ?? detail?.images?.find((entry) => entry.isActive !== false)?.url ?? null;
+              const selectableVariants = getSelectableCartVariants(
+                catalogOptions[item.productId] ?? [], item, quantityBySku, stock.data,
+              );
+              const canChangeVariant = selectableVariants.some((entry) => entry.variantId !== item.skuId);
+              const image = variant?.primaryImageUrl ?? variant?.images?.find((entry) => entry.isActive !== false)?.url ?? detail?.primaryImageUrl ?? detail?.images?.find((entry) => entry.isActive !== false)?.url ?? null;
               return <article className={`cart-product${isOutOfStock ? " is-out-of-stock" : ""}`} key={item.id}>
-                <input className="cart-product-check" type="checkbox" checked={!isOutOfStock && activeSelectedIds.has(item.id)} disabled={isOutOfStock} onChange={() => toggleItem(item.id)} aria-label={`Chọn ${item.productName}`} />
+                <input className="cart-product-check" type="checkbox" checked={!isOutOfStock && activeSelectedIds.has(item.id)} disabled={isOutOfStock || variantSwitchPending} onChange={() => toggleItem(item.id)} aria-label={`Chọn ${item.productName}`} />
                 <Link className="cart-product-image" href={ROUTES.catalog.product(item.productId)} aria-label={`Xem ${item.productName}`}><ThumbnailBox src={resolveImageUrl(image)} alt="" size={52} /></Link>
                 <div className="cart-product-info">
                   <div className="cart-product-title-row">
                     <Link className="cart-product-title" href={ROUTES.catalog.product(item.productId)}><TruncatedText text={item.productName} label="Tên sản phẩm" block /></Link>
                     {isOutOfStock && <Badge tone="red">{outReasonLabel}</Badge>}
                   </div>
-                  {(detail?.variants?.length ?? 0) > 1
-                    ? <CartVariantPicker variants={detail?.variants ?? []} currentSkuId={item.skuId} disabled={busyId !== null} onConfirm={(newSkuId) => void changeVariant(item, newSkuId)} />
+                  {canChangeVariant
+                    ? <CartVariantPicker variants={selectableVariants} currentSkuId={item.skuId} currentVariant={variant} disabled={cartActionsBusy || stock.loading || Boolean(stock.error) || productDetails.loading} onConfirm={(newSkuId) => void changeVariant(item, newSkuId)} />
                     : variant?.name && <p>Phiên bản: {variant.name}</p>}
                   <p>Mã SKU: {variant?.skuCode ?? item.skuId}{!isOutOfStock && available !== undefined ? ` · Còn ${available} sản phẩm` : ""}</p>
                   <div className="cart-product-actions"><span className="cart-quantity-label">Số lượng</span><div className="cart-quantity-control" role="group" aria-label={`Số lượng ${item.productName}`}>
-                    <button type="button" disabled={busyId !== null || stock.loading || (isOutOfStock && item.quantity > 1)} aria-label={item.quantity === 1 ? `Xóa ${item.productName} khỏi giỏ hàng` : `Giảm số lượng ${item.productName}`} onClick={() => void (item.quantity === 1 ? removeItem(item) : updateQuantity(item, item.quantity - 1))}>
+                    <button type="button" disabled={cartActionsBusy || stock.loading || (isOutOfStock && item.quantity > 1)} aria-label={item.quantity === 1 ? `Xóa ${item.productName} khỏi giỏ hàng` : `Giảm số lượng ${item.productName}`} onClick={() => void (item.quantity === 1 ? removeItem(item) : updateQuantity(item, item.quantity - 1))}>
                       {item.quantity === 1 ? <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg> : <span aria-hidden="true">−</span>}
                     </button>
-                    <input type="text" inputMode="numeric" pattern="[0-9]*" value={draft} disabled={busyId !== null || isOutOfStock} aria-label={`Nhập số lượng ${item.productName}`} aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? `cart-quantity-error-${item.id}` : undefined} onChange={(event) => setDraft(item, event.target.value)} onBlur={() => commitDraft(item)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
-                    <button type="button" disabled={busyId !== null || stock.loading || isOutOfStock || (available !== undefined && item.quantity >= available)} aria-label={`Tăng số lượng ${item.productName}`} onClick={() => {
+                    <input type="text" inputMode="numeric" pattern="[0-9]*" value={draft} disabled={cartActionsBusy || isOutOfStock} aria-label={`Nhập số lượng ${item.productName}`} aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? `cart-quantity-error-${item.id}` : undefined} onChange={(event) => setDraft(item, event.target.value)} onBlur={() => commitDraft(item)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
+                    <button type="button" disabled={cartActionsBusy || stock.loading || isOutOfStock || (available !== undefined && item.quantity >= available)} aria-label={`Tăng số lượng ${item.productName}`} onClick={() => {
                       const next = item.quantity + 1;
                       if (stock.data && next > (stock.data[item.skuId] ?? 0)) setDraft(item, String(next));
                       else void updateQuantity(item, next);
                     }}><span aria-hidden="true">+</span></button>
                   </div>
                   {isOutOfStock && (
-                    <button type="button" className="button button-secondary button-small" disabled={busyId !== null} onClick={() => void removeItem(item)}>
+                    <button type="button" className="button button-secondary button-small" disabled={cartActionsBusy} onClick={() => void removeItem(item)}>
                       Xóa khỏi giỏ
                     </button>
                   )}
@@ -564,7 +604,7 @@ export function CartScreen() {
           })}
         </> : <div className="cart-empty">{cart.loading ? <LoadingState rows={4} label="Đang tải giỏ hàng…" /> : cart.error ? null : <EmptyState title="Giỏ hàng đang trống" description="Thêm sản phẩm để bắt đầu đặt hàng." actionLabel="Khám phá sản phẩm" actionHref={ROUTES.catalog.index} />}</div>}
       </div>
-      <aside className="buyer-cart-summary"><h2>Tóm tắt đơn hàng</h2><div className="cart-summary-line"><span>Sản phẩm đã chọn ({selectedItems.length})</span><strong>{formatMoney(selectedTotal)}</strong></div><div className="cart-summary-line"><span>Phí vận chuyển</span><strong>{selectedItems.length ? "Tính khi báo giá" : "—"}</strong></div><div className="cart-summary-total"><span>Tạm tính tiền hàng</span><strong>{formatMoney(selectedTotal)}</strong></div><button className="button button-primary" type="button" disabled={!selectedItems.length || hasQuantityError || stock.loading || Boolean(stock.error) || busyId !== null || validating} onClick={() => void continueToCheckout()}>{validating ? "Đang kiểm tra giỏ hàng…" : "Tiếp tục đặt hàng"}</button><p>{stock.error ? "Chưa kiểm tra được tồn kho. Vui lòng tải lại trang." : hasQuantityError ? "Điều chỉnh số lượng theo tồn kho trước khi tiếp tục." : selectedItems.length ? "Bước tiếp theo nhập địa chỉ nhận hàng và thanh toán bằng Ví Nexus." : "Chọn ít nhất một sản phẩm để tiếp tục."}</p></aside>
+      <aside className="buyer-cart-summary"><h2>Tóm tắt đơn hàng</h2><div className="cart-summary-line"><span>Sản phẩm đã chọn ({selectedItems.length})</span><strong>{formatMoney(selectedTotal)}</strong></div><div className="cart-summary-line"><span>Phí vận chuyển</span><strong>{selectedItems.length ? "Tính khi báo giá" : "—"}</strong></div><div className="cart-summary-total"><span>Tạm tính tiền hàng</span><strong>{formatMoney(selectedTotal)}</strong></div><button className="button button-primary" type="button" disabled={!selectedItems.length || hasQuantityError || stock.loading || Boolean(stock.error) || cartActionsBusy} onClick={() => void continueToCheckout()}>{validating ? "Đang kiểm tra giỏ hàng…" : "Tiếp tục đặt hàng"}</button><p>{stock.error ? "Chưa kiểm tra được tồn kho. Vui lòng tải lại trang." : hasQuantityError ? "Điều chỉnh số lượng theo tồn kho trước khi tiếp tục." : selectedItems.length ? "Bước tiếp theo nhập địa chỉ nhận hàng và thanh toán bằng Ví Nexus." : "Chọn ít nhất một sản phẩm để tiếp tục."}</p></aside>
     </div>
     <Modal open={clearOpen} title="Xóa toàn bộ giỏ hàng?" busy={bulkBusy} onClose={() => setClearOpen(false)}
       footer={<><button type="button" className="button button-secondary" disabled={bulkBusy} onClick={() => setClearOpen(false)}>Giữ lại</button><button type="button" className="button button-primary" disabled={bulkBusy} onClick={() => void clearCart()}>{bulkBusy ? "Đang xóa…" : "Xóa cả giỏ hàng"}</button></>}>
@@ -573,7 +613,6 @@ export function CartScreen() {
   </div>;
 }
 
-type CartProductDetail = { primaryImageUrl?: string | null; images?: Array<{ url: string; isActive?: boolean }>; variants?: CartProductVariant[] };
 type InventoryBalance = { skuId: string; availableQuantity: number };
 
 export function CheckoutScreen() {
