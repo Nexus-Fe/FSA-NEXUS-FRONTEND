@@ -42,6 +42,7 @@ import { canWatchAuction } from "./watch";
 import { useAuctionRealtime, useAuctionStatusRefresh } from "./use-auction-realtime";
 import { accumulateQuickBid, describeBidIncrement, latestOutbid, minNextBidAmount, parsePositiveBidInput, QUICK_BID_STEPS, refreshIntervalMs, type BidPlacedEvent } from "./realtime-rules";
 import { describeOutcome } from "./auction-outcome";
+import { notificationsChangedEvent } from "@/features/notification/services/notification.service";
 import { auctionService } from "./services/auction.service";
 import { normalizeAuctionStatus, statusLabel, auctionStatusTone } from "./contract";
 import type { AuctionStatus, AuctionSummary, Pagination, PlaceBidResponse } from "./types";
@@ -678,6 +679,11 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
   useAuctionStatusRefresh(isAuctionId(id) ? id : null, () => { resource.reload(); order.reload(); });
   const reloadResult = resource.reload;
   useEffect(() => {
+    if (!user?.id || !isAuctionId(id)) return;
+    window.addEventListener(notificationsChangedEvent, reloadResult);
+    return () => window.removeEventListener(notificationsChangedEvent, reloadResult);
+  }, [id, user?.id, reloadResult]);
+  useEffect(() => {
     if (!won || orderId) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") reloadResult();
@@ -713,7 +719,7 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
           <Card className="card-pad">
             <Badge tone={won ? "green" : outcome.runnerUp ? "amber" : "slate"}>{statusLabel(result.status)}</Badge>
             <h2>{orderClosed ? `Bạn đã thắng phiên, nhưng đơn ${closedOrderText}` : outcome.title}</h2>
-            <div className="info-row"><span>Giá cuối</span><strong>{formatMoney(result.finalPriceAmount)}</strong></div>
+            <div className="info-row"><span>{outcome.runnerUp ? "Giá bạn đã đặt" : "Giá cuối"}</span><strong>{formatMoney(outcome.runnerUp ? result.secondChance?.offerPrice ?? null : result.finalPriceAmount)}</strong></div>
             <div className="info-row"><span>Thời điểm xác định</span><strong>{dateText(result.determinedAt)}</strong></div>
             {won && result.paymentDeadlineAt && <div className="info-row"><span>Hạn thanh toán</span><strong>{dateText(result.paymentDeadlineAt)}</strong></div>}
             {orderClosed && <Notice tone="warning" role="status">Đơn {order.data?.orderNo} {closedOrderText}. Bạn không thể thanh toán đơn này. Trạng thái cọc được hiển thị theo dữ liệu đối soát hiện tại.</Notice>}

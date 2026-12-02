@@ -9,8 +9,9 @@ import { notificationService, notifyNotificationsChanged } from "@/features/noti
 import { getStoredAccessToken } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { AuctionHubClient } from "@/lib/realtime/hub-client";
+import { formatMoney } from "@/lib/presentation";
 import { describeOutcome } from "./auction-outcome";
-import { auctionResultNotification, auctionResultNotificationKey, type AuctionResultNotification } from "./auction-result-notification";
+import { auctionResultNotification, auctionResultNotificationKey, pendingAuctionOfferNotice, type AuctionResultNotification } from "./auction-result-notification";
 import { BuyerAuctionOutcomePanel } from "./BuyerAuctionOutcomePanel";
 import { auctionService } from "./services/auction.service";
 import "./buyer-auction-outcome.css";
@@ -30,10 +31,10 @@ export function AuctionResultNotifications() {
 function Inbox({ userId }: { userId: string }) {
   const [notice, setNotice] = useState<AuctionResultNotification | null>(null);
   const [now, setNow] = useState(0);
-  const active = useRef(false);
+  const active = useRef<AuctionResultNotification | null>(null);
   const refresh = useRef<() => void>(() => {});
   const refreshOutcome = useRef<() => void>(() => {});
-  const result = useApiResource(notice?.outcome === "runner-up" ? `auction-notice:${userId}:${notice.auctionId}` : null,
+  const result = useApiResource(notice?.outcome === "runner-up" ? `auction-notice:${userId}:${notice.auctionId}:${notice.offerId ?? "ended"}` : null,
     (signal) => auctionService.result(notice!.auctionId, signal).then((response) => response.data));
 
   const reloadOutcome = result.reload;
@@ -47,8 +48,24 @@ function Inbox({ userId }: { userId: string }) {
     let reloadRequested = false;
     let hub: AuctionHubClient | null = null;
 
+    function show(candidate: AuctionResultNotification) {
+      if (active.current && (!candidate.offerId || active.current.offerId)) return false;
+      const key = auctionResultNotificationKey(userId, candidate.auctionId, candidate.offerId);
+      if (wasShown(key) || controller.signal.aborted) return false;
+
+      shown.add(key);
+      try { window.localStorage.setItem(key, "dismissed"); } catch { /* The in-memory set covers this session. */ }
+      active.current = candidate;
+      setNotice(candidate);
+      if (candidate.item) {
+        void notificationService.markAsRead(candidate.item.id).then(() => notifyNotificationsChanged()).catch(() => {});
+      }
+      if (candidate.offerId) notifyNotificationsChanged();
+      return true;
+    }
+
     async function load() {
-      if (active.current || controller.signal.aborted || document.visibilityState !== "visible") return;
+      if (active.current?.offerId || controller.signal.aborted || document.visibilityState !== "visible") return;
       if (loading) {
         reloadRequested = true;
         return;
@@ -59,25 +76,14 @@ function Inbox({ userId }: { userId: string }) {
         let hasNextPage = true;
         while (hasNextPage && !controller.signal.aborted) {
           const inbox = await notificationService.getNotifications(page, 50, false, controller.signal);
-          if (controller.signal.aborted) return;
-          for (const item of inbox.items) {
-            const candidate = auctionResultNotification(item);
-            if (!candidate) continue;
-            const key = auctionResultNotificationKey(userId, candidate.auctionId, candidate.offerId);
-            if (wasShown(key)) continue;
-
-            shown.add(key);
-            try { window.localStorage.setItem(key, "dismissed"); } catch { /* The in-memory set covers this session. */ }
-            active.current = true;
-            setNotice(candidate);
-            void notificationService.markAsRead(item.id).then(() => notifyNotificationsChanged()).catch(() => {});
-            return;
-          }
+          const candidates = inbox.items.map((item) => auctionResultNotification(item));
+          if (candidates.some((candidate) => candidate?.offerId && show(candidate))) return;
+          if (candidates.some((candidate) => candidate && show(candidate))) return;
           hasNextPage = inbox.pagination.hasNextPage;
           page += 1;
         }
       } catch {
-        // Keep the inbox available on the next reconnect or visible-tab refresh.
+        // The next reconnect or visible-tab refresh retries the inbox.
       } finally {
         loading = false;
         if (reloadRequested) {
@@ -87,9 +93,34 @@ function Inbox({ userId }: { userId: string }) {
       }
     }
 
+    let checkingOffers = false;
+    async function checkOffers() {
+      if (checkingOffers || active.current?.offerId || controller.signal.aborted || document.visibilityState !== "visible") return;
+      checkingOffers = true;
+      try {
+        let page = 1;
+        let hasNextPage = true;
+        while (hasNextPage && !controller.signal.aborted) {
+          const { data } = await auctionService.myOffers(page, controller.signal, 20, "Pending");
+          if (data.items.some((offer) => {
+            const candidate = pendingAuctionOfferNotice(offer);
+            return candidate && show(candidate);
+          })) return;
+          hasNextPage = data.pagination.hasNextPage;
+          page += 1;
+        }
+      } catch {
+        // The notification hub and inbox remain available if this request fails.
+      } finally {
+        checkingOffers = false;
+      }
+    }
+
     const checkInbox = () => { void load(); };
-    refresh.current = checkInbox;
-    checkInbox();
+    const checkPendingOffers = () => { void checkOffers(); };
+    const refreshVisible = () => { checkInbox(); checkPendingOffers(); };
+    refresh.current = refreshVisible;
+    refreshVisible();
     void fetch("/api/realtime", { cache: "no-store", signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
       .then((config: { url?: string } | null) => {
@@ -99,20 +130,22 @@ function Inbox({ userId }: { userId: string }) {
         hub.on("NotificationCreated", () => {
           notifyNotificationsChanged();
           refreshOutcome.current();
-          checkInbox();
+          refreshVisible();
         });
-        hub.onStatus((status) => { if (status === "connected") checkInbox(); });
+        hub.onStatus((status) => { if (status === "connected") refreshVisible(); });
         void hub.start();
       }).catch(() => {});
-    window.addEventListener("focus", checkInbox);
-    document.addEventListener("visibilitychange", checkInbox);
+    window.addEventListener("focus", refreshVisible);
+    document.addEventListener("visibilitychange", refreshVisible);
     const timer = window.setInterval(checkInbox, 30_000);
+    const offerTimer = window.setInterval(checkPendingOffers, 5_000);
     return () => {
       controller.abort();
       hub?.stop();
       window.clearInterval(timer);
-      window.removeEventListener("focus", checkInbox);
-      document.removeEventListener("visibilitychange", checkInbox);
+      window.clearInterval(offerTimer);
+      window.removeEventListener("focus", refreshVisible);
+      document.removeEventListener("visibilitychange", refreshVisible);
     };
   }, [userId]);
 
@@ -131,7 +164,7 @@ function Inbox({ userId }: { userId: string }) {
     ? notice.waitingForApproval ? "Bạn đặt giá cao nhất" : "Bạn đã thắng phiên đấu giá"
     : notice.outcome === "runner-up" ? "Bạn về nhì trong phiên đấu giá" : "Bạn không thắng phiên đấu giá";
   function close() {
-    active.current = false;
+    active.current = null;
     setNotice(null);
     refresh.current();
   }
@@ -148,7 +181,7 @@ function Inbox({ userId }: { userId: string }) {
     <div className="auction-result-notice" data-outcome={notice.outcome}>
       {invitation && runnerOutcome
         ? <BuyerAuctionOutcomePanel result={invitation} outcome={runnerOutcome} now={now} reload={result.reload} onAccepted={close} showHeading={false} />
-        : <p>{notice.outcome === "runner-up" && !notice.offerId ? waitingMessage : notice.item.body || title}</p>}
+        : <p>{notice.outcome === "runner-up" && !notice.offerId ? waitingMessage : notice.item?.body || (notice.offerPrice != null ? `Giá bạn đã đặt: ${formatMoney(notice.offerPrice)}` : title)}</p>}
       {notice.outcome === "winner" && !notice.waitingForApproval && <p>Bạn có 24 giờ để nhập thông tin nhận hàng và thanh toán. Số tiền phải trả đã trừ cọc của bạn.</p>}
     </div>
   </Modal>;

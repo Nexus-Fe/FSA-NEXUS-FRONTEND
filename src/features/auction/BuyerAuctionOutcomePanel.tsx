@@ -46,6 +46,9 @@ export function BuyerAuctionOutcomePanel({ result, outcome, now, reload, payment
   const canCancel = awaitingPayment && beforeDeadline && Boolean(result.orderId);
   const canRespond = Boolean(offer?.offerId && offer.offerPrice != null && beforeDeadline);
   const hasWon = outcome.won && Boolean(result.orderId);
+  const price = outcome.runnerUp ? result.secondChance?.offerPrice ?? null : result.finalPriceAmount;
+  const heldDeposit = result.myDeposit?.status.toUpperCase() === "AUTHORIZED" ? result.myDeposit.amount : null;
+  const estimatedBalance = offer && price != null && heldDeposit != null ? Math.max(0, price - heldDeposit) : null;
 
   async function respond(action: Action) {
     if (inFlight.current || (action === "cancel" && !result.orderId)) return;
@@ -98,7 +101,8 @@ export function BuyerAuctionOutcomePanel({ result, outcome, now, reload, payment
     {outcome.nextStep && <p>{outcome.nextStep}</p>}
     {hasWon && awaitingPayment && <p>Kiểm tra đơn và hoàn tất thanh toán trước hạn để giữ quyền mua.</p>}
     <dl className="buyer-auction-outcome-facts">
-      <div><dt>{outcome.runnerUp && result.secondChance ? "Giá bạn đã đặt" : "Giá chốt"}</dt><dd>{formatMoney((outcome.runnerUp ? result.secondChance?.offerPrice : null) ?? result.finalPriceAmount)}</dd></div>
+      <div><dt>{outcome.runnerUp ? "Giá bạn đã đặt" : "Giá chốt"}</dt><dd>{formatMoney(price)}</dd></div>
+      {estimatedBalance != null && <div><dt>Còn cần thanh toán sau khi trừ cọc (chưa gồm phí giao hàng)</dt><dd>{formatMoney(estimatedBalance)}</dd></div>}
       {deadline && <div><dt>{offer ? "Hạn phản hồi" : "Hạn thanh toán"}</dt><dd>{time(deadline)}</dd></div>}
     </dl>
     {!beforeDeadline && (offer || awaitingPayment) && <p role="status">Đã hết hạn. Hệ thống đang cập nhật kết quả.</p>}

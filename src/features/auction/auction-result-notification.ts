@@ -1,8 +1,10 @@
 import { parsePayload } from "@/features/notification/notification-target";
 import type { NotificationItem } from "@/features/notification/types";
+import type { WinnerOffer } from "./types";
 
 export type AuctionResultNotification = {
-  item: NotificationItem;
+  item: NotificationItem | null;
+  offerPrice?: number;
   auctionId: string;
   outcome: "winner" | "runner-up" | "loser";
   waitingForApproval: boolean;
@@ -16,13 +18,14 @@ export function auctionResultNotification(item: NotificationItem, now = Date.now
   const payload = parsePayload(item.payload);
   const auctionId = payload?.auctionId;
   if (typeof auctionId !== "string" || !auctionIdentifier.test(auctionId)) return null;
-  const type = payload?.type ?? item.notificationType;
+  const type = item.notificationType ?? payload?.type;
   if (type === "AuctionWinnerOffer") {
     const offerId = payload?.offerId;
     const expiresAt = payload?.expiresAt;
     if (typeof offerId !== "string" || !auctionIdentifier.test(offerId) ||
         typeof expiresAt !== "string" || !(Date.parse(expiresAt) > now)) return null;
-    return { item, auctionId, outcome: "runner-up", waitingForApproval: false, offerId };
+    return { item, auctionId, outcome: "runner-up", waitingForApproval: false, offerId,
+      offerPrice: typeof payload?.amount === "number" ? payload.amount : undefined };
   }
 
   const outcome = type === "AuctionWon" ? "winner"
@@ -34,4 +37,15 @@ export function auctionResultNotification(item: NotificationItem, now = Date.now
 
 export function auctionResultNotificationKey(userId: string, auctionId: string, offerId: string | null = null): string {
   return `nexus:auction-outcome:${auctionId.toLowerCase()}:${userId.toLowerCase()}:${offerId ? `offer:${offerId.toLowerCase()}` : "ended"}`;
+}
+
+export function pendingAuctionOfferNotice(offer: WinnerOffer, now = Date.now()): AuctionResultNotification | null {
+  if (offer.status.toUpperCase() !== "PENDING" || offer.isExpired ||
+      !(Date.parse(offer.expiresAt) > now) || !auctionIdentifier.test(offer.auctionId) ||
+      !auctionIdentifier.test(offer.offerId)) return null;
+
+  return {
+    item: null, auctionId: offer.auctionId, outcome: "runner-up", waitingForApproval: false,
+    offerId: offer.offerId, offerPrice: offer.amount,
+  };
 }

@@ -63,7 +63,9 @@ export const auctionService = {
     return [...byBidId.values()];
   },
   myBids: async (page = 1, signal?: AbortSignal, pageSize = 20) => envelope(unwrap(await api.get<ApiResponse<PagedData<MyBidItem>> | PagedData<MyBidItem>>(`/api/v1/me/bids${query(page, pageSize)}`, { signal }))),
-  myOffers: async (page = 1, signal?: AbortSignal, pageSize = 20) => envelope(unwrap(await api.get<ApiResponse<PagedData<WinnerOffer>> | PagedData<WinnerOffer>>(`/api/v1/me/auction-offers${query(page, pageSize)}`, { signal }))),
+  myOffers: async (page = 1, signal?: AbortSignal, pageSize = 20, status?: "Pending") => envelope(unwrap(await api.get<ApiResponse<PagedData<WinnerOffer>> | PagedData<WinnerOffer>>(
+    `/api/v1/me/auction-offers${query(page, pageSize)}${status ? `&status=${status}` : ""}`, { signal },
+  ))),
   settlements: async (page = 1, status = "", determinedFrom = "", signal?: AbortSignal, pageSize = 20) => {
     const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
     if (status) params.set("status", status);
