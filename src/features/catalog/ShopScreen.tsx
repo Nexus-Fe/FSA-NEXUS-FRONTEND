@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BreadcrumbTrail } from "@/components/layout/Breadcrumbs";
 import { createContext, useContext, useEffect, useMemo, useReducer, type Dispatch } from "react";
 import { SellerAuctionStats } from "@/features/auction/SellerAuctionStats";
 import { parseShopAuctionStatus, shopAuctionHref } from "@/features/auction/seller-stats";
@@ -330,14 +331,13 @@ export function ShopScreen() {
     <ShopPageDispatchContext.Provider value={dispatch}>
       <ShopPageStateContext.Provider value={contextValue}>
         <div className="buyer-glass-page public-shop-page">
-          <nav className="public-shop-breadcrumb" aria-label="Đường dẫn">
-            <Link href={ROUTES.home}>Trang chủ</Link><span aria-hidden="true">/</span>
-            {state.activeTab === "auction-list"
-              ? <Link href={ROUTES.auction.index}>Đấu giá</Link>
-              : <Link href={ROUTES.catalog.shops}>Gian hàng</Link>}
-            <span aria-hidden="true">/</span>
-            <span aria-current="page"><TruncatedText text={shopName || "Gian hàng"} label="Gian hàng" /></span>
-          </nav>
+          <BreadcrumbTrail items={[
+            { href: ROUTES.home, label: "Trang chủ" },
+            state.activeTab === "auction-list"
+              ? { href: ROUTES.auction.index, label: "Đấu giá" }
+              : { href: ROUTES.catalog.shops, label: "Gian hàng" },
+            { href: ROUTES.catalog.shop(sellerId), label: shopName || "Gian hàng" },
+          ]} />
 
           <Card className="shop-head">
             {shopName ? <>

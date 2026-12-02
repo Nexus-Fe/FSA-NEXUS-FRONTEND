@@ -1,6 +1,7 @@
 "use client";
 
 import { Notice } from "@/components/ui/Notice";
+import { BreadcrumbTrail } from "@/components/layout/Breadcrumbs";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -390,12 +391,15 @@ export function ProductDetailScreen() {
       </div>
       <button type="button" className="product-detail-toast-close" aria-label="Đóng thông báo" onClick={() => setCartNotice(null)}>×</button>
     </div>}
-    <nav className="product-detail-breadcrumb" aria-label="Đường dẫn">
-      <Link href={ROUTES.home}>Trang chủ</Link><span aria-hidden="true">/</span>
-      <Link href={ROUTES.catalog.index}>Sản phẩm</Link>
-      {product.category?.categoryId && <><span aria-hidden="true">/</span><Link href={`${ROUTES.catalog.index}?categoryId=${encodeURIComponent(product.category.categoryId)}`}>{product.category.name}</Link></>}
-      <span aria-hidden="true">/</span><span aria-current="page">{product.name}</span>
-    </nav>
+    <BreadcrumbTrail items={[
+      { href: ROUTES.home, label: "Trang chủ" },
+      { href: ROUTES.catalog.index, label: "Sản phẩm" },
+      ...(product.category?.categoryId ? [{
+        href: `${ROUTES.catalog.index}?categoryId=${encodeURIComponent(product.category.categoryId)}`,
+        label: product.category.name,
+      }] : []),
+      { href: ROUTES.catalog.product(id), label: product.name },
+    ]} />
 
     <div className="product-detail-hero">
       <div className="product-detail-heading">

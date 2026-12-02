@@ -22,9 +22,6 @@
   .shop-head-action { grid-column: 1 / -1; justify-content: center; }
   .shop-head-copy { width: 40px; height: 40px; }
 }
-/* A long shop name in the breadcrumb is cut instead of widening the page. */
-.public-shop-breadcrumb [aria-current="page"] { min-width: 0; max-width: 100%; overflow: hidden; }
-.public-shop-breadcrumb [aria-current="page"] .truncated-text { max-width: 100%; min-width: 0; }
 
 .shop-auction-stats {
   display: grid;

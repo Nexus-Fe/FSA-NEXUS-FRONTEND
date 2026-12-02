@@ -864,36 +864,6 @@ p {
   padding: 28px 36px 72px;
 }
 
-.site-breadcrumb {
-  margin: 0 0 20px;
-}
-
-.site-breadcrumb ol {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-mute, #707072);
-}
-
-.site-breadcrumb a {
-  color: var(--color-mute, #707072);
-}
-
-.site-breadcrumb a:hover {
-  color: var(--color-ink, #111111);
-  text-decoration: underline;
-}
-
-.site-breadcrumb [aria-current="page"] {
-  color: var(--color-ink, #111111);
-}
-
 .page-heading {
   display: flex;
   align-items: flex-end;
@@ -1494,12 +1464,6 @@ p {
 /* =========================================================================
    8. PRODUCT DETAIL PAGE (PDP): VERTICAL THUMBNAIL RAIL & DISCLOSURES
    ========================================================================= */
-.product-detail-breadcrumb {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-mute, #707072);
-}
-
 .product-detail-hero {
   grid-template-columns: minmax(0, 1.18fr) minmax(340px, 0.82fr);
   column-gap: clamp(32px, 4vw, 64px);
