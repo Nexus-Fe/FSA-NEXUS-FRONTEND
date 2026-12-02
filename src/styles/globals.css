@@ -313,9 +313,6 @@
 .auction-my-bid .action-row { flex-wrap: wrap; margin-top: auto; }
 .auction-extension-note { margin:12px 0; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--primary); font-size:14px; font-weight:650; line-height:1.45; font-variant-numeric:tabular-nums; }
 .auction-pending-info { padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); line-height:1.5; }
-.auction-buy-now-choice { display:grid; gap:10px; margin:12px 0; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); }
-.auction-buy-now-choice p { margin:0; line-height:1.5; }
-.auction-buy-now-choice .action-row { flex-wrap:wrap; }
 .auction-saga-wait { display:grid; gap:4px; padding:12px; border:1px solid #e5e5e5; border-left:3px solid var(--color-info, #1151ff); border-radius:10px; }
 .auction-saga-wait span,.auction-saga-wait small { color:#707072; }
 .auction-saga-wait.is-overdue { border-left-color:var(--color-sale, #d30005); }

@@ -108,3 +108,20 @@
   .ap-metrics { grid-template-columns: minmax(0, 1fr); }
   .ap-metric + .ap-metric { border-top: 1px solid var(--line); border-left: 0; padding: 12px 0 0; }
 }
+
+.auction-buy-now-decision .voucher-dialog-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.auction-buy-now-decision .voucher-dialog-actions > button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  white-space: normal;
+}
+
+.auction-buy-now-decision .voucher-dialog-actions strong {
+  font-variant-numeric: tabular-nums;
+}

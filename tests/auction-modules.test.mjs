@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { describeBuyNowFailure, canOfferBuyNow, buyNowSuccessText, buyNowConfirmText } from "../src/features/auction/buy-now-outcome.ts";
+import { describeBuyNowFailure, canOfferBuyNow, shouldOfferBuyNowBeforeBid, buyNowSuccessText, buyNowConfirmText } from "../src/features/auction/buy-now-outcome.ts";
 import { validateAuctionPrices, validateBidStep, parseOptionalAmount, describeAuctionPriceFailure } from "../src/features/auction/auction-prices.ts";
 import { mayAnswerBelowReserve, declineConsequence, describeReserveApprovalFailure } from "../src/features/auction/reserve-approval.ts";
 import { canWatchAuction } from "../src/features/auction/watch.ts";
@@ -202,4 +202,13 @@ test("auction order amount breakdown distinguishes BUY_NOW, WINNER, and pre-ship
   assert.match(buyNowWithShipping.depositLabel, /đã giữ/i);
   assert.equal(buyNowWithShipping.remainingGoodsAmount, 0);
   assert.equal(buyNowWithShipping.payableAmount, 32_000);
+});
+
+test("only a bid that strictly crosses Buy Now from below opens the choice", () => {
+  assert.equal(shouldOfferBuyNowBeforeBid(900_000, 1_100_000, 1_000_000), true);
+  assert.equal(shouldOfferBuyNowBeforeBid(900_000, 1_000_000, 1_000_000), false);
+  assert.equal(shouldOfferBuyNowBeforeBid(900_000, 950_000, 1_000_000), false);
+  assert.equal(shouldOfferBuyNowBeforeBid(1_000_000, 1_100_000, 1_000_000), false);
+  assert.equal(shouldOfferBuyNowBeforeBid(1_100_000, 1_200_000, 1_000_000), false);
+  assert.equal(shouldOfferBuyNowBeforeBid(900_000, 1_100_000, null), false);
 });
