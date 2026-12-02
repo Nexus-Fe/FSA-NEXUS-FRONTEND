@@ -37,7 +37,7 @@ function AttentionTab({ role }: { role: "admin" | "staff" }) {
   const list = useApiResource(`ops-attention:${page}:${pageSize}`, (signal) => auctionOpsService.attention(page, signal, pageSize), { keepPreviousData: true });
   return (
     <Card className="ap-table-card">
-      <DataState loading={list.loading} error={list.error} empty={!list.data?.items.length} emptyTitle="Không có phiên nào cần chú ý" onRetry={list.reload}>
+      <DataState loading={list.loading} keepContentWhileLoading={Boolean(list.data)} busy={list.refreshing} error={list.error} empty={!list.data?.items.length} emptyTitle="Không có phiên nào cần chú ý" onRetry={list.reload}>
         <div className="table-scroll">
           <table className="data-table ap-wide-table">
             <thead><tr><th style={{ width: 64 }}>Ảnh</th><th>Phiên</th><th>Trạng thái</th><th>Giá hiện tại</th><th>Vấn đề</th><th>Mở</th></tr></thead>
@@ -64,7 +64,7 @@ function AttentionTab({ role }: { role: "admin" | "staff" }) {
           </table>
         </div>
       </DataState>
-      {list.data && <AdminPagination page={page} pageSize={list.data.pagination.pageSize} totalItems={list.data.pagination.totalCount} totalPages={list.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="phiên" />}
+      {list.data && <AdminPagination page={page} pageSize={list.data.pagination.pageSize} totalItems={list.data.pagination.totalCount} totalPages={list.data.pagination.totalPages} loading={list.loading} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="phiên" />}
     </Card>
   );
 }
@@ -110,7 +110,7 @@ function ReportsTab() {
         </div>
       </Card>
       <Card className="ap-table-card">
-        <DataState loading={list.loading} error={list.error} empty={!list.data?.items.length} emptyTitle="Không có báo cáo nào" onRetry={list.reload}>
+        <DataState loading={list.loading} keepContentWhileLoading={Boolean(list.data)} busy={list.refreshing} error={list.error} empty={!list.data?.items.length} emptyTitle="Không có báo cáo nào" onRetry={list.reload}>
           <div className="table-scroll">
             <table className="data-table ap-wide-table">
               <thead><tr><th>Phiên</th><th>Lý do</th><th>Mô tả</th><th>Trạng thái</th><th>Gửi lúc</th><th>Thao tác</th></tr></thead>
@@ -129,7 +129,7 @@ function ReportsTab() {
             </table>
           </div>
         </DataState>
-        {list.data && <AdminPagination page={page} pageSize={list.data.pagination.pageSize} totalItems={list.data.pagination.totalCount} totalPages={list.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="báo cáo" />}
+        {list.data && <AdminPagination page={page} pageSize={list.data.pagination.pageSize} totalItems={list.data.pagination.totalCount} totalPages={list.data.pagination.totalPages} loading={list.loading} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="báo cáo" />}
         <ConfirmDialog open={target !== null} title="Bác các báo cáo của phiên này?" confirmLabel="Bác báo cáo" busy={busy} error={failure} onConfirm={() => void dismiss()} onClose={() => setTarget(null)}>
           <p>Mọi báo cáo đang chờ của phiên này bị bác và người gửi được thông báo. Chỉ làm khi không thấy vi phạm.</p>
           <label className="field-wrap ap-dialog-field">Ghi chú gửi người báo cáo (bắt buộc)<textarea className="field" rows={3} value={note} disabled={busy} aria-invalid={Boolean(problem)} onChange={(event) => setNote(event.target.value)} /></label>

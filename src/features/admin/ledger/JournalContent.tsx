@@ -116,7 +116,7 @@ export function JournalContent() {
               <button className="button button-secondary">Lọc bút toán</button>
             </form>
             {journal.error ? <ErrorState cause={journal.error} operation="read" onRetry={journal.reload} />
-              : journal.loading ? <p role="status">Đang tải bút toán…</p>
+              : journal.loading && !journalPage ? <p role="status">Đang tải bút toán…</p>
               : !journalPage?.items.length ? <NoData title={transactionId ? "Không tìm thấy dòng bút toán cho giao dịch này" : "Chưa có bút toán"} />
               : <div className="table-scroll"><table className="data-table">
                 <thead><tr><th>Giao dịch ví</th><th>Tài khoản</th><th>Ghi Nợ</th><th>Ghi Có</th><th>Thời điểm</th></tr></thead>
@@ -129,7 +129,7 @@ export function JournalContent() {
               </table></div>}
             {journalPage && <AdminPagination
               page={page} pageSize={pageSize} totalItems={journalPage.pagination.totalCount}
-              totalPages={journalPage.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="dòng" />}
+              totalPages={journalPage.pagination.totalPages} loading={journal.loading} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="dòng" />}
           </Card>
         </div>
       </details>

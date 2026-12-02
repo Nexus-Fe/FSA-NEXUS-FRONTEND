@@ -15,6 +15,7 @@ import { Notice } from "@/components/ui/Notice";
 import { ApiError } from "@/lib/api/client";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { roleLabel } from "@/lib/status-labels";
 import {
   adminNotificationsService,
   type InAppNotificationItemResponse,
@@ -181,7 +182,7 @@ export function AdminNotificationsScreen() {
             </Notice>
           )}
 
-          {notifResource.loading ? (
+          {notifResource.loading && !notifResource.data ? (
             <NoData title="Đang nạp lịch sử thông báo…" />
           ) : notifItems.length > 0 ? (
             <div className="table-scroll">
@@ -235,7 +236,7 @@ export function AdminNotificationsScreen() {
           )}
 
           <AdminPagination
-            page={notifResource.data?.pagination?.pageIndex ?? notifPage}
+            page={notifPage}
             pageSize={notifResource.data?.pagination?.pageSize ?? notifPageSize}
             totalItems={notifResource.data?.pagination?.totalCount ?? 0}
             onPageChange={setNotifPage}
@@ -291,7 +292,7 @@ export function AdminNotificationsScreen() {
             </Notice>
           )}
 
-          {eventLogsResource.loading ? (
+          {eventLogsResource.loading && !eventLogsResource.data ? (
             <NoData title="Đang nạp nhật ký sự kiện…" />
           ) : eventItems.length > 0 ? (
             <div className="table-scroll">
@@ -325,7 +326,7 @@ export function AdminNotificationsScreen() {
                             <code>{evt.actorId.slice(0, 8)}…</code>
                             {evt.actorRole && (
                               <span className="admin-ops-actor-role">
-                                <Badge tone="sky">{evt.actorRole}</Badge>
+                                <Badge tone="sky">{roleLabel(evt.actorRole)}</Badge>
                               </span>
                             )}
                           </span>
@@ -347,7 +348,7 @@ export function AdminNotificationsScreen() {
           )}
 
           <AdminPagination
-            page={eventLogsResource.data?.pagination?.pageIndex ?? eventPage}
+            page={eventPage}
             pageSize={eventLogsResource.data?.pagination?.pageSize ?? eventPageSize}
             totalItems={eventLogsResource.data?.pagination?.totalCount ?? 0}
             onPageChange={setEventPage}

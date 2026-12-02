@@ -144,9 +144,9 @@ export function AdminAuctionConfigsScreen() {
       {configsResource.error && <ErrorState cause={configsResource.error} operation="read" onRetry={configsResource.reload} title="Không tải được cấu hình đấu giá" />}
 
       <Card className="ap-table-card">
-        {configsResource.loading ? (
+        {configsResource.loading && !configsResource.data ? (
           <NoData title="Đang nạp cấu hình quy tắc đấu giá…" />
-        ) : configsResource.error ? (
+        ) : configsResource.error && !configsResource.data ? (
           <NoData title="Không tải được cấu hình đấu giá" />
         ) : items.length > 0 ? (
           <div className="table-scroll">
@@ -232,7 +232,7 @@ export function AdminAuctionConfigsScreen() {
         )}
 
         <AdminPagination
-          page={configsResource.data?.pagination?.pageIndex ?? page}
+          page={page}
           pageSize={configsResource.data?.pagination?.pageSize ?? pageSize}
           totalItems={configsResource.data?.pagination?.totalCount ?? items.length}
           onPageChange={setPage}

@@ -565,11 +565,15 @@ export function OrderCashFlowPanel() {
   const [walletPage, setWalletPage] = useState(1);
   const [shippingPage, setShippingPage] = useState(1);
   const key = `${filter.fromDate}:${filter.toDate}:${filter.bucket}`;
-  const wallet = useApiResource(`order-cash-flow:${key}:${walletPage}`, (signal) =>
-    getOrderCashFlow(filter, walletPage, pageSize, signal),
+  const wallet = useApiResource(
+    `order-cash-flow:${key}:${walletPage}`,
+    (signal) => getOrderCashFlow(filter, walletPage, pageSize, signal),
+    { keepPreviousData: true },
   );
-  const shipping = useApiResource(`order-shipping-expense:${key}:${shippingPage}`, (signal) =>
-    getShippingExpenses(filter, shippingPage, pageSize, signal),
+  const shipping = useApiResource(
+    `order-shipping-expense:${key}:${shippingPage}`,
+    (signal) => getShippingExpenses(filter, shippingPage, pageSize, signal),
+    { keepPreviousData: true },
   );
   const vouchers = useApiResource("cash-flow-platform-vouchers", (signal) =>
     subOrderRevenueService.getRevenueSummary({}, signal),
@@ -845,7 +849,7 @@ export function OrderCashFlowPanel() {
         <section role="tabpanel" aria-label="Lịch sử" className="page-stack">
           <Card className="card-pad">
             <h2>Biến động qua Wallet</h2>
-            {wallet.loading ? (
+            {wallet.loading && !wallet.data ? (
               <p role="status">Đang tải…</p>
             ) : (
               wallet.data &&
@@ -935,6 +939,7 @@ export function OrderCashFlowPanel() {
                 pageSize={pageSize}
                 totalItems={wallet.data.entries.pagination.totalCount}
                 totalPages={wallet.data.entries.pagination.totalPages}
+                loading={wallet.loading}
                 onPageChange={setWalletPage}
                 itemLabel="dòng"
               />
@@ -943,7 +948,7 @@ export function OrderCashFlowPanel() {
 
           <Card className="card-pad">
             <h2>Phí phải trả GHN · COD và đơn quyết toán cũ</h2>
-            {shipping.loading ? (
+            {shipping.loading && !shipping.data ? (
               <p role="status">Đang tải…</p>
             ) : (
               shipping.data &&
@@ -980,6 +985,7 @@ export function OrderCashFlowPanel() {
                 pageSize={pageSize}
                 totalItems={shipping.data.entries.pagination.totalCount}
                 totalPages={shipping.data.entries.pagination.totalPages}
+                loading={shipping.loading}
                 onPageChange={setShippingPage}
                 itemLabel="dòng"
               />

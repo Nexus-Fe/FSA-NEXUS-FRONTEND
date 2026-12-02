@@ -76,7 +76,7 @@ function VoucherManagerContent({ scope }: { scope: "admin" | "seller" }) {
           <label>Phạm vi<select className="select-field" value={scopeType} onChange={(event) => { setScopeType(event.target.value); setPage(1); }}><option value="">Tất cả</option>{scopeOptions.map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select></label>
           <label>Trạng thái<select className="select-field" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">Tất cả</option>{Object.entries(statusName).map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select></label>
         </div>
-        <DataState loading={resource.loading} error={resource.error} empty={!resource.data?.items.length} emptyTitle="Chưa có mã phù hợp" onRetry={resource.reload}>
+        <DataState loading={resource.loading} keepContentWhileLoading={Boolean(resource.data)} busy={resource.refreshing} error={resource.error} empty={!resource.data?.items.length} emptyTitle="Chưa có mã phù hợp" onRetry={resource.reload}>
           <div className="table-scroll">
             <table className="data-table">
               <thead><tr><th>Mã</th><th>Phạm vi</th><th>Giảm</th><th>Lượt dùng</th><th>Hiệu lực</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
@@ -119,7 +119,7 @@ function VoucherManagerContent({ scope }: { scope: "admin" | "seller" }) {
             </table>
           </div>
         </DataState>
-        {resource.data && <AdminPagination page={page} pageSize={pageSize} totalItems={resource.data.pagination.totalCount} totalPages={resource.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="mã" />}
+        {resource.data && <AdminPagination page={page} pageSize={pageSize} totalItems={resource.data.pagination.totalCount} totalPages={resource.data.pagination.totalPages} loading={resource.loading} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="mã" />}
       </Card>
       {editing && <VoucherFormDialog scope={scope} item={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={(message) => { setEditing(null); setNotice(message); showToast(message, "success"); resource.reload(); }} />}
       <ConfirmDialog

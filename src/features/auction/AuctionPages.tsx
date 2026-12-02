@@ -57,7 +57,7 @@ export const writeMessage = (error: Error | null) => error instanceof ApiError &
 /** Text for a failed load: the dictionary wording, never the back end's own message. */
 export const message = (error: Error | null) => error instanceof ApiError && error.status === 503 ? "Dịch vụ đấu giá hiện không khả dụng. Vui lòng thử lại sau." : error ? formatError(describeError(error, { operation: "read" })) : "";
 
-export function PaginationBar({ pagination, page, setPage, onPageSizeChange, itemLabel = "phiên đấu giá" }: { pagination?: Pagination; page: number; setPage: (page: number) => void; onPageSizeChange?: (pageSize: number) => void; itemLabel?: string }) {
+export function PaginationBar({ pagination, page, setPage, onPageSizeChange, loading = false, itemLabel = "phiên đấu giá" }: { pagination?: Pagination; page: number; setPage: (page: number) => void; onPageSizeChange?: (pageSize: number) => void; loading?: boolean; itemLabel?: string }) {
   if (!pagination) return null;
   return (
     <AdminPagination
@@ -65,9 +65,10 @@ export function PaginationBar({ pagination, page, setPage, onPageSizeChange, ite
       pageSize={pagination.pageSize}
       totalItems={pagination.totalCount}
       totalPages={pagination.totalPages}
+      loading={loading}
       onPageChange={setPage}
       onPageSizeChange={onPageSizeChange}
-        itemLabel={itemLabel}
+      itemLabel={itemLabel}
     />
   );
 }
@@ -115,8 +116,8 @@ export function AuctionListScreen() {
     <PageHeading title="Đấu giá" description="Khám phá các phiên đang diễn ra và sắp bắt đầu." />
     <StatusFilter status={status} setStatus={(next) => { setStatus(next); setPage(1); }} options={["RUNNING", "SCHEDULED", "ENDED", "SETTLED"]} />
     {auctions.error && <ErrorState cause={auctions.error} onRetry={auctions.reload} />}
-    {auctions.loading && !auctions.data ? <SkeletonCards count={6} /> : auctions.data?.items.length ? <div className="auction-list-grid">{auctions.data.items.map((auction) => <AuctionTile key={auction.auctionId} auction={auction} href={ROUTES.auction.room(auction.auctionId)} />)}</div> : !auctions.error && <NoData title="Chưa có phiên phù hợp" />}
-    <PaginationBar pagination={auctions.data?.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+    {auctions.loading && !auctions.data ? <SkeletonCards count={6} /> : auctions.data?.items.length ? <div className="auction-list-grid data-state-region" data-refreshing={auctions.refreshing ? "true" : undefined}>{auctions.data.items.map((auction) => <AuctionTile key={auction.auctionId} auction={auction} href={ROUTES.auction.room(auction.auctionId)} />)}</div> : !auctions.error && <NoData title="Chưa có phiên phù hợp" />}
+    <PaginationBar pagination={auctions.data?.pagination} page={page} setPage={setPage} loading={auctions.loading} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
   </div>;
 }
 
@@ -438,7 +439,7 @@ export function AuctionRoomScreen() {
               </div>
             ) : <NoData title={bids.error ? "Không tải được lịch sử đặt giá" : "Chưa có lượt đặt giá"} />}
             {bids.data && <div className="auction-room-table-footer">
-              <PaginationBar pagination={bids.data.pagination} page={bidPage} setPage={setBidPage} onPageSizeChange={(size) => { setBidPage(1); setBidPageSize(size); }} />
+              <PaginationBar pagination={bids.data.pagination} page={bidPage} setPage={setBidPage} loading={bids.loading} onPageSizeChange={(size) => { setBidPage(1); setBidPageSize(size); }} />
             </div>}
           </Card>
           </>}
@@ -476,7 +477,7 @@ export function MyAuctionsScreen() {
     <PageHeading title="Lượt đặt giá của tôi" description="Mỗi thẻ là một lượt đặt giá. Mở kết quả để biết bạn có thắng cả phiên hay không." />
     <BuyerAuctionOffers />
     {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
-    {resource.loading && !resource.data ? <LoadingState rows={3} label="Đang tải lượt đặt giá…" /> : resource.data?.items.length ? <div className="auction-list-grid">{resource.data.items.map((item) => <Card className="card-pad auction-my-bid" key={item.bidId}>
+    {resource.loading && !resource.data ? <LoadingState rows={3} label="Đang tải lượt đặt giá…" /> : resource.data?.items.length ? <div className="auction-list-grid data-state-region" data-refreshing={resource.refreshing ? "true" : undefined}>{resource.data.items.map((item) => <Card className="card-pad auction-my-bid" key={item.bidId}>
       <div className="auction-my-bid-header">
         <h2><TruncatedText text={item.auctionTitle} label="Phiên đấu giá" block /></h2>
         <Badge tone={item.isInvalidated ? "red" : item.isWinning ? "green" : "slate"}>{item.isInvalidated ? "Lượt không hợp lệ" : item.isWinning ? ["ENDED", "SETTLED"].includes(normalizeAuctionStatus(item.status ?? "")) ? "Lượt thắng phiên" : "Lượt đang dẫn đầu" : item.isOutbid ? "Lượt đã bị vượt giá" : statusLabel(item.status)}</Badge>
@@ -487,7 +488,7 @@ export function MyAuctionsScreen() {
       </dl>
       <div className="action-row"><ButtonLink href={ROUTES.auction.room(item.auctionId)} small>Xem phiên</ButtonLink><ButtonLink href={ROUTES.buyer.auctionResult(item.auctionId)} variant="secondary" small>Kết quả</ButtonLink></div>
     </Card>)}</div> : !resource.error && <NoData title="Bạn chưa đặt giá phiên nào" />}
-    <PaginationBar pagination={resource.data?.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+    <PaginationBar pagination={resource.data?.pagination} page={page} setPage={setPage} loading={resource.loading} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
   </div>;
 }
 

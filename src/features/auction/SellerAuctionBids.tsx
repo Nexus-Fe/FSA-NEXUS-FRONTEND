@@ -49,7 +49,7 @@ export function SellerAuctionRank({ auctionId, refreshSignal, onBidder }: { auct
         <td>{bidder.bidCount}</td><td>{bidder.reputation ?? "—"}</td><td><DepositLabel bidder={bidder} /></td>
       </tr>)}</tbody>
     </table></div>
-    <PaginationBar pagination={rank.data.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+    <PaginationBar pagination={rank.data.pagination} page={page} setPage={setPage} loading={rank.loading} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
   </Card>;
 }
 
@@ -94,7 +94,7 @@ export function SellerAuctionBidHistory({ auctionId, filter, refreshSignal, onCl
           </Badge></td>
         </tr>)}</tbody>
       </table></div>
-      <PaginationBar pagination={bids.data.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+      <PaginationBar pagination={bids.data.pagination} page={page} setPage={setPage} loading={bids.loading} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
     </Card> : !bids.error && <NoData title="Chưa có lượt đặt giá" />}
   </div>;
 }

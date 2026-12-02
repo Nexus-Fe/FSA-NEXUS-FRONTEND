@@ -231,7 +231,7 @@ function SellerAuctionGeneral({ workspace, refreshSignal, onEdit, onCancel, onBi
             <tbody>{history.data.items.map((entry) => <tr key={entry.historyId}><td>{dateText(entry.changedAt)}</td>
               <td>{statusLabel(entry.toStatus)}</td><td>{entry.reason ?? "—"}</td></tr>)}</tbody></table></div>
             : !history.error && <NoData title="Chưa có lịch sử trạng thái" />}
-        <PaginationBar pagination={history.data?.pagination} page={page} setPage={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+        <PaginationBar pagination={history.data?.pagination} page={page} setPage={setPage} loading={history.loading} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
       </Card>
     </div>
     <Card className="card-pad seller-auction-product">

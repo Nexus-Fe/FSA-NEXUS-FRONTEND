@@ -50,7 +50,7 @@ function WalletsTab() {
         </div>
       </Card>
       <Card>
-        <DataState loading={wallets.loading} error={wallets.error} empty={!wallets.data?.items.length} emptyTitle="Không có ví phù hợp" onRetry={wallets.reload}>
+        <DataState loading={wallets.loading} keepContentWhileLoading={Boolean(wallets.data)} busy={wallets.refreshing} error={wallets.error} empty={!wallets.data?.items.length} emptyTitle="Không có ví phù hợp" onRetry={wallets.reload}>
           <div className="table-scroll">
             <table className="data-table">
               <thead><tr><th>Người dùng</th><th>Số dư</th><th>Khả dụng</th><th>Đang khóa</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
@@ -69,7 +69,7 @@ function WalletsTab() {
             </table>
           </div>
         </DataState>
-        {wallets.data && <AdminPagination page={page} pageSize={wallets.data.pagination.pageSize} totalItems={wallets.data.pagination.totalCount} totalPages={wallets.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="ví" />}
+        {wallets.data && <AdminPagination page={page} pageSize={wallets.data.pagination.pageSize} totalItems={wallets.data.pagination.totalCount} totalPages={wallets.data.pagination.totalPages} loading={wallets.loading} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="ví" />}
       </Card>
     </>
   );
@@ -90,7 +90,7 @@ function HoldsTab() {
         </div>
       </Card>
       <Card>
-        <DataState loading={holds.loading} error={holds.error} empty={!holds.data?.items.length} emptyTitle="Không có khoản giữ phù hợp" onRetry={holds.reload}>
+        <DataState loading={holds.loading} keepContentWhileLoading={Boolean(holds.data)} busy={holds.refreshing} error={holds.error} empty={!holds.data?.items.length} emptyTitle="Không có khoản giữ phù hợp" onRetry={holds.reload}>
           <div className="table-scroll">
             <table className="data-table">
               <thead><tr><th>Chủ ví</th><th>Tham chiếu</th><th>Số tiền</th><th>Trạng thái</th><th>Tạo lúc</th><th>Giải quyết</th></tr></thead>
@@ -109,7 +109,7 @@ function HoldsTab() {
             </table>
           </div>
         </DataState>
-        {holds.data && <AdminPagination page={page} pageSize={holds.data.pagination.pageSize} totalItems={holds.data.pagination.totalCount} totalPages={holds.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="khoản giữ" />}
+        {holds.data && <AdminPagination page={page} pageSize={holds.data.pagination.pageSize} totalItems={holds.data.pagination.totalCount} totalPages={holds.data.pagination.totalPages} loading={holds.loading} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="khoản giữ" />}
       </Card>
     </>
   );
@@ -170,7 +170,7 @@ function StripeTab() {
       </div>
       {notice && <Notice tone="success" role="status">{notice}</Notice>}
       {scanFailure != null && <ErrorState cause={scanFailure} operation="write" />}
-      <DataState loading={attempts.loading} error={attempts.error} empty={!attempts.data?.items.length} emptyTitle="Không có thanh toán nào cần đối soát" onRetry={attempts.reload}>
+      <DataState loading={attempts.loading} keepContentWhileLoading={Boolean(attempts.data)} busy={attempts.refreshing} error={attempts.error} empty={!attempts.data?.items.length} emptyTitle="Không có thanh toán nào cần đối soát" onRetry={attempts.reload}>
         <div className="table-scroll">
           <table className="data-table">
             <thead><tr><th>Mục đích</th><th>Chủ</th><th>Số tiền</th><th>Mã Stripe</th><th>Chặn thay thế</th><th>Cập nhật</th><th>Thao tác</th></tr></thead>
@@ -195,7 +195,7 @@ function StripeTab() {
           </table>
         </div>
       </DataState>
-      {attempts.data && <AdminPagination page={page} pageSize={attempts.data.pagination.pageSize} totalItems={attempts.data.pagination.totalCount} totalPages={attempts.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="lượt" />}
+      {attempts.data && <AdminPagination page={page} pageSize={attempts.data.pagination.pageSize} totalItems={attempts.data.pagination.totalCount} totalPages={attempts.data.pagination.totalPages} loading={attempts.loading} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="lượt" />}
       <ConfirmDialog
         open={target !== null}
         title={target?.resolution === "Failed" ? "Đánh dấu lượt thanh toán thất bại?" : "Đánh dấu lượt thanh toán hết hạn?"}

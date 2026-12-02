@@ -66,7 +66,7 @@ export function SubsidyBudgetsScreen() {
       />
       {notice && <Notice tone="success" role="status">{notice}</Notice>}
       <Card>
-        <DataState loading={budgets.loading} error={budgets.error} empty={!filteredBudgets.length} emptyTitle="Chưa có ngân sách nào" onRetry={budgets.reload}>
+        <DataState loading={budgets.loading} keepContentWhileLoading={Boolean(budgets.data)} busy={budgets.refreshing} error={budgets.error} empty={!filteredBudgets.length} emptyTitle="Chưa có ngân sách nào" onRetry={budgets.reload}>
           <div className="table-scroll">
             <table className="data-table">
               <thead><tr><th>Tên</th><th>Hạn mức (tổng · ngày · đơn)</th><th>Sử dụng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
@@ -97,7 +97,7 @@ export function SubsidyBudgetsScreen() {
             </table>
           </div>
         </DataState>
-        {budgets.data && <AdminPagination page={page} pageSize={budgets.data.pagination.pageSize} totalItems={budgets.data.pagination.totalCount} totalPages={budgets.data.pagination.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="ngân sách" />}
+        {budgets.data && <AdminPagination page={page} pageSize={budgets.data.pagination.pageSize} totalItems={budgets.data.pagination.totalCount} totalPages={budgets.data.pagination.totalPages} loading={budgets.loading} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="ngân sách" />}
       </Card>
       {creating && <BudgetDialog onClose={() => setCreating(false)} onSaved={() => { setCreating(false); setNotice("Đã tạo ngân sách. Ngân sách chờ một quản trị viên khác duyệt."); budgets.reload(); }} />}
       <ConfirmDialog

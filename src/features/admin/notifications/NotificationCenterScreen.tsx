@@ -30,8 +30,8 @@ export function NotificationCenterScreen({ canWrite }: { canWrite: boolean }) {
   </div>;
 }
 
-function Pager({ page, pageSize, setPage, setPageSize, info }: { page: number; pageSize: number; setPage: (page: number) => void; setPageSize: (pageSize: number) => void; info: { totalPages: number; hasPreviousPage: boolean; hasNextPage: boolean } }) {
-  return <AdminPagination page={page} pageSize={pageSize} totalPages={info.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="mục" />;
+function Pager({ page, pageSize, setPage, setPageSize, info, loading = false }: { page: number; pageSize: number; setPage: (page: number) => void; setPageSize: (pageSize: number) => void; info: { totalPages: number; hasPreviousPage: boolean; hasNextPage: boolean }; loading?: boolean }) {
+  return <AdminPagination page={page} pageSize={pageSize} totalPages={info.totalPages} loading={loading} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="mục" />;
 }
 
 function Deliveries({ canWrite }: { canWrite: boolean }) {
@@ -91,7 +91,7 @@ function Deliveries({ canWrite }: { canWrite: boolean }) {
           </div></td>
         </tr>)}</tbody>
       </table></div> : !list.error && <NoData title="Chưa có lượt gửi nào." />}
-      {list.data && <Pager page={page} pageSize={pageSize} setPage={setPage} setPageSize={setPageSize} info={list.data.pagination} />}
+      {list.data && <Pager page={page} pageSize={pageSize} setPage={setPage} setPageSize={setPageSize} info={list.data.pagination} loading={list.loading} />}
     </Card>
     {logsFor && <Card className="card-pad admin-ops-stack">
       <h3>Nhật ký lượt gửi</h3>
@@ -152,7 +152,7 @@ function Templates({ canWrite }: { canWrite: boolean }) {
           <td>{canWrite ? <button type="button" className="button button-secondary button-small" onClick={() => open(row)}>Sửa</button> : "—"}</td>
         </tr>)}</tbody>
       </table></div> : !list.error && <NoData title="Không có mẫu phù hợp." />}
-      {list.data && <Pager page={page} pageSize={pageSize} setPage={setPage} setPageSize={setPageSize} info={list.data.pagination} />}
+      {list.data && <Pager page={page} pageSize={pageSize} setPage={setPage} setPageSize={setPageSize} info={list.data.pagination} loading={list.loading} />}
     </Card>
     <ConfirmDialog open={editing !== null} title={`Sửa mẫu ${editing?.code ?? ""}`} confirmLabel="Lưu mẫu" busy={busy} error={failure} onConfirm={() => void save()} onClose={() => setEditing(null)}>
       <label className="field-wrap admin-ops-field admin-ops-template">Tiêu đề<input className="field" maxLength={MAX_SUBJECT} value={subject} onChange={(event) => setSubject(event.target.value)} /></label>
