@@ -21,8 +21,11 @@ export function AuthSplitLayout({
   wide = false,
 }: AuthSplitLayoutProps) {
   const { user } = useSession();
-  const resolvedHomeHref = closeHref ?? getPortalHomeRoute(user);
-  const closeLabel = resolvedHomeHref === ROUTES.home ? "Đóng và quay lại trang chủ" : "Quay lại phân hệ";
+  const brandHomeHref = getPortalHomeRoute(user);
+  const resolvedHomeHref = closeHref ?? brandHomeHref;
+  const closeLabel = resolvedHomeHref === ROUTES.home ? "Đóng và quay lại trang chủ" : resolvedHomeHref === ROUTES.auth.login ? "Quay lại đăng nhập" : "Quay lại phân hệ";
+  const brandLabel = brandHomeHref === ROUTES.home ? "NEXUS Trang chủ" : "NEXUS Phân hệ";
+  const brandTitle = brandHomeHref === ROUTES.home ? "Quay lại trang chủ" : "Quay lại phân hệ";
 
   return (
     <div className="auth-split-container">
@@ -41,10 +44,10 @@ export function AuthSplitLayout({
       <aside className="auth-split-left" aria-label="Giới thiệu NEXUS">
         <div className="auth-split-left-header">
           <Link
-            href={resolvedHomeHref}
+            href={brandHomeHref}
             className="auth-left-brand"
-            aria-label={resolvedHomeHref === ROUTES.home ? "NEXUS Trang chủ" : "NEXUS Phân hệ"}
-            title={resolvedHomeHref === ROUTES.home ? "Quay lại trang chủ" : "Quay lại phân hệ"}
+            aria-label={brandLabel}
+            title={brandTitle}
           >
             <NexusBrandHeader light height={28} />
           </Link>
@@ -118,9 +121,9 @@ export function AuthSplitLayout({
         <div className={`auth-split-body ${wide ? "auth-split-body-wide" : ""}`}>
           <div className="auth-form-brand">
             <Link
-              href={resolvedHomeHref}
-              aria-label={resolvedHomeHref === ROUTES.home ? "NEXUS Trang chủ" : "NEXUS Phân hệ"}
-              title={resolvedHomeHref === ROUTES.home ? "Quay lại trang chủ" : "Quay lại phân hệ"}
+              href={brandHomeHref}
+              aria-label={brandLabel}
+              title={brandTitle}
               style={{ display: "inline-flex", textDecoration: "none" }}
             >
               <NexusBrandHeader height={26} />

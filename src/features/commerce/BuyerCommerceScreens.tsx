@@ -453,7 +453,6 @@ export function CartScreen() {
   }
 
   return <div className="buyer-cart-shell">
-    <nav className="checkout-breadcrumb" aria-label="Đường dẫn"><Link href={ROUTES.home}>Trang chủ</Link><span aria-hidden="true">›</span><span aria-current="page">Giỏ hàng</span></nav>
     <div className="cart-page-heading"><div><h1>Giỏ hàng</h1><p>{items.length ? `${items.length} sản phẩm trong giỏ` : "Chọn sản phẩm cần mua trước khi đặt hàng."}</p></div><Link className="cart-continue-link" href={ROUTES.catalog.index}>Tiếp tục mua sắm</Link></div>
     {actionError && <p className="notice" role="alert">{actionError}</p>}
     {cart.error && <ErrorState cause={cart.error} onRetry={cart.reload} />}
@@ -905,13 +904,6 @@ export function CheckoutScreen() {
   if (completedOrder) {
     return (
       <>
-        <nav className="checkout-breadcrumb" aria-label="Đường dẫn">
-          <Link href={ROUTES.buyer.cart}>Giỏ hàng</Link>
-          <span aria-hidden="true">›</span>
-          <span>Thông tin giao hàng</span>
-          <span aria-hidden="true">›</span>
-          <span aria-current="page">Thanh toán thành công</span>
-        </nav>
         <ol className="checkout-progress" aria-label="Tiến trình đặt hàng"><li className="is-complete"><span aria-hidden="true">✓</span>Giỏ hàng</li><li className="is-complete"><span aria-hidden="true">✓</span>Giao hàng &amp; thanh toán</li><li className="is-current" aria-current="step"><span aria-hidden="true">✓</span>Xác nhận</li></ol>
         <Card className="card-pad checkout-success-card">
           <div className="checkout-success-badge" aria-hidden="true">✓</div>
@@ -970,7 +962,6 @@ export function CheckoutScreen() {
   }
 
   return <>
-    <nav className="checkout-breadcrumb" aria-label="Đường dẫn"><Link href={ROUTES.buyer.cart}>Giỏ hàng</Link><span aria-hidden="true">›</span><span aria-current="page">Thông tin giao hàng &amp; Thanh toán</span></nav>
     <ol className="checkout-progress" aria-label="Tiến trình đặt hàng"><li className="is-complete"><span aria-hidden="true">✓</span>Giỏ hàng</li><li className="is-current" aria-current="step"><span aria-hidden="true">2</span>Giao hàng &amp; thanh toán</li><li><span aria-hidden="true">3</span>Xác nhận</li></ol>
     {cart.error && <ErrorState cause={cart.error} onRetry={cart.reload} />}
     <div className="checkout-layout"><div className="checkout-main">

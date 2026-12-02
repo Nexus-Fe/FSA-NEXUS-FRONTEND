@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
 import {
   AdminPagination,
   Badge,
@@ -265,14 +264,10 @@ export function AdminAuctionProductsScreen() {
                       <TruncatedText text={p.categoryName || "—"} label="Danh mục" block />
                     </td>
                     <td onClick={(e) => e.stopPropagation()}>
-                      <Link
-                        href={`/admin/sellers/${p.sellerId}`}
-                        className="ap-seller-link"
-                        title="Bấm để xem hồ sơ gian hàng người bán"
-                      >
+                      <span className="ap-seller-link">
                         <Icon name="store" size={13} />
                         <code className="mono">{p.sellerId.slice(0, 8)}…</code>
-                      </Link>
+                      </span>
                     </td>
                     <td>
                       <Badge tone={statusTone(p.status, p.statusReason)}>
@@ -379,13 +374,6 @@ export function AdminAuctionProductsScreen() {
                   <code className="mono">
                     {selectedProduct.sellerId}
                   </code>
-                  <Link
-                    href={`/admin/sellers/${selectedProduct.sellerId}`}
-                    className="button button-secondary button-small"
-                    target="_blank"
-                  >
-                    <Icon name="store" size={13} /> Xem gian hàng
-                  </Link>
                 </div>
               </div>
 

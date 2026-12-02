@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AdminPagination, Badge, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { Notice } from "@/components/ui/Notice";
@@ -9,7 +8,6 @@ import { CopyableId } from "@/components/ui/CopyableId";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { SelectBox, type SelectBoxOption } from "@/components/ui/SelectBox";
 import type { PublicSellerSummary } from "@/features/catalog/services/catalog.service";
-import { ROUTES } from "@/constants/routes";
 import {
   fulfillmentService,
   shipmentStatusLabel,
@@ -733,7 +731,6 @@ export function AdminShipmentsScreen() {
   const sellerAccount = ctx?.sellerAccount ?? null;
   const sellerPublic = ctx?.sellerPublic ?? null;
   const buyerAccount = ctx?.buyerAccount ?? null;
-  const skuProductMap = ctx?.skuProductMap ?? {};
 
   const nextStep = activeShipment ? resolveNextStep(activeShipment.status) : null;
   const milestoneState = activeShipment ? resolveMilestoneState(activeShipment.status) : null;
@@ -1283,25 +1280,12 @@ export function AdminShipmentsScreen() {
                     </tr>
                   </thead>
                   <tbody>
-                    {activeShipment.items.map((item, idx) => {
-                      const productId = skuProductMap[item.skuId];
-                      return (
+                    {activeShipment.items.map((item, idx) => (
                         <tr key={`${item.skuId}-${idx}`}>
                           <td>
-                            {productId ? (
-                              <Link
-                                href={ROUTES.catalog.product(productId)}
-                                className="admin-shipment-product-link"
-                                onClick={() => syncUrlState(activeShipment, modalState)}
-                              >
-                                <TruncatedText text={item.name} label="Tên sản phẩm" maxWidth={260} />
-                                <Icon name="externalLink" size={13} />
-                              </Link>
-                            ) : (
-                              <strong>
-                                <TruncatedText text={item.name} label="Tên sản phẩm" maxWidth={260} />
-                              </strong>
-                            )}
+                            <strong>
+                              <TruncatedText text={item.name} label="Tên sản phẩm" maxWidth={260} />
+                            </strong>
                           </td>
                           <td>
                             <CopyableId id={item.skuId} />
@@ -1310,8 +1294,7 @@ export function AdminShipmentsScreen() {
                           <td className="text-right tabular-nums">{formatMoney(item.price)}</td>
                           <td className="text-right tabular-nums">{item.weight ? `${item.weight}g` : "—"}</td>
                         </tr>
-                      );
-                    })}
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -1571,7 +1554,6 @@ export function AdminShipmentsScreen() {
         onSwitchTarget={(nextMode, nextTargetId) =>
           setModalState({ type: nextMode, targetId: nextTargetId })
         }
-        onBeforeNavigateProduct={() => syncUrlState(activeShipment, modalState)}
         onClose={() => setModalState(null)}
       />
     </div>

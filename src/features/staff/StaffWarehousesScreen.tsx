@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -307,14 +306,10 @@ export function StaffWarehousesScreen() {
                         <td>
                           {w.sellerId ? (
                             <div>
-                              <Link
-                                href={`/staff/sellers/${w.sellerId}`}
-                                className="staff-link"
-                                title="Bấm để xem hồ sơ gian hàng người bán"
-                              >
+                              <span className="staff-link">
                                 <Icon name="store" size={13} />
                                 <TruncatedText text={seller?.shopName || "Gian hàng người bán"} label="Tên shop" maxWidth={130} />
-                              </Link>
+                              </span>
                               {seller?.applicantName && (
                                 <div className="staff-sub">
                                   Chủ kho: {seller.applicantName}
@@ -343,13 +338,7 @@ export function StaffWarehousesScreen() {
                         </td>
                         <td className="staff-end">
                           {w.sellerId ? (
-                            <ButtonLink
-                              href={`/staff/sellers/${w.sellerId}`}
-                              variant="secondary"
-                              small
-                            >
-                              Xem Shop
-                            </ButtonLink>
+                            <code className="mono">{w.sellerId.slice(0, 8)}…</code>
                           ) : (
                             "—"
                           )}

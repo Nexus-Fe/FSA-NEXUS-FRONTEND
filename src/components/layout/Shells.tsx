@@ -389,7 +389,7 @@ function HeaderCartLink() {
   );
 }
 
-const SiteFooter = memo(function SiteFooter() {
+const SiteFooter = memo(function SiteFooter({ isSeller = false }: { isSeller?: boolean }) {
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
@@ -424,7 +424,7 @@ const SiteFooter = memo(function SiteFooter() {
           <div className="site-footer-col">
             <h3>Về NEXUS</h3>
             <ul>
-              <li><Link href={ROUTES.buyer.becomeSeller}>Đăng ký bán hàng</Link></li>
+              {!isSeller && <li><Link href={ROUTES.buyer.becomeSeller}>Đăng ký bán hàng</Link></li>}
               <li><Link href={ROUTES.auth.profile}>Hồ sơ cá nhân</Link></li>
               <li><Link href={ROUTES.auth.addresses}>Sổ địa chỉ</Link></li>
               <li><Link href={ROUTES.auth.sessions}>Bảo mật phiên đăng nhập</Link></li>
@@ -749,7 +749,7 @@ export function BuyerShell({ children }: { children: ReactNode }) {
         </Suspense>
         {children}
       </main>
-      <SiteFooter />
+      <SiteFooter isSeller={isSeller} />
       <BackToTop />
     </div>
   );

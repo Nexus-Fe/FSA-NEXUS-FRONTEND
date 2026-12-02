@@ -8,10 +8,17 @@ import { ROUTES } from "@/constants/routes";
 import { Icon } from "@/components/ui/Icon";
 
 function isHrefMatch(pathname: string, href: string): boolean {
+  if (href === ROUTES.seller.auctionProducts && (pathname === ROUTES.seller.newAuctionProduct || pathname.startsWith("/seller/products/auction/"))) {
+    return true;
+  }
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
 }
 
 function findBestMatchHref(pathname: string, items: readonly NavigationItem[]): string | null {
+  if (pathname === ROUTES.seller.newAuctionProduct || pathname.startsWith("/seller/products/auction/")) {
+    const auctionProductsItem = items.find((item) => item.href === ROUTES.seller.auctionProducts);
+    if (auctionProductsItem) return auctionProductsItem.href;
+  }
   let best: string | null = null;
   for (const item of items) {
     if (isHrefMatch(pathname, item.href)) {

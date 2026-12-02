@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { AdminPagination, Badge, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
@@ -8,7 +7,6 @@ import { Notice } from "@/components/ui/Notice";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/States";
 import { StarDisplay } from "@/components/ui/StarRatingInput";
-import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { describeError, formatError } from "@/lib/errors/error-messages";
@@ -264,9 +262,7 @@ export function StaffProductReviewsScreen() {
                   return (
                     <tr key={review.id}>
                       <td>
-                        <Link className="staff-link" href={ROUTES.catalog.product(review.productId)}>
-                          <code>{review.productId.slice(0, 8)}</code>
-                        </Link>
+                        <code>{review.productId.slice(0, 8)}</code>
                       </td>
                       <td>
                         <span className="staff-nowrap" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>

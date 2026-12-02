@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { CopyableId } from "@/components/ui/CopyableId";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
@@ -8,7 +7,6 @@ import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import { Badge, NoData, TruncatedText } from "@/components/ui/Primitives";
-import { ROUTES } from "@/constants/routes";
 import type { PublicSellerSummary } from "@/features/catalog/services/catalog.service";
 import type { ShipmentDetail } from "@/features/fulfillment";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -126,15 +124,6 @@ export function SellerDetailModal({
       size="lg"
       footer={
         <div className="admin-shipment-modal-footer">
-          {sellerId && (
-            <Link
-              href={ROUTES.catalog.shop(sellerId)}
-              className="button button-secondary button-small"
-            >
-              <Icon name="store" size={14} />
-              Xem trang gian hàng
-            </Link>
-          )}
           <button type="button" className="button button-secondary button-small" onClick={onClose}>
             Đóng
           </button>
@@ -419,7 +408,6 @@ export type OrderSubOrderDetailModalProps = {
   initialOrder?: AdminOrderDetail | null;
   initialAuctionOrder?: AdminAuctionOrderDetail | null;
   onSwitchTarget: (nextMode: "suborder" | "order", nextTargetId: string) => void;
-  onBeforeNavigateProduct?: () => void;
   onClose: () => void;
 };
 
@@ -438,7 +426,6 @@ export function OrderSubOrderDetailModal({
   initialOrder,
   initialAuctionOrder,
   onSwitchTarget,
-  onBeforeNavigateProduct,
   onClose,
 }: OrderSubOrderDetailModalProps) {
   const preloadedSubOrder =
@@ -577,14 +564,9 @@ export function OrderSubOrderDetailModal({
                 <tbody>
                   <tr>
                     <td>
-                      <Link
-                        href={ROUTES.catalog.product(auctionOrder.productId)}
-                        className="admin-shipment-product-link"
-                        onClick={onBeforeNavigateProduct}
-                      >
+                      <strong>
                         <TruncatedText text={auctionOrder.productName} label="Tên sản phẩm" maxWidth={260} />
-                        <Icon name="externalLink" size={13} />
-                      </Link>
+                      </strong>
                       {auctionOrder.skuAttributes && (
                         <div className="admin-shipment-muted">{auctionOrder.skuAttributes}</div>
                       )}
@@ -680,14 +662,9 @@ export function OrderSubOrderDetailModal({
                   {subOrder.items.map((item) => (
                     <tr key={item.orderItemId}>
                       <td>
-                        <Link
-                          href={ROUTES.catalog.product(item.productId)}
-                          className="admin-shipment-product-link"
-                          onClick={onBeforeNavigateProduct}
-                        >
+                        <strong>
                           <TruncatedText text={item.productName} label="Tên sản phẩm" maxWidth={250} />
-                          <Icon name="externalLink" size={13} />
-                        </Link>
+                        </strong>
                       </td>
                       <td>
                         {item.skuCode ? <span className="mono">{item.skuCode}</span> : <CopyableId id={item.skuId} />}
@@ -887,17 +864,14 @@ export function OrderSubOrderDetailModal({
                     {sub.items.length > 0 && (
                       <div className="admin-shipment-suborder-items">
                         {sub.items.map((item) => (
-                          <Link
+                          <span
                             key={item.orderItemId}
-                            href={ROUTES.catalog.product(item.productId)}
                             className="admin-shipment-product-chip"
-                            onClick={onBeforeNavigateProduct}
                           >
                             <TruncatedText text={item.productName} label="Tên sản phẩm" maxWidth={220} />
                             <span className="tabular-nums">×{item.quantity}</span>
                             <span className="tabular-nums">{formatMoney(item.lineTotal)}</span>
-                            <Icon name="externalLink" size={12} />
-                          </Link>
+                          </span>
                         ))}
                       </div>
                     )}

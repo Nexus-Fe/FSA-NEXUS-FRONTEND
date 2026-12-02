@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
 import {
   AdminPagination,
   Badge,
@@ -280,14 +279,10 @@ export function StaffProductModerationScreen() {
                       <TruncatedText text={p.categoryName || "—"} label="Danh mục" maxWidth={130} />
                     </td>
                     <td onClick={(e) => e.stopPropagation()}>
-                      <Link
-                        href={`/staff/sellers/${p.sellerId}`}
-                        className="staff-link"
-                        title="Bấm để xem hồ sơ gian hàng người bán"
-                      >
+                      <span className="staff-link">
                         <Icon name="store" size={13} />
                         <code className="mono">{p.sellerId.slice(0, 8)}…</code>
-                      </Link>
+                      </span>
                     </td>
                     <td style={{ fontWeight: 600 }}>
                       {tab === "Regular" ? (
@@ -397,13 +392,6 @@ export function StaffProductModerationScreen() {
               <span>Gian hàng sở hữu (Shop)</span>
               <div className="staff-inline">
                 <code className="mono staff-code">{selectedProduct.sellerId}</code>
-                <Link
-                  href={`/staff/sellers/${selectedProduct.sellerId}`}
-                  className="button button-secondary button-small"
-                  target="_blank"
-                >
-                  <Icon name="store" size={13} /> Xem gian hàng
-                </Link>
               </div>
             </div>
 

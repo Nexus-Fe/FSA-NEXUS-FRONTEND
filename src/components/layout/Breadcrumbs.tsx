@@ -39,10 +39,13 @@ const terminalLabels: Record<string, string> = {
 const flowParents: Record<string, string[]> = {
   [ROUTES.buyer.checkout]: [ROUTES.buyer.cart],
   [ROUTES.buyer.paymentResult]: [ROUTES.buyer.cart, ROUTES.buyer.checkout],
+  [ROUTES.seller.newAuctionProduct]: [ROUTES.seller.auctionProducts],
+  [ROUTES.admin.ledgerTransactions]: [],
+  [ROUTES.admin.ledgerBalances]: [],
+  [ROUTES.admin.ledgerJournal]: [],
 };
 
-export function Breadcrumbs({ portal = false }: { portal?: boolean }) {
-  const pathname = usePathname();
+export function resolveBreadcrumbs(pathname: string | null | undefined, portal = false): { href: string; label: string }[] | null {
   if (!pathname || pathname === "/" || pathname.startsWith("/catalog/") || pathname.startsWith("/shops/")) return null;
 
   const pieces = pathname.split("/").filter(Boolean);
@@ -50,18 +53,36 @@ export function Breadcrumbs({ portal = false }: { portal?: boolean }) {
   const rootLabel = portal ? labels[root] : "Trang chủ";
   if (!rootLabel) return null;
 
-  const crumbs: { href: string; label: string }[] = [{ href: portal ? ({ seller: ROUTES.seller.products, staff: ROUTES.staff.auctions, admin: ROUTES.admin.overview }[pieces[0]] ?? root) : root, label: rootLabel }];
+  const rootHref = portal ? ({ seller: ROUTES.seller.products, staff: ROUTES.staff.auctions, admin: ROUTES.admin.overview }[pieces[0]] ?? root) : root;
+  const crumbs: { href: string; label: string }[] = [{ href: rootHref, label: rootLabel }];
   const start = portal ? 2 : 1;
   const parents = flowParents[pathname];
   if (parents) {
-    for (const href of [...parents, pathname]) crumbs.push({ href, label: labels[href] });
+    for (const href of [...parents, pathname]) {
+      const label = labels[href];
+      if (label && crumbs[crumbs.length - 1]?.href !== href) {
+        crumbs.push({ href, label });
+      }
+    }
   }
   for (let index = start; !parents && index <= pieces.length; index++) {
     const href = `/${pieces.slice(0, index).join("/")}`;
     const label = labels[href] ?? (index === pieces.length ? terminalLabels[pieces[index - 1]] ?? "Chi tiết" : undefined);
-    if (label) crumbs.push({ href, label });
+    if (!label) continue;
+    if (crumbs.length === 1 && crumbs[0].href === href) {
+      crumbs[0] = { href, label };
+    } else if (crumbs[crumbs.length - 1]?.href !== href) {
+      crumbs.push({ href, label });
+    }
   }
   if (crumbs.length < 2) return null;
+  return crumbs;
+}
+
+export function Breadcrumbs({ portal = false }: { portal?: boolean }) {
+  const pathname = usePathname();
+  const crumbs = resolveBreadcrumbs(pathname, portal);
+  if (!crumbs) return null;
 
   return <nav className="site-breadcrumb" aria-label="Đường dẫn">
     <ol>{crumbs.map((crumb, index) => <li key={`${index}-${crumb.href}`}>

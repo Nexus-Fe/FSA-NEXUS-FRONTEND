@@ -699,7 +699,7 @@ export function ForgotPasswordScreen() {
   }
 
   return (
-    <AuthSplitLayout closeHref={ROUTES.auth.login}>
+    <AuthSplitLayout>
       <div className="auth-split-heading">
         <h1>Quên mật khẩu</h1>
         <p>Nhập email đăng ký để nhận mã OTP đặt lại mật khẩu.</p>
@@ -758,7 +758,7 @@ export function ResetPasswordScreen() {
   }
 
   return (
-    <AuthSplitLayout closeHref={ROUTES.auth.login}>
+    <AuthSplitLayout>
       <div className="auth-split-heading">
         <h1>Đặt lại mật khẩu</h1>
         <p>Nhập email, mã OTP xác thực và thiết lập mật khẩu mới.</p>
@@ -823,11 +823,13 @@ export function ResetPasswordScreen() {
         </form>
       )}
 
-      <p className="auth-single-footnote">
-        <Link href={ROUTES.auth.forgotPassword}>Gửi lại mã OTP</Link>
-        <span style={{ margin: "0 8px", color: "var(--line)" }}>•</span>
-        <Link href={ROUTES.auth.login}>Đăng nhập</Link>
-      </p>
+      {!done && (
+        <p className="auth-single-footnote">
+          <Link href={ROUTES.auth.forgotPassword}>Gửi lại mã OTP</Link>
+          <span style={{ margin: "0 8px", color: "var(--line)" }}>•</span>
+          <Link href={ROUTES.auth.login}>Đăng nhập</Link>
+        </p>
+      )}
     </AuthSplitLayout>
   );
 }

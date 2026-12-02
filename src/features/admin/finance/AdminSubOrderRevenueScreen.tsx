@@ -773,10 +773,9 @@ function AdminSubOrderTrackingModal({
                     {detail.items.map((item) => (
                       <tr key={item.orderItemId}>
                         <td>
-                          <Link href={ROUTES.catalog.product(item.productId)} className="admin-suborders-product-link">
+                          <strong>
                             <TruncatedText text={item.productName} label="Tên sản phẩm" maxWidth={240} />
-                            <Icon name="externalLink" size={12} />
-                          </Link>
+                          </strong>
                         </td>
                         <td>
                           {item.skuCode ? <span className="mono">{item.skuCode}</span> : <CopyableId id={item.skuId} />}
