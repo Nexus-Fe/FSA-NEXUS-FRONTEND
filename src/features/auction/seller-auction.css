@@ -71,21 +71,266 @@
   border-color: #cacacb;
 }
 
-.seller-auction-card-head { justify-content: space-between; margin-bottom: 12px; }
-.seller-auction-result-card .action-row h2 { margin: 0; }
-.seller-auction-tracking summary { cursor: pointer; font-weight: 500; margin: 12px 0; }
-.seller-auction-print-heading { display: none; }
+.seller-auction-card-head {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.seller-auction-result-card .action-row h2 {
+  margin: 0;
+}
+.seller-auction-tracking summary {
+  cursor: pointer;
+  font-weight: 500;
+  margin: 12px 0;
+}
+.seller-auction-print-heading {
+  display: none;
+}
+
+/* Card titles on the seller auction screens, and the spacing inside the cards. */
+:root[data-design="nexus"]
+  :is(
+    .seller-auction-detail-grid .card,
+    .seller-auction-card,
+    .auction-order-seller
+  )
+  h2 {
+  font-size: 18px;
+}
+.seller-auction-card > h2 {
+  margin-top: 0;
+}
+.seller-auction-detail-grid .card-pad > h2:not(:first-child) {
+  margin: 0 0 8px;
+}
+.seller-auction-detail-grid .toolbar h2 {
+  margin: 0;
+}
+:root[data-design="nexus"] .seller-auction-detail-grid .shipment-stepper-title {
+  margin: 0;
+}
+.seller-auction-detail-grid .page-stack > .card > .action-row:last-child {
+  margin-bottom: 0;
+}
+.seller-auction-badges.action-row {
+  margin: 0 0 12px;
+}
+.seller-auction-card-head.action-row {
+  justify-content: space-between;
+  margin: 0 0 12px;
+}
+.seller-auction-winner-bids {
+  margin-top: 14px;
+}
+.seller-auction-subheading {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.seller-auction-muted {
+  margin: 0;
+  color: var(--muted);
+}
+.seller-auction-failed-order {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.seller-auction-retry.action-row {
+  margin-top: 8px;
+}
+.seller-auction-dialog-actions.voucher-dialog-actions {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+/* Seller auction create 2-node preflight status stepper */
+.auction-preflight-card {
+  margin-bottom: 18px;
+}
+.auction-preflight-stepper {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.auction-preflight-step {
+  position: relative;
+}
+.auction-preflight-trigger {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.auction-preflight-trigger:hover .shipment-step-icon {
+  transform: scale(1.06);
+}
+.auction-preflight-trigger:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.auction-preflight-hint {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.auction-preflight-step.is-warning::before {
+  background: #d97706;
+}
+.auction-preflight-step.is-warning .shipment-step-icon {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #b45309;
+  box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.14);
+}
+.auction-preflight-step.is-warning .shipment-step-label {
+  color: #92400e;
+}
+.auction-preflight-step.is-warning .auction-preflight-hint {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.auction-preflight-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  width: min(360px, 86vw);
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+  text-align: left;
+  display: grid;
+  gap: 10px;
+}
+.auction-preflight-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.auction-preflight-kv {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+}
+.auction-preflight-kv > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.auction-preflight-kv dt {
+  color: var(--muted);
+}
+.auction-preflight-kv dd {
+  margin: 0;
+  text-align: right;
+}
+.auction-preflight-kv .text-warning {
+  color: #b45309;
+}
+.auction-preflight-kv .text-ok {
+  color: var(--primary);
+}
+.auction-preflight-reason {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 600;
+}
+.auction-preflight-empty {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.auction-preflight-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 230px;
+  overflow: auto;
+}
+.auction-preflight-checklist li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.auction-preflight-checklist li > div {
+  display: grid;
+  gap: 2px;
+}
+.auction-preflight-checklist li span {
+  color: var(--muted);
+}
+.auction-preflight-checklist li.is-pass {
+  color: var(--primary);
+}
+.auction-preflight-checklist li.is-pass strong {
+  color: var(--ink);
+}
+.auction-preflight-checklist li.is-fail {
+  color: #b45309;
+}
+.auction-preflight-checklist li.is-fail strong {
+  color: #92400e;
+}
+.auction-preflight-checklist li.is-fail span {
+  color: #92400e;
+}
 
 @media (max-width: 780px) {
-  .seller-auction-detail-grid { grid-template-columns: 1fr; }
+  .seller-auction-detail-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media print {
-  body:has(.seller-auction-order-page) :is(.portal-sidebar, .mobile-menu, .seller-auction-no-print, .seller-auction-tracking, button) {
+  body:has(.seller-auction-order-page)
+    :is(
+      .portal-sidebar,
+      .mobile-menu,
+      .seller-auction-no-print,
+      .seller-auction-tracking,
+      button
+    ) {
     display: none !important;
   }
-  body:has(.seller-auction-order-page) .portal-main { display: block; width: 100%; margin: 0; padding: 0; }
-  .seller-auction-order-page .seller-auction-print-heading { display: block; }
-  .seller-auction-order-page .seller-auction-detail-grid { grid-template-columns: 1fr; }
-  .seller-auction-order-page .card { break-inside: avoid; }
+  body:has(.seller-auction-order-page) .portal-main {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  .seller-auction-order-page .seller-auction-print-heading {
+    display: block;
+  }
+  .seller-auction-order-page .seller-auction-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .seller-auction-order-page .card {
+    break-inside: avoid;
+  }
 }

@@ -18,6 +18,7 @@ import { Icon } from "@/components/ui/Icon";
 import "@/features/fulfillment/components/shipping-tracking.css";
 import { walletService } from "@/features/wallet";
 import { CheckoutVoucherPanel } from "@/features/coupons/CheckoutVoucherPanel";
+import { CartVariantPicker, type CartProductVariant } from "./CartVariantPicker";
 import { estimateCheckoutDiscounts, type VoucherCalcInput } from "@/features/coupons/voucher-calculator";
 import { describeRejectedVoucher } from "@/features/coupons/voucher-outcome";
 import { Modal } from "@/components/ui/Modal";
@@ -534,7 +535,7 @@ export function CartScreen() {
                     {isOutOfStock && <Badge tone="red">{outReasonLabel}</Badge>}
                   </div>
                   {(detail?.variants?.length ?? 0) > 1
-                    ? <label className="field-wrap">Phiên bản<select className="field" value={item.skuId} disabled={busyId !== null} onChange={(event) => void changeVariant(item, event.target.value)}>{detail?.variants?.map((entry) => <option key={entry.variantId} value={entry.variantId}>{entry.name ?? entry.skuCode ?? entry.variantId}</option>)}</select></label>
+                    ? <CartVariantPicker variants={detail?.variants ?? []} currentSkuId={item.skuId} disabled={busyId !== null} onConfirm={(newSkuId) => void changeVariant(item, newSkuId)} />
                     : variant?.name && <p>Phiên bản: {variant.name}</p>}
                   <p>Mã SKU: {variant?.skuCode ?? item.skuId}{!isOutOfStock && available !== undefined ? ` · Còn ${available} sản phẩm` : ""}</p>
                   <div className="cart-product-actions"><span className="cart-quantity-label">Số lượng</span><div className="cart-quantity-control" role="group" aria-label={`Số lượng ${item.productName}`}>
@@ -572,7 +573,7 @@ export function CartScreen() {
   </div>;
 }
 
-type CartProductDetail = { primaryImageUrl?: string | null; images?: Array<{ url: string; isActive?: boolean }>; variants?: Array<{ variantId: string; name?: string; skuCode?: string; primaryImageUrl?: string | null; images?: Array<{ url: string; isActive?: boolean }> }> };
+type CartProductDetail = { primaryImageUrl?: string | null; images?: Array<{ url: string; isActive?: boolean }>; variants?: CartProductVariant[] };
 type InventoryBalance = { skuId: string; availableQuantity: number };
 
 export function CheckoutScreen() {

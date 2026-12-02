@@ -144,17 +144,49 @@ function VoucherFormDialog({ scope, item, onClose, onSaved }: { scope: "admin" |
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [failure, setFailure] = useState<unknown>(null);
-  const needsSku = form.scopeType === "Product" && !editing;
-  const skus = useApiResource(needsSku && scope === "seller" ? "voucher-own-skus" : null, async (signal) => {
+  const needsProductScope = form.scopeType === "Product" && !editing;
+  const [productQuery, setProductQuery] = useState("");
+  const ownProducts = useApiResource(needsProductScope && scope === "seller" ? "voucher-own-products" : null, async (signal) => {
     const details = await sellerCatalogService.listAllProductDetails(signal);
-    return details.flatMap((detail) => detail.variants.filter((sku) => sku.isActive).map((sku) => ({ id: sku.variantId, label: `${detail.name} · ${sku.skuCode}` })));
+    return details
+      .filter((detail) => detail.saleType?.toUpperCase() !== "AUCTION" && detail.status?.toUpperCase() === "ACTIVE")
+      .map((detail) => {
+        const activeVariantCount = detail.variants.filter((sku) => sku.isActive).length;
+        return {
+          id: detail.productId,
+          name: detail.name,
+          variantCount: activeVariantCount,
+        };
+      })
+      .filter((product) => product.variantCount > 0);
+  });
+
+  const selectedProductIds = new Set(
+    (form.scopes ?? [])
+      .filter((entry) => entry.scopeRefType === "Product" && entry.scopeRefId)
+      .map((entry) => entry.scopeRefId as string),
+  );
+
+  function toggleProductScope(productId: string) {
+    const next = new Set(selectedProductIds);
+    if (next.has(productId)) next.delete(productId);
+    else next.add(productId);
+    setForm({
+      ...form,
+      scopes: [...next].map((id) => ({ scopeRefType: "Product", scopeRefId: id })),
+    });
+  }
+
+  const filteredOwnProducts = (ownProducts.data ?? []).filter((product) => {
+    const q = productQuery.trim().toLowerCase();
+    return !q || product.name.toLowerCase().includes(q);
   });
 
   async function save(event: FormEvent) {
     event.preventDefault();
     const issue = validateVoucherForm(form);
     if (issue) { setProblem(issue); return; }
-    if (needsSku && !form.scopes?.some((entry) => entry.scopeRefId)) { setProblem("Chọn ít nhất một SKU cho mã sản phẩm."); return; }
+    if (needsProductScope && !form.scopes?.some((entry) => entry.scopeRefId)) { setProblem("Chọn ít nhất một sản phẩm cho mã giảm giá sản phẩm."); return; }
     setProblem("");
     setFailure(null);
     setBusy(true);
@@ -183,17 +215,53 @@ function VoucherFormDialog({ scope, item, onClose, onSaved }: { scope: "admin" |
           <label>Loại giảm<select className="select-field" disabled={editing || busy} value={form.discountType} onChange={(event) => setForm({ ...form, discountType: event.target.value as DiscountType })}><option value="Percentage">Phần trăm</option><option value="FixedAmount">Số tiền</option></select></label>
         </div>
         {form.scopeType !== "System" && scope === "admin" && <label>Mã người bán (UUID)<input className="field" disabled={editing || busy} value={form.ownerSellerId ?? ""} onChange={(event) => setForm({ ...form, ownerSellerId: event.target.value })} /></label>}
-        {needsSku && (
-          <label>SKU áp dụng
+        {needsProductScope && (
+          <div className="voucher-product-scope">
+            <label>Sản phẩm áp dụng ({selectedProductIds.size} đã chọn)</label>
+            <small className="status-note">Áp dụng tự động cho tất cả các biến thể / SKU thuộc sản phẩm đã chọn.</small>
             {scope === "seller" ? (
-              <select className="select-field" disabled={busy || skus.loading} value={form.scopes?.[0]?.scopeRefId ?? ""} onChange={(event) => setForm({ ...form, scopes: event.target.value ? [{ scopeRefType: "Sku", scopeRefId: event.target.value }] : [] })}>
-                <option value="">{skus.loading ? "Đang tải SKU…" : "Chọn SKU của bạn"}</option>
-                {skus.data?.map((sku) => <option key={sku.id} value={sku.id}>{sku.label}</option>)}
-              </select>
+              <>
+                <input
+                  className="field"
+                  type="search"
+                  disabled={busy || ownProducts.loading}
+                  value={productQuery}
+                  onChange={(event) => setProductQuery(event.target.value)}
+                  placeholder={ownProducts.loading ? "Đang tải sản phẩm…" : "Tìm theo tên sản phẩm…"}
+                />
+                <div className="voucher-product-picker-list" role="group" aria-label="Danh sách sản phẩm áp dụng mã giảm giá">
+                  {ownProducts.loading ? (
+                    <p className="status-note">Đang tải danh sách sản phẩm…</p>
+                  ) : filteredOwnProducts.length === 0 ? (
+                    <p className="status-note">Không tìm thấy sản phẩm đang hoạt động phù hợp.</p>
+                  ) : (
+                    filteredOwnProducts.map((product) => (
+                      <label key={product.id} className="voucher-checkbox voucher-product-option">
+                        <input
+                          type="checkbox"
+                          disabled={busy}
+                          checked={selectedProductIds.has(product.id)}
+                          onChange={() => toggleProductScope(product.id)}
+                        />
+                        <span>
+                          <strong>{product.name}</strong>
+                          <small> · {product.variantCount} biến thể (áp dụng tất cả SKU)</small>
+                        </span>
+                      </label>
+                    ))
+                  )}
+                </div>
+              </>
             ) : (
-              <input className="field" disabled={busy} value={form.scopes?.[0]?.scopeRefId ?? ""} onChange={(event) => setForm({ ...form, scopes: [{ scopeRefType: "Sku", scopeRefId: event.target.value }] })} placeholder="Mã SKU (UUID)" />
+              <input
+                className="field"
+                disabled={busy}
+                value={form.scopes?.[0]?.scopeRefId ?? ""}
+                onChange={(event) => setForm({ ...form, scopes: event.target.value ? [{ scopeRefType: "Product", scopeRefId: event.target.value }] : [] })}
+                placeholder="Mã sản phẩm (UUID)"
+              />
             )}
-          </label>
+          </div>
         )}
         <div className="voucher-form-grid">
           <label>Giá trị giảm<input className="field" type="number" min="1" max={form.discountType === "Percentage" ? 100 : undefined} disabled={editing || busy} value={form.discountValue} onChange={(event) => setForm({ ...form, discountValue: Number(event.target.value) })} /></label>

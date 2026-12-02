@@ -16,3 +16,23 @@
 :root[data-design="nexus"] .checkout-voucher-chip { border-color: var(--control-border); color: var(--ink); }
 :root[data-design="nexus"] .checkout-voucher-chip.is-selected { border-color: var(--primary); background: var(--primary); color: var(--color-on-primary, #ffffff); box-shadow: none; }
 :root[data-design="nexus"] .checkout-voucher-estimate strong { color: var(--ink); }
+
+.voucher-product-scope { display: grid; gap: 8px; }
+.voucher-product-picker-list {
+  display: grid;
+  gap: 6px;
+  max-height: 200px;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+}
+.voucher-product-option {
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: var(--radius-control);
+}
+.voucher-product-option:hover { background: var(--surface); }
+.voucher-product-option small { color: var(--muted); font-weight: 400; }

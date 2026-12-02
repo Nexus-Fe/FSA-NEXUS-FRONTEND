@@ -30,6 +30,7 @@ export type SellerProfile = {
   streetAddress?: string;
   ghnShopId?: string;
   ratingAvg?: number;
+  sellerReputationScore?: number;
   totalProducts?: number;
   status?: string;
 };

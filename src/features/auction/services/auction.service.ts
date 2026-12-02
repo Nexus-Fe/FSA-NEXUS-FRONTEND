@@ -7,6 +7,15 @@ const idPath = (id: string) => encodeURIComponent(id);
 const envelope = <T>(data: T): ApiResponse<T> => ({ success: true, statusCode: 200, data });
 const query = (page: number, pageSize: number, status?: AuctionStatus | "ALL") => `?page=${page}&pageSize=${pageSize}${status && status !== "ALL" ? `&status=${status}` : ""}`;
 export type AuctionSettlementRow = { auctionId: string; productTitle: string; finalPriceAmount: number | null; settlementStatus: string; status: string; winnerId: string | null; orderId: string | null; paymentDeadlineAt: string | null; paidAt: string | null; determinedAt: string };
+export type SellerAuctionPreflight = {
+  sellerId: string;
+  sellerScore: number;
+  minReputationToCreate: number;
+  missingReputationPoints: number;
+  isReputationEligible: boolean;
+  isApprovedSeller: boolean;
+  reputationFailureReason: string | null;
+};
 
 async function auctionList(path: string, signal?: AbortSignal): Promise<ApiResponse<PagedData<AuctionSummary>>> {
   const response = await api.get<ApiResponse<unknown> | unknown>(path, { signal });
@@ -82,6 +91,8 @@ export const auctionService = {
     unwrap(await api.get<ApiResponse<SellerAuctionPricing> | SellerAuctionPricing>(`/api/v1/seller/auctions/${idPath(id)}/pricing`, { signal })),
   sellerReserveStatus: async (signal?: AbortSignal): Promise<SellerReserveStatus> =>
     unwrap(await api.get<ApiResponse<SellerReserveStatus> | SellerReserveStatus>("/api/v1/seller/reserve-status", { signal })),
+  sellerPreflight: async (signal?: AbortSignal): Promise<SellerAuctionPreflight> =>
+    unwrap(await api.get<ApiResponse<SellerAuctionPreflight> | SellerAuctionPreflight>("/api/v1/auctions/seller-preflight", { signal })),
   myDeposits: async (page = 1, status = "", signal?: AbortSignal, pageSize = 20) =>
     parseMyDeposits(unwrap(await api.get<ApiResponse<unknown> | unknown>(`/api/v1/me/deposits?page=${page}&pageSize=${pageSize}${status ? `&status=${encodeURIComponent(status)}` : ""}`, { signal }))) as { items: MyDepositItem[]; pagination: PagedData<MyDepositItem>["pagination"] },
   myWatchlist: async (page = 1, signal?: AbortSignal, pageSize = 20) =>
