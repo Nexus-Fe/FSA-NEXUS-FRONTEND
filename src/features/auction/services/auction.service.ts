@@ -24,11 +24,13 @@ async function auctionList(path: string, signal?: AbortSignal): Promise<ApiRespo
 
 export const auctionService = {
   list: (page = 1, pageSize = 20, status?: AuctionStatus | "ALL", signal?: AbortSignal,
-    filters?: { keyword?: string; categoryIds?: string[]; sortBy?: string; sellerId?: string }) => {
+    filters?: { keyword?: string; categoryIds?: string[]; sortBy?: string; minPrice?: string; maxPrice?: string; sellerId?: string }) => {
     const params = new URLSearchParams(query(page, pageSize, status));
     if (filters?.sellerId) params.set("sellerId", filters.sellerId);
     if (filters?.keyword) params.set("keyword", filters.keyword);
     if (filters?.sortBy) params.set("sortBy", filters.sortBy);
+    if (filters?.minPrice) params.set("minPrice", filters.minPrice);
+    if (filters?.maxPrice) params.set("maxPrice", filters.maxPrice);
     for (const id of filters?.categoryIds ?? []) params.append("categoryIds", id);
     return auctionList(`/api/v1/auctions?${params}`, signal);
   },

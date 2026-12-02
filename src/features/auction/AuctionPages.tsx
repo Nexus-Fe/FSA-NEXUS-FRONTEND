@@ -20,6 +20,8 @@ import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { AuctionOrderPayment } from "./AuctionOrderPayment";
 import { catalogService } from "@/features/catalog";
+import { SelectBox } from "@/components/ui/SelectBox";
+import { ListingFilterChips, ListingFilterForm, ListingKeywordField, ListingPriceFields, listingPriceError } from "@/features/catalog/ListingFilters";
 import { CategoryCheckboxPicker } from "@/features/catalog/CategoryCheckboxPicker";
 import { loadCategories } from "@/features/catalog/categories";
 import { auctionOrderService } from "./services/auction-order.service";
@@ -109,73 +111,133 @@ export function AuctionTile({ auction, href }: { auction: AuctionSummary; href: 
   </Link>;
 }
 
+const auctionSortOptions = [
+  { value: "", label: "Mặc định" },
+  { value: "newest", label: "Mới nhất" },
+  { value: "endingSoon", label: "Sắp kết thúc" },
+  { value: "priceAsc", label: "Giá thấp đến cao" },
+  { value: "priceDesc", label: "Giá cao đến thấp" },
+  { value: "mostBids", label: "Nhiều lượt đặt giá" },
+];
+
+const emptyAuctionFilters = { keyword: "", categoryIds: new Array<string>(), sortBy: "", minPrice: "", maxPrice: "" };
+
 export function AuctionListScreen({ sellerId = "", shopStatus = "ALL" }: {
   sellerId?: string;
   shopStatus?: ShopAuctionStatus;
 } = {}) {
   const router = useRouter();
-  const [marketStatus, setMarketStatus] = useState<AuctionStatus | "ALL">("RUNNING");
+  const defaultStatus = sellerId ? "ALL" : "RUNNING";
+  const [marketStatus, setMarketStatus] = useState<ShopAuctionStatus>("RUNNING");
   const status = sellerId ? shopStatus : marketStatus;
   const [cursor, setCursor] = useState({ status, page: 1 });
   const page = cursor.status === status ? cursor.page : 1;
-  const setPage = (nextPage: number) => setCursor({ status, page: nextPage });
   const [pageSize, setPageSize] = useState(10);
-  const [keyword, setKeyword] = useState("");
-  const [categoryIds, setCategoryIds] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState("");
-  const [filters, setFilters] = useState<{ keyword: string; categoryIds: string[]; sortBy: string }>({ keyword: "", categoryIds: [], sortBy: "" });
+  const [filters, setFilters] = useState(emptyAuctionFilters);
+  const [draft, setDraft] = useState(emptyAuctionFilters);
+  const [draftStatus, setDraftStatus] = useState<ShopAuctionStatus | null>(null);
+  const [filterError, setFilterError] = useState("");
+  const statuses = sellerId ? shopAuctionStatuses : shopAuctionStatuses.filter(({ value }) =>
+    value === "RUNNING" || value === "SCHEDULED" || value === "ENDED" || value === "SETTLED",
+  );
+
   const categories = useApiResource("/api/v1/categories", loadCategories);
+  const categoryRows = categories.data ?? [];
   const auctions = useApiResource(
-    `public-auctions:${sellerId ?? "market"}:${status}:${page}:${pageSize}:${JSON.stringify(filters)}`,
-    (signal) => auctionService.list(page, pageSize, status, signal, { ...filters, sellerId: sellerId ?? undefined }).then(response => response.data),
+    `public-auctions:${sellerId}:${status}:${page}:${pageSize}:${JSON.stringify(filters)}`,
+    (signal) => auctionService.list(page, pageSize, status, signal, { ...filters, sellerId }).then(response => response.data),
     { keepPreviousData: !sellerId },
   );
+
+  function applyFilters(nextFilters: typeof filters, nextStatus = status) {
+    setFilters(nextFilters);
+    setDraft(nextFilters);
+    setDraftStatus(null);
+    setFilterError("");
+    setCursor({ status: nextStatus, page: 1 });
+    if (nextStatus === status) return;
+    if (sellerId) router.push(shopAuctionHref(sellerId, nextStatus), { scroll: false });
+    else setMarketStatus(nextStatus);
+  }
+
+  const chips: Array<{ key: string; label: string; onClear: () => void }> = [];
+  if (filters.keyword) chips.push({
+    key: "keyword", label: `Từ khóa: "${filters.keyword}"`, onClear: () => applyFilters({ ...filters, keyword: "" }),
+  });
+  if (filters.categoryIds.length) {
+    const category = filters.categoryIds.length === 1 ? categoryRows.find(({ id }) => id === filters.categoryIds[0]) : null;
+    chips.push({
+      key: "category", label: category ? `Danh mục: ${category.name}` : `${filters.categoryIds.length} danh mục`,
+      onClear: () => applyFilters({ ...filters, categoryIds: [] }),
+    });
+  }
+  if (status !== defaultStatus) chips.push({
+    key: "status", label: `Trạng thái: ${statusLabel(status)}`, onClear: () => applyFilters(filters, defaultStatus),
+  });
+  const sort = auctionSortOptions.find(({ value }) => value === filters.sortBy);
+  if (sort && filters.sortBy) chips.push({
+    key: "sort", label: sort.label, onClear: () => applyFilters({ ...filters, sortBy: "" }),
+  });
+  if (filters.minPrice || filters.maxPrice) {
+    const min = filters.minPrice && formatMoney(Number(filters.minPrice));
+    const max = filters.maxPrice && formatMoney(Number(filters.maxPrice));
+    const price = min && max ? `${min} – ${max}` : min ? `Từ ${min}` : `Đến ${max}`;
+    chips.push({
+      key: "price", label: `Giá: ${price}`, onClear: () => applyFilters({ ...filters, minPrice: "", maxPrice: "" }),
+    });
+  }
+
+  const hasDraftFilter = Boolean(chips.length || draft.keyword.trim() || draft.categoryIds.length ||
+    draft.sortBy || draft.minPrice || draft.maxPrice || (draftStatus && draftStatus !== defaultStatus));
+  const clearFilters = () => applyFilters(emptyAuctionFilters, defaultStatus);
+
   return <div className="auction-surface auction-market-list">
     {sellerId
       ? <SectionHeading title="Phiên đấu giá của gian hàng" />
       : <PageHeading title="Đấu giá" description="Khám phá các phiên đang diễn ra và sắp bắt đầu." />}
-    <Card className="card-pad">
-      <form className="auction-market-filters" onSubmit={(event) => {
-        event.preventDefault();
-        setFilters({ keyword: keyword.trim(), categoryIds, sortBy });
-        setPage(1);
-      }}>
-        <label className="field-wrap">Tìm phiên đấu giá
-          <input className="field" type="search" value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="Nhập tên sản phẩm" />
-        </label>
+    <div className="split catalog-layout">
+      <ListingFilterForm title="Bộ lọc đấu giá" activeFilterCount={chips.length} hasDraftFilter={hasDraftFilter}
+        filterError={filterError} onClear={clearFilters} onApply={() => {
+          const error = listingPriceError(draft.minPrice, draft.maxPrice);
+          if (error) {
+            setFilterError(error);
+            return;
+          }
+          applyFilters({ ...draft, keyword: draft.keyword.trim() }, draftStatus ?? status);
+        }}>
+        <ListingKeywordField value={draft.keyword} onChange={(keyword) => setDraft({ ...draft, keyword })}
+          placeholder="Tên sản phẩm đấu giá" />
         <div className="field-wrap">
-          <span>Danh mục sản phẩm</span>
-          <CategoryCheckboxPicker categories={categories.data ?? []} value={categoryIds} onChange={setCategoryIds} />
-          {categories.error && <ErrorState cause={categories.error} onRetry={categories.reload} />}
+          <CategoryCheckboxPicker categories={categoryRows} value={draft.categoryIds}
+            onChange={(categoryIds) => setDraft({ ...draft, categoryIds })} />
+          {categories.error && <small role="alert">{message(categories.error)}</small>}
         </div>
-        <label className="field-wrap">Sắp xếp
-          <select className="select-field" value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
-            <option value="">Mặc định</option><option value="newest">Mới nhất</option>
-            <option value="endingSoon">Sắp kết thúc</option><option value="priceAsc">Giá thấp đến cao</option>
-            <option value="priceDesc">Giá cao đến thấp</option><option value="mostBids">Nhiều lượt đặt giá</option>
-          </select>
-        </label>
-        <div className="action-row">
-          <button type="submit" className="button button-primary">Áp dụng bộ lọc</button>
-          <button type="button" className="button button-secondary" onClick={() => {
-            setKeyword(""); setCategoryIds([]); setSortBy("");
-            setFilters({ keyword: "", categoryIds: [], sortBy: "" }); setPage(1);
-          }}>Xóa bộ lọc</button>
+        <div className="field-wrap">
+          <label htmlFor="auction-list-status">Trạng thái phiên</label>
+          <SelectBox id="auction-list-status" ariaLabel="Trạng thái phiên" options={[...statuses]}
+            value={draftStatus ?? status} onChange={(value) => setDraftStatus(value as ShopAuctionStatus)} />
         </div>
-      </form>
-    </Card>
-    {sellerId
-      ? <FluidChoiceBar mode="filter" ariaLabel="Lọc trạng thái phiên" options={shopAuctionStatuses} value={shopStatus}
-          onChange={(next) => {
-            if (next === shopStatus) return;
-            setCursor({ status: next, page: 1 });
-            router.push(shopAuctionHref(sellerId, next), { scroll: false });
-          }} />
-      : <StatusFilter status={status} setStatus={(next) => { setMarketStatus(next); setCursor({ status: next, page: 1 }); }}
-          options={["RUNNING", "SCHEDULED", "ENDED", "SETTLED"]} />}
-    {auctions.error && <ErrorState cause={auctions.error} onRetry={auctions.reload} />}
-    {auctions.loading && !auctions.data ? <SkeletonCards count={6} /> : auctions.data?.items.length ? <div className="auction-list-grid data-state-region" data-refreshing={auctions.refreshing ? "true" : undefined}>{auctions.data.items.map((auction) => <AuctionTile key={auction.auctionId} auction={auction} href={ROUTES.auction.room(auction.auctionId)} />)}</div> : !auctions.error && <NoData title="Chưa có phiên phù hợp" />}
-    <PaginationBar pagination={auctions.data?.pagination} page={page} setPage={setPage} loading={auctions.loading} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+        <div className="field-wrap">
+          <label htmlFor="auction-list-sort">Sắp xếp theo</label>
+          <SelectBox id="auction-list-sort" ariaLabel="Sắp xếp theo" options={auctionSortOptions}
+            value={draft.sortBy} onChange={(sortBy) => setDraft({ ...draft, sortBy })} />
+        </div>
+        <ListingPriceFields minPrice={draft.minPrice} maxPrice={draft.maxPrice}
+          setMinPrice={(minPrice) => setDraft({ ...draft, minPrice })}
+          setMaxPrice={(maxPrice) => setDraft({ ...draft, maxPrice })} />
+      </ListingFilterForm>
+      <div className="catalog-results">
+        <ListingFilterChips chips={chips} onClear={clearFilters} />
+        {auctions.error && <ErrorState cause={auctions.error} onRetry={auctions.reload} />}
+        {auctions.loading && !auctions.data ? <SkeletonCards count={6} /> : auctions.data?.items.length
+          ? <div className="auction-list-grid data-state-region" data-refreshing={auctions.refreshing ? "true" : undefined}>
+              {auctions.data.items.map((auction) => <AuctionTile key={auction.auctionId} auction={auction} href={ROUTES.auction.room(auction.auctionId)} />)}
+            </div>
+          : !auctions.error && <NoData title="Chưa có phiên phù hợp" />}
+        <PaginationBar pagination={auctions.data?.pagination} page={page} setPage={(nextPage) => setCursor({ status, page: nextPage })}
+          loading={auctions.loading} onPageSizeChange={(size) => { setCursor({ status, page: 1 }); setPageSize(size); }} />
+      </div>
+    </div>
   </div>;
 }
 
