@@ -189,6 +189,7 @@ export function LoginScreen() {
 
         <PasswordInput
           id="login-password"
+          visibilityToggleTabIndex={-1}
           label="Mật khẩu"
           autoComplete="current-password"
           placeholder="Nhập mật khẩu"
@@ -196,7 +197,7 @@ export function LoginScreen() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           headerAction={
-            <Link className="forgot-password-link" href={ROUTES.auth.forgotPassword}>
+            <Link className="forgot-password-link" href={ROUTES.auth.forgotPassword} tabIndex={-1}>
               Quên mật khẩu?
             </Link>
           }
@@ -549,6 +550,7 @@ export function RegisterScreen() {
 
               <PasswordInput
                 id="register-password"
+                visibilityToggleTabIndex={-1}
                 label="Mật khẩu (tối thiểu 8 ký tự)"
                 autoComplete="new-password"
                 minLength={8}
@@ -561,6 +563,7 @@ export function RegisterScreen() {
             {/* Hàng 4: Xác nhận mật khẩu */}
             <PasswordInput
               id="register-confirm-password"
+              visibilityToggleTabIndex={-1}
               label="Xác nhận mật khẩu"
               autoComplete="new-password"
               minLength={8}

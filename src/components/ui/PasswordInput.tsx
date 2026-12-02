@@ -8,12 +8,14 @@ export interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputEl
   id: string;
   label: string;
   headerAction?: ReactNode;
+  visibilityToggleTabIndex?: number;
 }
 
 export function PasswordInput({
   id,
   label,
   headerAction,
+  visibilityToggleTabIndex,
   className = "",
   placeholder = "••••••••",
   onKeyUp,
@@ -55,6 +57,7 @@ export function PasswordInput({
         <button
           type="button"
           className="input-toggle-btn u062-eye"
+          tabIndex={visibilityToggleTabIndex}
           onClick={() => setVisible((prev) => !prev)}
           aria-pressed={visible}
           aria-label={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
