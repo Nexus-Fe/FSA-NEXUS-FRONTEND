@@ -465,7 +465,9 @@ export function StaffProductModerationScreen() {
                 className={`button button-small ${action === "APPROVE" ? "button-primary" : "button-secondary"}`}
                 onClick={() => setAction("APPROVE")}
               >
-                Phê duyệt (Duyệt cho phép bán/đấu giá)
+                {selectedProduct.saleType?.toUpperCase() === "AUCTION"
+                  ? "Phê duyệt (Duyệt cho phép đấu giá)"
+                  : "Phê duyệt (Duyệt cho phép bán)"}
               </button>
 
               <button

@@ -22,6 +22,8 @@ export type SystemConfigItem = {
 
 const CONFIG_DESCRIPTIONS_VI: Record<string, string> = {
   DEFAULT_REPUTATION_SCORE: "Điểm uy tín mặc định khi đăng ký mới",
+  DEFAULT_SELLER_REPUTATION_SCORE: "Điểm uy tín mặc định của người bán khi hồ sơ đăng ký bán hàng được duyệt",
+  SELLER_MIN_REPUTATION_REGISTER: "Ngưỡng điểm uy tín người mua tối thiểu để đăng ký và được duyệt làm người bán",
   AUTO_APPROVE_BUYER: "Tự động kích hoạt tài khoản buyer sau xác thực email",
   AUCTION_MIN_REPUTATION_BID: "Ngưỡng điểm uy tín tối thiểu để tham gia đặt giá đấu giá",
   AUCTION_MIN_REPUTATION_CREATE: "Ngưỡng điểm uy tín tối thiểu cho người bán để tạo phiên đấu giá",
@@ -33,6 +35,8 @@ const CONFIG_DESCRIPTIONS_VI: Record<string, string> = {
 };
 
 const TEXT_DESCRIPTIONS_VI: Record<string, string> = {
+  "initial seller reputation score assigned when a seller registration is approved.": "Điểm uy tín mặc định của người bán khi hồ sơ đăng ký bán hàng được duyệt.",
+  "minimum buyer reputation score required to register and be approved as a seller.": "Ngưỡng điểm uy tín người mua tối thiểu để đăng ký và được duyệt làm người bán.",
   "reputation score points rewarded upon completing an order.": "Điểm uy tín được thưởng khi hoàn thành đơn hàng.",
   "reputation score points rewarded upon completing an order": "Điểm uy tín được thưởng khi hoàn thành đơn hàng",
   "toggle strict reputation score enforcement across auctions and commerce.": "Bật/tắt áp dụng quy tắc điểm uy tín trên toàn bộ sàn.",

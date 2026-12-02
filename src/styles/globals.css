@@ -3806,6 +3806,57 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
     grid-template-columns: 1fr;
   }
 }
+
+.auth-seller-intent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fafafa;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auth-seller-intent:hover {
+  border-color: #9e9ea0;
+  background: #f5f5f5;
+}
+
+.auth-seller-intent.is-checked {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 4px 14px -4px rgba(var(--primary-rgb), 0.18);
+}
+
+.auth-seller-intent input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.auth-seller-intent-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.auth-seller-intent-title {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--ink, #171717);
+  line-height: 1.35;
+}
+
+.auth-seller-intent-desc {
+  font-size: 0.82rem;
+  color: var(--muted, #525252);
+  line-height: 1.45;
+}
 .wallet-dialog-backdrop { position: fixed; inset: 0; z-index: 1000; background: rgb(15 23 42 / 48%); display: grid; place-items: center; padding: 16px; }
 .wallet-dialog { width: min(100%, 460px); max-height: 90vh; overflow: auto; background: #fff; }
 .wallet-dialog .action-row { justify-content: flex-end; flex-wrap: wrap; }
