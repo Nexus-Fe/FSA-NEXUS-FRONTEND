@@ -46,6 +46,9 @@ export function SellerAuctionResultScreen() {
   const id = String(useParams<{ id: string }>().id ?? "");
   const validId = isAuctionId(id);
   const [showWinnerBids, setShowWinnerBids] = useState(false);
+  const [closingSecondChance, setClosingSecondChance] = useState(false);
+  const [confirmSecondChance, setConfirmSecondChance] = useState(false);
+  const [closeError, setCloseError] = useState<Error | null>(null);
 
   const resource = useApiResource(
     validId ? `seller-result:${id}` : null,
@@ -109,6 +112,21 @@ export function SellerAuctionResultScreen() {
     return () => window.clearInterval(timer);
   }, [validId, liveConnected, reloadAll]);
 
+  async function closeSecondChance() {
+    if (closingSecondChance) return;
+    setClosingSecondChance(true);
+    setCloseError(null);
+    try {
+      await auctionService.declineOffer(id, crypto.randomUUID());
+      setConfirmSecondChance(false);
+      reloadAll();
+    } catch (error) {
+      setCloseError(error instanceof Error ? error : new Error("Chưa thể tắt chuyển lượt."));
+    } finally {
+      setClosingSecondChance(false);
+    }
+  }
+
   if (!validId) return <NoData title="Mã phiên đấu giá không hợp lệ" />;
 
   const statusValue = result?.status ?? detail?.status ?? "";
@@ -130,6 +148,18 @@ export function SellerAuctionResultScreen() {
           </div>
         }
       />
+      {result?.secondChance?.status === "WaitingForWinner" && result.phase === "AWAITING_WINNER_PAYMENT" && <Card className="card-pad">
+        {confirmSecondChance ? <>
+          <p>Nếu người thắng không thanh toán, phiên sẽ kết thúc. Người về nhì được báo ngay và được hoàn cọc.</p>
+          <div className="action-row">
+            <button type="button" className="button button-primary" disabled={closingSecondChance} onClick={() => void closeSecondChance()}>Xác nhận tắt chuyển lượt</button>
+            <button type="button" className="button button-secondary" disabled={closingSecondChance} onClick={() => setConfirmSecondChance(false)}>Quay lại</button>
+          </div>
+        </> : <button type="button" className="button button-secondary" onClick={() => setConfirmSecondChance(true)}>Kết thúc phiên nếu người thắng bỏ lượt</button>}
+        {closeError && <ErrorState cause={closeError} />}
+      </Card>}
+      {result?.secondChance?.status === "SellerClosed" && <p role="status">Đã tắt chuyển lượt cho người về nhì.</p>}
+
 
       {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
       {workspace.error && <ErrorState cause={workspace.error} onRetry={workspace.reload} />}
@@ -183,7 +213,7 @@ export function SellerAuctionResultScreen() {
             {mayAnswerBelowReserve(result) && (
               <SellerReserveApprovalPanel
                 auctionId={id}
-                deadline={result.settlement?.sellerApprovalDeadlineAt}
+                deadline={result.settlement?.sellerApprovalDeadlineAt} runnerUpPrice={result.secondChance?.status === "ApprovalPending" ? result.secondChance.offerPrice : null}
                 onAnswered={reloadAll}
               />
             )}

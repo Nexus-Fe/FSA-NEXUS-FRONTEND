@@ -18,13 +18,15 @@ import "./buyer-auction-outcome.css";
 type Action = "accept" | "decline" | "cancel";
 const time = (value: string) => formatDateTimeVN(value);
 
-export function BuyerAuctionOutcomePanel({ result, outcome, now, reload, paymentPage = false, orderClosed = false }: {
+export function BuyerAuctionOutcomePanel({ result, outcome, now, reload, paymentPage = false, orderClosed = false, showHeading = true, onAccepted }: {
   result: AuctionResult;
   outcome: AuctionOutcome;
   now: number;
   reload: () => void;
   paymentPage?: boolean;
   orderClosed?: boolean;
+  showHeading?: boolean;
+  onAccepted?: () => void;
 }) {
   const router = useRouter();
   const inFlight = useRef(false);
@@ -60,7 +62,7 @@ export function BuyerAuctionOutcomePanel({ result, outcome, now, reload, payment
       } else {
         const current = await auctionService.mySecondChance(auctionId);
         if (current.offerId !== offer?.offerId || current.offerPrice !== offer.offerPrice ||
-            current.status.toUpperCase() !== "OFFERED" || Date.parse(current.respondBy) <= Date.now()) {
+            current.status.toUpperCase() !== "OFFERED" || !(Date.parse(current.respondBy) > Date.now())) {
           throw new Error("Lời mời đã thay đổi hoặc hết hạn.");
         }
         const keyId = `${current.offerId}:${action}`;
@@ -68,10 +70,11 @@ export function BuyerAuctionOutcomePanel({ result, outcome, now, reload, payment
         offerKeys.current.set(keyId, key);
         if (action === "accept") {
           await auctionService.acceptOffer(auctionId, current.offerPrice, key);
+          onAccepted?.();
           router.push(ROUTES.buyer.auctionPayment(auctionId));
         } else {
           await auctionService.declineOffer(auctionId, key);
-          setNotice("Bạn đã từ chối lời mời mua.");
+          setNotice("Bạn đã từ chối lời mời. Hệ thống sẽ hoàn lại cọc.");
         }
         offerKeys.current.delete(keyId);
       }
@@ -85,19 +88,17 @@ export function BuyerAuctionOutcomePanel({ result, outcome, now, reload, payment
     }
   }
 
-  return <div className="buyer-auction-outcome" data-winner={hasWon || outcome.hasOffer}>
-    <div className="buyer-auction-outcome-heading">
-      <span className="buyer-auction-outcome-icon"><Icon name={hasWon || outcome.hasOffer ? "trophy" : "flag"} size={30} /></span>
+  return <div className="buyer-auction-outcome" data-outcome={outcome.runnerUp ? "runner-up" : hasWon ? "winner" : "loser"}>
+    {showHeading && <div className="buyer-auction-outcome-heading">
+      <span className="buyer-auction-outcome-icon"><Icon name={hasWon || outcome.runnerUp ? "trophy" : "flag"} size={30} /></span>
       <div>
-        <small>Kết quả đấu giá</small>
-        <h2>{orderClosed ? "Quyền thanh toán đã kết thúc" : hasWon ? "Bạn là người chiến thắng!" : outcome.title}</h2>
+        <h2>{orderClosed ? "Quyền thanh toán đã kết thúc" : outcome.title}</h2>
       </div>
-    </div>
-    {offer && <p>Người thắng trước đã từ chối hoặc không hoàn tất thanh toán. Bạn là người xếp sau được mời mua sản phẩm này.</p>}
-    {!hasWon && !offer && outcome.nextStep && <p>{outcome.nextStep}</p>}
+    </div>}
+    {outcome.nextStep && <p>{outcome.nextStep}</p>}
     {hasWon && awaitingPayment && <p>Kiểm tra đơn và hoàn tất thanh toán trước hạn để giữ quyền mua.</p>}
     <dl className="buyer-auction-outcome-facts">
-      <div><dt>{offer ? "Giá được mời" : "Giá chốt"}</dt><dd>{formatMoney(offer?.offerPrice ?? result.finalPriceAmount)}</dd></div>
+      <div><dt>{outcome.runnerUp && result.secondChance ? "Giá bạn đã đặt" : "Giá chốt"}</dt><dd>{formatMoney((outcome.runnerUp ? result.secondChance?.offerPrice : null) ?? result.finalPriceAmount)}</dd></div>
       {deadline && <div><dt>{offer ? "Hạn phản hồi" : "Hạn thanh toán"}</dt><dd>{time(deadline)}</dd></div>}
     </dl>
     {!beforeDeadline && (offer || awaitingPayment) && <p role="status">Đã hết hạn. Hệ thống đang cập nhật kết quả.</p>}
@@ -106,9 +107,9 @@ export function BuyerAuctionOutcomePanel({ result, outcome, now, reload, payment
     {confirm ? <div className="buyer-auction-outcome-confirm">
       <p>{confirm === "cancel"
         ? "Nếu từ chối quyền mua, bạn có thể mất cọc và bị ghi nhận vi phạm thanh toán theo quy định phiên."
-        : "Bạn sẽ mất quyền mua theo lời mời này."}</p>
+        : "Cọc của bạn sẽ được hoàn lại. Bạn không thể đổi lại lựa chọn này."}</p>
       <div className="action-row">
-        <button type="button" className="button button-danger" disabled={busy || !(confirm === "cancel" ? canCancel : canRespond)} onClick={() => void respond(confirm)}>
+        <button type="button" className="button button-primary" disabled={busy || !(confirm === "cancel" ? canCancel : canRespond)} onClick={() => void respond(confirm)}>
           {busy ? "Đang xử lý…" : "Xác nhận từ chối"}
         </button>
         <button type="button" className="button button-secondary" disabled={busy} onClick={() => setConfirm(null)}>Quay lại</button>
@@ -117,7 +118,7 @@ export function BuyerAuctionOutcomePanel({ result, outcome, now, reload, payment
       {canPay && !paymentPage && <ButtonLink href={ROUTES.buyer.auctionPayment(auctionId)}>Chấp nhận và thanh toán</ButtonLink>}
       {canCancel && <button type="button" className="button button-secondary" disabled={busy} onClick={() => setConfirm("cancel")}>Từ chối quyền mua</button>}
       {canRespond && <>
-        <button type="button" className="button button-primary" disabled={busy} onClick={() => void respond("accept")}>{busy ? "Đang xử lý…" : "Chấp nhận và thanh toán"}</button>
+        <button type="button" className="button button-primary" disabled={busy} onClick={() => void respond("accept")}>{busy ? "Đang xử lý…" : "Chấp nhận đơn"}</button>
         <button type="button" className="button button-secondary" disabled={busy} onClick={() => setConfirm("decline")}>Từ chối lời mời</button>
       </>}
     </div>}

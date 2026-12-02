@@ -28,6 +28,9 @@ const OFFER_STATUS_LABELS: Record<string, string> = {
   DECLINED: "Đã từ chối",
   EXPIRED: "Đã hết hạn",
   CANCELLED: "Đã hủy",
+  WAITINGFORWINNER: "Đang chờ người thắng",
+  SELLERCLOSED: "Người bán đã tắt chuyển lượt",
+  APPROVALPENDING: "Chờ người bán duyệt giá",
 };
 
 const label = (labels: Record<string, string>, value: string | null | undefined) =>
@@ -47,12 +50,15 @@ export type AuctionOutcome = {
   lostRight: boolean;
   /** The viewer has a second-chance offer to answer. */
   hasOffer: boolean;
+  runnerUp: boolean;
+  waitingForWinner: boolean;
   title: string;
   nextStep: string;
 };
 
 /** What happened to the viewer's own deposit, from its real status. Never assume it was returned. */
 function depositNote(result: AuctionResult, won: boolean, userId: string | null | undefined): string {
+  if (result.myDeposit?.forfeited) return " Bạn đã mất khoản cọc theo quy định của phiên.";
   const status = result.myDeposit?.status.toUpperCase();
   switch (status) {
     case undefined: return "";
@@ -81,22 +87,31 @@ export function describeOutcome(result: AuctionResult, userId: string | null | u
   const isNamedWinner = Boolean(userId && result.winnerId && result.winnerId === userId);
   const won = isNamedWinner && BUYING_PHASES.has(phase);
   // The first winner who did not pay: still named while the runner-up is invited, then only their captured deposit shows it.
-  const lostRight = !won && ((isNamedWinner && phase === "SECOND_CHANCE_OFFERED") || result.myDeposit?.status.toUpperCase() === "CAPTURED");
+  const lostRight = !won && ((isNamedWinner && phase === "SECOND_CHANCE_OFFERED") || result.myDeposit?.forfeited === true || result.myDeposit?.status.toUpperCase() === "CAPTURED");
   const hasOffer = Boolean(userId && result.secondChance?.bidderId === userId && result.secondChance.status.toUpperCase() === "OFFERED");
+  const runnerUp = Boolean(userId && result.secondChance?.bidderId === userId);
+  const offerStatus = result.secondChance?.status.toUpperCase();
+  const waitingForWinner = runnerUp && offerStatus === "WAITINGFORWINNER" && phase === "AWAITING_WINNER_PAYMENT";
   const note = depositNote(result, won, userId);
-  const outcome = (title: string, nextStep: string): AuctionOutcome => ({ won, lostRight, hasOffer, title, nextStep: (nextStep + note).trim() });
+  const outcome = (title: string, nextStep: string): AuctionOutcome => ({ won, lostRight, hasOffer, runnerUp, waitingForWinner, title, nextStep: (nextStep + note).trim() });
 
+  if (won && runnerUp) return outcome("Bạn đã nhận quyền mua", "Thanh toán theo mức giá cao nhất bạn đã đặt.");
   if (won) return outcome(result.orderId ? "Bạn đã thắng phiên này" : "Bạn đang giữ quyền mua, chờ xác nhận", result.orderId ? "" : "Đơn hàng hoặc quyết định bán dưới giá sàn đang được xử lý.");
   if (lostRight) return outcome(
     phase === "SECOND_CHANCE_OFFERED" ? "Quyền mua đã chuyển cho người về nhì" : "Bạn đã mất quyền mua sản phẩm này",
     "Quyền mua đã kết thúc. Hệ thống có thể chuyển lời mời cho người xếp sau đủ điều kiện.");
-  if (hasOffer) return outcome("Bạn được mời mua sản phẩm này", "Người thắng trước không hoàn tất. Hãy phản hồi lời mời trước hạn trong mục lời mời.");
+  if (hasOffer) return outcome("Bạn về nhì và có thể nhận đơn", "Người thắng trước không hoàn tất thanh toán. Nếu nhận đơn, bạn có 24 giờ để thanh toán theo giá mình đã đặt sau khi trừ cọc. Nếu từ chối, cọc sẽ được hoàn lại.");
+  if (waitingForWinner) return outcome("Bạn về nhì", "Cọc được giữ để bảo lưu cơ hội mua theo giá bạn đã đặt. Nếu người thắng không thanh toán và phiên được chuyển lượt, hệ thống sẽ gửi lời mời để bạn quyết định.");
+  if (runnerUp && offerStatus === "APPROVALPENDING") return outcome("Đang chờ người bán duyệt giá", "Giá bạn đã đặt thấp hơn giá sàn. Bạn sẽ nhận lời mời nếu người bán đồng ý.");
+  if (runnerUp && offerStatus === "SELLERCLOSED") return outcome("Bạn về nhì", "Người bán đã chọn kết thúc phiên nếu người thắng không thanh toán. Bạn không cần tiếp tục chờ.");
+  if (runnerUp && offerStatus === "DECLINED") return outcome("Bạn về nhì", "Bạn đã chọn không nhận đơn. Quyết định đã được ghi nhận.");
+  if (runnerUp) return outcome("Bạn về nhì", "Cơ hội nhận đơn đã kết thúc hoặc đang chờ người bán quyết định.");
 
   switch (phase) {
     case "NO_BIDS_FAILED": return outcome("Phiên không có lượt đặt giá", "Phiên kết thúc mà không có ai đặt giá.");
     case "FAILED": return outcome("Phiên không thành công", "Không có người mua hoàn tất thanh toán cho phiên này.");
     case "CANCELLED": return outcome("Phiên đã hủy", "Phiên đã bị hủy trước khi có người mua.");
-    default: return outcome("Phiên đã có người thắng", "Bạn không thắng phiên này.");
+    default: return outcome("Bạn không thắng phiên này", "Bạn có thể xem kết quả và trạng thái hoàn cọc.");
   }
 }
 

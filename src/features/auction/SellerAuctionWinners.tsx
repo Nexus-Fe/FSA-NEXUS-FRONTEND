@@ -90,7 +90,7 @@ export function SellerAuctionWinners({ workspace, result, orders, onChanged }: {
       options={[{ value: "winner", label: "Người thắng" }, { value: "failed", label: "Thanh toán thất bại" }]}
       value={view} onChange={setView} />
     {view === "winner" && result && mayAnswerBelowReserve(result) &&
-      <SellerReserveApprovalPanel auctionId={workspace.detail.auctionId} deadline={result.settlement?.sellerApprovalDeadlineAt} onAnswered={onChanged} />}
+      <SellerReserveApprovalPanel auctionId={workspace.detail.auctionId} deadline={result.settlement?.sellerApprovalDeadlineAt} runnerUpPrice={result.secondChance?.status === "ApprovalPending" ? result.secondChance.offerPrice : null} onAnswered={onChanged} />}
     {entries.length ? entries.map((entry) => <ResultCard key={entry.key} auctionId={workspace.detail.auctionId}
       entry={entry} />)
       : <NoData title={view === "failed" ? "Chưa có lần thanh toán thất bại" : "Chưa có người thắng"} />}

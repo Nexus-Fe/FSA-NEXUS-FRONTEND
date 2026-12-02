@@ -5,13 +5,15 @@ import { Card } from "@/components/ui/Primitives";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Notice } from "@/components/ui/Notice";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatMoney } from "@/lib/presentation";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { declineConsequence, describeReserveAnswer, describeReserveApprovalFailure } from "./reserve-approval";
 import { auctionService } from "./services/auction.service";
 import "./seller-auction.css";
 
 /** Shown to the seller when an ended auction's top bid may be under the reserve price: accept the sale or decline it. The server has the last word. */
-export function SellerReserveApprovalPanel({ auctionId, deadline, onAnswered }: { auctionId: string; deadline?: string | null; onAnswered: () => void }) {
+export function SellerReserveApprovalPanel({ auctionId, deadline, runnerUpPrice, onAnswered }: { auctionId: string; deadline?: string | null; runnerUpPrice?: number | null; onAnswered: () => void }) {
+  const runnerUpSale = runnerUpPrice != null;
   const status = useApiResource("seller-reserve-status", (signal) => auctionService.sellerReserveStatus(signal));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -23,7 +25,7 @@ export function SellerReserveApprovalPanel({ auctionId, deadline, onAnswered }: 
     setBusy(true); setError(""); setMessage("");
     try {
       const response = accept ? await auctionService.acceptBelowReserve(auctionId) : await auctionService.declineBelowReserve(auctionId);
-      setMessage(describeReserveAnswer(accept, response));
+      setMessage(accept && runnerUpSale ? "Hệ thống sẽ gửi lời mời cho người về nhì xác nhận nhận đơn." : describeReserveAnswer(accept, response));
       setConfirmDecline(false);
       status.reload();
       onAnswered();
@@ -37,8 +39,10 @@ export function SellerReserveApprovalPanel({ auctionId, deadline, onAnswered }: 
   }
 
   return <Card className="card-pad seller-auction-card">
-    <h2>Giá cao nhất thấp hơn giá sàn</h2>
-    <p>Nếu phiên kết thúc với giá thấp hơn giá sàn, bạn có 12 giờ kể từ khi phiên kết thúc để đồng ý bán hoặc từ chối. Quá hạn, hệ thống sẽ tự xử lý phiên.</p>
+    <h2>{runnerUpSale ? "Giá của người về nhì thấp hơn giá sàn" : "Giá cao nhất thấp hơn giá sàn"}</h2>
+    {runnerUpSale
+      ? <p>Người thắng đã không hoàn tất thanh toán. Nếu bạn đồng ý bán với giá <strong>{formatMoney(runnerUpPrice)}</strong>, hệ thống sẽ hỏi người về nhì có muốn nhận đơn. Nếu từ chối hoặc quá hạn, phiên sẽ kết thúc và người về nhì được hoàn cọc.</p>
+      : <p>Nếu phiên kết thúc với giá thấp hơn giá sàn, bạn có 12 giờ kể từ khi phiên kết thúc để đồng ý bán hoặc từ chối. Quá hạn, hệ thống sẽ tự xử lý phiên.</p>}
     {deadline && <p><strong>Hạn phản hồi: {formatDateTimeVN(deadline)}</strong></p>}
     {status.data && <p className="status-note">Bạn đã từ chối {status.data.consecutiveDeclineCount} lần liên tiếp.{status.data.isReserveRestricted ? " Quyền đặt giá sàn đang bị khóa." : ""}</p>}
     {error && <Notice tone="danger" role="alert">{error}</Notice>}
