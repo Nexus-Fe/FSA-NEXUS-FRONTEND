@@ -3798,6 +3798,10 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
     padding: 10px 0;
   }
 
+  .auth-split-body .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .role-cards-container {
     grid-template-columns: 1fr;
   }
