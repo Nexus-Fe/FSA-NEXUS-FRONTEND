@@ -7,6 +7,7 @@ import { Notice } from "@/components/ui/Notice";
 import { ErrorState } from "@/components/ui/States";
 import { api, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { roleLabel } from "@/lib/status-labels";
 import { adminUsersService, type AdminUser } from "./services/admin-users.service";
 import {
   canonicalRoleCode,
@@ -353,7 +354,7 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
       )}
 
       <Notice as="div" tone="info" className="role-rule-strip">
-        <strong>Quy tắc phân quyền:</strong> Mỗi tài khoản chỉ nắm giữ duy nhất <strong>1 vai trò chính</strong> trong hệ thống. Vai trò <strong>Seller</strong> được kích hoạt tự động sau khi duyệt hồ sơ KYC người bán.
+        <strong>Quy tắc phân quyền:</strong> Mỗi tài khoản chỉ nắm giữ duy nhất <strong>1 vai trò chính</strong> trong hệ thống. Vai trò <strong>Người bán</strong> được kích hoạt tự động sau khi duyệt hồ sơ xác minh người bán.
       </Notice>
 
       {/* Secondary Role Selector (Minimalist Horizontal Tabs) */}
@@ -504,7 +505,7 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
                           <td>
                             <div className="admin-core-buttons">
                               <Badge tone={roleTone(primaryRole)}>
-                                {primaryRole}
+                                {roleLabel(primaryRole)}
                               </Badge>
                             </div>
                           </td>
@@ -752,7 +753,7 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
                         <div className="admin-core-muted">{c.email}</div>
                         <div className="admin-core-buttons">
                           <Badge tone={roleTone(cPrimary)}>
-                            {cPrimary}
+                            {roleLabel(cPrimary)}
                           </Badge>
                         </div>
                       </div>

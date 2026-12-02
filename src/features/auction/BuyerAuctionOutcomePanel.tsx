@@ -54,7 +54,7 @@ export function BuyerAuctionOutcomePanel({ result, outcome, now, reload, payment
     try {
       if (action === "cancel") {
         const orderId = result.orderId!;
-        await auctionOrderService.cancel(orderId, "Buyer declined auction purchase before payment.");
+        await auctionOrderService.cancel(orderId, "Người mua từ chối mua đơn đấu giá trước khi thanh toán.");
         setCancelledOrderId(orderId);
         setNotice("Đã hủy đơn. Hệ thống sẽ cập nhật quyền mua và mời người xếp sau nếu đủ điều kiện.");
       } else {

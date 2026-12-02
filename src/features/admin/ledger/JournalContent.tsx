@@ -37,6 +37,10 @@ const walletReasons: Record<string, string> = {
   "The sequence has a gap, so the order cannot be proven.": "Thiếu dòng trong chuỗi ghi sổ.",
 };
 const walletResults: Record<string, string> = { Matched: "Khớp", Mismatched: "Có chênh lệch", Unchecked: "Chưa kết luận" };
+function walletReasonText(reason: string): string {
+  if (walletReasons[reason]) return walletReasons[reason];
+  return /^[\x20-\x7E]+$/.test(reason.trim()) ? "Chưa xác minh được trình tự bút toán." : reason;
+}
 
 export function JournalContent() {
   const [auditOpen, setAuditOpen] = useState(false);
@@ -56,7 +60,7 @@ export function JournalContent() {
   }
 
   return <div className="page-stack">
-    <PageHeading title="Sổ cái tài chính" description="Theo dõi tiền buyer thanh toán, tiền giữ hộ, quyết toán và chi GHN giả lập." />
+    <PageHeading title="Sổ cái tài chính" description="Theo dõi tiền người mua thanh toán, tiền giữ hộ, quyết toán và chi GHN giả lập." />
     <OrderCashFlowPanel />
     <details className="journal-details" onToggle={(event) => setAuditOpen(event.currentTarget.open)}>
         <summary>Đối chiếu bút toán và số dư ví</summary>
@@ -92,7 +96,7 @@ export function JournalContent() {
                   <td><CopyableId id={wallet.walletId} /></td>
                   <td>
                     {walletResults[wallet.i10Result] ?? wallet.i10Result}
-                    {wallet.i10Reason && <div>{walletReasons[wallet.i10Reason] ?? wallet.i10Reason}</div>}
+                    {wallet.i10Reason && <div>{walletReasonText(wallet.i10Reason)}</div>}
                   </td>
                   <td>{wallet.historyMissingCount}</td><td>{wallet.livePendingCount}</td><td>{wallet.liveFailedCount}</td>
                 </tr>)}</tbody>

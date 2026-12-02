@@ -4,20 +4,12 @@ import { Badge, Card, PageHeading } from "@/components/ui/Primitives";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { ReputationHistoryBlock, ReputationPolicyBlock } from "@/features/account/ReputationDetails";
-import { semanticStatusTone } from "@/lib/status-labels";
+import { semanticStatusTone, statusLabel, TRUST_LEVEL } from "@/lib/status-labels";
 import { reviewService } from "./services/review.service";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import "./my-reputation.css";
 
-const TRUST_LEVEL: Record<string, string> = {
-  untrusted: "Chưa tin cậy",
-  probation: "Đang thử thách",
-  standard: "Tiêu chuẩn",
-  trusted: "Tin cậy",
-  verified: "Đã xác minh",
-  premium: "Cao cấp",
-};
-const trustLabel = (level: string) => TRUST_LEVEL[level.trim().toLowerCase()] ?? level;
+const trustLabel = (level: string) => statusLabel(TRUST_LEVEL, level);
 
 function Track({
   title,

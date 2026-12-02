@@ -17,7 +17,10 @@ import { formatMoney } from "@/lib/presentation";
 import {
   AUCTION_ORDER_STATUS,
   ORDER_STATUS,
+  SELLER_PROFILE_STATUS,
   SUB_ORDER_STATUS,
+  TRUST_LEVEL,
+  roleLabel,
   semanticStatusTone,
   statusLabel,
 } from "@/lib/status-labels";
@@ -43,11 +46,11 @@ function displayUserName(user?: AdminUser | null): string {
 
 function voucherScopeLabel(scopeType?: string | null): string {
   const key = (scopeType ?? "").toUpperCase();
-  if (key === "SHOP") return "Voucher Shop";
-  if (key === "SYSTEM" || key === "PLATFORM") return "Voucher Sàn";
+  if (key === "SHOP") return "Mã giảm giá của shop";
+  if (key === "SYSTEM" || key === "PLATFORM") return "Mã giảm giá toàn sàn";
   if (key === "FREESHIPPING" || key === "SHIPPING") return "Miễn phí vận chuyển";
-  if (key === "PRODUCT") return "Voucher Sản phẩm";
-  return scopeType || "Voucher";
+  if (key === "PRODUCT") return "Mã giảm giá sản phẩm";
+  return scopeType || "Mã giảm giá";
 }
 
 function paymentMethodLabel(method?: string | null): string {
@@ -118,7 +121,7 @@ export function SellerDetailModal({
   return (
     <Modal
       open={open}
-      title={`Người giao (Seller): ${shopName}`}
+      title={`Người giao hàng: ${shopName}`}
       onClose={onClose}
       size="lg"
       footer={
@@ -157,7 +160,7 @@ export function SellerDetailModal({
           <div className="admin-shipment-modal-sections">
             <div className="admin-shipment-kv-grid">
               <div className="info-row">
-                <span>Seller / User ID</span>
+                <span>Mã người bán / tài khoản</span>
                 <strong>{sellerId ? <CopyableId id={sellerId} showFull /> : "—"}</strong>
               </div>
               <div className="info-row">
@@ -188,13 +191,13 @@ export function SellerDetailModal({
               </div>
               <div className="info-row">
                 <span>Vai trò</span>
-                <strong>{account?.roles?.join(", ") || "Seller"}</strong>
+                <strong>{account?.roles?.length ? account.roles.map((r) => roleLabel(r)).join(", ") : "Người bán"}</strong>
               </div>
               <div className="info-row">
-                <span>Điểm uy tín Seller</span>
+                <span>Điểm uy tín người bán</span>
                 <strong className="tabular-nums">
                   {account?.sellerReputationScore != null
-                    ? `${account.sellerReputationScore} (${account.sellerTrustLevel ?? "Standard"})`
+                    ? `${account.sellerReputationScore} (${statusLabel(TRUST_LEVEL, account.sellerTrustLevel ?? "Standard")})`
                     : "—"}
                 </strong>
               </div>
@@ -214,11 +217,11 @@ export function SellerDetailModal({
                 </strong>
               </div>
               <div className="info-row">
-                <span>Trạng thái Shop</span>
+                <span>Trạng thái gian hàng</span>
                 <span>
                   {account?.sellerProfile?.status ? (
                     <Badge tone={semanticStatusTone(account.sellerProfile.status)}>
-                      {account.sellerProfile.status}
+                      {statusLabel(SELLER_PROFILE_STATUS, account.sellerProfile.status)}
                     </Badge>
                   ) : (
                     "—"
@@ -232,7 +235,7 @@ export function SellerDetailModal({
             {warehouse ? (
               <div className="admin-shipment-kv-grid">
                 <div className="info-row">
-                  <span>Warehouse ID</span>
+                  <span>Mã định danh kho</span>
                   <strong><CopyableId id={warehouse.id} showFull /></strong>
                 </div>
                 <div className="info-row">
@@ -317,7 +320,7 @@ export function BuyerDetailModal({
   return (
     <Modal
       open={open}
-      title={`Người nhận (Buyer): ${shipment?.receiverName || displayUserName(account)}`}
+      title={`Người nhận hàng: ${shipment?.receiverName || displayUserName(account)}`}
       onClose={onClose}
       size="lg"
       footer={
@@ -345,7 +348,7 @@ export function BuyerDetailModal({
               <strong>{shipment?.toProvinceName ?? "—"}</strong>
             </div>
             <div className="info-row">
-              <span>GHN District / Ward</span>
+              <span>Mã quận / phường GHN</span>
               <strong className="tabular-nums">
                 {shipment?.toDistrictId ?? "—"} / {shipment?.toWardCode ?? "—"}
               </strong>
@@ -364,7 +367,7 @@ export function BuyerDetailModal({
           ) : account ? (
             <div className="admin-shipment-kv-grid">
               <div className="info-row">
-                <span>Buyer ID</span>
+                <span>Mã người mua</span>
                 <strong>{buyerId ? <CopyableId id={buyerId} showFull /> : "—"}</strong>
               </div>
               <div className="info-row">
@@ -386,9 +389,9 @@ export function BuyerDetailModal({
                 </span>
               </div>
               <div className="info-row">
-                <span>Điểm uy tín Buyer</span>
+                <span>Điểm uy tín người mua</span>
                 <strong className="tabular-nums">
-                  {account.reputationScore ?? 50} ({account.trustLevel ?? "Standard"})
+                  {account.reputationScore ?? 50} ({statusLabel(TRUST_LEVEL, account.trustLevel ?? "Standard")})
                 </strong>
               </div>
               {account.address && (
@@ -399,7 +402,7 @@ export function BuyerDetailModal({
               )}
             </div>
           ) : (
-            <NoData title={buyerId ? "Không tải được hồ sơ người mua." : "Vận đơn chưa gắn Buyer ID."} />
+            <NoData title={buyerId ? "Không tải được hồ sơ người mua." : "Vận đơn chưa gắn mã người mua."} />
           )}
         </div>
       </div>
@@ -541,15 +544,15 @@ export function OrderSubOrderDetailModal({
               <strong className="mono">{auctionOrder.orderNo}</strong>
             </div>
             <div className="info-row">
-              <span>Auction ID</span>
+              <span>Mã phiên đấu giá</span>
               <strong><CopyableId id={auctionOrder.auctionId} showFull /></strong>
             </div>
             <div className="info-row">
-              <span>Buyer ID</span>
+              <span>Mã người mua</span>
               <strong><CopyableId id={auctionOrder.buyerId} showFull /></strong>
             </div>
             <div className="info-row">
-              <span>Seller ID</span>
+              <span>Mã người bán</span>
               <strong><CopyableId id={auctionOrder.sellerId} showFull /></strong>
             </div>
             <div className="info-row admin-shipment-kv-full">
@@ -612,11 +615,11 @@ export function OrderSubOrderDetailModal({
 
           <div className="admin-shipment-kv-grid">
             <div className="info-row">
-              <span>SubOrder No</span>
+              <span>Mã đơn con</span>
               <strong className="mono">{subOrder.subOrderNo}</strong>
             </div>
             <div className="info-row">
-              <span>Order cha (Master Order)</span>
+              <span>Đơn tổng</span>
               <button
                 type="button"
                 className="admin-shipment-inline-link"
@@ -627,15 +630,15 @@ export function OrderSubOrderDetailModal({
               </button>
             </div>
             <div className="info-row">
-              <span>Gian hàng (Shop)</span>
+              <span>Gian hàng</span>
               <strong>{subOrder.shopName}</strong>
             </div>
             <div className="info-row">
-              <span>Seller ID</span>
+              <span>Mã người bán</span>
               <strong><CopyableId id={subOrder.sellerId} showFull /></strong>
             </div>
             <div className="info-row">
-              <span>Buyer ID</span>
+              <span>Mã người mua</span>
               <strong><CopyableId id={subOrder.buyerId} showFull /></strong>
             </div>
             <div className="info-row">
@@ -796,15 +799,15 @@ export function OrderSubOrderDetailModal({
 
           <div className="admin-shipment-kv-grid">
             <div className="info-row">
-              <span>Order No (Đơn cha)</span>
+              <span>Mã đơn tổng</span>
               <strong className="mono">{order.orderNo}</strong>
             </div>
             <div className="info-row">
-              <span>Order ID</span>
+              <span>Mã định danh đơn</span>
               <strong><CopyableId id={order.id} showFull /></strong>
             </div>
             <div className="info-row">
-              <span>Buyer ID</span>
+              <span>Mã người mua</span>
               <strong><CopyableId id={order.buyerId} showFull /></strong>
             </div>
             <div className="info-row">
@@ -833,7 +836,7 @@ export function OrderSubOrderDetailModal({
           )}
 
           <div className="admin-shipment-modal-block">
-            <h3>Các đơn con (SubOrder) theo từng Shop / Seller</h3>
+            <h3>Các đơn con theo từng gian hàng</h3>
             <div className="admin-shipment-suborder-list">
               {order.subOrders.map((sub) => {
                 const isCurrent = Boolean(activeSubOrderId && sub.subOrderId === activeSubOrderId);
@@ -857,7 +860,7 @@ export function OrderSubOrderDetailModal({
                           className="button button-secondary button-small"
                           onClick={() => onSwitchTarget("suborder", sub.subOrderId)}
                         >
-                          Xem chi tiết SubOrder
+                          Xem chi tiết đơn con
                         </button>
                       </div>
                     </div>
@@ -865,7 +868,7 @@ export function OrderSubOrderDetailModal({
                     <div className="admin-shipment-suborder-meta">
                       <span>Vận đơn: <strong className="mono">{sub.trackingCode ?? "Chưa tạo"}</strong></span>
                       <span>Tiền hàng: <strong className="tabular-nums">{formatMoney(sub.itemsAmount)}</strong></span>
-                      <span>Ship: <strong className="tabular-nums">{formatMoney(sub.shippingFeeAmount)}</strong></span>
+                      <span>Phí vận chuyển: <strong className="tabular-nums">{formatMoney(sub.shippingFeeAmount)}</strong></span>
                       {sub.discountAmount > 0 && (
                         <span>Giảm giá: <strong className="tabular-nums admin-shipment-discount">-{formatMoney(sub.discountAmount)}</strong></span>
                       )}
@@ -876,7 +879,7 @@ export function OrderSubOrderDetailModal({
                         </span>
                       )}
                       {sub.sellerReceiveAmount != null && (
-                        <span>Seller nhận: <strong className="tabular-nums">{formatMoney(sub.sellerReceiveAmount)}</strong></span>
+                        <span>Người bán nhận: <strong className="tabular-nums">{formatMoney(sub.sellerReceiveAmount)}</strong></span>
                       )}
                       <span>Tổng: <strong className="tabular-nums">{formatMoney(sub.totalAmount)}</strong></span>
                     </div>

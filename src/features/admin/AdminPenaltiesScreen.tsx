@@ -17,6 +17,7 @@ import { ErrorState } from "@/components/ui/States";
 import { ApiError } from "@/lib/api/client";
 import { formatDateTimeVN, formatDateVN } from "@/lib/date-time";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { roleLabel } from "@/lib/status-labels";
 import {
   adminPenaltiesService,
   penaltyStatusLabel,
@@ -275,7 +276,7 @@ export function AdminPenaltiesScreen() {
                     </td>
                     <td>
                       <Badge tone={targetRoleTone(item.targetRole)}>
-                        {item.targetRole?.toUpperCase() === "ACCOUNT" ? "Tài khoản" : item.targetRole?.toUpperCase() === "SELLER" ? "Người bán" : item.targetRole}
+                        {roleLabel(item.targetRole)}
                       </Badge>
                     </td>
                     <td>
@@ -389,13 +390,13 @@ export function AdminPenaltiesScreen() {
                       </div>
                     )}
                     <div className="info-row">
-                      <span>User ID</span>
+                      <span>Mã người dùng</span>
                       <code className="admin-core-code">{detail.data.userId}</code>
                     </div>
                     <div className="info-row">
                       <span>Vai trò áp dụng</span>
                       <Badge tone={targetRoleTone(detail.data.targetRole)}>
-                        {detail.data.targetRole}
+                        {roleLabel(detail.data.targetRole)}
                       </Badge>
                     </div>
                     <div className="info-row">

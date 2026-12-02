@@ -378,7 +378,7 @@ export function buildSellerStructureParts(periods: readonly ChartPeriod<SellerCh
     parts: [
       { key: "net", label: "Thực nhận", color: "#007d48", amount: netTotal },
       { key: "fee", label: "Phí sàn", color: "#0a7281", amount: feeTotal },
-      { key: "shopDiscount", label: "Voucher shop", color: "#d97706", amount: shopDiscountTotal },
+      { key: "shopDiscount", label: "Mã giảm giá của shop", color: "#d97706", amount: shopDiscountTotal },
       { key: "productDiscount", label: "Voucher sản phẩm", color: "#d30005", amount: productDiscountTotal },
     ],
   };

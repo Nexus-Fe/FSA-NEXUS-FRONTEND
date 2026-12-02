@@ -233,7 +233,7 @@ export function AuctionOrderPayment({
     setError("");
     setSuccess("");
     try {
-      await auctionOrderService.cancel(orderId, "Buyer declined auction purchase before payment.");
+      await auctionOrderService.cancel(orderId, "Người mua từ chối mua đơn đấu giá trước khi thanh toán.");
       setConfirmCancel(false);
       setSuccess("Đã hủy đơn. Hệ thống sẽ cập nhật quyền mua theo quy định phiên.");
       showToast("Đã hủy đơn hàng đấu giá.", "info");

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { statusLabel, TRUST_LEVEL } from "@/lib/status-labels";
 
 export function ReputationScore({ score, level, heading = "Điểm uy tín", description = "Điểm hiện tại của tài khoản", children }: {
   score: number | null | undefined;
@@ -11,7 +12,7 @@ export function ReputationScore({ score, level, heading = "Điểm uy tín", des
     <div><h2>{heading}</h2><p>{description}</p>{children}</div>
     <div className="profile-reputation-value">
       <strong>{typeof score === "number" ? score : "—"}</strong>
-      {level && <span>{level}</span>}
+      {level && <span>{statusLabel(TRUST_LEVEL, level)}</span>}
     </div>
   </section>;
 }

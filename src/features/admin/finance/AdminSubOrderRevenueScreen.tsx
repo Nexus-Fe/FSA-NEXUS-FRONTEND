@@ -517,7 +517,7 @@ export function AdminSubOrderRevenueScreen() {
               totalPages={subOrderPaging.totalPages}
               onPageChange={setSubOrderPage}
               onPageSizeChange={(size) => { setSubOrderPage(1); setSubOrderPageSize(size); }}
-              itemLabel="SubOrder"
+              itemLabel="đơn con"
             />
           )}
         </Card>
@@ -712,15 +712,15 @@ function AdminSubOrderTrackingModal({
           {detail && (
             <div className="admin-suborders-kv-grid">
               <div className="info-row">
-                <span>SubOrder ID</span>
+                <span>Mã đơn con</span>
                 <strong><CopyableId id={detail.subOrderId} showFull /></strong>
               </div>
               <div className="info-row">
-                <span>Order cha</span>
+                <span>Mã đơn tổng</span>
                 <strong><CopyableId id={detail.orderId} showFull /></strong>
               </div>
               <div className="info-row">
-                <span>Gian hàng (Shop)</span>
+                <span>Gian hàng</span>
                 <strong>{detail.shopName || summaryHint?.shopName || "—"}</strong>
               </div>
               <div className="info-row">
@@ -728,11 +728,11 @@ function AdminSubOrderTrackingModal({
                 <strong className="mono">{detail.trackingCode ?? "Chưa tạo"}</strong>
               </div>
               <div className="info-row">
-                <span>Seller ID</span>
+                <span>Mã người bán</span>
                 <strong><CopyableId id={detail.sellerId} showFull /></strong>
               </div>
               <div className="info-row">
-                <span>Buyer ID</span>
+                <span>Mã người mua</span>
                 <strong><CopyableId id={detail.buyerId} showFull /></strong>
               </div>
               <div className="info-row admin-suborders-kv-full">
@@ -757,7 +757,7 @@ function AdminSubOrderTrackingModal({
 
           {detail && detail.items.length > 0 && (
             <div className="admin-suborders-modal-block">
-              <h3>Sản phẩm trong SubOrder ({detail.items.length})</h3>
+              <h3>Sản phẩm trong đơn con ({detail.items.length})</h3>
               <div className="table-scroll">
                 <table className="data-table">
                   <thead>

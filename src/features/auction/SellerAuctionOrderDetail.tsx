@@ -24,7 +24,7 @@ export function AuctionOrderAmounts({ order }: { order: AuctionOrderDetail }) {
     <div className="info-row"><span>Cọc đã áp dụng</span><strong>{formatMoney(order.depositAmount)}</strong></div>
     <div className="info-row"><span>Khoản thanh toán sau cọc</span><strong>{formatMoney(order.totalAmount)}</strong></div>
     <div className="info-row"><span>Phí sàn</span><strong>−{formatMoney(order.platformFeeAmount)}</strong></div>
-    <div className="info-row"><span>Tiền seller nhận</span><strong>{formatMoney(order.sellerReceiveAmount)}</strong></div>
+    <div className="info-row"><span>Tiền người bán nhận</span><strong>{formatMoney(order.sellerReceiveAmount)}</strong></div>
   </>;
 }
 

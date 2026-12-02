@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { OtpCodeInput } from "@/components/ui/OtpCodeInput";
 import { Badge, ButtonLink, Card, PageHeading, SectionHeading } from "@/components/ui/Primitives";
 import { ApiError, api, type ApiResponse } from "@/lib/api/client";
+import { roleLabel } from "@/lib/status-labels";
 import {
   classifySellerRegistrationError,
   loadSafeRegistrationDraft,
@@ -599,7 +600,7 @@ export function BecomeSellerScreen() {
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 8 }}>
                 <strong style={{ color: "var(--danger)", fontSize: 15 }}>{classifiedError.title}</strong>
                 <Badge tone="red">
-                  Phân loại lỗi: {classifiedError.category} — {classifiedError.categoryLabel}
+                  Phân loại lỗi: {classifiedError.categoryLabel}
                 </Badge>
               </div>
               <p style={{ margin: "0 0 8px", color: "var(--danger)", fontSize: 13 }}>{classifiedError.detail}</p>
@@ -643,25 +644,25 @@ export function BecomeSellerScreen() {
             <div className="split" style={{ marginBottom: 24 }}>
               <Card className="card-pad">
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
-                  <h2 style={{ margin: 0, fontSize: 20 }}>Hồ sơ Seller đã được phê duyệt</h2>
-                  <Badge tone="green">APPROVED</Badge>
+                  <h2 style={{ margin: 0, fontSize: 20 }}>Hồ sơ người bán đã được phê duyệt</h2>
+                  <Badge tone="green">Đã duyệt</Badge>
                 </div>
                 <p style={{ color: "var(--muted)", fontSize: 13, lineHeight: 1.6 }}>
-                  Tài khoản của bạn đã được Staff phê duyệt và cấp quyền <strong>Seller</strong>. Bạn có thể truy cập ngay vào Kênh người bán để đăng tải sản phẩm, quản lý tồn kho và tạo phiên đấu giá.
+                  Tài khoản của bạn đã được nhân viên phê duyệt và cấp quyền <strong>Người bán</strong>. Bạn có thể truy cập ngay vào Kênh người bán để đăng tải sản phẩm, quản lý tồn kho và tạo phiên đấu giá.
                 </p>
                 <div className="info-row">
                   <span>Vai trò tài khoản</span>
-                  <strong>{(user?.roles ?? ["buyer", "seller"]).join(", ").toUpperCase()}</strong>
+                  <strong>{(user?.roles ?? ["buyer", "seller"]).map((r) => roleLabel(r)).join(", ")}</strong>
                 </div>
                 <div className="info-row">
                   <span>Trạng thái thẩm định</span>
                   <strong>
-                    <Badge tone="green">APPROVED</Badge>
+                    <Badge tone="green">Đã duyệt</Badge>
                   </strong>
                 </div>
                 <div className="action-row">
                   <ButtonLink href={ROUTES.seller.products}>
-                    <Icon name="grid" size={16} /> Vào Kênh người bán (Seller Center)
+                    <Icon name="grid" size={16} /> Vào Kênh người bán
                   </ButtonLink>
                   <ButtonLink href={ROUTES.seller.shop} variant="secondary">
                     <Icon name="users" size={16} /> Hồ sơ gian hàng &amp; Kho
@@ -682,8 +683,8 @@ export function BecomeSellerScreen() {
                   <strong>{sellerProfile?.shopName || shopForm.shopName || "—"}</strong>
                 </div>
                 <div className="info-row">
-                  <span>Mã kho GHN (ghnShopId)</span>
-                  <strong>{sellerProfile?.ghnShopId || "Đồng bộ theo hồ sơ Seller"}</strong>
+                  <span>Mã kho GHN</span>
+                  <strong>{sellerProfile?.ghnShopId || "Đồng bộ theo hồ sơ người bán"}</strong>
                 </div>
                 <div className="info-row">
                   <span>Hotline kho / gian hàng</span>
@@ -893,26 +894,26 @@ export function BecomeSellerScreen() {
             </div>
           )}
           {/* Explicit Backend Blocker Report Card (per P0 requirement: "Nếu thiếu API đọc trạng thái hồ sơ, ghi blocker cụ thể.") */}
-          {blockers.length > 0 && (
+          {process.env.NODE_ENV !== "production" && blockers.length > 0 && (
             <Card className="card-pad" style={{ marginTop: 24 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
                 <div>
-                  <h2 style={{ margin: 0, fontSize: 18 }}>Ghi nhận Blocker API Backend (Đối chiếu thực tế qua Gateway)</h2>
+                  <h2 style={{ margin: 0, fontSize: 18 }}>Chẩn đoán kết nối máy chủ (chỉ hiện ở môi trường phát triển)</h2>
                   <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--muted)" }}>
-                    Các endpoint dưới đây đã có route tại Gateway nhưng downstream <code>UserService</code> chưa phản hồi hoặc thiếu REST action.
+                    Một số API hồ sơ người bán chưa phản hồi như kỳ vọng.
                   </p>
                 </div>
-                <Badge tone="amber">{blockers.length} Blocker BE</Badge>
+                <Badge tone="amber">{blockers.length} lỗi kết nối</Badge>
               </div>
               <div className="table-scroll">
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Service / Endpoint</th>
-                      <th>Method / Role</th>
+                      <th>Dịch vụ / Đường dẫn</th>
+                      <th>Phương thức / Vai trò</th>
                       <th>HTTP &amp; Phản hồi thực tế</th>
                       <th>Phản hồi kỳ vọng</th>
-                      <th>Màn bị chặn &amp; Đề xuất BE</th>
+                      <th>Màn hình ảnh hưởng &amp; Gợi ý</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -926,7 +927,7 @@ export function BecomeSellerScreen() {
                         <td>
                           <Badge tone="slate">{b.method}</Badge>
                           <br />
-                          <small>{b.role}</small>
+                          <small>{roleLabel(b.role)}</small>
                         </td>
                         <td>
                           <strong>{b.actualResponse}</strong>

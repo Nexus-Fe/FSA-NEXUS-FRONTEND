@@ -52,7 +52,7 @@ export function AuthSplitLayout({
 
         <div className="auth-hero-intro">
           <div className="auth-hero-pill">
-            <span>NEXUS MEMBERSHIP</span>
+            <span>THÀNH VIÊN NEXUS</span>
           </div>
 
           <p className="auth-hero-heading">

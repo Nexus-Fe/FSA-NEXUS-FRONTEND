@@ -242,3 +242,50 @@ export const AUCTION_DEPOSIT_STATUS: StatusTable = build({
   Failed: "Giữ cọc thất bại",
   Expired: "Hết hạn",
 });
+
+/** User / Seller reputation trust levels. */
+export const TRUST_LEVEL: StatusTable = build({
+  Untrusted: "Chưa tin cậy",
+  Probation: "Đang thử thách",
+  Standard: "Tiêu chuẩn",
+  Trusted: "Tin cậy",
+  Verified: "Đã xác minh",
+  Premium: "Cao cấp",
+});
+
+/** Seller profile status (`UserService`). */
+export const SELLER_PROFILE_STATUS: StatusTable = build({
+  Pending: "Chờ duyệt",
+  PendingApproval: "Chờ duyệt",
+  Active: "Đang hoạt động",
+  Approved: "Đã duyệt",
+  Rejected: "Bị từ chối",
+  Suspended: "Đang đình chỉ",
+  Inactive: "Tạm ngưng",
+});
+
+/** Auction report reasons (`AuctionReportReason`). */
+export const AUCTION_REPORT_REASON: StatusTable = build({
+  SuspectedShillBidding: "Nghi vấn kích giá ảo",
+  CounterfeitOrFake: "Nghi vấn hàng giả / nhái",
+  MisleadingInfo: "Thông tin mô tả sai lệch",
+  ExternalContact: "Lôi kéo giao dịch ngoài sàn",
+  Other: "Lý do khác",
+});
+
+/** User role display names. */
+export const ROLE_LABELS: StatusTable = build({
+  Buyer: "Người mua",
+  Customer: "Người mua",
+  Seller: "Người bán",
+  SupportStaff: "Nhân viên",
+  Staff: "Nhân viên",
+  Admin: "Quản trị viên",
+  Administrator: "Quản trị viên",
+  Account: "Tài khoản",
+  System: "Hệ thống",
+});
+
+export function roleLabel(role: string | null | undefined): string {
+  return statusLabel(ROLE_LABELS, role);
+}

@@ -1242,7 +1242,7 @@ export function AdminShipmentsScreen() {
                 <strong className="mono">{activeShipment.trackingNumber ?? "—"}</strong>
               </div>
               <div className="info-row">
-                <span>SubOrder ID</span>
+                <span>Mã đơn con</span>
                 <CopyableId id={activeShipment.orderId} showFull />
               </div>
               <div className="info-row">
@@ -1276,7 +1276,7 @@ export function AdminShipmentsScreen() {
                   <thead>
                     <tr>
                       <th>Sản phẩm</th>
-                      <th>SKU ID</th>
+                      <th>Mã SKU</th>
                       <th className="text-right">Số lượng</th>
                       <th className="text-right">Đơn giá</th>
                       <th className="text-right">Khối lượng</th>

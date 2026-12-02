@@ -10,6 +10,7 @@ import { ErrorState, LoadingState } from "@/components/ui/States";
 import { ReputationHistoryBlock, ReputationPolicyBlock } from "@/features/account/ReputationDetails";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatDateVN } from "@/lib/date-time";
+import { statusLabel, TRUST_LEVEL } from "@/lib/status-labels";
 import { reviewService } from "./services/review.service";
 import "../seller/seller-portal.css";
 
@@ -42,7 +43,7 @@ export function SellerReviewsScreen() {
       <PageHeading title="Đánh giá & uy tín" description="Đánh giá người mua dành cho gian hàng của bạn, từ các đơn đã hoàn tất." />
       {reputation.data && (
         <Card className="card-pad">
-          <p><strong className="seller-money-amount">{reputation.data.sellerScore}</strong> điểm người bán · mức <strong>{reputation.data.sellerTrustLevel}</strong></p>
+          <p><strong className="seller-money-amount">{reputation.data.sellerScore}</strong> điểm người bán · mức <strong>{statusLabel(TRUST_LEVEL, reputation.data.sellerTrustLevel)}</strong></p>
           <p>{reputation.data.sellerPositiveReviews} đánh giá tích cực · {reputation.data.sellerNegativeReviews} tiêu cực · {reputation.data.sellerPenaltyCount} lần bị phạt</p>
         </Card>
       )}

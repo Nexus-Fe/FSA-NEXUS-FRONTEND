@@ -34,7 +34,7 @@ const chartViews = [
 export const revenueSeries = [
   { key: "gross", label: "Tổng thu trước giảm trừ", direction: "credit", color: "#0a7281" },
   { key: "productDiscount", label: "Voucher sản phẩm", direction: "debit", color: "#d30005" },
-  { key: "shopDiscount", label: "Voucher shop", direction: "debit", color: "#d97706" },
+  { key: "shopDiscount", label: "Mã giảm giá của shop", direction: "debit", color: "#d97706" },
   { key: "fee", label: "Phí sàn", direction: "debit", color: "#475569" },
   { key: "net", label: "Thực nhận", direction: "credit", color: "#007d48" },
 ] as const satisfies ReadonlyArray<{
@@ -47,7 +47,7 @@ export const revenueSeries = [
 const timelineSeries: readonly ChartMeasure<SellerChartKey>[] = [
   { key: "gross", label: "Tổng thu trước giảm trừ", color: "#0a7281", kind: "bar" },
   { key: "fee", label: "Phí sàn", color: "#475569", kind: "bar" },
-  { key: "shopDiscount", label: "Voucher shop", color: "#d97706", kind: "bar" },
+  { key: "shopDiscount", label: "Mã giảm giá của shop", color: "#d97706", kind: "bar" },
   { key: "productDiscount", label: "Voucher sản phẩm", color: "#d30005", kind: "bar" },
   { key: "net", label: "Thực nhận (ròng)", color: "#007d48", kind: "line" },
 ];
@@ -56,7 +56,7 @@ const timelineSeries: readonly ChartMeasure<SellerChartKey>[] = [
 const bubbleSeries = [
   { key: "gross", label: "Tổng thu trước giảm trừ", color: "#0a7281" },
   { key: "fee", label: "Phí sàn", color: "#475569" },
-  { key: "shopDiscount", label: "Voucher shop", color: "#d97706" },
+  { key: "shopDiscount", label: "Mã giảm giá của shop", color: "#d97706" },
   { key: "productDiscount", label: "Voucher sản phẩm", color: "#d30005" },
 ] as const;
 

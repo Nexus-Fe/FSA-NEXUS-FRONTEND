@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   ORDER_STATUS, SUB_ORDER_STATUS, AUCTION_ORDER_STATUS, SHIPMENT_STATUS, REFUND_STATUS, REPORT_REFUND_STATUS, REPORT_STATUS, WITHDRAWAL_STATUS,
   WALLET_TRANSACTION_TYPE, SUBSIDY_BUDGET_STATUS, RECONCILIATION_FINDING_STATUS, REPUTATION_CHANGE_REASON,
+  TRUST_LEVEL, SELLER_PROFILE_STATUS, AUCTION_REPORT_REASON, ROLE_LABELS, roleLabel,
   isKnownStatus, normalizeStatus, statusLabel,
 } from "../src/lib/status-labels.ts";
 
@@ -71,4 +72,21 @@ test("an unknown value is shown as it arrived, an empty one as a dash, and isKno
   assert.equal(statusLabel(ORDER_STATUS, null), "—");
   assert.equal(statusLabel(ORDER_STATUS, ""), "—");
   assert.equal(isKnownStatus(ORDER_STATUS, undefined), false);
+});
+
+test("trust levels, seller profile statuses, auction report reasons and roles are translated", () => {
+  for (const l of ["Untrusted", "Probation", "Standard", "Trusted", "Verified", "Premium"]) {
+    assert.ok(isKnownStatus(TRUST_LEVEL, l), l);
+  }
+  for (const s of ["Pending", "PendingApproval", "Active", "Approved", "Rejected", "Suspended", "Inactive"]) {
+    assert.ok(isKnownStatus(SELLER_PROFILE_STATUS, s), s);
+  }
+  for (const r of ["SuspectedShillBidding", "CounterfeitOrFake", "MisleadingInfo", "ExternalContact", "Other"]) {
+    assert.ok(isKnownStatus(AUCTION_REPORT_REASON, r), r);
+  }
+  assert.equal(roleLabel("Buyer"), "Người mua");
+  assert.equal(roleLabel("Seller"), "Người bán");
+  assert.equal(roleLabel("SupportStaff"), "Nhân viên");
+  assert.equal(roleLabel("Admin"), "Quản trị viên");
+  assert.ok(isKnownStatus(ROLE_LABELS, "Account"));
 });

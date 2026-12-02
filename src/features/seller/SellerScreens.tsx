@@ -42,7 +42,9 @@ import { useToast } from "@/components/ui/Toast";
 import { ApiError, unwrap } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatDateTimeVN } from "@/lib/date-time";
-import { formatMoney, resolveImageUrl, sellerProductStatusBadge } from "@/lib/presentation";
+import { describeProductStatus, formatMoney, resolveImageUrl, sellerProductStatusBadge } from "@/lib/presentation";
+import { describeError, formatError } from "@/lib/errors/error-messages";
+import { SELLER_PROFILE_STATUS, statusLabel as mapStatusLabel } from "@/lib/status-labels";
 import { countFailedAttempts, fulfillmentService, hasShipmentToTrack, OrderProgressStepper, shipmentStatusLabel, shipmentStatusTone, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
 import { semanticStatusTone } from "@/lib/status-labels";
 import "@/features/fulfillment/components/shipping-tracking.css";
@@ -1532,7 +1534,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={primaryPreviewImage.previewUrl}
-                    alt={name || "Preview"}
+                    alt={name || "Ảnh xem trước"}
                     style={{
                       maxWidth: "100%",
                       maxHeight: 340,
@@ -1548,7 +1550,7 @@ export function SellerProductEditorScreen({ initialProduct }: { initialProduct?:
               </div>
               <div className="seller-preview-body">
                 <span className="seller-preview-brand">
-                  {brand.trim() || selectedCategory?.label || "NEXUS MERCHANT"}
+                  {brand.trim() || selectedCategory?.label || "Thương hiệu của shop"}
                 </span>
                 <h3 className="seller-preview-title">{name.trim() || "Tên sản phẩm sẽ hiển thị tại đây"}</h3>
                 <div className="seller-preview-price">
@@ -2068,7 +2070,7 @@ export function SellerInventoryScreen() {
               <option value="">Tất cả sản phẩm trong kho ({totalProductsCount})</option>
               {(allProductDetails.data ?? []).map((item) => (
                 <option key={item.productId} value={item.productId}>
-                  {item.name} ({item.variants?.length ?? item.variantCount ?? 0} SKU · {item.status})
+                  {item.name} ({item.variants?.length ?? item.variantCount ?? 0} SKU · {describeProductStatus(item.status)})
                 </option>
               ))}
             </select>
@@ -2137,7 +2139,7 @@ export function SellerInventoryScreen() {
                       <td>
                         <strong><TruncatedText text={product.name} label="Tên sản phẩm" maxWidth={240} /></strong>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-(--muted)">
-                          <span>Trạng thái SP: {product.status}</span>
+                          <span>Trạng thái SP: {describeProductStatus(product.status)}</span>
                           {product.status.toUpperCase() !== "ACTIVE" && (
                             <Badge tone="amber">Chưa duyệt</Badge>
                           )}
@@ -3612,7 +3614,7 @@ export function SellerShopScreen() {
         <div className="seller-shop-columns">
           <Card className="card-pad seller-shop-summary">
             <h2>Thông tin đã lưu</h2>
-            <Badge tone={semanticStatusTone(profile.status)}>{profile.status}</Badge>
+            <Badge tone={semanticStatusTone(profile.status)}>{mapStatusLabel(SELLER_PROFILE_STATUS, profile.status)}</Badge>
             <dl className="seller-shop-facts">
               <div><dt>Tên gian hàng</dt><dd>{profile.shopName || "—"}</dd></div>
               <div><dt>Hotline</dt><dd>{profile.hotline || "—"}</dd></div>
@@ -3734,26 +3736,21 @@ function formatVoucherBenefit(discountType: string, discountValue: number, maxDi
 function describeShowcaseError(reason: unknown, action: "load" | "save"): string {
   const verb = action === "load" ? "tải cấu hình gian hàng" : "lưu cấu hình gian hàng";
   if (reason instanceof ApiError) {
-    const codePart = reason.errorCode ? ` · ${reason.errorCode}` : "";
-    const tracePart = reason.traceId ? ` (Mã tra cứu: ${reason.traceId})` : "";
     if (reason.status === 404 || reason.status === 405) {
-      return `Không thể ${verb}: Backend UserService đang chạy chưa có endpoint /api/v1/sellers/showcase (HTTP ${reason.status}${codePart}). Vui lòng build/khởi động lại UserService để áp dụng API mới.${tracePart}`;
+      return `Không thể ${verb}: tính năng trang trí gian hàng hiện chưa sẵn sàng ở máy chủ.`;
     }
     if (reason.status === 401) {
-      return `Không thể ${verb}: Phiên đăng nhập đã hết hạn (HTTP 401${codePart}). Vui lòng đăng nhập lại bằng tài khoản Seller.${tracePart}`;
+      return `Không thể ${verb}: phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.`;
     }
     if (reason.status === 403) {
-      return `Không thể ${verb}: Tài khoản hiện tại không có quyền Seller (HTTP 403${codePart}).${tracePart}`;
+      return `Không thể ${verb}: tài khoản hiện tại không có quyền người bán.`;
     }
     if (reason.status === 400 || reason.status === 422) {
-      return `Dữ liệu cấu hình không hợp lệ: ${reason.message || "Vui lòng kiểm tra lại thông tin đã nhập."} (HTTP ${reason.status}${codePart})${tracePart}`;
+      return formatError(describeError(reason, { operation: "write" }));
     }
-    if (reason.status >= 500 || reason.status === 0) {
-      return `Không thể ${verb}: Không kết nối được tới UserService qua API Gateway (HTTP ${reason.status}${codePart}). Kiểm tra trạng thái dịch vụ rồi thử lại.${tracePart}`;
-    }
-    return `Không thể ${verb}: ${reason.message || "Lỗi không xác định"} (HTTP ${reason.status}${codePart})${tracePart}`;
+    return formatError(describeError(reason, { operation: action === "load" ? "read" : "write" }));
   }
-  return `Không thể ${verb}: ${reason instanceof Error ? reason.message : "Lỗi kết nối mạng không xác định."}`;
+  return formatError(describeError(reason, { operation: action === "load" ? "read" : "write" }));
 }
 
 function toPinnedVoucher(item: DiscountSummary): SellerShowcasePinnedVoucher {

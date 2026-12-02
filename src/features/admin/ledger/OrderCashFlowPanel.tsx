@@ -195,10 +195,10 @@ function OrderChildren({ orderId }: { orderId: string }) {
                   <Link href={orderUrl(sub.subOrderId)}>{sub.subOrderNo}</Link>
                   <dl className="cash-flow-breakdown">
                     <div><dt>Tiền hàng</dt><dd>{formatMoney(sub.itemsAmount)}</dd></div>
-                    <div><dt>Ship</dt><dd>{formatMoney(sub.shippingFeeAmount)}</dd></div>
-                    <div><dt>Voucher sàn</dt><dd>{formatMoney(sub.systemDiscountAmount)}</dd></div>
-                    <div><dt>Buyer thanh toán theo đơn</dt><dd>{formatMoney(sub.totalAmount)}</dd></div>
-                    <div><dt>Phân bổ seller</dt><dd>{formatMoney(sub.sellerReceiveAmount)}</dd></div>
+                    <div><dt>Phí vận chuyển</dt><dd>{formatMoney(sub.shippingFeeAmount)}</dd></div>
+                    <div><dt>Mã giảm giá sàn</dt><dd>{formatMoney(sub.systemDiscountAmount)}</dd></div>
+                    <div><dt>Người mua thanh toán theo đơn</dt><dd>{formatMoney(sub.totalAmount)}</dd></div>
+                    <div><dt>Phân bổ người bán</dt><dd>{formatMoney(sub.sellerReceiveAmount)}</dd></div>
                     <div><dt>Phí sàn theo đơn</dt><dd>{formatMoney(sub.platformFeeAmount)}</dd></div>
                   </dl>
                 </li>
@@ -878,7 +878,7 @@ export function OrderCashFlowPanel() {
                               {row.kind === "OrderAllocation" && (
                                 <dl className="cash-flow-breakdown">
                                   <div>
-                                    <dt>Seller</dt>
+                                    <dt>Người bán</dt>
                                     <dd>{row.sellerAmount > 0 ? "−" : ""}{formatMoney(row.sellerAmount)}</dd>
                                   </div>
                                   <div>
@@ -890,7 +890,7 @@ export function OrderCashFlowPanel() {
                                     <dd>{row.shipping > 0 ? "−" : ""}{formatMoney(row.shipping)}</dd>
                                   </div>
                                   <div>
-                                    <dt>Voucher</dt>
+                                    <dt>Mã giảm giá</dt>
                                     <dd>{row.voucher > 0 ? "−" : ""}{formatMoney(row.voucher)}</dd>
                                   </div>
                                 </dl>

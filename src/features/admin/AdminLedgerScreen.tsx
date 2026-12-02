@@ -12,6 +12,7 @@ import { ROUTES } from "@/constants/routes";
 import { ApiError } from "@/lib/api/client";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
+import { roleLabel } from "@/lib/status-labels";
 import {
   getPrimaryRole,
   roleTone,
@@ -446,7 +447,7 @@ export function AdminLedgerScreen() {
                       <div className="admin-ledger-candidate-copy">
                         <div className="admin-ledger-candidate-title">
                           <span>{userName(candidate)}</span>
-                          <Badge tone={roleTone(role)}>{role}</Badge>
+                          <Badge tone={roleTone(role)}>{roleLabel(role)}</Badge>
                           {candidate.status && (
                             <Badge tone={userStatusTone(candidate.status)}>
                               {userStatusLabel(candidate.status)}
@@ -476,7 +477,7 @@ export function AdminLedgerScreen() {
             <div className="admin-ledger-selected-box">
               <div className="admin-ledger-selected-top">
                 <div className="admin-ledger-selected-user">
-                  <strong>{selectedUser ? userName(selectedUser) : "Tài khoản theo User ID"}</strong>
+                  <strong>{selectedUser ? userName(selectedUser) : "Tài khoản theo mã người dùng"}</strong>
                   <span>
                     {selectedUser
                       ? `${selectedUser.email}${selectedUser.username ? ` · @${selectedUser.username}` : ""}`
@@ -486,7 +487,7 @@ export function AdminLedgerScreen() {
                 <div className="admin-ledger-selected-badges">
                   {selectedUser && (
                     <Badge tone={roleTone(getPrimaryRole(selectedUser))}>
-                      {getPrimaryRole(selectedUser)}
+                      {roleLabel(getPrimaryRole(selectedUser))}
                     </Badge>
                   )}
                   {selectedUser?.status && (
@@ -499,7 +500,7 @@ export function AdminLedgerScreen() {
 
               <div className="admin-ledger-wallet-panel">
                 <div className="info-row">
-                  <span>User ID</span>
+                  <span>Mã người dùng</span>
                   <strong><CopyableId id={resolvedUserId} showFull /></strong>
                 </div>
 
@@ -519,7 +520,7 @@ export function AdminLedgerScreen() {
                 ) : walletInfo ? (
                   <>
                     <div className="info-row">
-                      <span>Wallet ID</span>
+                      <span>Mã ví</span>
                       <strong><CopyableId id={walletInfo.walletId} showFull /></strong>
                     </div>
                     <div className="info-row">
@@ -690,7 +691,7 @@ export function AdminLedgerScreen() {
                       <strong><TruncatedText text={item.targetLabel} label="Người nhận" maxWidth={180} /></strong>
                       {item.targetSubLabel && (
                         <small style={{ display: "block", color: "var(--muted)" }}>
-                          <TruncatedText text={item.targetSubLabel} label="Email / Username" maxWidth={200} />
+                          <TruncatedText text={item.targetSubLabel} label="Email / Tên đăng nhập" maxWidth={200} />
                         </small>
                       )}
                       <small style={{ display: "block", marginTop: 2 }}>

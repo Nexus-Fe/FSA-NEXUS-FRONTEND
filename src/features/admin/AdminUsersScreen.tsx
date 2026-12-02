@@ -12,6 +12,7 @@ import { ErrorState } from "@/components/ui/States";
 import { ApiError } from "@/lib/api/client";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { roleLabel, statusLabel, TRUST_LEVEL } from "@/lib/status-labels";
 import { adminUsersService, type AdminUserReputationLog } from "./services/admin-users.service";
 import { AdminRolesScreen } from "./AdminRolesScreen";
 import {
@@ -479,10 +480,10 @@ export function AdminUsersScreen() {
               }}
             >
               <option value="">Tất cả vai trò</option>
-              <option value="Buyer">Buyer</option>
-              <option value="Seller">Seller</option>
-              <option value="SupportStaff">Staff</option>
-              <option value="Admin">Admin</option>
+              <option value="Buyer">Người mua</option>
+              <option value="Seller">Người bán</option>
+              <option value="SupportStaff">Nhân viên</option>
+              <option value="Admin">Quản trị viên</option>
             </select>
           </label>
           <label className="field-wrap">
@@ -570,26 +571,26 @@ export function AdminUsersScreen() {
                     <td><TruncatedText text={user.email} label="Email" maxWidth={220} /></td>
                     <td>
                       <Badge tone={roleTone(getPrimaryRole(user))}>
-                        {getPrimaryRole(user)}
+                        {roleLabel(getPrimaryRole(user))}
                       </Badge>
                     </td>
                     <td>
                       <div>
-                        {user.isSeller && <small className="admin-core-muted">Buyer: </small>}
+                        {user.isSeller && <small className="admin-core-muted">Người mua: </small>}
                         <strong>{user.reputationScore ?? 50}</strong>
                         {user.trustLevel && (
                           <small className="admin-core-muted">
-                            {" "}({user.trustLevel})
+                            {" "}({statusLabel(TRUST_LEVEL, user.trustLevel)})
                           </small>
                         )}
                       </div>
                       {user.isSeller && (
                         <div>
-                          <small className="admin-core-muted">Seller: </small>
+                          <small className="admin-core-muted">Người bán: </small>
                           <strong className="admin-core-score-seller">{user.sellerReputationScore ?? 50}</strong>
                           {user.sellerTrustLevel && (
                             <small className="admin-core-muted">
-                              {" "}({user.sellerTrustLevel})
+                              {" "}({statusLabel(TRUST_LEVEL, user.sellerTrustLevel)})
                             </small>
                           )}
                         </div>
@@ -732,7 +733,7 @@ export function AdminUsersScreen() {
                     <div className="info-row">
                       <span>Vai trò chính</span>
                       <Badge tone={roleTone(getPrimaryRole(detail.data))}>
-                        {getPrimaryRole(detail.data)}
+                        {roleLabel(getPrimaryRole(detail.data))}
                       </Badge>
                     </div>
                     <div className="info-row">
@@ -743,17 +744,17 @@ export function AdminUsersScreen() {
                     </div>
                     {detail.data.reputationScore != null && (
                       <div className="info-row">
-                        <span>Điểm uy tín Buyer</span>
+                        <span>Điểm uy tín người mua</span>
                         <strong>
-                          {detail.data.reputationScore} ({detail.data.trustLevel ?? "Standard"})
+                          {detail.data.reputationScore} ({statusLabel(TRUST_LEVEL, detail.data.trustLevel ?? "Standard")})
                         </strong>
                       </div>
                     )}
                     {(detail.data.isSeller || detail.data.sellerReputationScore != null) && (
                       <div className="info-row">
-                        <span>Điểm uy tín Seller</span>
+                        <span>Điểm uy tín người bán</span>
                         <strong>
-                          {detail.data.sellerReputationScore ?? 50} ({detail.data.sellerTrustLevel ?? "Standard"})
+                          {detail.data.sellerReputationScore ?? 50} ({statusLabel(TRUST_LEVEL, detail.data.sellerTrustLevel ?? "Standard")})
                         </strong>
                       </div>
                     )}
@@ -866,7 +867,7 @@ export function AdminUsersScreen() {
                               <div className="admin-core-log-head">
                                 <span className="admin-core-inline">
                                   <Badge tone={String(log.targetRole ?? "").toLowerCase() === "seller" ? "amber" : "slate"}>
-                                    {log.targetRole ?? "Buyer"}
+                                    {roleLabel(log.targetRole ?? "Buyer")}
                                   </Badge>
                                   <strong className={isPositive ? "admin-core-up" : delta < 0 ? "admin-core-down" : undefined}>
                                     {isPositive ? `+${delta}` : delta} điểm
@@ -1337,8 +1338,8 @@ export function AdminUsersScreen() {
                             setProfileForm((prev) => ({ ...prev, status: e.target.value }))
                           }
                         >
-                          <option value="Active">Active (Đang hoạt động)</option>
-                          <option value="PendingVerification">PendingVerification (Chờ xác thực)</option>
+                          <option value="Active">Đang hoạt động</option>
+                          <option value="PendingVerification">Chờ xác thực</option>
                         </select>
                       </label>
                     </div>

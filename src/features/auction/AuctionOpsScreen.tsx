@@ -12,6 +12,7 @@ import { Notice } from "@/components/ui/Notice";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
+import { AUCTION_REPORT_REASON, REPORT_STATUS, statusLabel as mapStatusLabel } from "@/lib/status-labels";
 import { auctionStatusTone, statusLabel } from "./contract";
 import { attentionReasons, auctionOpsService, checkOpsReason, type AuctionReport } from "./ops.service";
 import "./auction-portal.css";
@@ -117,9 +118,9 @@ function ReportsTab() {
                 {list.data?.items.map((report) => (
                   <tr key={report.reportId}>
                     <td><TruncatedText text={report.auctionTitle ?? report.auctionId} label="Phiên đấu giá" maxWidth={220} /></td>
-                    <td>{report.reason}</td>
+                    <td>{mapStatusLabel(AUCTION_REPORT_REASON, report.reason)}</td>
                     <td><TruncatedText text={report.description} label="Mô tả báo cáo" maxWidth={240} /></td>
-                    <td><Badge tone={report.status === "Pending" ? "amber" : "slate"}>{report.status}</Badge>{report.adminNote && <><br /><small>{report.adminNote}</small></>}</td>
+                    <td><Badge tone={report.status === "Pending" ? "amber" : "slate"}>{mapStatusLabel(REPORT_STATUS, report.status)}</Badge>{report.adminNote && <><br /><small>{report.adminNote}</small></>}</td>
                     <td>{formatDateTimeVN(report.createdAt)}</td>
                     <td>{report.status === "Pending" && <button type="button" className="button button-secondary button-small" onClick={() => { setFailure(null); setProblem(""); setNote(""); setTarget(report); }}>Bác báo cáo</button>}</td>
                   </tr>

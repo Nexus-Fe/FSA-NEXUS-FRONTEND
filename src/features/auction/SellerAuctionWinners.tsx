@@ -41,7 +41,11 @@ function fromOrder(order: AuctionOrderSummary, determinedAt?: string | null): Re
     deadline: order.paymentDeadlineAt,
     paidAt: order.paidAt,
     failedAt: order.paymentFailed ? order.cancelledAt : null,
-    reason: order.cancellationReason === "PaymentTimeout" ? "Người mua không thanh toán trước hạn." : null,
+    reason: order.cancellationReason === "PaymentTimeout"
+      ? "Người mua không thanh toán trước hạn."
+      : order.cancellationReason === "Buyer declined auction purchase before payment."
+        ? "Người mua đã từ chối nhận đơn trước khi thanh toán."
+        : null,
     orderId: order.paidAt ? order.id : null,
   };
 }
