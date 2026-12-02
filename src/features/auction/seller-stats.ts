@@ -27,7 +27,7 @@ export function parseShopAuctionStatus(value: string | null): ShopAuctionStatus 
 }
 
 export function shopAuctionHref(sellerId: string, status: ShopAuctionStatus = "ALL"): string {
-  return `${ROUTES.auction.index}?${new URLSearchParams({ sellerId, status })}`;
+  return `${ROUTES.catalog.shop(sellerId)}?${new URLSearchParams({ tab: "auction-list", status })}`;
 }
 
 /** Share of the seller's finished auctions that sold. The back end sends `null` when there is nothing to divide by. */

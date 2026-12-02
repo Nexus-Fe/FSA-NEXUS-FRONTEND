@@ -217,8 +217,8 @@ test("shop auction cards preserve seller scope and the exact public status", () 
   const seller = "7f44fdc1-6947-4f1f-a51f-a07f903e5465";
   for (const status of ["ALL", "RUNNING", "SETTLED", "FAILED"]) {
     const link = new URL(shopAuctionHref(seller, status), "https://example.test");
-    assert.equal(link.pathname, "/auctions");
-    assert.equal(link.searchParams.get("sellerId"), seller);
+    assert.equal(link.pathname, `/shops/${seller}`);
+    assert.equal(link.searchParams.get("tab"), "auction-list");
     assert.equal(parseShopAuctionStatus(link.searchParams.get("status")), status);
   }
   assert.equal(parseShopAuctionStatus("draft"), "ALL");

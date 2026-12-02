@@ -2,7 +2,7 @@
 
 import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSession } from "@/components/auth/SessionProvider";
 import { BackendImage } from "@/components/ui/BackendImage";
@@ -13,7 +13,7 @@ import { ErrorState, LoadingState } from "@/components/ui/States";
 import { SkeletonCards, SkeletonPage } from "@/components/ui/Skeletons";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { ROUTES } from "@/constants/routes";
-import { api, ApiError, unwrap, type ApiResponse } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/client";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -43,7 +43,7 @@ import { describeOutcome } from "./auction-outcome";
 import { auctionService } from "./services/auction.service";
 import { normalizeAuctionStatus, statusLabel, auctionStatusTone } from "./contract";
 import type { AuctionStatus, AuctionSummary, Pagination, PlaceBidResponse } from "./types";
-import { parseShopAuctionStatus, shopAuctionHref, shopAuctionStatuses, type ShopAuctionStatus } from "./seller-stats";
+import { shopAuctionHref, shopAuctionStatuses, type ShopAuctionStatus } from "./seller-stats";
 import { isAuctionId } from "./validation";
 import { formatDateTimeVN } from "@/lib/date-time";
 import "./auction-portal.css";
@@ -109,18 +109,10 @@ export function AuctionTile({ auction, href }: { auction: AuctionSummary; href: 
   </Link>;
 }
 
-export function AuctionListScreen() {
-  const searchParams = useSearchParams();
-  const sellerId = searchParams.get("sellerId");
-  if (sellerId !== null && (!isAuctionId(sellerId) || sellerId === "00000000-0000-0000-0000-000000000000")) {
-    return <NoData title="Mã gian hàng không hợp lệ" />;
-  }
-
-  return <AuctionMarketplaceList key={sellerId ?? "market"} sellerId={sellerId}
-    shopStatus={parseShopAuctionStatus(searchParams.get("status"))} />;
-}
-
-function AuctionMarketplaceList({ sellerId, shopStatus }: { sellerId: string | null; shopStatus: ShopAuctionStatus }) {
+export function AuctionListScreen({ sellerId = "", shopStatus = "ALL" }: {
+  sellerId?: string;
+  shopStatus?: ShopAuctionStatus;
+} = {}) {
   const router = useRouter();
   const [marketStatus, setMarketStatus] = useState<AuctionStatus | "ALL">("RUNNING");
   const status = sellerId ? shopStatus : marketStatus;
@@ -133,26 +125,15 @@ function AuctionMarketplaceList({ sellerId, shopStatus }: { sellerId: string | n
   const [sortBy, setSortBy] = useState("");
   const [filters, setFilters] = useState<{ keyword: string; categoryIds: string[]; sortBy: string }>({ keyword: "", categoryIds: [], sortBy: "" });
   const categories = useApiResource("/api/v1/categories", loadCategories);
-  const shopPath = sellerId ? `/api/v1/sellers/${encodeURIComponent(sellerId)}` : null;
-  const profile = useApiResource(shopPath, async (signal) =>
-    unwrap(await api.get<ApiResponse<{ shopName?: string }> | { shopName?: string }>(shopPath!, { signal })));
-  const shopName = profile.data?.shopName?.trim();
   const auctions = useApiResource(
     `public-auctions:${sellerId ?? "market"}:${status}:${page}:${pageSize}:${JSON.stringify(filters)}`,
     (signal) => auctionService.list(page, pageSize, status, signal, { ...filters, sellerId: sellerId ?? undefined }).then(response => response.data),
     { keepPreviousData: !sellerId },
   );
   return <div className="auction-surface auction-market-list">
-    <nav className="public-shop-breadcrumb" aria-label="Đường dẫn">
-      <Link href={ROUTES.home}>Trang chủ</Link><span aria-hidden="true">/</span>
-      {sellerId ? <>
-        <Link href={ROUTES.auction.index}>Đấu giá</Link><span aria-hidden="true">/</span>
-        <span aria-current="page">{shopName || "Gian hàng"}</span>
-      </> : <span aria-current="page">Đấu giá</span>}
-    </nav>
-    <PageHeading title={sellerId ? "Phiên đấu giá của gian hàng" : "Đấu giá"}
-      description={sellerId ? shopName : "Khám phá các phiên đang diễn ra và sắp bắt đầu."}
-      action={sellerId ? <ButtonLink href={`${ROUTES.catalog.shop(sellerId)}?tab=auctions`} variant="secondary" small>Về gian hàng</ButtonLink> : undefined} />
+    {sellerId
+      ? <SectionHeading title="Phiên đấu giá của gian hàng" />
+      : <PageHeading title="Đấu giá" description="Khám phá các phiên đang diễn ra và sắp bắt đầu." />}
     <Card className="card-pad">
       <form className="auction-market-filters" onSubmit={(event) => {
         event.preventDefault();

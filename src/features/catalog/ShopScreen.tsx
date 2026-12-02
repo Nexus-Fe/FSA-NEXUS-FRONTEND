@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { createContext, useContext, useEffect, useMemo, useReducer, type Dispatch } from "react";
 import { SellerAuctionStats } from "@/features/auction/SellerAuctionStats";
-import { shopAuctionHref } from "@/features/auction/seller-stats";
+import { parseShopAuctionStatus, shopAuctionHref } from "@/features/auction/seller-stats";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { BackendImage } from "@/components/ui/BackendImage";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -14,7 +14,7 @@ import { CardGridSkeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/States";
 import { SwipeCarousel } from "@/components/ui/SwipeCarousel";
 import { ROUTES } from "@/constants/routes";
-import { auctionService } from "@/features/auction";
+import { AuctionListScreen, auctionService } from "@/features/auction";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatDateTimeVN, formatDateVN } from "@/lib/date-time";
@@ -78,19 +78,20 @@ type ShopPreviewPage = {
   pagination?: { totalCount?: number };
 };
 
-export type ShopMiniTab = "overview" | "products" | "auctions" | "info";
+export type ShopMiniTab = "overview" | "products" | "auctions" | "auction-list" | "info";
 
 const SHOP_TAB_OPTIONS: ReadonlyArray<{ value: ShopMiniTab; label: string }> = [
   { value: "overview", label: "Dạo shop" },
   { value: "products", label: "Tất cả sản phẩm" },
   { value: "auctions", label: "Đấu giá & Uy tín" },
+  { value: "auction-list", label: "Phiên đấu giá" },
   { value: "info", label: "Thông tin gian hàng" },
 ];
 
 const CATALOG_QUERY_KEYS = ["keyword", "categoryId", "categoryIds", "sortBy", "minPrice", "maxPrice", "brand", "minRating", "page", "pageSize"];
 
 function resolveInitialTab(rawTab: string | null, hasCatalogFilter: boolean): ShopMiniTab {
-  if (rawTab === "overview" || rawTab === "products" || rawTab === "auctions" || rawTab === "info") {
+  if (rawTab === "overview" || rawTab === "products" || rawTab === "auctions" || rawTab === "auction-list" || rawTab === "info") {
     return rawTab;
   }
   return hasCatalogFilter ? "products" : "overview";
@@ -331,7 +332,10 @@ export function ShopScreen() {
         <div className="buyer-glass-page public-shop-page">
           <nav className="public-shop-breadcrumb" aria-label="Đường dẫn">
             <Link href={ROUTES.home}>Trang chủ</Link><span aria-hidden="true">/</span>
-            <Link href={ROUTES.catalog.shops}>Gian hàng</Link><span aria-hidden="true">/</span>
+            {state.activeTab === "auction-list"
+              ? <Link href={ROUTES.auction.index}>Đấu giá</Link>
+              : <Link href={ROUTES.catalog.shops}>Gian hàng</Link>}
+            <span aria-hidden="true">/</span>
             <span aria-current="page"><TruncatedText text={shopName || "Gian hàng"} label="Gian hàng" /></span>
           </nav>
 
@@ -661,6 +665,12 @@ export function ShopScreen() {
                 </div>
                 <SellerAuctionStats sellerId={sellerId} linkToAuctions />
               </Card>
+            </div>
+          )}
+
+          {state.activeTab === "auction-list" && sellerId && (
+            <div className="public-shop-mini-layout" role="tabpanel" aria-label="Phiên đấu giá">
+              <AuctionListScreen key={sellerId} sellerId={sellerId} shopStatus={parseShopAuctionStatus(searchParams.get("status"))} />
             </div>
           )}
 
