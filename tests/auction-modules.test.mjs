@@ -4,7 +4,7 @@ import { describeBuyNowFailure, canOfferBuyNow, shouldOfferBuyNowBeforeBid, buyN
 import { validateAuctionPrices, validateBidStep, parseOptionalAmount, describeAuctionPriceFailure } from "../src/features/auction/auction-prices.ts";
 import { mayAnswerBelowReserve, declineConsequence, describeReserveApprovalFailure } from "../src/features/auction/reserve-approval.ts";
 import { canWatchAuction } from "../src/features/auction/watch.ts";
-import { successRateText } from "../src/features/auction/seller-stats.ts";
+import { parseShopAuctionStatus, shopAuctionHref, successRateText } from "../src/features/auction/seller-stats.ts";
 import { computeAuctionMilestones } from "../src/features/auction/auction-milestones.ts";
 import { describeOutcome } from "../src/features/auction/auction-outcome.ts";
 import { describeAuctionOrderAmounts, parseSavedAuctionShipping, validateAuctionShipping } from "../src/features/auction/auction-payment-view.ts";
@@ -211,4 +211,16 @@ test("only a bid that strictly crosses Buy Now from below opens the choice", () 
   assert.equal(shouldOfferBuyNowBeforeBid(1_000_000, 1_100_000, 1_000_000), false);
   assert.equal(shouldOfferBuyNowBeforeBid(1_100_000, 1_200_000, 1_000_000), false);
   assert.equal(shouldOfferBuyNowBeforeBid(900_000, 1_100_000, null), false);
+});
+
+test("shop auction cards preserve seller scope and the exact public status", () => {
+  const seller = "7f44fdc1-6947-4f1f-a51f-a07f903e5465";
+  for (const status of ["ALL", "RUNNING", "SETTLED", "FAILED"]) {
+    const link = new URL(shopAuctionHref(seller, status), "https://example.test");
+    assert.equal(link.pathname, "/auctions");
+    assert.equal(link.searchParams.get("sellerId"), seller);
+    assert.equal(parseShopAuctionStatus(link.searchParams.get("status")), status);
+  }
+  assert.equal(parseShopAuctionStatus("draft"), "ALL");
+  assert.equal(parseShopAuctionStatus(null), "ALL");
 });

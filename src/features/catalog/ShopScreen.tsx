@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { createContext, useContext, useEffect, useMemo, useReducer, type Dispatch } from "react";
 import { SellerAuctionStats } from "@/features/auction/SellerAuctionStats";
+import { shopAuctionHref } from "@/features/auction/seller-stats";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { BackendImage } from "@/components/ui/BackendImage";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -86,7 +87,7 @@ const SHOP_TAB_OPTIONS: ReadonlyArray<{ value: ShopMiniTab; label: string }> = [
   { value: "info", label: "Thông tin gian hàng" },
 ];
 
-const CATALOG_QUERY_KEYS = ["keyword", "categoryId", "sortBy", "minPrice", "maxPrice", "brand", "minRating", "page", "pageSize"];
+const CATALOG_QUERY_KEYS = ["keyword", "categoryId", "categoryIds", "sortBy", "minPrice", "maxPrice", "brand", "minRating", "page", "pageSize"];
 
 function resolveInitialTab(rawTab: string | null, hasCatalogFilter: boolean): ShopMiniTab {
   if (rawTab === "overview" || rawTab === "products" || rawTab === "auctions" || rawTab === "info") {
@@ -646,7 +647,7 @@ export function ShopScreen() {
                 <SectionHeading
                   title="Hoạt động đấu giá & Độ tin cậy"
                   hint="Thống kê thực tế ghi nhận từ hệ thống đấu giá Nexus."
-                  action={<ButtonLink href={ROUTES.auction.index} variant="secondary" small>Mở sàn đấu giá</ButtonLink>}
+                  action={<ButtonLink href={shopAuctionHref(sellerId)} variant="secondary" small>Xem phiên đấu giá của shop</ButtonLink>}
                 />
                 <div className="public-shop-info-grid">
                   <div>
@@ -657,14 +658,8 @@ export function ShopScreen() {
                         : "Chưa có đánh giá trung bình."}
                     </p>
                   </div>
-                  <div>
-                    <Badge tone="green">Thống kê phiên đấu giá</Badge>
-                    <div style={{ marginTop: 10 }}>
-                      <SellerAuctionStats sellerId={sellerId} />
-                      <p className="status-note">Chỉ hiển thị thống kê đấu giá khi gian hàng có lịch sử phiên đã quyết toán trên hệ thống.</p>
-                    </div>
-                  </div>
                 </div>
+                <SellerAuctionStats sellerId={sellerId} linkToAuctions />
               </Card>
             </div>
           )}

@@ -18,6 +18,7 @@ import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { AuctionTile, auctionService } from "@/features/auction";
+import { CategoryCheckboxPicker } from "./CategoryCheckboxPicker";
 import { CatalogPromoBanner } from "./CatalogPromoBanner";
 import { categoryGroups, loadCategories, type Category } from "./categories";
 import { catalogService, toShopSearchPath, type PublicSellerSummary } from "./services/catalog.service";
@@ -27,13 +28,13 @@ type ProductPage = { items: Product[]; pagination: { pageIndex: number; pageSize
 const problem = (error: Error | null) => (error ? describeError(error, { operation: "read" }).message : "");
 const pageSizes = [10, 30, 50] as const;
 
-type CatalogFilterValues = { keyword: string; categoryId: string; sortBy: string; minPrice: string; maxPrice: string; brand: string; minRating: string };
-const emptyCatalogFilters: CatalogFilterValues = { keyword: "", categoryId: "", sortBy: "", minPrice: "", maxPrice: "", brand: "", minRating: "" };
+type CatalogFilterValues = { keyword: string; categoryIds: string[]; sortBy: string; minPrice: string; maxPrice: string; brand: string; minRating: string };
+const emptyCatalogFilters: CatalogFilterValues = { keyword: "", categoryIds: [], sortBy: "", minPrice: "", maxPrice: "", brand: "", minRating: "" };
 
 function catalogHref(filters: CatalogFilterValues, page: number, pageSize: number, basePath: string = ROUTES.catalog.index): string {
   const params = new URLSearchParams();
   if (filters.keyword) params.set("keyword", filters.keyword);
-  if (filters.categoryId) params.set("categoryId", filters.categoryId);
+  for (const id of filters.categoryIds) params.append("categoryIds", id);
   if (filters.sortBy) params.set("sortBy", filters.sortBy);
   if (filters.minPrice) params.set("minPrice", filters.minPrice);
   if (filters.maxPrice) params.set("maxPrice", filters.maxPrice);
@@ -125,9 +126,11 @@ function HomeProductBanner({ products }: { products: Product[] }) {
 }
 
 function useProducts(filters: CatalogFilterValues = emptyCatalogFilters, page = 1, pageSize = 10, sellerId = "") {
-  const path = filters.keyword || filters.categoryId || filters.sortBy || filters.minPrice || filters.maxPrice || filters.brand || filters.minRating || sellerId
+  const path = filters.keyword || filters.categoryIds.length || filters.sortBy || filters.minPrice || filters.maxPrice || filters.brand || filters.minRating || sellerId
     ? "/api/v1/products/search" : "/api/v1/products";
-  const key = `${path}?${new URLSearchParams({ page: String(page), pageSize: String(pageSize), saleType: "REGULAR", status: "ACTIVE", ...(filters.keyword ? { keyword: filters.keyword } : {}), ...(filters.categoryId ? { categoryId: filters.categoryId } : {}), ...(filters.sortBy ? { sortBy: filters.sortBy } : {}), ...(filters.minPrice ? { minPrice: filters.minPrice } : {}), ...(filters.maxPrice ? { maxPrice: filters.maxPrice } : {}), ...(filters.brand ? { brand: filters.brand } : {}), ...(filters.minRating ? { minRating: filters.minRating } : {}), ...(sellerId ? { sellerId } : {}) })}`;
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize), saleType: "REGULAR", status: "ACTIVE", ...(filters.keyword ? { keyword: filters.keyword } : {}), ...(filters.sortBy ? { sortBy: filters.sortBy } : {}), ...(filters.minPrice ? { minPrice: filters.minPrice } : {}), ...(filters.maxPrice ? { maxPrice: filters.maxPrice } : {}), ...(filters.brand ? { brand: filters.brand } : {}), ...(filters.minRating ? { minRating: filters.minRating } : {}), ...(sellerId ? { sellerId } : {}) });
+  for (const id of filters.categoryIds) params.append("categoryIds", id);
+  const key = `${path}?${params}`;
   return useApiResource(key, async (signal) => {
     const result = unwrap(await api.get<ApiResponse<ProductPage> | ProductPage>(key, { signal }));
     return {
@@ -250,7 +253,7 @@ function CatalogFilters({ initialFilters, pageSize, categories, categoriesError,
 }) {
   const router = useRouter();
   const [search, setSearch] = useState(initialFilters.keyword);
-  const [categoryId, setCategoryId] = useState(initialFilters.categoryId);
+  const [categoryIds, setCategoryIds] = useState(initialFilters.categoryIds);
   const [sortBy, setSortBy] = useState(initialFilters.sortBy);
   const [minPrice, setMinPrice] = useState(initialFilters.minPrice);
   const [maxPrice, setMaxPrice] = useState(initialFilters.maxPrice);
@@ -261,7 +264,7 @@ function CatalogFilters({ initialFilters, pageSize, categories, categoriesError,
 
   const activeFilterCount = [
     initialFilters.keyword,
-    initialFilters.categoryId,
+    initialFilters.categoryIds.length,
     initialFilters.sortBy,
     initialFilters.minPrice,
     initialFilters.maxPrice,
@@ -272,7 +275,7 @@ function CatalogFilters({ initialFilters, pageSize, categories, categoriesError,
   const hasDraftFilter = Boolean(
     activeFilterCount > 0 ||
     search.trim() ||
-    categoryId ||
+    categoryIds.length ||
     sortBy ||
     minPrice ||
     maxPrice ||
@@ -288,22 +291,13 @@ function CatalogFilters({ initialFilters, pageSize, categories, categoriesError,
       return;
     }
     setFilterError("");
-    router.push(catalogHref({ keyword: search.trim(), categoryId, sortBy, minPrice, maxPrice, brand: brand.trim(), minRating }, 1, pageSize, basePath), { scroll: false });
+    router.push(catalogHref({ keyword: search.trim(), categoryIds, sortBy, minPrice, maxPrice, brand: brand.trim(), minRating }, 1, pageSize, basePath), { scroll: false });
   };
 
   const clearFilters = () => {
-    setSearch(""); setCategoryId(""); setSortBy(""); setMinPrice(""); setMaxPrice(""); setBrand(""); setMinRating(""); setFilterError("");
+    setSearch(""); setCategoryIds([]); setSortBy(""); setMinPrice(""); setMaxPrice(""); setBrand(""); setMinRating(""); setFilterError("");
     router.push(catalogHref(emptyCatalogFilters, 1, pageSize, basePath), { scroll: false });
   };
-
-  const categoryOptions = [
-    { value: "", label: "Tất cả danh mục" },
-    ...categoryGroups(categories).flatMap(({ parent, children }) =>
-      children.length
-        ? children.map((child) => ({ value: child.id, label: child.name, group: parent.name }))
-        : [{ value: parent.id, label: parent.name }],
-    ),
-  ];
 
   return (
     <Card className="card-pad catalog-filters">
@@ -363,15 +357,7 @@ function CatalogFilters({ initialFilters, pageSize, categories, categoriesError,
             </div>
           </div>
           <div className="field-wrap">
-            <label htmlFor="catalog-category">Danh mục sản phẩm</label>
-            <SelectBox
-              id="catalog-category"
-              ariaLabel="Danh mục sản phẩm"
-              value={categoryId}
-              options={categoryOptions}
-              onChange={setCategoryId}
-              placeholder="Tất cả danh mục"
-            />
+            <CategoryCheckboxPicker categories={categories} value={categoryIds} onChange={setCategoryIds} />
             {categoriesError && <small role="alert">{problem(categoriesError)}</small>}
           </div>
           <div className="field-wrap">
@@ -466,7 +452,7 @@ export function CatalogScreen({ sellerId = "", title = "Danh sách sản phẩm"
   const router = useRouter();
   const filters: CatalogFilterValues = {
     keyword: searchParams.get("keyword") ?? "",
-    categoryId: searchParams.get("categoryId") ?? "",
+    categoryIds: [...new Set([...searchParams.getAll("categoryIds"), ...searchParams.getAll("categoryId")].filter(Boolean))],
     sortBy: ["price_asc", "price_desc", "rating_desc"].includes(searchParams.get("sortBy") ?? "") ? searchParams.get("sortBy")! : "",
     minPrice: searchParams.get("minPrice") ?? "",
     maxPrice: searchParams.get("maxPrice") ?? "",
@@ -486,9 +472,10 @@ export function CatalogScreen({ sellerId = "", title = "Danh sách sản phẩm"
   const shouldShowShopPreview = Boolean(featuredShop && !products.loading && productRows.length === 0);
   const shopPreview = useShopPreviewProducts(shouldShowShopPreview ? featuredShop?.sellerId ?? null : null);
   const shopPreviewRows = shopPreview.data ?? [];
-  const selectedCategory = categoryRows.find((item) => item.id === filters.categoryId);
-  const parentName = categoryRows.find((item) => item.id === selectedCategory?.parentId)?.name;
-  const categoryName = selectedCategory ? [parentName, selectedCategory.name].filter(Boolean).join(" / ") : "";
+  const singleCategory = filters.categoryIds.length === 1
+    ? categoryRows.find(item => item.id === filters.categoryIds[0])
+    : undefined;
+  const categoryName = singleCategory?.name ?? "";
   const pagination = products.data?.pagination;
   const totalPages = pagination?.totalPages ?? 0;
   const pageIndex = pagination?.pageIndex ?? page;
@@ -503,8 +490,8 @@ export function CatalogScreen({ sellerId = "", title = "Danh sách sản phẩm"
   if (filters.keyword.trim()) {
     activeChips.push({ key: "keyword", label: `Từ khóa: "${filters.keyword.trim()}"`, onClear: () => removeFilter({ keyword: "" }) });
   }
-  if (categoryName) {
-    activeChips.push({ key: "category", label: `Danh mục: ${categoryName}`, onClear: () => removeFilter({ categoryId: "" }) });
+  if (filters.categoryIds.length > 0) {
+    activeChips.push({ key: "category", label: categoryName ? `Danh mục: ${categoryName}` : `${filters.categoryIds.length} danh mục`, onClear: () => removeFilter({ categoryIds: [] }) });
   }
   if (filters.sortBy) {
     const sortLabel =

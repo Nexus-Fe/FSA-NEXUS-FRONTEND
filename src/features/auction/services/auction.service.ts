@@ -23,7 +23,15 @@ async function auctionList(path: string, signal?: AbortSignal): Promise<ApiRespo
 }
 
 export const auctionService = {
-  list: (page = 1, pageSize = 20, status?: AuctionStatus | "ALL", signal?: AbortSignal) => auctionList(`/api/v1/auctions${query(page, pageSize, status)}`, signal),
+  list: (page = 1, pageSize = 20, status?: AuctionStatus | "ALL", signal?: AbortSignal,
+    filters?: { keyword?: string; categoryIds?: string[]; sortBy?: string; sellerId?: string }) => {
+    const params = new URLSearchParams(query(page, pageSize, status));
+    if (filters?.sellerId) params.set("sellerId", filters.sellerId);
+    if (filters?.keyword) params.set("keyword", filters.keyword);
+    if (filters?.sortBy) params.set("sortBy", filters.sortBy);
+    for (const id of filters?.categoryIds ?? []) params.append("categoryIds", id);
+    return auctionList(`/api/v1/auctions?${params}`, signal);
+  },
   listBySeller: async (sellerId: string, page = 1, pageSize = 30, status?: AuctionStatus | "ALL", signal?: AbortSignal) => {
     const encodedSellerId = encodeURIComponent(sellerId);
     const res = await auctionList(`/api/v1/auctions${query(page, pageSize, status)}&sellerId=${encodedSellerId}`, signal);

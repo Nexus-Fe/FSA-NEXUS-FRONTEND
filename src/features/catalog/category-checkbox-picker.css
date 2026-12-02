@@ -1,0 +1,35 @@
+.category-checkbox-picker {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.category-checkbox-picker summary {
+  padding: 10px 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.category-checkbox-picker > ul {
+  max-height: 16rem;
+  overflow: auto;
+  margin: 0;
+  padding: 6px 12px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.category-checkbox-picker ul { list-style: none; }
+.category-checkbox-picker ul ul { padding-inline-start: 18px; }
+.category-checkbox-picker p { margin: 0; padding: 0 12px 12px; color: var(--muted); }
+.category-checkbox-item { display: flex; align-items: center; gap: 8px; padding-block: 5px; cursor: pointer; }
+.category-checkbox-item input { width: 16px; height: 16px; flex: none; accent-color: var(--primary); }
+
+.auction-market-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.auction-market-filters .action-row { grid-column: 1 / -1; }
