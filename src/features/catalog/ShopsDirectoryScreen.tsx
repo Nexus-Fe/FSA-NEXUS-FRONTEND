@@ -103,7 +103,6 @@ export function ShopsDirectoryScreen() {
   const items = shops.data?.items ?? [];
   const pagination = shops.data?.pagination;
   const totalPages = pagination?.totalPages ?? 0;
-  const pageIndex = pagination?.pageIndex ?? page;
 
   return (
     <div className="shop-directory-page">
@@ -146,12 +145,12 @@ export function ShopsDirectoryScreen() {
 
       {pagination && (
         <AdminPagination
-          page={pageIndex}
+          page={page}
           pageSize={pageSize}
           totalItems={pagination?.totalCount}
           totalPages={totalPages}
           loading={shops.loading}
-          onPageChange={(target) => router.push(shopsHref(search, target, pageSize))}
+          onPageChange={(target) => router.push(shopsHref(search, target, pageSize), { scroll: false })}
           onPageSizeChange={(size) => router.push(shopsHref(search, 1, size), { scroll: false })}
           itemLabel="gian hàng"
         />

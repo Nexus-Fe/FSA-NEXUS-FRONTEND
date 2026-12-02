@@ -67,7 +67,7 @@ export function SellerAuctionOrders() {
         })}</tbody>
       </table></div>
       <AdminPagination page={page} pageSize={data.pageSize} totalItems={data.totalCount}
-        totalPages={data.totalPages} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="đơn đấu giá" />
+        totalPages={data.totalPages} loading={orders.loading} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="đơn đấu giá" />
     </Card> : !orders.error && <NoData title="Chưa có đơn đấu giá" />}
   </div>;
 }

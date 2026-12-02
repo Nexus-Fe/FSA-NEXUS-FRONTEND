@@ -495,7 +495,7 @@ export function CatalogScreen({ sellerId = "", title = "Danh sách sản phẩm"
   const firstItem = productRows.length ? (pageIndex - 1) * pageSize + 1 : 0;
   const lastItem = productRows.length ? firstItem + productRows.length - 1 : 0;
   const basePath = sellerId ? ROUTES.catalog.shop(sellerId) : ROUTES.catalog.index;
-  const goToPage = (target: number) => router.push(`${catalogHref(filters, target, pageSize, basePath)}#catalog-results`);
+  const goToPage = (target: number) => router.push(`${catalogHref(filters, target, pageSize, basePath)}#catalog-results`, { scroll: false });
   const removeFilter = (patch: Partial<CatalogFilterValues>) =>
     router.push(catalogHref({ ...filters, ...patch }, 1, pageSize, basePath), { scroll: false });
 
@@ -612,7 +612,7 @@ export function CatalogScreen({ sellerId = "", title = "Danh sách sản phẩm"
             {products.loading && !productRows.length ? <CardGridSkeleton count={8} label="Đang tải sản phẩm…" /> : <div className="product-grid catalog-products" style={products.loading ? { opacity: 0.65, transition: "opacity 0.15s ease" } : undefined}>{productRows.length ? productRows.map((product) => <ProductCard key={product.id} product={product} />) : products.error ? null : <EmptyState className="empty-grid" title="Không tìm thấy sản phẩm" description="Thử bỏ bớt bộ lọc hoặc dùng từ khoá khác." actionLabel="Xoá bộ lọc" actionHref={basePath} />}</div>}
             {pagination && (
               <AdminPagination
-                page={pageIndex}
+                page={page}
                 pageSize={pageSize}
                 totalItems={pagination?.totalCount}
                 totalPages={totalPages}

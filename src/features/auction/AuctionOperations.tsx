@@ -112,7 +112,10 @@ export function OperationsListScreen({ role }: { role: Role }) {
         <NoData title="Đang tải phiên đấu giá…" />
       ) : resource.data?.items.length ? (
         <Card className="ap-table-card">
-          <div className="table-scroll">
+          <div
+            className="table-scroll data-state-region"
+            data-refreshing={resource.refreshing ? "true" : undefined}
+          >
             <table className="data-table auction-operations-table">
               <thead>
                 <tr>

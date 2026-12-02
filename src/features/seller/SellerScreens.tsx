@@ -244,7 +244,7 @@ export function SellerProductsScreen() {
     const currentParams = new URLSearchParams(searchParams.toString());
     currentParams.set("page", String(newPage));
     currentParams.delete("highlight");
-    router.push(`${ROUTES.seller.products}?${currentParams.toString()}`);
+    router.push(`${ROUTES.seller.products}?${currentParams.toString()}`, { scroll: false });
   }, [searchParams, router]);
 
   // Live auto-search with debounce; only trigger when search query actually changes
@@ -566,7 +566,7 @@ export function SellerProductsScreen() {
           const params = new URLSearchParams(searchParams.toString());
           params.set("page", "1");
           params.set("pageSize", String(size));
-          router.push(`${ROUTES.seller.products}?${params.toString()}`);
+          router.push(`${ROUTES.seller.products}?${params.toString()}`, { scroll: false });
         }} loading={resource.loading} itemLabel="sản phẩm" />}
       </Card>
       <ConfirmDialog

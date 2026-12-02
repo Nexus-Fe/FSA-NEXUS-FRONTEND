@@ -314,6 +314,7 @@ export function StaffProductReviewsScreen() {
           pageSize={resource.data.pageSize}
           totalItems={resource.data.total}
           totalPages={totalPages}
+          loading={resource.loading}
           onPageChange={setPage}
           onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="đánh giá"

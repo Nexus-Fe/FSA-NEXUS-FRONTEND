@@ -135,6 +135,7 @@ export function ProductReviewsPanel({
         }}
         reviews={reviews.data?.items ?? []}
         loading={rating.loading || reviews.loading}
+        refreshing={reviews.refreshing}
       />
 
       {rating.error && <ErrorState cause={rating.error} onRetry={rating.reload} />}

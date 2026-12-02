@@ -129,7 +129,7 @@ export function SellerAuctionProductsScreen() {
     (newPage: number) => {
       const currentParams = new URLSearchParams(searchParams.toString());
       currentParams.set("page", String(newPage));
-      router.push(`${ROUTES.seller.auctionProducts}?${currentParams.toString()}`);
+      router.push(`${ROUTES.seller.auctionProducts}?${currentParams.toString()}`, { scroll: false });
     },
     [searchParams, router],
   );

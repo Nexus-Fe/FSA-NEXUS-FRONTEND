@@ -24,6 +24,7 @@ type Props = {
   selectedStar?: number;
   onSelectStar?: (star: number) => void;
   loading?: boolean;
+  refreshing?: boolean;
 };
 
 export function ProductReviewSummary({
@@ -34,6 +35,7 @@ export function ProductReviewSummary({
   selectedStar: controlledStar,
   onSelectStar,
   loading = false,
+  refreshing = false,
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [internalStar, setInternalStar] = useState<number>(0);
@@ -145,7 +147,10 @@ export function ProductReviewSummary({
               : "Chưa có đánh giá nào cho sản phẩm này."}
         </p>
       ) : (
-        <div className="u261-ls">
+        <div
+          className="u261-ls data-state-region"
+          data-refreshing={refreshing ? "true" : undefined}
+        >
           {visibleReviews.map((r) => {
             const imgs = (r.reviewImages ?? r.images ?? []).filter(Boolean);
             const stars = Math.max(1, Math.min(5, Math.round(r.rating)));

@@ -89,7 +89,7 @@ export function RefundsScreen({ role }: { role: Role }) {
       </table></div>
       {data && (
         <AdminPagination
-          page={data.pagination.pageIndex}
+          page={page}
           pageSize={data.pagination.pageSize}
           totalItems={data.pagination.totalCount}
           totalPages={data.pagination.totalPages}

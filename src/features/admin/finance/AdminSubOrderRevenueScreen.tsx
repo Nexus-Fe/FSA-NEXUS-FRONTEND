@@ -515,6 +515,7 @@ export function AdminSubOrderRevenueScreen() {
               pageSize={subOrderPaging.pageSize}
               totalItems={subOrderPaging.totalCount}
               totalPages={subOrderPaging.totalPages}
+              loading={subOrdersRes.loading}
               onPageChange={setSubOrderPage}
               onPageSizeChange={(size) => { setSubOrderPage(1); setSubOrderPageSize(size); }}
               itemLabel="đơn con"
@@ -534,7 +535,9 @@ export function AdminSubOrderRevenueScreen() {
           </div>
 
           <DataState
-            loading={platformRevenueRes.loading && !platformRevenueRes.data}
+            loading={platformRevenueRes.loading}
+            keepContentWhileLoading={Boolean(platformRevenueRes.data)}
+            busy={platformRevenueRes.refreshing}
             error={platformRevenueRes.error}
             empty={walletItems.length === 0}
             emptyTitle={wallet?.systemWalletId ? "Chưa có giao dịch ghi có trong kỳ" : "Ví doanh thu chưa được khởi tạo"}
@@ -597,6 +600,7 @@ export function AdminSubOrderRevenueScreen() {
               pageSize={walletPaging.pageSize}
               totalItems={walletPaging.totalCount}
               totalPages={walletPaging.totalPages}
+              loading={platformRevenueRes.loading}
               onPageChange={setWalletPage}
               onPageSizeChange={(size) => { setWalletPage(1); setWalletPageSize(size); }}
               itemLabel="giao dịch"

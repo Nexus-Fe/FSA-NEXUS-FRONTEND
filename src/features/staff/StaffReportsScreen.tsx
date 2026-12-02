@@ -364,7 +364,7 @@ export function StaffReportsScreen() {
         )}
 
         <AdminPagination
-          page={reports.data?.page ?? page}
+          page={page}
           pageSize={reports.data?.pageSize ?? pageSize}
           totalItems={reports.data?.total ?? 0}
           onPageChange={setPage}

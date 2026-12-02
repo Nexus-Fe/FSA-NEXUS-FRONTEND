@@ -96,7 +96,7 @@ export function SellerWithdrawalList() {
         })}
       </tbody></table></div>
       <AdminPagination
-        page={requests.data.pagination.pageIndex}
+        page={page}
         pageSize={requests.data.pagination.pageSize}
         totalItems={requests.data.pagination.totalCount}
         totalPages={requests.data.pagination.totalPages}

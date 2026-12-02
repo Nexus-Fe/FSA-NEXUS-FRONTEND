@@ -93,7 +93,7 @@ export function NotificationsScreen() {
     {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
     {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
     <Card className="card-pad">
-      {resource.data?.items.length ? <ul className="notification-list">
+      {resource.data?.items.length ? <ul className="notification-list data-state-region" data-refreshing={resource.refreshing ? "true" : undefined}>
         {resource.data.items.map((item) => <li key={item.id} className={item.isRead ? "" : "notification-unread"}>
           <div className="notification-list-heading">
             <strong><TruncatedText text={item.title || "Thông báo Nexus"} label="Tiêu đề thông báo" block /></strong>

@@ -137,6 +137,7 @@ export function BuyerAuctionOrders() {
               pageSize={orders.data.pageSize}
               totalItems={orders.data.totalCount}
               totalPages={orders.data.totalPages}
+              loading={orders.loading}
               onPageChange={setPage}
               onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
               itemLabel="đơn đấu giá"

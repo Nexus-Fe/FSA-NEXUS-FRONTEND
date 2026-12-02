@@ -116,7 +116,7 @@ export function StaffWarehousesScreen() {
     (newPage: number) => {
       const currentParams = new URLSearchParams(searchParams.toString());
       currentParams.set("page", String(newPage));
-      router.push(`${ROUTES.staff.warehouses}?${currentParams.toString()}`);
+      router.push(`${ROUTES.staff.warehouses}?${currentParams.toString()}`, { scroll: false });
     },
     [searchParams, router],
   );
@@ -351,17 +351,15 @@ export function StaffWarehousesScreen() {
             </div>
 
             {resource.data && (
-              <div style={{ marginTop: 16 }}>
-                <AdminPagination
-                  page={page}
-                  pageSize={resource.data?.pagination?.pageSize ?? pageSize}
-                  totalItems={resource.data?.pagination?.totalCount ?? 0}
-                  loading={resource.loading}
-                  onPageChange={handlePageChange}
-                  onPageSizeChange={(size) => { handlePageChange(1); setPageSize(size); }}
-                  itemLabel="kho hàng"
-                />
-              </div>
+              <AdminPagination
+                page={page}
+                pageSize={resource.data?.pagination?.pageSize ?? pageSize}
+                totalItems={resource.data?.pagination?.totalCount ?? 0}
+                loading={resource.loading}
+                onPageChange={handlePageChange}
+                onPageSizeChange={(size) => { handlePageChange(1); setPageSize(size); }}
+                itemLabel="kho hàng"
+              />
             )}
           </>
         ) : (

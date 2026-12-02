@@ -318,6 +318,7 @@ export function AdminPenaltiesScreen() {
             page={page}
             pageSize={pageSize}
             totalItems={penalties.data?.total}
+            loading={penalties.loading}
             onPageChange={(nextPage) => setPage(nextPage)}
             onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
             itemLabel="án phạt"

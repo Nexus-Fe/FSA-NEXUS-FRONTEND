@@ -107,7 +107,7 @@ export function StaffWithdrawalsScreen() {
       </tbody></table></div>
       {list.data && (
         <AdminPagination
-          page={list.data.pagination.pageIndex}
+          page={page}
           pageSize={list.data.pagination.pageSize}
           totalItems={list.data.pagination.totalCount}
           totalPages={list.data.pagination.totalPages}

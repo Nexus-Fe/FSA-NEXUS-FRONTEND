@@ -33,7 +33,7 @@ export function MyWatchlistScreen() {
     <PageHeading title="Theo dõi phiên" description="Các phiên bạn đang theo dõi. Bật thông báo để nhận tin khi có giá mới." />
     {error && <Notice tone="danger" role="alert">{error}</Notice>}
     {list.error && <ErrorState cause={list.error} onRetry={list.reload} />}
-    {list.loading && !list.data ? <LoadingState label="Đang tải danh sách theo dõi…" /> : list.data?.items.length ? <div className="auction-list-grid">
+    {list.loading && !list.data ? <LoadingState label="Đang tải danh sách theo dõi…" /> : list.data?.items.length ? <div className="auction-list-grid data-state-region" data-refreshing={list.refreshing ? "true" : undefined}>
       {list.data.items.map((item) => <Card className="card-pad" key={item.auctionId}>
         <div className="auction-detail-image"><BackendImage src={resolveImageUrl(item.primaryImageUrl)} alt={item.productName ?? "Sản phẩm đấu giá"} /></div>
         <h2><Link href={ROUTES.auction.room(item.auctionId)}><TruncatedText text={item.productName ?? "Sản phẩm chưa có tên"} label="Phiên đấu giá" block /></Link></h2>
@@ -48,7 +48,7 @@ export function MyWatchlistScreen() {
     </div> : !list.error && <NoData title="Bạn chưa theo dõi phiên nào." />}
     {list.data && (
       <AdminPagination
-        page={list.data.pagination.pageIndex}
+        page={page}
         pageSize={list.data.pagination.pageSize}
         totalItems={list.data.pagination.totalCount}
         totalPages={list.data.pagination.totalPages}

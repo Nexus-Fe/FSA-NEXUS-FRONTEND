@@ -70,7 +70,10 @@ export function SellerReviewsScreen() {
         <LoadingState label="Đang tải đánh giá…" />
       ) : reviews.data?.items.length ? (
         <Card className="card-pad">
-          <div className="seller-review-list">
+          <div
+            className="seller-review-list data-state-region"
+            data-refreshing={reviews.refreshing ? "true" : undefined}
+          >
             {reviews.data.items.map((review) => (
                 <article key={review.reviewId} className="seller-review">
                   <header>
@@ -95,7 +98,7 @@ export function SellerReviewsScreen() {
 
       {reviews.data && (
         <AdminPagination
-          page={reviews.data.pagination.pageIndex}
+          page={page}
           pageSize={pageSize}
           totalItems={reviews.data.pagination.totalCount}
           totalPages={reviews.data.pagination.totalPages}

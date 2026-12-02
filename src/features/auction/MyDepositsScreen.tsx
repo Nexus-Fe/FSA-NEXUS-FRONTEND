@@ -50,7 +50,7 @@ export function MyDepositsScreen() {
       </tbody></table></div>
       {deposits.data && (
         <AdminPagination
-          page={deposits.data.pagination.pageIndex}
+          page={page}
           pageSize={deposits.data.pagination.pageSize}
           totalItems={deposits.data.pagination.totalCount}
           totalPages={deposits.data.pagination.totalPages}

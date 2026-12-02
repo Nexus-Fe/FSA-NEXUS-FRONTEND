@@ -1427,7 +1427,10 @@ export function AdminShipmentsScreen() {
           </div>
         ) : (
           <>
-            <div className="table-scroll">
+            <div
+              className="table-scroll data-state-region"
+              data-refreshing={shipmentsResource.refreshing ? "true" : undefined}
+            >
               <table className="data-table">
                 <thead>
                   <tr>
