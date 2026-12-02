@@ -1,5 +1,6 @@
 "use client";
 
+import { buyerOrderStatusTone } from "@/lib/order-status-tone";
 import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,7 +12,7 @@ import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
-import { AUCTION_ORDER_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
+import { AUCTION_ORDER_STATUS, statusLabel } from "@/lib/status-labels";
 import { auctionOrderService } from "./services/auction-order.service";
 import "./auction-portal.css";
 import "./buyer-auction-orders.css";
@@ -121,8 +122,8 @@ export function BuyerAuctionOrders() {
                         {formatDateTimeVN(order.paymentDeadlineAt)}
                       </td>
                       <td>
-                        <Badge tone={semanticStatusTone(order.status)}>
-                          {statusLabel(AUCTION_ORDER_STATUS, order.status)}
+                        <Badge tone={buyerOrderStatusTone(order.paymentFailed ? "PaymentFailed" : order.status)}>
+                          {order.paymentFailed ? "Thanh toán thất bại" : statusLabel(AUCTION_ORDER_STATUS, order.status)}
                         </Badge>
                       </td>
                     </tr>

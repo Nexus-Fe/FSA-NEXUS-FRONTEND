@@ -736,6 +736,7 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
     {!payment && canTrackAuctionShipping && order.data && (
       <div style={{ marginTop: 18 }}>
         <OrderProgressStepper
+          viewer="buyer"
           status={auctionTimeline.data?.currentStatus ?? order.data.status}
           orderNo={order.data.orderNo}
         />
@@ -746,6 +747,7 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
             trackingCode={auctionTimeline.data?.trackingCode}
           />
           <ShipmentTimelineList
+            viewer="buyer"
             events={auctionTimeline.data?.timeline ?? []}
             loading={auctionTimeline.loading}
             refreshing={auctionTimeline.loading}

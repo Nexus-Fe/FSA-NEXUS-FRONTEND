@@ -45,7 +45,7 @@ import { formatDateTimeVN } from "@/lib/date-time";
 import { describeProductStatus, formatMoney, resolveImageUrl, sellerProductStatusBadge } from "@/lib/presentation";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { SELLER_PROFILE_STATUS, statusLabel as mapStatusLabel } from "@/lib/status-labels";
-import { countFailedAttempts, fulfillmentService, hasShipmentToTrack, OrderProgressStepper, shipmentStatusLabel, shipmentStatusTone, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
+import { countFailedAttempts, fulfillmentService, hasShipmentToTrack, OrderProgressStepper, shipmentStatusLabel, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
 import { semanticStatusTone } from "@/lib/status-labels";
 import "@/features/fulfillment/components/shipping-tracking.css";
 import { loadSafeRegistrationDraft, sellerService } from "./services/seller.service";
@@ -2540,7 +2540,7 @@ export function SellerShipmentsScreen() {
                       <td className="tabular-nums">
                         <strong>{formatMoney(sub.totalAmount)}</strong>
                       </td>
-                      <td><Badge tone={sellerOrderStatusTone(sub.status, sub.paymentMethod)}>{describeSellerOrderStatus(sub.status, sub.paymentMethod)}</Badge></td>
+                      <td><Badge tone={sellerOrderStatusTone(sub.status)}>{describeSellerOrderStatus(sub.status, sub.paymentMethod)}</Badge></td>
                       <td>
                         <div style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }} onClick={(event) => event.stopPropagation()}>
                           <ButtonLink href={shipmentHref} variant="secondary" small>
@@ -2831,7 +2831,7 @@ export function SellerOrdersScreen() {
                         </div>
                       </td>
                       <td>
-                        <Badge tone={sellerOrderStatusTone(sub.status, sub.paymentMethod)}>
+                        <Badge tone={sellerOrderStatusTone(sub.status)}>
                           {describeSellerOrderStatus(sub.status, sub.paymentMethod)}
                         </Badge>
                       </td>
@@ -3019,7 +3019,7 @@ export function SellerOrderDetailScreen() {
               }}
             >
               <h2 style={{ margin: 0 }}>Đơn hàng {sub.subOrderNo}</h2>
-              <Badge tone={sellerOrderStatusTone(sub.status, sub.paymentMethod)}>{describeSellerOrderStatus(sub.status, sub.paymentMethod)}</Badge>
+              <Badge tone={sellerOrderStatusTone(sub.status)}>{describeSellerOrderStatus(sub.status, sub.paymentMethod)}</Badge>
             </div>
             <div className="seller-order-detail-columns">
               <div className="seller-order-detail-main">
@@ -3369,6 +3369,7 @@ export function SellerShipmentDetailScreen() {
 
       {data && (
         <OrderProgressStepper
+          viewer="seller"
           status={data.currentStatus}
           deliveredAt={carrier.data?.deliveredAt}
           orderNo={data.subOrderNo}
@@ -3384,7 +3385,7 @@ export function SellerShipmentDetailScreen() {
             </div>
             <div className="info-row">
               <span>Trạng thái hiện tại</span>
-              <Badge tone={shipmentStatusTone(data.currentStatus)}>{shipmentStatusLabel(data.currentStatus)}</Badge>
+              <Badge tone={sellerOrderStatusTone(data.currentStatus)}>{shipmentStatusLabel(data.currentStatus)}</Badge>
             </div>
             {data.estimatedDeliveryAt && (
               <div className="info-row">
@@ -3456,6 +3457,7 @@ export function SellerShipmentDetailScreen() {
             )}
 
             <ShipmentTimelineList
+              viewer="seller"
               events={data.timeline}
               carrierEvents={carrier.data?.events}
               loading={resource.loading}

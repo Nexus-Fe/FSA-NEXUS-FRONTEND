@@ -1,5 +1,6 @@
 "use client";
 
+import { buyerOrderStatusTone } from "@/lib/order-status-tone";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -42,7 +43,7 @@ import { canContinueToCheckout, describeCartIssue, type CartValidation } from "@
 import { CompleteOrderButton, RepayButton } from "@/features/commerce/OrderActions";
 import { ProductQuickPreviewModal, type OrderItemPreviewSnapshot } from "@/features/commerce/ProductQuickPreviewModal";
 import { canCancelSubOrder, canCompleteOrder, canRepay, describeBuyerOrderStatus, isCodPaymentMethod, isStripePaymentMethod, paymentMethodDisplayLabel } from "@/features/commerce/order-rules";
-import { normalizeStatus, semanticStatusTone } from "@/lib/status-labels";
+import { normalizeStatus } from "@/lib/status-labels";
 import { clearUnknownOrderMarker, describeCartFailure, describePlaceOrderFailure, describeQuoteFailure, readUnknownOrderMarker, writeUnknownOrderMarker } from "@/features/commerce/checkout-outcome";
 import { describeSubOrderCancellation, type CancelSubOrderResponse } from "@/features/commerce/sub-order-cancellation";
 import { GhnLocationSelect } from "@/features/shipping/GhnLocationSelect";
@@ -982,7 +983,7 @@ export function CheckoutScreen() {
             </div>
             <div className="info-row">
               <span>Trạng thái đơn hàng</span>
-              <Badge tone="sky">Đã thanh toán - Chờ xác nhận đơn</Badge>
+              <Badge tone={buyerOrderStatusTone("Paid")}>Đã thanh toán - Chờ xác nhận đơn</Badge>
             </div>
           </div>
           <div className="action-row" style={{ marginTop: 22 }}>
@@ -1242,7 +1243,7 @@ export function OrdersScreen() {
                   <strong>Đơn hàng {resolvedNo}</strong>
                 </Link>
                 <p style={{ margin: "6px 0 0", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-                  <Badge tone={semanticStatusTone(order.status)}>{describeOrderStatus(order.status, order.subOrders?.[0]?.paymentMethod)}</Badge>
+                  <Badge tone={buyerOrderStatusTone(order.status)}>{describeOrderStatus(order.status, order.subOrders?.[0]?.paymentMethod)}</Badge>
                   {order.createdAt ? <span style={{ color: "var(--muted)", fontSize: 13 }}>Đặt lúc {formatDateTimeVN(order.createdAt)}</span> : null}
                 </p>
               </div>
@@ -1484,7 +1485,7 @@ export function OrderDetailScreen() {
               <Icon name="truck" size={18} />
               <span>Tiến trình đơn {order.data.orderNo} ({subOrders.length} gian hàng)</span>
             </span>
-            <Badge tone={semanticStatusTone(primaryStatus)}>{describeOrderStatus(primaryStatus, firstSub?.paymentMethod)}</Badge>
+            <Badge tone={buyerOrderStatusTone(primaryStatus)}>{describeOrderStatus(primaryStatus, firstSub?.paymentMethod)}</Badge>
           </div>
           <div className="order-progress-tabs" role="tablist" aria-label="Lọc đơn hàng shop theo trạng thái">
             {SUBORDER_PROGRESS_TABS.map((tab) => {
@@ -1551,7 +1552,7 @@ export function OrderDetailScreen() {
                     <h2 style={{ margin: 0, minWidth: 0 }}>
                       <TruncatedText text={shopTitle} label="Tên gian hàng" block />
                     </h2>
-                    <Badge tone={semanticStatusTone(sub.status)}>{describeOrderStatus(sub.status, sub.paymentMethod)}</Badge>
+                    <Badge tone={buyerOrderStatusTone(sub.status)}>{describeOrderStatus(sub.status, sub.paymentMethod)}</Badge>
                   </div>
                   <span className="suborder-summary-no">{sub.subOrderNo}</span>
                 </div>

@@ -680,6 +680,7 @@ h1,h2,h3 { letter-spacing: -.01em; word-spacing: .06em; }
 .badge-slate { color: #111111; background: #f3f4f6; border: 1px solid #d1d5db; }
 .badge-red { color: #991b1b; background: #fef2f2; border: 1px solid #fca5a5; }
 .badge-indigo { color: #3730a3; background: #eef2ff; border: 1px solid #a5b4fc; }
+.badge-violet { color: #5b21b6; background: #f5f3ff; border: 1px solid #c4b5fd; }
 .grid-2,.grid-3,.grid-4 { display: grid; gap: 18px; }
 .grid-2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .grid-3 { grid-template-columns: repeat(3,minmax(0,1fr)); }

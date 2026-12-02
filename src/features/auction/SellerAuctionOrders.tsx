@@ -1,5 +1,6 @@
 "use client";
 
+import { sellerOrderStatusTone } from "@/features/seller/seller-order-rules";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -52,9 +53,7 @@ export function SellerAuctionOrders() {
           <th>Ngày tạo</th><th>Trạng thái</th><th>Vận chuyển</th></tr></thead>
         <tbody>{data.items.map((order) => {
           const detailHref = ROUTES.seller.auctionOrder(order.id);
-          const status = order.status.toLowerCase();
-          const tone = order.paymentFailed || status === "cancelled" ? "red" : status === "paid" ? "sky" :
-            status === "completed" ? "green" : "slate";
+          const tone = sellerOrderStatusTone(order.paymentFailed ? "PaymentFailed" : order.status);
           return <tr key={order.id} {...clickableRowProps(() => router.push(detailHref), "Xem đơn đấu giá")}>
             <td><Link href={detailHref}><strong>{order.orderNo}</strong></Link></td>
             <td><TruncatedText text={order.productName} label="Tên sản phẩm" maxWidth={240} /></td>

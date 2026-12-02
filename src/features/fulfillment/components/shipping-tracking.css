@@ -397,6 +397,17 @@
   color: #ffffff;
 }
 
+.shipment-timeline-item.is-order-violet { --shipment-event-color: #5b21b6; }
+.shipment-timeline-item.is-order-amber { --shipment-event-color: #92400e; }
+.shipment-timeline-item.is-order-red { --shipment-event-color: #b91c1c; }
+.shipment-timeline-item.is-order-green { --shipment-event-color: #047857; }
+
+.shipment-timeline-item[class*="is-order-"]:not(.is-order-slate) .shipment-timeline-dot {
+  background: var(--shipment-event-color);
+  border-color: var(--shipment-event-color);
+  color: #fff;
+}
+
 .shipment-timeline-body {
   min-width: 0;
   padding-top: 1px;

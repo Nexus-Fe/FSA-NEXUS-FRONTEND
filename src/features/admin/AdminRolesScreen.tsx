@@ -1,5 +1,6 @@
 "use client";
 
+import type { BadgeTone } from "@/components/ui/Primitives";
 import { useState, type FormEvent } from "react";
 import { AdminPagination, Badge, Card, NoData, PageHeading, SectionHeading } from "@/components/ui/Primitives";
 import { Modal } from "@/components/ui/Modal";
@@ -21,8 +22,6 @@ import {
   userStatusTone,
 } from "./services/admin-helpers";
 import "./admin-core.css";
-
-type BadgeTone = "sky" | "green" | "amber" | "slate" | "red" | "indigo";
 
 export type SystemRoleItem = {
   id: string;

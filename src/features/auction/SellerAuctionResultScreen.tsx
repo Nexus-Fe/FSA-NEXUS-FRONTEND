@@ -1,5 +1,6 @@
 "use client";
 
+import { sellerOrderStatusTone } from "@/features/seller/seller-order-rules";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -24,15 +25,6 @@ import { sellerAuctionService } from "./services/seller-auction.service";
 import { useAuctionRealtime } from "./use-auction-realtime";
 import { isAuctionId } from "./validation";
 import "./seller-auction.css";
-
-function orderStatusTone(status: string): "sky" | "green" | "amber" | "slate" | "red" {
-  const key = status.replace(/[^a-z]/gi, "").toUpperCase();
-  if (key === "COMPLETED" || key === "DELIVERED") return "green";
-  if (key === "CANCELLED" || key === "CANCELED" || key === "EXPIRED" || key === "REFUNDED") return "red";
-  if (key === "PENDINGPAYMENT" || key === "AWAITINGPAYMENT" || key === "PENDING" || key === "RETURNING" || key === "RETURNED") return "amber";
-  if (key === "PAID" || key === "CONFIRMED" || key === "SELLERACCEPTED" || key === "SHIPPING" || key === "SHIPPED") return "sky";
-  return "slate";
-}
 
 function settlementTone(status: string): "sky" | "green" | "amber" | "slate" | "red" {
   const key = status.replace(/[^a-z]/gi, "").toUpperCase();
@@ -257,7 +249,7 @@ export function SellerAuctionResultScreen() {
                 <div className="action-row seller-auction-card-head">
                   <h2>Đơn hàng của người thắng</h2>
                   {orderDetail.data && (
-                    <Badge tone={orderStatusTone(orderDetail.data.status)}>
+                    <Badge tone={sellerOrderStatusTone(orderDetail.data.status)}>
                       {enumStatusLabel(AUCTION_ORDER_STATUS, orderDetail.data.status)}
                     </Badge>
                   )}
@@ -271,7 +263,7 @@ export function SellerAuctionResultScreen() {
                   <div className="page-stack">
                     <div>
                       <div className="info-row"><span>Mã đơn</span><strong className="mono">{orderDetail.data.orderNo}</strong></div>
-                      <div className="info-row"><span>Trạng thái đơn</span><strong>{enumStatusLabel(AUCTION_ORDER_STATUS, orderDetail.data.status)}</strong></div>
+                      <div className="info-row"><span>Trạng thái đơn</span><Badge tone={sellerOrderStatusTone(orderDetail.data.status)}>{enumStatusLabel(AUCTION_ORDER_STATUS, orderDetail.data.status)}</Badge></div>
                       <div className="info-row"><span>Ngày tạo đơn</span><strong>{dateText(orderDetail.data.createdAt)}</strong></div>
                       <div className="info-row"><span>Hạn thanh toán</span><strong>{dateText(orderDetail.data.paymentDeadlineAt)}</strong></div>
                       <div className="info-row"><span>Thời điểm thanh toán</span><strong>{dateText(orderDetail.data.paidAt)}</strong></div>

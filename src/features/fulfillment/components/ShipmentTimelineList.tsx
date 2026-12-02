@@ -1,5 +1,6 @@
 "use client";
 
+import { orderStatusTone, type OrderViewer } from "@/lib/order-status-tone";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { normalizeStatus } from "@/lib/status-labels";
@@ -36,6 +37,7 @@ export function ShipmentTimelineList({
   onRefresh,
   refreshing = false,
   title = "Hành trình vận đơn",
+  viewer,
 }: {
   events: TimelineEvent[];
   carrierEvents?: ShipmentEvent[] | null;
@@ -43,6 +45,7 @@ export function ShipmentTimelineList({
   onRefresh?: () => void;
   refreshing?: boolean;
   title?: string;
+  viewer?: OrderViewer;
 }) {
   const banner = returnBanner(events);
   // Display newest milestone first like Shopee
@@ -73,13 +76,13 @@ export function ShipmentTimelineList({
       </div>
 
       {banner === "returning" && (
-        <div className="shipment-alert-strip is-warning" role="status" style={{ marginBottom: 12 }}>
+        <div className={`shipment-alert-strip ${viewer ? "is-danger" : "is-warning"}`} role="status" style={{ marginBottom: 12 }}>
           <Icon name="rotateCcw" size={16} />
           <span>Kiện hàng đang được hoàn về kho người bán.</span>
         </div>
       )}
       {banner === "returned" && (
-        <div className="shipment-alert-strip is-warning" role="status" style={{ marginBottom: 12 }}>
+        <div className={`shipment-alert-strip ${viewer ? "is-danger" : "is-warning"}`} role="status" style={{ marginBottom: 12 }}>
           <Icon name="rotateCcw" size={16} />
           <span>Kiện hàng đã hoàn về kho người bán.</span>
         </div>
@@ -111,7 +114,7 @@ export function ShipmentTimelineList({
             return (
               <li
                 key={`${event.status}-${event.occurredAt}-${index}`}
-                className={`shipment-timeline-item${eventToneClass(event.status, isLatest)}`}
+                className={`shipment-timeline-item${viewer ? ` is-order-${orderStatusTone(event.status, viewer)}` : eventToneClass(event.status, isLatest)}`}
               >
                 <div className="shipment-timeline-rail">
                   <span className="shipment-timeline-dot">

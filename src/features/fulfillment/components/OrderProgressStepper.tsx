@@ -1,5 +1,7 @@
 "use client";
 
+import { Badge } from "@/components/ui/Primitives";
+import { orderStatusTone, type OrderViewer } from "@/lib/order-status-tone";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { normalizeStatus } from "@/lib/status-labels";
@@ -35,6 +37,7 @@ export function OrderProgressStepper({
   deliveredAt,
   completedAt,
   orderNo,
+  viewer,
 }: {
   status: string;
   createdAt?: string | null;
@@ -42,6 +45,7 @@ export function OrderProgressStepper({
   deliveredAt?: string | null;
   completedAt?: string | null;
   orderNo?: string | null;
+  viewer?: OrderViewer;
 }) {
   const key = normalizeStatus(status);
   const isCancelled = key === "CANCELLED" || key === "CANCELED" || key === "EXPIRED" || key === "SELLERREJECTED";
@@ -73,9 +77,9 @@ export function OrderProgressStepper({
           <Icon name="truck" size={18} />
           {orderNo ? `Tiến độ đơn ${orderNo}` : "Tiến độ giao hàng"}
         </span>
-        <strong style={{ fontSize: 13.5, color: statusColor }}>
-          {shipmentStatusLabel(status)}
-        </strong>
+        {viewer
+          ? <Badge tone={orderStatusTone(status, viewer)}>{shipmentStatusLabel(status)}</Badge>
+          : <strong style={{ fontSize: 13.5, color: statusColor }}>{shipmentStatusLabel(status)}</strong>}
       </div>
 
       {isCancelled ? (
@@ -87,7 +91,7 @@ export function OrderProgressStepper({
           </div>
         </div>
       ) : isReturning ? (
-        <div className="shipment-alert-strip is-warning" role="status">
+        <div className={`shipment-alert-strip ${viewer ? "is-danger" : "is-warning"}`} role="status">
           <Icon name="rotateCcw" size={18} />
           <div>
             <strong>{shipmentStatusLabel(status)}</strong>

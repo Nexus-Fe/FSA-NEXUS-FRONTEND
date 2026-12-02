@@ -1,5 +1,6 @@
 "use client";
 
+import { sellerOrderStatusTone } from "@/features/seller/seller-order-rules";
 import { useState } from "react";
 import { Badge } from "@/components/ui/Primitives";
 import { Icon } from "@/components/ui/Icon";
@@ -9,7 +10,7 @@ import { ApiError } from "@/lib/api/client";
 import { useApiResource, type ResourceState } from "@/lib/api/use-api-resource";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
-import { AUCTION_ORDER_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
+import { AUCTION_ORDER_STATUS, statusLabel } from "@/lib/status-labels";
 import { fulfillmentService, OrderProgressStepper, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
 import { PartnerReviewCard } from "@/features/reviews/PartnerReviewCard";
 import { auctionOrderService, type AuctionOrderDetail } from "./services/auction-order.service";
@@ -132,6 +133,7 @@ export function AuctionOrderSellerActions({ orderId, orderResource, showOrderDet
         <>
           {canTrack && (
             <OrderProgressStepper
+              viewer="seller"
               status={timeline.data?.currentStatus ?? order.data.status}
               orderNo={order.data.orderNo}
             />
@@ -147,7 +149,7 @@ export function AuctionOrderSellerActions({ orderId, orderResource, showOrderDet
           <div className="info-row"><span>Người mua đã trả thêm</span><strong className="tabular-nums">{formatMoney(order.data.totalAmount)}</strong></div>
           <div className="info-row">
             <span>Trạng thái</span>
-            <Badge tone={semanticStatusTone(order.data.status)}>{statusLabel(AUCTION_ORDER_STATUS, order.data.status)}</Badge>
+            <Badge tone={sellerOrderStatusTone(order.data.status)}>{statusLabel(AUCTION_ORDER_STATUS, order.data.status)}</Badge>
           </div></>}
           {order.data.sellerRespondDeadlineAt && (
             <div className="info-row">
@@ -204,6 +206,7 @@ export function AuctionOrderSellerActions({ orderId, orderResource, showOrderDet
                 </div>
               )}
               <ShipmentTimelineList
+                viewer="seller"
                 events={timeline.data?.timeline ?? []}
                 loading={timeline.loading}
                 refreshing={timeline.loading}

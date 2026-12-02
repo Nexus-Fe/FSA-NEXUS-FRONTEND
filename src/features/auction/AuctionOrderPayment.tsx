@@ -1,5 +1,6 @@
 "use client";
 
+import { buyerOrderStatusTone } from "@/lib/order-status-tone";
 import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -23,7 +24,6 @@ import { describeError, formatError } from "@/lib/errors/error-messages";
 import { fulfillmentService, OrderProgressStepper, ShipmentTimelineList, TrackingCodeBar } from "@/features/fulfillment";
 import { PartnerReviewCard } from "@/features/reviews/PartnerReviewCard";
 import { ProductReviewCard } from "@/features/reviews/ProductReviewCard";
-import { semanticStatusTone } from "@/lib/status-labels";
 import { auctionOrderStatusLabel } from "./AuctionResultExtras";
 import {
   describeAuctionOrderAmounts,
@@ -336,7 +336,7 @@ export function AuctionOrderPayment({
                     : "Nhập địa chỉ giao hàng để hệ thống tính phí vận chuyển GHN và chốt số tiền thanh toán."}
                 </p>
               </div>
-              <Badge tone={semanticStatusTone(data.status)}>{auctionOrderStatusLabel(data.status)}</Badge>
+              <Badge tone={buyerOrderStatusTone(data.status)}>{auctionOrderStatusLabel(data.status)}</Badge>
             </div>
 
             {hasSavedShipping && !editingShipping && savedShipping && (
@@ -736,6 +736,7 @@ export function AuctionOrderPayment({
     <section className="auction-checkout-shell" aria-label="Chi tiết thanh toán đơn đấu giá">
       {showStepper && (
         <OrderProgressStepper
+          viewer="buyer"
           status={timeline.data?.currentStatus ?? data.status}
           orderNo={data.orderNo}
           createdAt={data.createdAt}
@@ -785,7 +786,7 @@ export function AuctionOrderPayment({
                 <strong>{data.productName}</strong>
                 <div className="auction-checkout-product-sub">
                   <span className="mono">{data.orderNo}</span>
-                  <Badge tone={semanticStatusTone(data.status)}>{auctionOrderStatusLabel(data.status)}</Badge>
+                  <Badge tone={buyerOrderStatusTone(data.status)}>{auctionOrderStatusLabel(data.status)}</Badge>
                 </div>
               </div>
             </div>
@@ -868,6 +869,7 @@ export function AuctionOrderPayment({
                 trackingCode={effectiveTrackingCode}
               />
               <ShipmentTimelineList
+                viewer="buyer"
                 events={timeline.data?.timeline ?? []}
                 loading={timeline.loading}
                 refreshing={timeline.loading}
