@@ -26,6 +26,7 @@ import { describeRejectedVoucher } from "@/features/coupons/voucher-outcome";
 import { Modal } from "@/components/ui/Modal";
 import { cartService } from "@/features/commerce/services/cart.service";
 import type { Cart, CartItem } from "./types";
+import { groupCartItemsByShop } from "./cart-display";
 import {
   areCartSelectionRecordsEqual,
   clearCartSelection,
@@ -274,11 +275,7 @@ export function CartScreen() {
   const allSelected = selectableItems.length > 0 && selectedItems.length === selectableItems.length;
   const someSelected = selectedItems.length > 0 && !allSelected;
   const selectedTotal = selectedItems.reduce((sum, item) => sum + item.unitPriceSnapshot * item.quantity, 0);
-  const sellerGroups = items.reduce<Record<string, CartItem[]>>((groups, item) => {
-    const key = item.sellerId || "Gian hàng";
-    groups[key] = [...(groups[key] ?? []), item];
-    return groups;
-  }, {});
+  const sellerGroups = groupCartItemsByShop(items);
   const hasQuantityError = selectedItems.some((item) => {
     const draft = draftQuantities[item.id];
     const desired = draft !== undefined ? Number(draft) : item.quantity;
@@ -516,7 +513,7 @@ export function CartScreen() {
               <button type="button" className="button button-secondary button-small" disabled={cartActionsBusy} onClick={() => setClearOpen(true)}>Xóa cả giỏ hàng</button>
             </div>
           </div>
-          {Object.entries(sellerGroups).map(([sellerId, group], groupIndex) => {
+          {sellerGroups.map(({ sellerId, items: group }, groupIndex) => {
             const shopTitle = shops.data?.[sellerId] ?? `Gian hàng #${sellerId.slice(0, 8)}`;
             const shopItemIds = group.map((item) => item.id);
             const shopSelectableIds = shopItemIds.filter((id) => selectableItemIdSet.has(id));
@@ -1205,7 +1202,7 @@ export function OrdersScreen() {
   const allItems = orders.data?.items ?? [];
   const visibleItems = allItems.filter((order) => matchesBuyerOrderTab(order.status, activeTab));
 
-  return <div className="order-page-shell">
+  return <div className="page-stack buyer-orders-list">
     <PageHeading
       title="Đơn mua của tôi"
       description="Theo dõi trạng thái giao hàng và xác nhận khi bạn đã nhận được hàng."

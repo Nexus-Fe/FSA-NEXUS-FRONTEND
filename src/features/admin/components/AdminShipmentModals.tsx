@@ -1,5 +1,6 @@
 "use client";
 
+import { operationsOrderStatusTone } from "@/lib/order-status-tone";
 import { useState } from "react";
 import { CopyableId } from "@/components/ui/CopyableId";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
@@ -516,7 +517,7 @@ export function OrderSubOrderDetailModal({
         <div className="admin-shipment-modal-sections">
           <div className="admin-shipment-modal-head-strip">
             <div className="admin-shipment-modal-badges">
-              <Badge tone={semanticStatusTone(auctionOrder.status)}>
+              <Badge tone={operationsOrderStatusTone(auctionOrder.status)}>
                 {statusLabel(AUCTION_ORDER_STATUS, auctionOrder.status)}
               </Badge>
               <Badge tone="indigo">{paymentMethodLabel(auctionOrder.paymentMethod)}</Badge>
@@ -587,7 +588,7 @@ export function OrderSubOrderDetailModal({
         <div className="admin-shipment-modal-sections">
           <div className="admin-shipment-modal-head-strip">
             <div className="admin-shipment-modal-badges">
-              <Badge tone={semanticStatusTone(subOrder.status)}>
+              <Badge tone={operationsOrderStatusTone(subOrder.status)}>
                 {statusLabel(SUB_ORDER_STATUS, subOrder.status)}
               </Badge>
               <Badge tone="indigo">{paymentMethodLabel(subOrder.paymentMethod)}</Badge>
@@ -766,7 +767,7 @@ export function OrderSubOrderDetailModal({
         <div className="admin-shipment-modal-sections">
           <div className="admin-shipment-modal-head-strip">
             <div className="admin-shipment-modal-badges">
-              <Badge tone={semanticStatusTone(order.status)}>
+              <Badge tone={operationsOrderStatusTone(order.status)}>
                 {statusLabel(ORDER_STATUS, order.status)}
               </Badge>
               <Badge tone="slate">{order.subOrders.length} đơn con (SubOrder)</Badge>
@@ -829,7 +830,7 @@ export function OrderSubOrderDetailModal({
                         {isCurrent && <Badge tone="sky">Đang xem</Badge>}
                       </div>
                       <div className="admin-shipment-suborder-actions">
-                        <Badge tone={semanticStatusTone(sub.status)}>
+                        <Badge tone={operationsOrderStatusTone(sub.status)}>
                           {statusLabel(SUB_ORDER_STATUS, sub.status)}
                         </Badge>
                         <button

@@ -1,6 +1,6 @@
 import { normalizeStatus } from "./status-labels";
 
-export type OrderViewer = "buyer" | "seller";
+export type OrderViewer = "buyer" | "seller" | "operations";
 
 const payment = new Set([
   "PENDING", "PENDINGPAYMENT", "AWAITINGPAYMENT", "PAYMENTPROCESSING", "PAID",
@@ -27,10 +27,31 @@ export function orderStatusTone(status: string | null | undefined, viewer: Order
   const key = normalizeStatus(status);
   if (failures.has(key)) return "red";
   if (key === "COMPLETED") return "green";
-  if (payment.has(key)) return viewer === "seller" ? "amber" : "violet";
-  if (preparing.has(key) || key === "DELIVERED") return viewer === "seller" ? "violet" : "amber";
+  if (payment.has(key)) return viewer === "buyer" ? "violet" : "amber";
+  if (preparing.has(key) || key === "DELIVERED") return viewer === "buyer" ? "amber" : "violet";
   if (shipping.has(key)) return "violet";
   return "slate";
 }
 
 export const buyerOrderStatusTone = (status: string | null | undefined) => orderStatusTone(status, "buyer");
+
+
+export const operationsOrderStatusTone = (status: string | null | undefined) => orderStatusTone(status, "operations");
+
+export function refundWorkflowStatusTone(status: string | null | undefined): "green" | "red" | "amber" | "slate" {
+  switch (normalizeStatus(status)) {
+    case "COMPLETED":
+    case "REFUNDED":
+      return "green";
+    case "REJECTED":
+    case "FAILED":
+      return "red";
+    case "REQUESTED":
+    case "PENDING":
+    case "WALLETPENDING":
+    case "MANUALPROCESSINGREQUIRED":
+      return "amber";
+    default:
+      return "slate";
+  }
+}

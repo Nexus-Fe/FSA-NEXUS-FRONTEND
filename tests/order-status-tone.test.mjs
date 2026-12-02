@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { orderStatusTone } from "../src/lib/order-status-tone.ts";
+import { operationsOrderStatusTone, orderStatusTone, refundWorkflowStatusTone } from "../src/lib/order-status-tone.ts";
 
 test("Buyer and Seller apply distinct colors to payment, confirmation and dispatch", () => {
   for (const status of ["PendingPayment", "PaymentProcessing", "Paid", "pending_confirmation"]) {
@@ -24,4 +24,23 @@ test("both roles distinguish goods in transit, failure, and confirmed receipt", 
     assert.equal(orderStatusTone("Completed", role), "green");
     assert.equal(orderStatusTone(undefined, role), "slate");
   }
+});
+
+
+test("Staff and Admin distinguish waiting, shipment, failure and completed orders", () => {
+  assert.equal(operationsOrderStatusTone("Paid"), "amber");
+  assert.equal(operationsOrderStatusTone("AwaitingSellerApproval"), "amber");
+  assert.equal(operationsOrderStatusTone("ReadyToPick"), "violet");
+  assert.equal(operationsOrderStatusTone("InTransit"), "violet");
+  assert.equal(operationsOrderStatusTone("Delivered"), "violet");
+  assert.equal(operationsOrderStatusTone("SellerRejected"), "red");
+  assert.equal(operationsOrderStatusTone("Completed"), "green");
+});
+
+test("a completed refund workflow is green and the refunded order is red", () => {
+  assert.equal(refundWorkflowStatusTone("Refunded"), "green");
+  assert.equal(operationsOrderStatusTone("Refunded"), "red");
+  assert.equal(refundWorkflowStatusTone("WalletPending"), "amber");
+  assert.equal(refundWorkflowStatusTone("ManualProcessingRequired"), "amber");
+  assert.equal(refundWorkflowStatusTone("Failed"), "red");
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { refundWorkflowStatusTone } from "@/lib/order-status-tone";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { AdminPagination, Badge, Card, NoData, PageHeading } from "@/components/ui/Primitives";
@@ -16,14 +17,6 @@ import { refundService } from "./refund.service";
 import "./refunds.css";
 
 const when = (value: string | null) => formatDateTimeVN(value);
-
-function refundTone(status: string): "slate" | "amber" | "green" | "red" {
-  const s = status.toUpperCase();
-  if (s === "COMPLETED") return "green";
-  if (s === "REJECTED" || s === "FAILED") return "red";
-  if (s === "REQUESTED" || s === "WALLETPENDING") return "amber";
-  return "slate";
-}
 
 type Role = "buyer" | "seller" | "admin" | "staff";
 type Decision = { row: RefundRow; kind: "approve" | "reject" } | null;
@@ -79,7 +72,7 @@ export function RefundsScreen({ role }: { role: Role }) {
           <td style={{ whiteSpace: "nowrap" }}>{row.subOrderNo}</td>
           <td style={{ whiteSpace: "nowrap" }}><strong>{formatMoney(row.amount)}</strong></td>
           <td style={{ minWidth: 200 }}>{row.reason}{row.rejectReason && <><br /><small>Lý do từ chối: {row.rejectReason}</small></>}</td>
-          <td><Badge tone={refundTone(row.status)}>{statusLabel(REFUND_STATUS, row.status)}</Badge></td>
+          <td><Badge tone={refundWorkflowStatusTone(row.status)}>{statusLabel(REFUND_STATUS, row.status)}</Badge></td>
           <td style={{ whiteSpace: "nowrap" }}><small>Yêu cầu: {when(row.requestedAt)}<br />Xong: {when(row.completedAt)}</small></td>
           {role !== "buyer" && <td>{canDecideRefund(role, row.status) ? <div className="action-row" style={{ margin: 0, flexWrap: "nowrap" }}>
             <button type="button" className="button button-secondary button-small" onClick={() => open(row, "approve")}>Duyệt hoàn tiền</button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { operationsOrderStatusTone } from "@/lib/order-status-tone";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { AdminPagination, Badge, Card, clickableRowProps, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
@@ -16,7 +17,7 @@ import { OrderProgressStepper, ShipmentTimelineList } from "@/features/fulfillme
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
-import { SUB_ORDER_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
+import { SUB_ORDER_STATUS, statusLabel } from "@/lib/status-labels";
 import {
   subOrderRevenueService,
   type AdminSubOrderSummary,
@@ -464,7 +465,7 @@ export function AdminSubOrderRevenueScreen() {
                           </span>
                         </td>
                         <td>
-                          <Badge tone={semanticStatusTone(item.status)}>
+                          <Badge tone={operationsOrderStatusTone(item.status)}>
                             {statusLabel(SUB_ORDER_STATUS, item.status)}
                           </Badge>
                         </td>
@@ -688,7 +689,7 @@ function AdminSubOrderTrackingModal({
           <div className="admin-suborders-head-strip">
             <div className="admin-suborders-badges">
               {displayStatus && (
-                <Badge tone={semanticStatusTone(displayStatus)}>
+                <Badge tone={operationsOrderStatusTone(displayStatus)}>
                   {statusLabel(SUB_ORDER_STATUS, displayStatus)}
                 </Badge>
               )}
@@ -704,6 +705,7 @@ function AdminSubOrderTrackingModal({
 
           {displayStatus && (
             <OrderProgressStepper
+              viewer="operations"
               status={displayStatus}
               orderNo={displayNo}
               createdAt={detail?.createdAt ?? summaryHint?.createdAt}
@@ -861,6 +863,7 @@ function AdminSubOrderTrackingModal({
 
             <div className="admin-suborders-breakdown-card">
               <ShipmentTimelineList
+                viewer="operations"
                 title="Hành trình giao hàng"
                 events={timeline?.timeline ?? []}
                 loading={timelineRes.loading}

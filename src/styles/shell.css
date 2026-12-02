@@ -523,6 +523,14 @@ p {
   overflow-y: auto;
 }
 
+.buyer-glass-shell .buyer-nav-wrap[data-seller="true"] :is(.buyer-nav-group, .buyer-nav-catalog) {
+  position: relative;
+}
+
+.buyer-glass-shell .buyer-nav-wrap[data-seller="true"] .buyer-nav-panel {
+  max-width: calc(100vw - 670px);
+}
+
 .buyer-glass-shell .buyer-nav-dropdown[data-open="true"],
 .buyer-glass-shell .buyer-nav-panel[data-open="true"] {
   opacity: 1;
@@ -2210,6 +2218,10 @@ p {
     gap: 14px;
   }
 
+  .buyer-glass-shell .buyer-nav-wrap[data-seller="true"] .buyer-nav-panel {
+    max-width: calc(100vw - 580px);
+  }
+
   .buyer-glass-shell .top-nav .nav-link {
     font-size: 14px;
   }
@@ -2221,6 +2233,12 @@ p {
 
   .header-search:focus-within {
     width: 180px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .buyer-glass-shell .buyer-nav-wrap[data-seller="true"] .buyer-category-menu-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

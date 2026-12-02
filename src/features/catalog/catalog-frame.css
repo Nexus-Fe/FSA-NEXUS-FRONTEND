@@ -1,4 +1,2 @@
 /* Catalog: the title takes the full row like on every other buyer page, the promotion banner sits under it. */
 :root[data-design="nexus"] .buyer-main .catalog-intro { grid-template-columns: minmax(0, 1fr); gap: 0; }
-/* The directory is a grid with a 20px gap, so the title only adds the rest of the shared 24px. */
-:root[data-design="nexus"] .buyer-main .shop-directory-page > .page-heading { margin-bottom: 4px; }

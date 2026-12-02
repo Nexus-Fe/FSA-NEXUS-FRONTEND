@@ -174,9 +174,9 @@
 }
 
 .ghn-stepper-item.is-current {
-  border-color: #99cdd4;
-  background: var(--color-primary-soft, #e6f3f5);
-  color: #064952;
+  border-color: #c4b5fd;
+  background: #f5f3ff;
+  color: #5b21b6;
 }
 
 .ghn-stepper-item.is-exception {
@@ -203,8 +203,8 @@
 }
 
 .ghn-stepper-item.is-current .ghn-stepper-dot {
-  background: var(--color-primary, #0a7281);
-  border-color: var(--color-primary, #0a7281);
+  background: #5b21b6;
+  border-color: #5b21b6;
   color: #fff;
 }
 

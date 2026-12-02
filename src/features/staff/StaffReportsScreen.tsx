@@ -1,5 +1,6 @@
 "use client";
 
+import { refundWorkflowStatusTone } from "@/lib/order-status-tone";
 import { useState, type FormEvent } from "react";
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
 import { Modal } from "@/components/ui/Modal";
@@ -488,7 +489,7 @@ export function StaffReportsScreen() {
             {selectedReport.refundStatus && selectedReport.refundStatus !== "None" && (
               <div className="info-row staff-wrap">
                 <span>Hoàn tiền sau xử lý:</span>
-                <strong>{statusLabel(REPORT_REFUND_STATUS, selectedReport.refundStatus)}</strong>
+                <Badge tone={refundWorkflowStatusTone(selectedReport.refundStatus)}>{statusLabel(REPORT_REFUND_STATUS, selectedReport.refundStatus)}</Badge>
                 {canRetryReportRefund(selectedReport.refundStatus) && (
                   <button type="button" className="button button-secondary button-small" disabled={refundBusy} onClick={() => void retryRefund()}>
                     {refundBusy ? "Đang thử lại…" : "Thử hoàn tiền lại"}

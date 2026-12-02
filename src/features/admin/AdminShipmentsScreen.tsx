@@ -1,5 +1,6 @@
 "use client";
 
+import { operationsOrderStatusTone } from "@/lib/order-status-tone";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AdminPagination, Badge, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { Notice } from "@/components/ui/Notice";
@@ -11,7 +12,6 @@ import type { PublicSellerSummary } from "@/features/catalog/services/catalog.se
 import {
   fulfillmentService,
   shipmentStatusLabel,
-  shipmentStatusTone,
   ShipmentTimelineList,
   type PagedShipments,
   type ShipmentDetail,
@@ -21,7 +21,7 @@ import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { formatMoney } from "@/lib/presentation";
-import { ORDER_STATUS, SUB_ORDER_STATUS, normalizeStatus, semanticStatusTone, statusLabel } from "@/lib/status-labels";
+import { ORDER_STATUS, SUB_ORDER_STATUS, normalizeStatus, statusLabel } from "@/lib/status-labels";
 import { BuyerDetailModal, OrderSubOrderDetailModal, SellerDetailModal } from "./components/AdminShipmentModals";
 import {
   adminShipmentsService,
@@ -851,14 +851,14 @@ export function AdminShipmentsScreen() {
               <div className="admin-shipment-status-grid">
                 <div className="admin-shipment-status-item">
                   <span className="admin-shipment-status-label">Trạng thái vận đơn:</span>
-                  <Badge tone={shipmentStatusTone(activeShipment.status)}>
+                  <Badge tone={operationsOrderStatusTone(activeShipment.status)}>
                     {shipmentStatusLabel(activeShipment.status)}
                   </Badge>
                 </div>
                 <div className="admin-shipment-status-item">
                   <span className="admin-shipment-status-label">Đơn con (SubOrder):</span>
                   {subOrderDetail?.status ? (
-                    <Badge tone={semanticStatusTone(subOrderDetail.status)}>
+                    <Badge tone={operationsOrderStatusTone(subOrderDetail.status)}>
                       {statusLabel(SUB_ORDER_STATUS, subOrderDetail.status)}
                     </Badge>
                   ) : (
@@ -889,7 +889,7 @@ export function AdminShipmentsScreen() {
                     <span className="ghn-stepper-title">
                       <Icon name="activity" size={16} />
                       Vòng đời GHN hiện tại:
-                      <Badge tone={shipmentStatusTone(activeShipment.status)}>
+                      <Badge tone={operationsOrderStatusTone(activeShipment.status)}>
                         {shipmentStatusLabel(activeShipment.status)}
                       </Badge>
                     </span>
@@ -1047,7 +1047,7 @@ export function AdminShipmentsScreen() {
               Chi tiết vận đơn: <span className="mono">{activeShipment.trackingNumber ?? activeShipment.id}</span>
             </h3>
             <div className="admin-shipment-detail-actions">
-              <Badge tone={shipmentStatusTone(activeShipment.status)}>
+              <Badge tone={operationsOrderStatusTone(activeShipment.status)}>
                 {shipmentStatusLabel(activeShipment.status)}
               </Badge>
               <div className="admin-shipment-print-select">
@@ -1091,7 +1091,7 @@ export function AdminShipmentsScreen() {
                       activeShipment.orderId}
                   </span>
                   {subOrderDetail?.status && (
-                    <Badge tone={semanticStatusTone(subOrderDetail.status)}>
+                    <Badge tone={operationsOrderStatusTone(subOrderDetail.status)}>
                       {statusLabel(SUB_ORDER_STATUS, subOrderDetail.status)}
                     </Badge>
                   )}
@@ -1137,7 +1137,7 @@ export function AdminShipmentsScreen() {
                           : "—")}
                   </span>
                   {masterOrderDetail?.status && (
-                    <Badge tone={semanticStatusTone(masterOrderDetail.status)}>
+                    <Badge tone={operationsOrderStatusTone(masterOrderDetail.status)}>
                       {statusLabel(ORDER_STATUS, masterOrderDetail.status)}
                     </Badge>
                   )}
@@ -1305,6 +1305,7 @@ export function AdminShipmentsScreen() {
             <div className="admin-shipment-section-sub">
               <h4>Hành trình bưu tá ghi nhận</h4>
               <ShipmentTimelineList
+                viewer="operations"
                 events={activeShipment.events.map((e) => ({
                   status: e.status,
                   title: shipmentStatusLabel(e.status),
@@ -1478,7 +1479,7 @@ export function AdminShipmentsScreen() {
                           </div>
                         </td>
                         <td>
-                          <Badge tone={shipmentStatusTone(s.status)}>{shipmentStatusLabel(s.status)}</Badge>
+                          <Badge tone={operationsOrderStatusTone(s.status)}>{shipmentStatusLabel(s.status)}</Badge>
                         </td>
                         <td className="admin-shipments-time-cell tabular-nums">
                           <div>Tạo: {createdLabel}</div>

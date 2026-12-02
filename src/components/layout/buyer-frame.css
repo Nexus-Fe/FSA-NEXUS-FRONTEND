@@ -1,11 +1,23 @@
-/* One frame for every buyer page: two widths, one title size, and tab counts. */
-:root[data-design="nexus"] .buyer-main[data-width="narrow"] { max-width: 1228px; } /* 1180px of content plus the side padding */
+/* Both widths include the horizontal gutters shared by the content and breadcrumb. */
+:root[data-design="nexus"] .buyer-main {
+  --buyer-section-gap: 24px;
+  max-width: 1512px;
+}
+:root[data-design="nexus"] .buyer-main[data-width="narrow"] { max-width: 1252px; }
 /* Older per-page columns now follow the frame. */
 :root[data-design="nexus"] .buyer-main :is(.buyer-cart-shell, .order-page-shell, .checkout-layout, .checkout-progress) { width: 100%; max-width: none; }
 
-:root[data-design="nexus"] .buyer-main .page-heading { margin-bottom: 24px; }
+:root[data-design="nexus"] .buyer-main .page-heading { margin-bottom: var(--buyer-section-gap); }
 :root[data-design="nexus"] .buyer-main .page-heading h1 { margin: 0 0 8px; font-size: clamp(26px, 3vw, 34px); }
+:root[data-design="nexus"] .buyer-main .page-heading h1:last-child { margin-bottom: 0; }
 :root[data-design="nexus"] .buyer-main .page-heading .page-description { font-size: 14px; }
-:root[data-design="nexus"] .buyer-main .order-page-shell .page-heading { margin-bottom: 8px; }
+
+:root[data-design="nexus"] .buyer-main :is(.page-stack, .order-page-shell) { gap: var(--buyer-section-gap); }
+:root[data-design="nexus"] .buyer-main :is(.page-stack, .order-page-shell) > .page-heading { margin-bottom: 0; }
+.buyer-main .buyer-orders-list > .order-tabs { margin: 0; }
+
+@media (max-width: 760px) {
+  :root[data-design="nexus"] .buyer-main { --buyer-section-gap: 16px; }
+}
 
 .fluid-choice-count { display: inline-block; min-width: 20px; margin-left: 8px; padding: 0 5px; border-radius: var(--radius-control); background: var(--mist); color: var(--ink); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }

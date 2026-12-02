@@ -105,7 +105,7 @@ export function ShopsDirectoryScreen() {
   const totalPages = pagination?.totalPages ?? 0;
 
   return (
-    <div className="shop-directory-page">
+    <div className="page-stack shop-directory-page">
       <PageHeading
         title="Gian hàng trên Nexus"
         description="Tìm kiếm và khám phá các gian hàng đang hoạt động trên sàn."

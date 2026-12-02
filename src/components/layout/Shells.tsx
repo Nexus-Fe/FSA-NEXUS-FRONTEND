@@ -330,7 +330,7 @@ function BuyerHeaderNav({ isSeller }: { isSeller: boolean }) {
   );
 
   return (
-    <div className="buyer-nav-wrap">
+    <div className="buyer-nav-wrap" data-seller={isSeller || undefined}>
       <Suspense fallback={null}>
         <NavLinks
           sections={dynamicBuyerSections}
