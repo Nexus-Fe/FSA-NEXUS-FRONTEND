@@ -30,8 +30,8 @@ export type BadgeTone = "slate" | "green" | "amber" | "red" | "sky" | "indigo";
 
 const GREEN_STATUSES = new Set([
   "ACTIVE", "APPROVED", "COMPLETED", "DELIVERED", "PAID", "RESOLVED",
-  "SENT", "SUCCESS", "SETTLED", "RELEASED", "TRUSTED", "VERIFIED",
-  "PREMIUM", "PUBLISHED", "ACCEPTED", "ACTIONTAKEN",
+  "SENT", "SUCCESS", "SETTLED", "RELEASED", "TRUSTED", "GOOD", "EXCELLENT",
+  "VERIFIED", "PREMIUM", "PUBLISHED", "ACCEPTED", "ACTIONTAKEN",
 ]);
 const AMBER_STATUSES = new Set([
   "PENDING", "PENDINGAPPROVAL", "PENDINGPAYMENT", "AWAITINGPAYMENT",
@@ -221,6 +221,16 @@ export const REPUTATION_CHANGE_REASON: StatusTable = build({
   SellerCancellation: "Người bán hủy đơn",
   ReportPenalty: "Bị trừ điểm sau báo cáo",
   BuyerRefusedDelivery: "Từ chối nhận hàng",
+  BuyerRefusalPenaltyRevoked: "Thu hồi phạt từ chối nhận hàng",
+});
+
+/** User `PenaltyViolationType`. */
+export const PENALTY_VIOLATION_TYPE: StatusTable = build({
+  PaymentTimeout: "Quá hạn thanh toán",
+  AuctionNonPayment: "Bỏ cọc đấu giá",
+  CancellationWithoutReason: "Hủy đơn vô cớ",
+  Fraud: "Gian lận / Lừa đảo",
+  Other: "Vi phạm khác",
 });
 
 /** Auction `AuctionSettlementStatus`. */
@@ -248,10 +258,67 @@ export const TRUST_LEVEL: StatusTable = build({
   Untrusted: "Chưa tin cậy",
   Probation: "Đang thử thách",
   Standard: "Tiêu chuẩn",
+  Good: "Tốt",
+  Excellent: "Xuất sắc",
   Trusted: "Tin cậy",
   Verified: "Đã xác minh",
   Premium: "Cao cấp",
 });
+
+/** Translates legacy English or machine-encoded system reputation notes into Vietnamese. */
+export function formatReputationNote(note?: string | null, reason?: string | null): string {
+  const trimmed = note?.trim();
+  if (!trimmed) {
+    return statusLabel(REPUTATION_CHANGE_REASON, reason);
+  }
+
+  const completedMatch = /^Reward for successfully completed sub-order (.+?)\.?$/i.exec(trimmed);
+  if (completedMatch) {
+    return `Cộng điểm hoàn tất đơn hàng ${completedMatch[1]}.`;
+  }
+
+  const refusalMatch = /^The buyer refused delivery of sub-order (\S+) \(carrier reason codes: ([^;]+); table ([^)]+)\)\.?$/i.exec(trimmed);
+  if (refusalMatch) {
+    const codes = refusalMatch[2].trim().toLowerCase() === "none" ? "không có" : refusalMatch[2].trim();
+    return `Người mua từ chối nhận hàng đơn ${refusalMatch[1]} (mã lý do vận chuyển: ${codes}; bảng ${refusalMatch[3].trim()}).`;
+  }
+
+  if (/^Automated penalty for uncollected package returned to seller\.?$/i.test(trimmed)) {
+    return "Tự động trừ điểm do không nhận hàng và đơn bị hoàn trả về người bán.";
+  }
+
+  const auctionTimeoutMatch = /^Auction non-payment violation \(([^,]+), streak (\d+)\)\.?$/i.exec(trimmed);
+  if (auctionTimeoutMatch) {
+    const typeLabel = statusLabel(PENALTY_VIOLATION_TYPE, auctionTimeoutMatch[1].trim());
+    return `Vi phạm không thanh toán đấu giá (${typeLabel}, chuỗi vi phạm ${auctionTimeoutMatch[2]}).`;
+  }
+
+  if (/^Violated community image standards\.?$/i.test(trimmed)) {
+    return "Vi phạm tiêu chuẩn hình ảnh cộng đồng.";
+  }
+
+  const peerReviewMatch = /^Peer review \((\d+) stars?\)\.?$/i.exec(trimmed);
+  if (peerReviewMatch) {
+    return `Đánh giá giao dịch (${peerReviewMatch[1]} sao).`;
+  }
+
+  const compensatedMatch = /^Compensated hidden review '([^']+)':\s*(.+)$/i.exec(trimmed);
+  if (compensatedMatch) {
+    return `Bồi hoàn điểm do ẩn đánh giá '${compensatedMatch[1]}': ${compensatedMatch[2]}`;
+  }
+
+  const productReviewMatch = /^ProductReview\|status=([^|]+)\|rating=(\d+)\|pol=(.+)$/i.exec(trimmed);
+  if (productReviewMatch) {
+    const status = productReviewMatch[1].trim().toLowerCase();
+    const rating = productReviewMatch[2];
+    if (status !== "published") {
+      return `Điều chỉnh điểm do thay đổi trạng thái đánh giá sản phẩm (${rating} sao).`;
+    }
+    return `Đánh giá sản phẩm (${rating} sao).`;
+  }
+
+  return trimmed;
+}
 
 /** Seller profile status (`UserService`). */
 export const SELLER_PROFILE_STATUS: StatusTable = build({

@@ -40,6 +40,7 @@ export type AdminUser = {
   lastName?: string;
   email: string;
   phoneNumber?: string | null;
+  avatarUrl?: string | null;
   roles?: string[];
   identifyNumber?: string | null;
   address?: string | null;

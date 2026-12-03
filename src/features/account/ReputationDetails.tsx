@@ -6,6 +6,7 @@ import { AdminPagination, Badge, Card, NoData } from "@/components/ui/Primitives
 import { ErrorState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatDateTimeVN } from "@/lib/date-time";
+import { formatReputationNote } from "@/lib/status-labels";
 import { accountService } from "./account.service";
 import { reputationReasonLabel, signedPoints } from "./account-rules";
 
@@ -141,7 +142,14 @@ export function ReputationHistoryBlock() {
                     </Badge>
                   </td>
                   <td style={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{row.scoreAfter}</td>
-                  <td>{reputationReasonLabel(row.reason)}</td>
+                  <td>
+                    <div>{reputationReasonLabel(row.reason)}</div>
+                    {row.note && (
+                      <small style={{ display: "block", color: "var(--muted)", marginTop: "2px" }}>
+                        {formatReputationNote(row.note, row.reason)}
+                      </small>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

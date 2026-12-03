@@ -11,8 +11,9 @@ import { Notice } from "@/components/ui/Notice";
 import { ErrorState } from "@/components/ui/States";
 import { ApiError } from "@/lib/api/client";
 import { formatDateTimeVN } from "@/lib/date-time";
+import { resolveImageUrl } from "@/lib/presentation";
 import { useApiResource } from "@/lib/api/use-api-resource";
-import { roleLabel, statusLabel, TRUST_LEVEL } from "@/lib/status-labels";
+import { formatReputationNote, REPUTATION_CHANGE_REASON, roleLabel, statusLabel, TRUST_LEVEL } from "@/lib/status-labels";
 import { adminUsersService, type AdminUserReputationLog } from "./services/admin-users.service";
 import { AdminRolesScreen } from "./AdminRolesScreen";
 import {
@@ -52,6 +53,49 @@ function sellerShopStatusLabel(status?: string | null): string {
   if (s === "REJECTED") return "Bị từ chối KYC (Shop)";
   if (s === "APPROVED") return "Đang hoạt động (Shop)";
   return status;
+}
+
+function userInitials(name: string, email?: string | null): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  const source = parts[0] || email?.trim() || "U";
+  return source.slice(0, 2).toUpperCase();
+}
+
+function AdminUserAvatar({
+  avatarUrl,
+  name,
+  email,
+  size = "sm",
+}: {
+  avatarUrl?: string | null;
+  name: string;
+  email?: string | null;
+  size?: "sm" | "lg";
+}) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const safeUrl = resolveImageUrl(avatarUrl ?? null);
+  const showImage = Boolean(safeUrl && failedUrl !== safeUrl);
+
+  return (
+    <span
+      className={size === "lg" ? "admin-user-avatar admin-user-avatar-lg" : "admin-user-avatar"}
+      aria-hidden={!showImage}
+    >
+      {showImage ? (
+        // eslint-disable-next-line @next/next/no-img-element -- External/CDN user avatar URLs are sanitized via resolveImageUrl with onError fallback.
+        <img
+          src={safeUrl!}
+          alt={`Ảnh đại diện của ${name}`}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setFailedUrl(safeUrl)}
+        />
+      ) : (
+        userInitials(name, email)
+      )}
+    </span>
+  );
 }
 
 export function AdminUsersScreen() {
@@ -553,19 +597,28 @@ export function AdminUsersScreen() {
                     title="Nhấn để xem chi tiết & quản trị tài khoản"
                   >
                     <td>
-                      <button
-                        type="button"
-                        className="user-cell-btn"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          select(userId(user));
-                        }}
-                      >
-                        <strong><TruncatedText text={userName(user)} label="Tên người dùng" maxWidth={200} /></strong>
-                        {user.username && <small><TruncatedText text={`@${user.username}`} label="Tên đăng nhập" maxWidth={180} /></small>}
-                      </button>
-                      <div className="admin-core-under" onClick={(e) => e.stopPropagation()}>
-                        <CopyableId id={userId(user)} />
+                      <div className="admin-user-cell">
+                        <AdminUserAvatar
+                          avatarUrl={user.avatarUrl}
+                          name={userName(user)}
+                          email={user.email}
+                        />
+                        <div className="admin-user-cell-copy">
+                          <button
+                            type="button"
+                            className="user-cell-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              select(userId(user));
+                            }}
+                          >
+                            <strong><TruncatedText text={userName(user)} label="Tên người dùng" maxWidth={165} /></strong>
+                            {user.username && <small><TruncatedText text={`@${user.username}`} label="Tên đăng nhập" maxWidth={165} /></small>}
+                          </button>
+                          <div className="admin-core-under" onClick={(e) => e.stopPropagation()}>
+                            <CopyableId id={userId(user)} />
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td><TruncatedText text={user.email} label="Email" maxWidth={220} /></td>
@@ -680,6 +733,27 @@ export function AdminUsersScreen() {
 
             {detail.data && (
               <>
+                <div className="admin-user-hero">
+                  <AdminUserAvatar
+                    avatarUrl={detail.data.avatarUrl}
+                    name={userName(detail.data)}
+                    email={detail.data.email}
+                    size="lg"
+                  />
+                  <div className="admin-user-hero-copy">
+                    <strong>{userName(detail.data)}</strong>
+                    <small>{detail.data.username ? `@${detail.data.username} · ` : ""}{detail.data.email}</small>
+                  </div>
+                  <div className="admin-user-hero-badges">
+                    <Badge tone={roleTone(getPrimaryRole(detail.data))}>
+                      {roleLabel(getPrimaryRole(detail.data))}
+                    </Badge>
+                    <Badge tone={userStatusTone(detail.data.status)}>
+                      {userStatusLabel(detail.data.status)}
+                    </Badge>
+                  </div>
+                </div>
+
                 <div className="admin-detail-grid-2col">
                   {/* Cột 1: Thông tin cá nhân & Liên hệ */}
                   <div className="admin-core-facts">
@@ -884,7 +958,13 @@ export function AdminUsersScreen() {
                               </div>
                               {(log.note || log.reason) && (
                                 <div>
-                                  Lý do: <strong>{log.note || log.reason}</strong>
+                                  Lý do:{" "}
+                                  <strong>{formatReputationNote(log.note, log.reason)}</strong>
+                                  {log.reason && log.note && (
+                                    <span className="admin-core-muted">
+                                      {" "}({statusLabel(REPUTATION_CHANGE_REASON, log.reason)})
+                                    </span>
+                                  )}
                                 </div>
                               )}
                             </div>

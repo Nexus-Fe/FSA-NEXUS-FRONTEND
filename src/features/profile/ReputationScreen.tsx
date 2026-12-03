@@ -5,6 +5,7 @@ import { AdminPagination, Badge, Card, PageHeading } from "@/components/ui/Primi
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatDateVN } from "@/lib/date-time";
+import { PENALTY_VIOLATION_TYPE, statusLabel, TRUST_LEVEL } from "@/lib/status-labels";
 import { ReputationScore } from "./ReputationScore";
 import { profileService } from "./services/profile.service";
 
@@ -45,8 +46,8 @@ export function ReputationScreen() {
     {profile.error && <ErrorState title="Không tải được điểm uy tín" cause={profile.error} onRetry={profile.reload} />}
     {profile.loading && <LoadingState label="Đang tải điểm uy tín…" />}
     {reputation.error && <ErrorState title="Không tải được điểm theo vai trò" cause={reputation.error} onRetry={reputation.reload} />}
-    {profile.data && <ReputationScore score={score} level={reputation.data?.trustLevel ?? profile.data.trustLevel} heading="Uy tín Buyer" description="Điểm khi mua hàng và tham gia đấu giá" />}
-    {profile.data?.isSeller && reputation.data && <ReputationScore score={reputation.data.sellerScore} level={reputation.data.sellerTrustLevel} heading="Uy tín Seller" description="Điểm khi bán hàng và tạo phiên đấu giá" />}
+    {profile.data && <ReputationScore score={score} level={reputation.data?.trustLevel ?? profile.data.trustLevel} heading="Uy tín người mua" description="Điểm khi mua hàng và tham gia đấu giá" />}
+    {profile.data?.isSeller && reputation.data && <ReputationScore score={reputation.data.sellerScore} level={reputation.data.sellerTrustLevel} heading="Uy tín người bán" description="Điểm khi bán hàng và tạo phiên đấu giá" />}
     {policy.error && <ErrorState title="Không tải được chính sách uy tín" cause={policy.error} onRetry={policy.reload} />}
     {policy.loading && <LoadingState label="Đang tải chính sách uy tín…" />}
     {policy.data && <Card className="card-pad reputation-policy">
@@ -55,7 +56,7 @@ export function ReputationScreen() {
         <div className="info-row"><span>Tham gia đấu giá</span><strong>{policy.data.minScoreToBid} điểm · {reputation.data ? reputation.data.canBid ? "Đủ điều kiện" : "Chưa đủ điều kiện" : "Chưa xác định"}</strong></div>
         <div className="info-row"><span>Bán hàng</span><strong>{policy.data.minScoreToSell} điểm · {reputation.data ? reputation.data.canSell ? "Đủ điều kiện" : "Chưa đủ điều kiện" : "Chưa xác định"}</strong></div>
       </> : <p>Quy tắc giới hạn theo điểm uy tín hiện chưa được áp dụng.</p>}
-      <div className="info-row"><span>Mức tiếp theo</span><strong>{nextLevel ? `${nextLevel.level} · từ ${nextLevel.minScore} điểm` : "Đã ở mức cao nhất"}</strong></div>
+      <div className="info-row"><span>Mức tiếp theo</span><strong>{nextLevel ? `${statusLabel(TRUST_LEVEL, nextLevel.level)} · từ ${nextLevel.minScore} điểm` : "Đã ở mức cao nhất"}</strong></div>
     </Card>}
 
     <Card className="card-pad">
@@ -87,7 +88,7 @@ export function ReputationScreen() {
                     <tr key={item.penaltyId}>
                       <td><Badge tone="slate">{ROLE_LABEL[item.targetRole] ?? item.targetRole}</Badge></td>
                       <td>
-                        <strong>{item.violationType}</strong>
+                        <strong>{statusLabel(PENALTY_VIOLATION_TYPE, item.violationType)}</strong>
                         <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "var(--muted)" }}>{item.reason}</p>
                         {item.policyClauseCode && <small className="mono">Điều khoản: {item.policyClauseCode}</small>}
                       </td>
