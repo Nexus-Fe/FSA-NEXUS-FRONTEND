@@ -9,7 +9,7 @@ import { ROUTES } from "@/constants/routes";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
-import { type AuctionOutcome } from "./auction-outcome";
+import { buyerOutcomePrice, type AuctionOutcome } from "./auction-outcome";
 import { auctionOrderService } from "./services/auction-order.service";
 import { auctionService } from "./services/auction.service";
 import type { AuctionResult } from "./types";
@@ -46,7 +46,7 @@ export function BuyerAuctionOutcomePanel({ result, outcome, now, reload, payment
   const canCancel = awaitingPayment && beforeDeadline && Boolean(result.orderId);
   const canRespond = Boolean(offer?.offerId && offer.offerPrice != null && beforeDeadline);
   const hasWon = outcome.won && Boolean(result.orderId);
-  const price = outcome.runnerUp ? result.secondChance?.offerPrice ?? null : result.finalPriceAmount;
+  const price = buyerOutcomePrice(result, outcome);
   const heldDeposit = result.myDeposit?.status.toUpperCase() === "AUTHORIZED" ? result.myDeposit.amount : null;
   const estimatedBalance = offer && price != null && heldDeposit != null ? Math.max(0, price - heldDeposit) : null;
 

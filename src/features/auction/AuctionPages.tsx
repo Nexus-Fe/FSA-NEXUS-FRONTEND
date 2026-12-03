@@ -41,7 +41,7 @@ import { canOfferBuyNow, shouldOfferBuyNowBeforeBid } from "./buy-now-outcome";
 import { canWatchAuction } from "./watch";
 import { useAuctionRealtime, useAuctionStatusRefresh } from "./use-auction-realtime";
 import { accumulateQuickBid, describeBidIncrement, latestOutbid, minNextBidAmount, parsePositiveBidInput, QUICK_BID_STEPS, refreshIntervalMs, type BidPlacedEvent } from "./realtime-rules";
-import { describeOutcome } from "./auction-outcome";
+import { buyerOutcomePrice, describeOutcome } from "./auction-outcome";
 import { notificationsChangedEvent } from "@/features/notification/services/notification.service";
 import { auctionService } from "./services/auction.service";
 import { normalizeAuctionStatus, statusLabel, auctionStatusTone } from "./contract";
@@ -521,7 +521,7 @@ export function AuctionRoomScreen() {
             <div className="auction-status-line"><Badge tone={auctionTone(auction.status)}>{statusLabel(auction.status)}</Badge><div><span>{scheduled || pendingApproval ? "Bắt đầu sau" : "Thời gian còn"}</span><strong><Countdown end={scheduled || pendingApproval ? auction.scheduledStartAt : scheduledEndAt} offsetMs={detail.data?.clockOffsetMs} /></strong></div></div>
             <p className="auction-price-label">{hasBids ? "Giá hiện tại" : "Giá khởi điểm (chưa có lượt đặt)"}</p><strong className="auction-live-price">{formatMoney(currentPrice)}</strong>
             <div className="auction-price-facts"><div><span>Giá khởi điểm</span><strong>{formatMoney(auction.startPriceAmount)}</strong></div><div><span>Lượt đặt giá</span><strong>{newestBid?.bidCount ?? auction.bidCount}</strong></div><div><span>Bước giá</span><strong>{formatMoney(auction.bidStepAmount)}</strong></div>{auction.hasReservePrice && <div><span>Giá sàn</span><strong>{auction.isReserveMet ? "Đã đạt" : "Chưa đạt"}</strong></div>}</div>
-            {(newestBid?.extensionCount ?? auction.extensionCount) > 0 && <p className="auction-extension-note" role="status">Phiên được gia hạn thêm {auction.antiSnipingExtensionMinutes} phút để nhận lượt đặt giá · lần {newestBid?.extensionCount ?? auction.extensionCount}/{auction.maxExtensionCount}</p>}<div className="auction-schedule-facts"><div><span>Bắt đầu</span><strong>{dateText(auction.scheduledStartAt)}</strong></div><div><span>Kết thúc</span><strong>{dateText(scheduledEndAt)}</strong></div></div>
+            {(newestBid?.extensionCount ?? auction.extensionCount) > 0 && <p className="auction-extension-note" role="status">Phiên được gia hạn thêm {auction.antiSnipingExtensionMinutes} phút để nhận lượt đặt giá</p>}<div className="auction-schedule-facts"><div><span>Bắt đầu</span><strong>{dateText(auction.scheduledStartAt)}</strong></div><div><span>Kết thúc</span><strong>{dateText(scheduledEndAt)}</strong></div></div>
             {active && <>
               {user && canBid && auction.sellerId !== user.id && (
                 <div className="auction-wallet-summary">
@@ -719,7 +719,7 @@ export function BuyerAuctionResultScreen({ payment = false }: { payment?: boolea
           <Card className="card-pad">
             <Badge tone={won ? "green" : outcome.runnerUp ? "amber" : "slate"}>{statusLabel(result.status)}</Badge>
             <h2>{orderClosed ? `Bạn đã thắng phiên, nhưng đơn ${closedOrderText}` : outcome.title}</h2>
-            <div className="info-row"><span>{outcome.runnerUp ? "Giá bạn đã đặt" : "Giá cuối"}</span><strong>{formatMoney(outcome.runnerUp ? result.secondChance?.offerPrice ?? null : result.finalPriceAmount)}</strong></div>
+            <div className="info-row"><span>{outcome.runnerUp ? "Giá bạn đã đặt" : "Giá cuối"}</span><strong>{formatMoney(buyerOutcomePrice(result, outcome))}</strong></div>
             <div className="info-row"><span>Thời điểm xác định</span><strong>{dateText(result.determinedAt)}</strong></div>
             {won && result.paymentDeadlineAt && <div className="info-row"><span>Hạn thanh toán</span><strong>{dateText(result.paymentDeadlineAt)}</strong></div>}
             {orderClosed && <Notice tone="warning" role="status">Đơn {order.data?.orderNo} {closedOrderText}. Bạn không thể thanh toán đơn này. Trạng thái cọc được hiển thị theo dữ liệu đối soát hiện tại.</Notice>}

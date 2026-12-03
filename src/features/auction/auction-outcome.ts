@@ -78,6 +78,14 @@ export function myDepositLabel(status: string | null | undefined, won: boolean) 
   return status?.toUpperCase() === "CAPTURED" && !won ? "Đã bị khấu trừ" : depositStatusLabel(status);
 }
 
+/** Price displayed to the buyer: runner-ups see their own second-chance offer price (never the 1st bidder's price). */
+export function buyerOutcomePrice(result: AuctionResult, outcome: Pick<AuctionOutcome, "runnerUp" | "won">): number | null {
+  if (outcome.runnerUp) {
+    return result.secondChance?.offerPrice ?? (outcome.won ? result.winningAmount ?? result.finalPriceAmount : null);
+  }
+  return result.finalPriceAmount;
+}
+
 /**
  * Reads the result as the viewer sees it. BE hides winnerId from other buyers, so a missing winnerId means
  * "not you", never "no winner": whether a winner exists comes from the public phase.

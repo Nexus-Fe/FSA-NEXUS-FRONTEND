@@ -6,7 +6,7 @@ import { mayAnswerBelowReserve, declineConsequence, describeReserveApprovalFailu
 import { canWatchAuction } from "../src/features/auction/watch.ts";
 import { parseShopAuctionStatus, shopAuctionHref, successRateText } from "../src/features/auction/seller-stats.ts";
 import { computeAuctionMilestones } from "../src/features/auction/auction-milestones.ts";
-import { describeOutcome } from "../src/features/auction/auction-outcome.ts";
+import { buyerOutcomePrice, describeOutcome } from "../src/features/auction/auction-outcome.ts";
 import { describeAuctionOrderAmounts, parseSavedAuctionShipping, validateAuctionShipping } from "../src/features/auction/auction-payment-view.ts";
 
 const api = (status, errorCode) => ({ status, errorCode });
@@ -223,4 +223,51 @@ test("shop auction cards preserve seller scope and the exact public status", () 
   }
   assert.equal(parseShopAuctionStatus("draft"), "ALL");
   assert.equal(parseShopAuctionStatus(null), "ALL");
+});
+
+test("runner-up sees their own offer price instead of the first winner's finalPriceAmount", () => {
+  const runnerUpId = "runner-up-1";
+  const baseResult = {
+    auctionId: "auc-1",
+    status: "ENDED",
+    phase: "SECOND_CHANCE_OFFERED",
+    winnerId: "winner-1",
+    winningBidId: "bid-1",
+    finalPriceAmount: 1_000_000_000,
+    determinedAt: "2026-12-03T00:52:20Z",
+    winner: null,
+    winningAmount: 1_000_000_000,
+    settlement: null,
+    myDeposit: { status: "AUTHORIZED", amount: 40_000_000 },
+    secondChance: {
+      offerId: "offer-1",
+      bidderId: runnerUpId,
+      status: "OFFERED",
+      offerPrice: 203_000_000,
+      respondBy: "2026-12-04T00:58:04Z",
+    },
+    hasWinner: true,
+    winnerDisplayName: null,
+    orderId: null,
+    paymentDeadlineAt: null,
+    paidAt: null,
+  };
+
+  const offeredOutcome = describeOutcome(baseResult, runnerUpId);
+  assert.equal(offeredOutcome.runnerUp, true);
+  assert.equal(offeredOutcome.won, false);
+  assert.equal(buyerOutcomePrice(baseResult, offeredOutcome), 203_000_000);
+
+  const acceptedResult = {
+    ...baseResult,
+    phase: "AWAITING_RUNNER_UP_PAYMENT",
+    winnerId: runnerUpId,
+    finalPriceAmount: 203_000_000,
+    winningAmount: 203_000_000,
+    secondChance: { ...baseResult.secondChance, status: "ACCEPTED" },
+  };
+  const acceptedOutcome = describeOutcome(acceptedResult, runnerUpId);
+  assert.equal(acceptedOutcome.runnerUp, true);
+  assert.equal(acceptedOutcome.won, true);
+  assert.equal(buyerOutcomePrice(acceptedResult, acceptedOutcome), 203_000_000);
 });
