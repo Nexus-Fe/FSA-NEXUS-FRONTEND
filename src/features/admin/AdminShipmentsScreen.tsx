@@ -1,26 +1,27 @@
 "use client";
 
-import Link from "next/link";
+import { operationsOrderStatusTone } from "@/lib/order-status-tone";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AdminPagination, Badge, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
+import { Notice } from "@/components/ui/Notice";
+import { ErrorState } from "@/components/ui/States";
 import { CopyableId } from "@/components/ui/CopyableId";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { SelectBox, type SelectBoxOption } from "@/components/ui/SelectBox";
 import type { PublicSellerSummary } from "@/features/catalog/services/catalog.service";
-import { ROUTES } from "@/constants/routes";
 import {
   fulfillmentService,
   shipmentStatusLabel,
-  shipmentStatusTone,
   ShipmentTimelineList,
   type PagedShipments,
   type ShipmentDetail,
   type SubOrderShipment,
 } from "@/features/fulfillment";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { formatMoney } from "@/lib/presentation";
-import { ORDER_STATUS, SUB_ORDER_STATUS, normalizeStatus, semanticStatusTone, statusLabel } from "@/lib/status-labels";
+import { ORDER_STATUS, SUB_ORDER_STATUS, normalizeStatus, statusLabel } from "@/lib/status-labels";
 import { BuyerDetailModal, OrderSubOrderDetailModal, SellerDetailModal } from "./components/AdminShipmentModals";
 import {
   adminShipmentsService,
@@ -279,10 +280,7 @@ type EnrichedShipmentContext = {
 };
 
 function formatDateTime(iso?: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("vi-VN");
+  return formatDateTimeVN(iso);
 }
 
 function getLatestEventTime(shipment: ShipmentDetail): string | null {
@@ -331,6 +329,7 @@ export function AdminShipmentsScreen() {
   const [modalState, setModalState] = useState<ActiveModalState>(null);
 
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [searchInput, setSearchInput] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
@@ -343,12 +342,12 @@ export function AdminShipmentsScreen() {
   const statusQuery = selectedStatuses.join(",");
 
   const shipmentsResource = useApiResource(
-    `admin-shipments:${page}:${appliedSearch}:${statusQuery}:${sortOption}:${refreshTrigger}`,
+    `admin-shipments:${page}:${pageSize}:${appliedSearch}:${statusQuery}:${sortOption}:${refreshTrigger}`,
     (signal) =>
       fulfillmentService.listShipments(
         {
           page,
-          pageSize: 10,
+          pageSize,
           search: appliedSearch || undefined,
           status: statusQuery || undefined,
           sortBy: activeSort.sortBy,
@@ -356,6 +355,7 @@ export function AdminShipmentsScreen() {
         },
         signal,
       ),
+    { keepPreviousData: true },
   );
 
   const contextResource = useApiResource<EnrichedShipmentContext>(
@@ -731,7 +731,6 @@ export function AdminShipmentsScreen() {
   const sellerAccount = ctx?.sellerAccount ?? null;
   const sellerPublic = ctx?.sellerPublic ?? null;
   const buyerAccount = ctx?.buyerAccount ?? null;
-  const skuProductMap = ctx?.skuProductMap ?? {};
 
   const nextStep = activeShipment ? resolveNextStep(activeShipment.status) : null;
   const milestoneState = activeShipment ? resolveMilestoneState(activeShipment.status) : null;
@@ -785,14 +784,14 @@ export function AdminShipmentsScreen() {
       />
 
       {successMessage && (
-        <p className="form-success" role="status">
+        <Notice tone="success" role="status">
           {successMessage}
-        </p>
+        </Notice>
       )}
       {errorMessage && (
-        <p className="notice" role="alert">
+        <Notice tone="danger" role="alert">
           {errorMessage}
-        </p>
+        </Notice>
       )}
 
       {/* KHỐI 1: TRA CỨU & GIẢ LẬP VÒNG ĐỜI GHN */}
@@ -852,14 +851,14 @@ export function AdminShipmentsScreen() {
               <div className="admin-shipment-status-grid">
                 <div className="admin-shipment-status-item">
                   <span className="admin-shipment-status-label">Trạng thái vận đơn:</span>
-                  <Badge tone={shipmentStatusTone(activeShipment.status)}>
+                  <Badge tone={operationsOrderStatusTone(activeShipment.status)}>
                     {shipmentStatusLabel(activeShipment.status)}
                   </Badge>
                 </div>
                 <div className="admin-shipment-status-item">
                   <span className="admin-shipment-status-label">Đơn con (SubOrder):</span>
                   {subOrderDetail?.status ? (
-                    <Badge tone={semanticStatusTone(subOrderDetail.status)}>
+                    <Badge tone={operationsOrderStatusTone(subOrderDetail.status)}>
                       {statusLabel(SUB_ORDER_STATUS, subOrderDetail.status)}
                     </Badge>
                   ) : (
@@ -877,9 +876,9 @@ export function AdminShipmentsScreen() {
                   <span>{formatDateTime(activeShipment.updatedAt)}</span>
                 </div>
               </div>
-              <p className="admin-shipments-env-note">
-                ℹ️ <strong>Cơ chế giả lập</strong>: Đơn hàng đã được tạo trên cổng GHN và có mã vận đơn thực tế. Tiến trình giao nhận (lấy hàng, đang giao, đã giao, giao lỗi, hoàn hàng) do quản trị viên giả lập trực tiếp trong hệ thống như webhook từ GHN, phục vụ kiểm thử luồng nội bộ mà không tác động ngược trạng thái lên GHN.
-              </p>
+              <Notice tone="info">
+                <strong>Cơ chế giả lập</strong>: Đơn hàng đã được tạo trên cổng GHN và có mã vận đơn thực tế. Tiến trình giao nhận (lấy hàng, đang giao, đã giao, giao lỗi, hoàn hàng) do quản trị viên giả lập trực tiếp trong hệ thống như webhook từ GHN, phục vụ kiểm thử luồng nội bộ mà không tác động ngược trạng thái lên GHN.
+              </Notice>
             </div>
           )}
 
@@ -890,7 +889,7 @@ export function AdminShipmentsScreen() {
                     <span className="ghn-stepper-title">
                       <Icon name="activity" size={16} />
                       Vòng đời GHN hiện tại:
-                      <Badge tone={shipmentStatusTone(activeShipment.status)}>
+                      <Badge tone={operationsOrderStatusTone(activeShipment.status)}>
                         {shipmentStatusLabel(activeShipment.status)}
                       </Badge>
                     </span>
@@ -952,12 +951,9 @@ export function AdminShipmentsScreen() {
                   </ol>
 
                   {milestoneState.isException && milestoneState.exceptionText && (
-                    <div className="ghn-stepper-exception-bar" role="status">
-                      <div className="ghn-stepper-exception-copy">
-                        <Icon name="rotateCcw" size={16} />
-                        <span>{milestoneState.exceptionText}</span>
-                      </div>
-                    </div>
+                    <Notice as="div" tone="danger" role="status">
+                      {milestoneState.exceptionText}
+                    </Notice>
                   )}
                 </div>
               )}
@@ -1051,7 +1047,7 @@ export function AdminShipmentsScreen() {
               Chi tiết vận đơn: <span className="mono">{activeShipment.trackingNumber ?? activeShipment.id}</span>
             </h3>
             <div className="admin-shipment-detail-actions">
-              <Badge tone={shipmentStatusTone(activeShipment.status)}>
+              <Badge tone={operationsOrderStatusTone(activeShipment.status)}>
                 {shipmentStatusLabel(activeShipment.status)}
               </Badge>
               <div className="admin-shipment-print-select">
@@ -1095,7 +1091,7 @@ export function AdminShipmentsScreen() {
                       activeShipment.orderId}
                   </span>
                   {subOrderDetail?.status && (
-                    <Badge tone={semanticStatusTone(subOrderDetail.status)}>
+                    <Badge tone={operationsOrderStatusTone(subOrderDetail.status)}>
                       {statusLabel(SUB_ORDER_STATUS, subOrderDetail.status)}
                     </Badge>
                   )}
@@ -1141,7 +1137,7 @@ export function AdminShipmentsScreen() {
                           : "—")}
                   </span>
                   {masterOrderDetail?.status && (
-                    <Badge tone={semanticStatusTone(masterOrderDetail.status)}>
+                    <Badge tone={operationsOrderStatusTone(masterOrderDetail.status)}>
                       {statusLabel(ORDER_STATUS, masterOrderDetail.status)}
                     </Badge>
                   )}
@@ -1243,7 +1239,7 @@ export function AdminShipmentsScreen() {
                 <strong className="mono">{activeShipment.trackingNumber ?? "—"}</strong>
               </div>
               <div className="info-row">
-                <span>SubOrder ID</span>
+                <span>Mã đơn con</span>
                 <CopyableId id={activeShipment.orderId} showFull />
               </div>
               <div className="info-row">
@@ -1277,32 +1273,19 @@ export function AdminShipmentsScreen() {
                   <thead>
                     <tr>
                       <th>Sản phẩm</th>
-                      <th>SKU ID</th>
+                      <th>Mã SKU</th>
                       <th className="text-right">Số lượng</th>
                       <th className="text-right">Đơn giá</th>
                       <th className="text-right">Khối lượng</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {activeShipment.items.map((item, idx) => {
-                      const productId = skuProductMap[item.skuId];
-                      return (
+                    {activeShipment.items.map((item, idx) => (
                         <tr key={`${item.skuId}-${idx}`}>
                           <td>
-                            {productId ? (
-                              <Link
-                                href={ROUTES.catalog.product(productId)}
-                                className="admin-shipment-product-link"
-                                onClick={() => syncUrlState(activeShipment, modalState)}
-                              >
-                                <TruncatedText text={item.name} label="Tên sản phẩm" maxWidth={260} />
-                                <Icon name="externalLink" size={13} />
-                              </Link>
-                            ) : (
-                              <strong>
-                                <TruncatedText text={item.name} label="Tên sản phẩm" maxWidth={260} />
-                              </strong>
-                            )}
+                            <strong>
+                              <TruncatedText text={item.name} label="Tên sản phẩm" maxWidth={260} />
+                            </strong>
                           </td>
                           <td>
                             <CopyableId id={item.skuId} />
@@ -1311,8 +1294,7 @@ export function AdminShipmentsScreen() {
                           <td className="text-right tabular-nums">{formatMoney(item.price)}</td>
                           <td className="text-right tabular-nums">{item.weight ? `${item.weight}g` : "—"}</td>
                         </tr>
-                      );
-                    })}
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -1323,6 +1305,7 @@ export function AdminShipmentsScreen() {
             <div className="admin-shipment-section-sub">
               <h4>Hành trình bưu tá ghi nhận</h4>
               <ShipmentTimelineList
+                viewer="operations"
                 events={activeShipment.events.map((e) => ({
                   status: e.status,
                   title: shipmentStatusLabel(e.status),
@@ -1431,9 +1414,7 @@ export function AdminShipmentsScreen() {
           </div>
         ) : shipmentsResource.error ? (
           <div className="admin-shipments-table-state">
-            <p className="notice" role="alert">
-              {formatError(describeError(shipmentsResource.error, { operation: "read" }))}
-            </p>
+            <ErrorState cause={shipmentsResource.error} operation="read" />
           </div>
         ) : !pagedData?.items.length ? (
           <div className="admin-shipments-table-state">
@@ -1447,7 +1428,10 @@ export function AdminShipmentsScreen() {
           </div>
         ) : (
           <>
-            <div className="table-scroll">
+            <div
+              className="table-scroll data-state-region"
+              data-refreshing={shipmentsResource.refreshing ? "true" : undefined}
+            >
               <table className="data-table">
                 <thead>
                   <tr>
@@ -1495,7 +1479,7 @@ export function AdminShipmentsScreen() {
                           </div>
                         </td>
                         <td>
-                          <Badge tone={shipmentStatusTone(s.status)}>{shipmentStatusLabel(s.status)}</Badge>
+                          <Badge tone={operationsOrderStatusTone(s.status)}>{shipmentStatusLabel(s.status)}</Badge>
                         </td>
                         <td className="admin-shipments-time-cell tabular-nums">
                           <div>Tạo: {createdLabel}</div>
@@ -1518,7 +1502,7 @@ export function AdminShipmentsScreen() {
               </table>
             </div>
 
-            {pagedData.pagination.totalPages > 1 && (
+            {pagedData && (
               <div className="admin-shipments-pagination-wrap">
                 <AdminPagination
                   page={page}
@@ -1527,6 +1511,7 @@ export function AdminShipmentsScreen() {
                   totalPages={pagedData.pagination.totalPages}
                   loading={shipmentsResource.loading}
                   onPageChange={setPage}
+                  onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
                   itemLabel="vận đơn"
                 />
               </div>
@@ -1573,7 +1558,6 @@ export function AdminShipmentsScreen() {
         onSwitchTarget={(nextMode, nextTargetId) =>
           setModalState({ type: nextMode, targetId: nextTargetId })
         }
-        onBeforeNavigateProduct={() => syncUrlState(activeShipment, modalState)}
         onClose={() => setModalState(null)}
       />
     </div>

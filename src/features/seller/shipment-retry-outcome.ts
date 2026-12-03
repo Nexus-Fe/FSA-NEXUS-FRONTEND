@@ -10,7 +10,7 @@ export type ShipmentRetryFailure = {
 export function describeShipmentRetryFailure(cause: unknown): ShipmentRetryFailure {
   const described = describeError(cause, { operation: "write" });
   const fix: ShipmentRetryFailure["fix"] =
-    described.code === "SELLER_WAREHOUSE_INCOMPLETE" ? "warehouse-form" : described.code === "SELLER_WAREHOUSE_MISSING" ? "contact-support" : "none";
+    described.code === "SELLER_WAREHOUSE_INCOMPLETE" || described.code === "SELLER_WAREHOUSE_PHONE_INVALID" ? "warehouse-form" : described.code === "SELLER_WAREHOUSE_MISSING" ? "contact-support" : "none";
   return { message: formatError(described), fix };
 }
 

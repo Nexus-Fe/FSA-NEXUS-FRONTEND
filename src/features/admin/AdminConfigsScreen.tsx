@@ -2,9 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import { AdminPagination, Card, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
+import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
 import { ApiError } from "@/lib/api/client";
+import { formatDateTimeSplitVN, formatDateTimeVN } from "@/lib/date-time";
 import { adminConfigsService } from "./services/admin-configs.service";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import "./admin-core.css";
 
 export type SystemConfigItem = {
   key: string;
@@ -18,6 +22,8 @@ export type SystemConfigItem = {
 
 const CONFIG_DESCRIPTIONS_VI: Record<string, string> = {
   DEFAULT_REPUTATION_SCORE: "Điểm uy tín mặc định khi đăng ký mới",
+  DEFAULT_SELLER_REPUTATION_SCORE: "Điểm uy tín mặc định của người bán khi hồ sơ đăng ký bán hàng được duyệt",
+  SELLER_MIN_REPUTATION_REGISTER: "Ngưỡng điểm uy tín người mua tối thiểu để đăng ký và được duyệt làm người bán",
   AUTO_APPROVE_BUYER: "Tự động kích hoạt tài khoản buyer sau xác thực email",
   AUCTION_MIN_REPUTATION_BID: "Ngưỡng điểm uy tín tối thiểu để tham gia đặt giá đấu giá",
   AUCTION_MIN_REPUTATION_CREATE: "Ngưỡng điểm uy tín tối thiểu cho người bán để tạo phiên đấu giá",
@@ -29,6 +35,8 @@ const CONFIG_DESCRIPTIONS_VI: Record<string, string> = {
 };
 
 const TEXT_DESCRIPTIONS_VI: Record<string, string> = {
+  "initial seller reputation score assigned when a seller registration is approved.": "Điểm uy tín mặc định của người bán khi hồ sơ đăng ký bán hàng được duyệt.",
+  "minimum buyer reputation score required to register and be approved as a seller.": "Ngưỡng điểm uy tín người mua tối thiểu để đăng ký và được duyệt làm người bán.",
   "reputation score points rewarded upon completing an order.": "Điểm uy tín được thưởng khi hoàn thành đơn hàng.",
   "reputation score points rewarded upon completing an order": "Điểm uy tín được thưởng khi hoàn thành đơn hàng",
   "toggle strict reputation score enforcement across auctions and commerce.": "Bật/tắt áp dụng quy tắc điểm uy tín trên toàn bộ sàn.",
@@ -58,30 +66,12 @@ function formatConfigDescription(key: string, description?: string | null): stri
 }
 
 function formatDateTimeSplit(value?: string): { time: string; date: string } | null {
-  if (!value) return null;
-  const d = new Date(value);
-  if (Number.isFinite(d.getTime())) {
-    const hours = String(d.getHours()).padStart(2, "0");
-    const minutes = String(d.getMinutes()).padStart(2, "0");
-    const seconds = String(d.getSeconds()).padStart(2, "0");
-    const time = `${hours}:${minutes}:${seconds}`;
-
-    const day = String(d.getDate()).padStart(2, "0");
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const year = d.getFullYear();
-    const date = `${day}/${month}/${year}`;
-    return { time, date };
-  }
-
-  const parts = value.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return { time: parts[0], date: parts[1] };
-  }
-  return { time: value, date: "" };
+  return formatDateTimeSplitVN(value);
 }
 
 export function AdminConfigsScreen() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [keyword, setKeyword] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({ key: "", value: "", reason: "" });
@@ -96,8 +86,7 @@ export function AdminConfigsScreen() {
   const [saved, setSaved] = useState("");
   const [copiedTrace, setCopiedTrace] = useState(false);
 
-  const pageSize = 50;
-  const resource = useApiResource(`admin-configs:${page}`, async (signal) => adminConfigsService.list(page, pageSize, signal));
+  const resource = useApiResource(`admin-configs:${page}:${pageSize}`, async (signal) => adminConfigsService.list(page, pageSize, signal), { keepPreviousData: true });
 
   const allItems = resource.data?.items ?? [];
   const filteredItems = keyword.trim()
@@ -200,13 +189,13 @@ export function AdminConfigsScreen() {
   }
 
   return (
-    <>
+    <div className="page-stack">
       <PageHeading
         overline="Quản trị hệ thống"
         title="Cấu hình toàn sàn"
         description="Quản lý và cập nhật trực tiếp các tham số vận hành của toàn hệ thống. Mọi thay đổi được ghi nhận vào nhật ký kiểm toán."
         action={
-          <div className="action-row">
+          <div className="admin-core-actions">
             <button
               type="button"
               className="button button-secondary button-small"
@@ -220,24 +209,24 @@ export function AdminConfigsScreen() {
       />
 
       {resource.error && (
-        <div role="alert" className="notice">
+        <Notice as="div" tone="danger" role="alert" className="admin-core-error">
           <p>Không tải được danh sách cấu hình: {resource.error.message}</p>
           {resource.error instanceof ApiError && resource.error.traceId && (
             <button
               type="button"
-              className="button button-secondary button-small"
+              className="button button-secondary button-small admin-core-trace"
               onClick={() => void copyTraceId((resource.error as ApiError).traceId!)}
             >
               {copiedTrace ? "Đã sao chép Trace ID" : `Copy Trace ID: ${resource.error.traceId}`}
             </button>
           )}
-        </div>
+        </Notice>
       )}
 
       {saved && (
-        <p role="status" className="form-success">
+        <Notice tone="success" role="status">
           {saved}
-        </p>
+        </Notice>
       )}
 
       <SectionHeading
@@ -246,8 +235,8 @@ export function AdminConfigsScreen() {
       />
 
       <Card>
-        <div className="toolbar">
-          <label className="field-wrap" style={{ flex: 1, maxWidth: 420 }}>
+        <div className="admin-core-filters">
+          <label className="field-wrap" style={{ maxWidth: 420 }}>
             Tìm nhanh theo mã Key, giá trị hoặc mô tả
             <input
               className="field"
@@ -261,13 +250,13 @@ export function AdminConfigsScreen() {
 
         {filteredItems.length > 0 ? (
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="data-table admin-core-table">
               <thead>
                 <tr>
                   <th>Mã tham số</th>
                   <th>Giá trị hiện tại</th>
                   <th>Mô tả nghiệp vụ</th>
-                  <th style={{ minWidth: 120 }}>Cập nhật lần cuối</th>
+                  <th>Cập nhật lần cuối</th>
                   <th>Thao tác</th>
                 </tr>
               </thead>
@@ -280,25 +269,26 @@ export function AdminConfigsScreen() {
                     title="Nhấn để chỉnh sửa cấu hình"
                   >
                     <td>
-                      <code>{item.key}</code>
+                      <code className="admin-core-code">{item.key}</code>
                     </td>
-                    <td>
+                    <td className="admin-core-break">
                       <strong>{item.value}</strong>
                     </td>
                     <td><TruncatedText text={formatConfigDescription(item.key, item.description)} label="Mô tả cấu hình" maxWidth={300} /></td>
                     <td>
                       {(() => {
                         const dt = formatDateTimeSplit(item.updatedAt);
-                        if (!dt) return <span style={{ color: "var(--muted)" }}>—</span>;
+                        if (!dt) return <span className="admin-core-muted">—</span>;
                         return (
-                          <div style={{ display: "flex", flexDirection: "column", gap: "2px", whiteSpace: "nowrap" }}>
-                            <span style={{ fontWeight: 600, color: "var(--ink)", fontSize: "13px" }}>{dt.time}</span>
-                            <span style={{ fontSize: "12px", color: "var(--muted)" }}>{dt.date}</span>
+                          <div className="admin-core-stamp">
+                            <strong>{dt.time}</strong>
+                            <span className="admin-core-muted">{dt.date}</span>
                           </div>
                         );
                       })()}
                     </td>
                     <td>
+                      <div className="admin-core-row-actions">
                       <button
                         type="button"
                         className="button button-secondary button-small"
@@ -310,6 +300,7 @@ export function AdminConfigsScreen() {
                         Chỉnh sửa
                       </button>
                       <button type="button" className="button button-secondary button-small" onClick={(e) => { e.stopPropagation(); void openHistory(item.key); }}>Lịch sử</button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -337,61 +328,59 @@ export function AdminConfigsScreen() {
             totalItems={resource.data.total}
             loading={resource.loading}
             onPageChange={(nextPage) => setPage(nextPage)}
+            onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
             itemLabel="cấu hình"
           />
         )}
       </Card>
 
       {modalOpen && (
-        <div
-          className="admin-modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !busy) closeModal();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !busy) closeModal();
-          }}
+        <Modal
+          open
+          size="md"
+          panelClassName="admin-core-dialog"
+          title="Chỉnh sửa tham số cấu hình"
+          busy={busy}
+          onClose={closeModal}
+          footer={<>
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={busy}
+              onClick={closeModal}
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              form="admin-config-form"
+              className="button button-primary"
+              disabled={busy || !form.key.trim() || !form.value.trim() || !form.reason.trim()}
+            >
+              {busy ? "Đang lưu…" : "Lưu cấu hình"}
+            </button>
+          </>}
         >
-          <section
-            className="admin-modal-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="config-modal-title"
-          >
-            <div className="admin-modal-heading">
-              <div>
-                <h2 id="config-modal-title">Chỉnh sửa tham số cấu hình</h2>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--muted)" }}>
-                  Cập nhật giá trị tham số hệ thống kèm lý do thay đổi.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="admin-modal-close-btn"
-                onClick={closeModal}
-                disabled={busy}
-                aria-label="Đóng popup"
-              >
-                ✕
-              </button>
-            </div>
+            <p className="admin-core-meta">
+              Cập nhật giá trị tham số hệ thống kèm lý do thay đổi.
+            </p>
 
             {error && (
-              <div role="alert" className="notice">
+              <Notice as="div" tone="danger" role="alert" className="admin-core-error">
                 <p>{error.message}</p>
                 {error.traceId && (
                   <button
                     type="button"
-                    className="button button-secondary button-small"
+                    className="button button-secondary button-small admin-core-trace"
                     onClick={() => void copyTraceId(error.traceId!)}
                   >
                     {copiedTrace ? "Đã sao chép Trace ID" : `Copy Trace ID: ${error.traceId}`}
                   </button>
                 )}
-              </div>
+              </Notice>
             )}
 
-            <form className="auth-fields" onSubmit={(e) => void handleSubmit(e)}>
+            <form id="admin-config-form" className="admin-core-form" onSubmit={(e) => void handleSubmit(e)}>
               <label className="field-wrap">
                 Mã tham số
                 <input
@@ -399,20 +388,21 @@ export function AdminConfigsScreen() {
                   readOnly
                   disabled
                   value={form.key}
-                  style={{ backgroundColor: "var(--surface-muted)", cursor: "not-allowed" }}
                 />
               </label>
 
-              <div className="info-row">
-                <span>Kiểu dữ liệu / Mô tả</span>
-                <strong>
-                  {selectedType} {selectedDesc ? `· ${selectedDesc}` : ""}
-                </strong>
+              <div className="admin-core-facts">
+                <div className="info-row">
+                  <span>Kiểu dữ liệu / Mô tả</span>
+                  <strong>
+                    {selectedType} {selectedDesc ? `· ${selectedDesc}` : ""}
+                  </strong>
+                </div>
               </div>
-              {(selectedRange.min != null || selectedRange.max != null) && <p>Khoảng hợp lệ: {selectedRange.min ?? "không giới hạn"} – {selectedRange.max ?? "không giới hạn"}</p>}
+              {(selectedRange.min != null || selectedRange.max != null) && <p className="admin-core-hint">Khoảng hợp lệ: {selectedRange.min ?? "không giới hạn"} – {selectedRange.max ?? "không giới hạn"}</p>}
 
               <label className="field-wrap">
-                Giá trị cấu hình mới <span style={{ color: "var(--red)" }}>*</span>
+                <span>Giá trị cấu hình mới <span className="admin-core-required">*</span></span>
                 {isBooleanType ? (
                   <select
                     className="select-field"
@@ -436,7 +426,7 @@ export function AdminConfigsScreen() {
               </label>
 
               <label className="field-wrap">
-                Lý do thay đổi <span style={{ color: "var(--red)" }}>*</span>
+                <span>Lý do thay đổi <span className="admin-core-required">*</span></span>
                 <textarea
                   className="textarea-field"
                   required
@@ -447,39 +437,10 @@ export function AdminConfigsScreen() {
                 />
               </label>
 
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: "10px",
-                  borderTop: "1px solid var(--line)",
-                  paddingTop: "16px",
-                }}
-              >
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  disabled={busy}
-                  onClick={closeModal}
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  className="button button-primary"
-                  disabled={busy || !form.key.trim() || !form.value.trim() || !form.reason.trim()}
-                >
-                  {busy ? "Đang lưu…" : "Lưu cấu hình"}
-                </button>
-              </div>
             </form>
-          </section>
-        </div>
+        </Modal>
       )}
-      {historyKey && <Card className="card-pad"><div className="ops-section-head"><h2>Lịch sử · {historyKey}</h2><button type="button" className="button button-secondary button-small" onClick={() => setHistoryKey("")}>Đóng</button></div>{historyError && <p role="alert">{historyError}</p>}{history === null && !historyError ? <p>Đang tải…</p> : history?.length === 0 ? <NoData title="Chưa có lịch sử thay đổi" /> : history?.map((item) => <div className="info-row" key={item.id}><span>{new Date(item.changedAt).toLocaleString("vi-VN")} · {item.changedBy ?? "Hệ thống"}</span><strong>{item.oldValue ?? "—"} → {item.newValue ?? "—"}<small>{item.reason}</small></strong></div>)}</Card>}
-    </>
+      {historyKey && <Card className="card-pad admin-core-history"><div className="ops-section-head"><h2>Lịch sử · {historyKey}</h2><button type="button" className="button button-secondary button-small" onClick={() => setHistoryKey("")}>Đóng</button></div>{historyError && <Notice tone="danger" role="alert">{historyError}</Notice>}{history === null && !historyError ? <p>Đang tải…</p> : history?.length === 0 ? <NoData title="Chưa có lịch sử thay đổi" /> : history?.map((item) => <div className="admin-core-facts" key={item.id}><div className="info-row"><span>{formatDateTimeVN(item.changedAt)} · {item.changedBy ?? "Hệ thống"}</span><strong>{item.oldValue ?? "—"} → {item.newValue ?? "—"}<small>{item.reason}</small></strong></div></div>)}</Card>}
+    </div>
   );
 }
-
-
-

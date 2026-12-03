@@ -32,6 +32,44 @@ test("active account is checked before an authenticated request", async () => {
   assert.deepEqual(paths, ["/api/gateway/api/v1/me", "/api/gateway/api/v1/orders/123"]);
 });
 
+test("seller approval rotates a live buyer token before a product write", async () => {
+  const browser = browserSession();
+  const claims = (roles) => ({
+    sub: "seller-candidate",
+    email: "seller@example.test",
+    roles,
+    exp: Math.floor(Date.now() / 1000) + 600,
+  });
+  const token = (roles) => `header.${Buffer.from(JSON.stringify(claims(roles))).toString("base64url")}.signature`;
+  const buyerAccess = token(["buyer"]);
+  const sellerAccess = token(["seller", "buyer"]);
+  saveSessionTokens(buyerAccess, "buyer-refresh");
+
+  let refreshes = 0;
+  const productTokens = [];
+  globalThis.fetch = async (url, options) => {
+    if (url.endsWith("/me")) {
+      return json({ data: { id: "seller-candidate", status: "Active", roles: ["seller", "buyer"] } });
+    }
+    if (url.endsWith("/auth/refresh")) {
+      refreshes += 1;
+      assert.equal(JSON.parse(options.body).refreshToken, "buyer-refresh");
+      return json({ data: { accessToken: sellerAccess, refreshToken: "seller-refresh" } });
+    }
+    productTokens.push(options.headers.get("Authorization"));
+    return json({ id: "product" });
+  };
+
+  await Promise.all([
+    api.get("/api/v1/me"),
+    api.post("/api/v1/products", { name: "Mới" }),
+  ]);
+
+  assert.equal(refreshes, 1);
+  assert.deepEqual(productTokens, [`Bearer ${sellerAccess}`]);
+  assert.equal(browser.localStorage.getItem("nexus_refresh_token"), "seller-refresh");
+});
+
 test("banned account is signed out before its next request", async () => {
   const browser = browserSession();
   saveSessionTokens("banned-access", "banned-refresh");

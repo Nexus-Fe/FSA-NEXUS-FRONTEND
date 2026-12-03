@@ -1,14 +1,18 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, ButtonLink, Card, NoData, PageHeading } from "@/components/ui/Primitives";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
+import { Notice } from "@/components/ui/Notice";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { catalogService } from "../catalog/services/catalog.service";
 import { sellerCatalogService } from "./services/catalog.service";
+import "./seller-portal.css";
 
 function auctionStatusBadge(status?: string): { label: string; tone: "green" | "amber" | "slate" | "red" } {
   switch (status?.toUpperCase()) {
@@ -28,18 +32,17 @@ function auctionStatusBadge(status?: string): { label: string; tone: "green" | "
 }
 
 function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return "—";
-  const date = new Date(dateStr);
-  return Number.isFinite(date.getTime())
-    ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "long", timeStyle: "short" }).format(date)
-    : "—";
+  return formatDateTimeVN(dateStr);
 }
 
 export function SellerAuctionProductDetailScreen() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const id = params?.id ? String(params.id) : "";
 
   const [submitting, setSubmitting] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<null | "lock" | "delete">(null);
+  const [confirmError, setConfirmError] = useState<unknown>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -50,9 +53,12 @@ export function SellerAuctionProductDetailScreen() {
   );
 
   const product = resource.data;
-  const isApproved = product?.status?.toUpperCase() === "ACTIVE";
-  const isDraft = product?.status?.toUpperCase() === "DRAFT";
-  const isPending = product?.status?.toUpperCase() === "PENDING_APPROVAL" || product?.status?.toUpperCase() === "PENDINGAPPROVAL";
+  const statusKey = (product?.status ?? "").toUpperCase().replace(/[^A-Z]/g, "");
+  const isApproved = statusKey === "ACTIVE";
+  const isDraft = statusKey === "DRAFT";
+  const isPending = statusKey === "PENDINGAPPROVAL";
+  const isInactive = statusKey === "INACTIVE";
+  const canDelete = Boolean(product) && !["BANNED", "INAUCTION", "AUCTIONED"].includes(statusKey);
 
   const handleSendForApproval = async () => {
     if (!id || submitting) return;
@@ -65,6 +71,42 @@ export function SellerAuctionProductDetailScreen() {
       resource.reload();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Gửi kiểm duyệt thất bại.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleLockProduct = () => {
+    if (!id || submitting) return;
+    setConfirmError(null);
+    setConfirmAction("lock");
+  };
+
+  const handleDeleteProduct = () => {
+    if (!id || submitting) return;
+    setConfirmError(null);
+    setConfirmAction("delete");
+  };
+
+  const runConfirmedAction = async () => {
+    if (!id || !confirmAction || submitting) return;
+    setSubmitting(true);
+    setConfirmError(null);
+    setActionError("");
+    setActionMessage("");
+    try {
+      if (confirmAction === "lock") {
+        await sellerCatalogService.changeStatus(id, "INACTIVE");
+        setConfirmAction(null);
+        setActionMessage("Đã khóa sản phẩm đấu giá.");
+        resource.reload();
+      } else {
+        await sellerCatalogService.deleteProduct(id);
+        setConfirmAction(null);
+        router.replace(ROUTES.seller.auctionProducts);
+      }
+    } catch (err) {
+      setConfirmError(err);
     } finally {
       setSubmitting(false);
     }
@@ -97,9 +139,39 @@ export function SellerAuctionProductDetailScreen() {
               ← Danh sách sản phẩm đấu giá
             </ButtonLink>
             {isApproved && (
-              <ButtonLink href={`${ROUTES.seller.newAuction}?productId=${encodeURIComponent(id)}`}>
-                <Icon name="plus" size={16} /> Tạo phiên đấu giá
-              </ButtonLink>
+              <>
+                <ButtonLink href={`${ROUTES.seller.newAuction}?productId=${encodeURIComponent(id)}`}>
+                  <Icon name="plus" size={16} /> Tạo phiên đấu giá
+                </ButtonLink>
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  disabled={submitting}
+                  onClick={handleLockProduct}
+                >
+                  Khóa sản phẩm
+                </button>
+              </>
+            )}
+            {isInactive && (
+              <button
+                type="button"
+                className="button button-primary"
+                disabled={submitting}
+                onClick={() => void handleSendForApproval()}
+              >
+                Gửi duyệt mở bán lại
+              </button>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                className="button button-danger"
+                disabled={submitting}
+                onClick={handleDeleteProduct}
+              >
+                Xóa sản phẩm
+              </button>
             )}
           </div>
         }
@@ -115,71 +187,60 @@ export function SellerAuctionProductDetailScreen() {
 
       {resource.loading && !product && <LoadingState label="Đang tải chi tiết sản phẩm…" />}
 
-      {actionMessage && <p className="form-success" role="status">{actionMessage}</p>}
-      {actionError && <p className="notice" role="alert">{actionError}</p>}
+      {actionMessage && <Notice tone="success" role="status">{actionMessage}</Notice>}
+      {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
 
       {product && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <div className="seller-ap-stack">
           {/* Banner hành động nổi bật khi đã duyệt */}
           {isApproved && (
-            <Card className="card-pad" style={{ background: "var(--surface-success, #ecfdf5)", borderColor: "#a7f3d0" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
-                <div>
-                  <h3 style={{ margin: "0 0 4px", color: "#065f46", fontSize: 18 }}>
-                    ✓ Sản phẩm đã được Staff phê duyệt thành công!
-                  </h3>
-                  <p style={{ margin: 0, color: "#047857", fontSize: 14 }}>
-                    Sản phẩm này đã đủ điều kiện để mở phiên đấu giá trên sàn. Bấm nút bên cạnh để thiết lập lịch và giá cho phiên.
-                  </p>
-                </div>
-                <ButtonLink
-                  href={`${ROUTES.seller.newAuction}?productId=${encodeURIComponent(id)}`}
-                  style={{ background: "#059669", color: "#fff", borderColor: "#059669" }}
-                >
-                  <Icon name="gavel" size={17} /> Tạo phiên đấu giá với sản phẩm này
-                </ButtonLink>
+            <Notice as="div" tone="success" className="seller-ap-banner">
+              <div>
+                <h3>Sản phẩm đã được Staff phê duyệt thành công!</h3>
+                <p>
+                  Sản phẩm này đã đủ điều kiện để mở phiên đấu giá trên sàn. Bấm nút bên cạnh để thiết lập lịch và giá cho phiên.
+                </p>
               </div>
-            </Card>
+              <ButtonLink href={`${ROUTES.seller.newAuction}?productId=${encodeURIComponent(id)}`} variant="secondary">
+                <Icon name="gavel" size={17} /> Tạo phiên đấu giá với sản phẩm này
+              </ButtonLink>
+            </Notice>
           )}
 
           {isPending && (
-            <Card className="card-pad" style={{ background: "var(--surface-warning, #fffbeb)", borderColor: "#fde68a" }}>
-              <h3 style={{ margin: "0 0 4px", color: "#92400e", fontSize: 16 }}>
-                ⏳ Sản phẩm đang chờ Staff kiểm duyệt
-              </h3>
-              <p style={{ margin: 0, color: "#b45309", fontSize: 14 }}>
-                Đội ngũ kiểm duyệt đang xem xét sản phẩm của bạn. Sau khi được duyệt, trạng thái sẽ chuyển sang &quot;Đã duyệt&quot; và nút tạo phiên sẽ được mở khóa.
-              </p>
-            </Card>
+            <Notice as="div" tone="warning" className="seller-ap-banner">
+              <div>
+                <h3>Sản phẩm đang chờ Staff kiểm duyệt</h3>
+                <p>
+                  Đội ngũ kiểm duyệt đang xem xét sản phẩm của bạn. Sau khi được duyệt, trạng thái sẽ chuyển sang &quot;Đã duyệt&quot; và nút tạo phiên sẽ được mở khóa.
+                </p>
+              </div>
+            </Notice>
           )}
 
           {isDraft && (
-            <Card className="card-pad" style={{ background: "var(--surface-muted, #f9fafb)", borderColor: "#e5e7eb" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
-                <div>
-                  <h3 style={{ margin: "0 0 4px", fontSize: 16 }}>
-                    📝 Sản phẩm đang ở trạng thái bản nháp
-                  </h3>
-                  <p style={{ margin: 0, color: "var(--muted)", fontSize: 14 }}>
-                    Bạn cần gửi kiểm duyệt để Staff xác nhận trước khi có thể mở phiên đấu giá.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="button button-primary button-small"
-                  onClick={handleSendForApproval}
-                  disabled={submitting}
-                >
-                  {submitting ? "Đang gửi…" : "Gửi Staff kiểm duyệt"}
-                </button>
+            <Notice as="div" tone="info" className="seller-ap-banner">
+              <div>
+                <h3>Sản phẩm đang ở trạng thái bản nháp</h3>
+                <p>
+                  Bạn cần gửi kiểm duyệt để Staff xác nhận trước khi có thể mở phiên đấu giá.
+                </p>
               </div>
-            </Card>
+              <button
+                type="button"
+                className="button button-primary button-small"
+                onClick={handleSendForApproval}
+                disabled={submitting}
+              >
+                {submitting ? "Đang gửi…" : "Gửi Staff kiểm duyệt"}
+              </button>
+            </Notice>
           )}
 
           {/* Thông tin cốt lõi & Hình ảnh */}
-          <div className="split" style={{ alignItems: "flex-start" }}>
+          <div className="split seller-ap-split">
             <Card className="card-pad">
-              <h2 style={{ margin: "0 0 16px", fontSize: 18 }}>Thông tin sản phẩm</h2>
+              <h2>Thông tin sản phẩm</h2>
 
               <div className="auth-fields">
                 <div className="info-row">
@@ -191,15 +252,14 @@ export function SellerAuctionProductDetailScreen() {
 
                 <div className="info-row">
                   <span>Mã SKU (hệ thống tự sinh)</span>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <code className="mono" style={{ fontSize: 14, fontWeight: 600, background: "var(--surface-muted, #f3f4f6)", padding: "3px 8px", borderRadius: 4 }}>
+                  <div className="seller-ap-sku">
+                    <code className="mono seller-ap-code">
                       {product.skuCode}
                     </code>
                     <button
                       type="button"
                       className="button button-secondary button-small"
                       onClick={handleCopySku}
-                      style={{ padding: "2px 8px", fontSize: 12 }}
                     >
                       {copied ? "Đã chép!" : "Sao chép"}
                     </button>
@@ -242,79 +302,72 @@ export function SellerAuctionProductDetailScreen() {
               </div>
 
               {product.description && (
-                <div style={{ marginTop: 20 }}>
-                  <h3 style={{ fontSize: 15, margin: "0 0 8px" }}>Mô tả sản phẩm</h3>
-                  <div style={{ whiteSpace: "pre-wrap", color: "var(--foreground)", lineHeight: 1.6, fontSize: 14, background: "var(--surface-muted, #f9fafb)", padding: 12, borderRadius: 6 }}>
+                <div className="seller-ap-section">
+                  <h3>Mô tả sản phẩm</h3>
+                  <div className="seller-ap-description">
                     {product.description}
                   </div>
                 </div>
               )}
 
               {product.specifications && product.specifications.length > 0 && (
-                <div style={{ marginTop: 20 }}>
-                  <h3 style={{ fontSize: 15, margin: "0 0 8px" }}>Thông số kỹ thuật</h3>
-                  <table className="data-table" style={{ fontSize: 13 }}>
-                    <tbody>
-                      {product.specifications.map((spec, idx) => (
-                        <tr key={idx}>
-                          <td style={{ fontWeight: 600, width: "35%" }}>{spec.name}</td>
-                          <td>{spec.value}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="seller-ap-section">
+                  <h3>Thông số kỹ thuật</h3>
+                  <div className="table-scroll">
+                    <table className="data-table seller-ap-specs">
+                      <tbody>
+                        {product.specifications.map((spec, idx) => (
+                          <tr key={idx}>
+                            <td>{spec.name}</td>
+                            <td>{spec.value}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </Card>
 
             {/* Thư viện hình ảnh */}
             <Card className="card-pad">
-              <h2 style={{ margin: "0 0 16px", fontSize: 18 }}>Hình ảnh sản phẩm</h2>
+              <h2>Hình ảnh sản phẩm</h2>
               {product.images && product.images.length > 0 ? (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12 }}>
+                <div className="seller-ap-gallery">
                   {product.images.map((img) => (
-                    <div
-                      key={img.id}
-                      style={{
-                        position: "relative",
-                        aspectRatio: "1",
-                        borderRadius: 8,
-                        overflow: "hidden",
-                        border: "1px solid var(--border)",
-                      }}
-                    >
+                    <div key={img.id} className="seller-ap-photo">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={img.url}
                         alt={img.altText || product.name}
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
                       />
-                      {img.sortOrder === 0 && (
-                        <span
-                          style={{
-                            position: "absolute",
-                            bottom: 4,
-                            left: 4,
-                            background: "rgba(0,0,0,0.7)",
-                            color: "#fff",
-                            fontSize: 10,
-                            padding: "2px 6px",
-                            borderRadius: 4,
-                          }}
-                        >
-                          Ảnh chính
-                        </span>
-                      )}
+                      {img.sortOrder === 0 && <span>Ảnh chính</span>}
                     </div>
                   ))}
                 </div>
               ) : (
-                <p style={{ color: "var(--muted)", fontStyle: "italic" }}>Chưa có hình ảnh nào được tải lên.</p>
+                <p className="seller-ap-muted">Chưa có hình ảnh nào được tải lên.</p>
               )}
             </Card>
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={confirmAction !== null}
+        title={confirmAction === "delete" ? "Xóa sản phẩm đấu giá?" : "Khóa sản phẩm đấu giá?"}
+        confirmLabel={confirmAction === "delete" ? "Xóa sản phẩm" : "Khóa sản phẩm"}
+        tone={confirmAction === "delete" ? "danger" : "default"}
+        busy={submitting}
+        error={confirmError}
+        onConfirm={() => void runConfirmedAction()}
+        onClose={() => { if (!submitting) setConfirmAction(null); }}
+      >
+        <p>
+          {confirmAction === "delete"
+            ? `Xóa sản phẩm đấu giá "${product?.name ?? id}"? Thao tác sẽ ẩn sản phẩm khỏi sàn.`
+            : `Khóa (tạm ngừng) sản phẩm đấu giá "${product?.name ?? id}"?`}
+        </p>
+      </ConfirmDialog>
     </>
   );
 }

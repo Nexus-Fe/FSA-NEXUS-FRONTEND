@@ -54,6 +54,17 @@ export function sortAddresses(addresses: readonly UserAddress[]): UserAddress[] 
   return [...addresses].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
 }
 
+export function savedAddressStreet(address: UserAddress): string {
+  const parts = address.addressLine.split(",").map((part) => part.trim()).filter(Boolean);
+  for (const locality of [address.provinceName, address.districtName, address.wardName]) {
+    if (parts.length > 1 && locality &&
+      parts.at(-1)?.normalize().toLocaleLowerCase("vi") === locality.trim().normalize().toLocaleLowerCase("vi")) {
+      parts.pop();
+    }
+  }
+  return parts.join(", ");
+}
+
 export function describeAddress(address: UserAddress): string {
-  return [address.addressLine, address.wardName, address.districtName, address.provinceName].filter(Boolean).join(", ");
+  return [savedAddressStreet(address), address.wardName, address.districtName, address.provinceName].filter(Boolean).join(", ");
 }

@@ -1,15 +1,21 @@
 "use client";
 
+import { buyerOrderStatusTone } from "@/lib/order-status-tone";
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AdminPagination, Badge, Card, clickableRowProps, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { ThumbnailBox } from "@/components/ui/BackendImage";
+import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
-import { AUCTION_ORDER_STATUS, semanticStatusTone, statusLabel } from "@/lib/status-labels";
+import { AUCTION_ORDER_STATUS, statusLabel } from "@/lib/status-labels";
 import { auctionOrderService } from "./services/auction-order.service";
+import "./auction-portal.css";
+import "./buyer-auction-orders.css";
 
 const STATUS_OPTIONS = [
   { value: "", label: "Tất cả" },
@@ -27,15 +33,17 @@ const STATUS_OPTIONS = [
 export function BuyerAuctionOrders() {
   const router = useRouter();
   const [page, setPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState("");
+  const [pageSize, setPageSize] = useState(10);
+  const [statusFilter, setStatusFilter] = useState<(typeof STATUS_OPTIONS)[number]["value"]>("");
   const orders = useApiResource(
-    `buyer-auction-orders:${page}:${statusFilter}`,
-    (signal) => auctionOrderService.buyerList(page, statusFilter || undefined, signal),
+    `buyer-auction-orders:${page}:${pageSize}:${statusFilter}`,
+    (signal) => auctionOrderService.buyerList(page, statusFilter || undefined, signal, pageSize),
+    { keepPreviousData: true },
   );
   const items = orders.data?.items ?? [];
 
   return (
-    <div className="auction-surface">
+    <div className="auction-surface buyer-auction-orders">
       <PageHeading
         overline="Đấu giá"
         title="Đơn hàng đấu giá của tôi"
@@ -46,32 +54,24 @@ export function BuyerAuctionOrders() {
           </Link>
         }
       />
-      <div className="auction-settlement-filters">
-        <label className="field-wrap auction-settlement-filter">
-          Trạng thái đơn
-          <select
-            className="select-field"
-            value={statusFilter}
-            onChange={(event) => {
-              setPage(1);
-              setStatusFilter(event.target.value);
-            }}
-          >
-            {STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <FluidChoiceBar
+        mode="filter"
+        compact
+        ariaLabel="Trạng thái đơn"
+        options={STATUS_OPTIONS}
+        value={statusFilter}
+        onChange={(next) => {
+          setPage(1);
+          setStatusFilter(next);
+        }}
+      />
       {orders.error && (
-        <div className="notice" role="alert">
+        <Notice as="div" tone="danger" role="alert">
           {orders.error.message}{" "}
           <button type="button" className="button button-secondary button-small" onClick={orders.reload}>
             Tải lại
           </button>
-        </div>
+        </Notice>
       )}
       {orders.loading && !orders.data ? (
         <NoData title="Đang tải đơn hàng đấu giá…" />
@@ -105,7 +105,7 @@ export function BuyerAuctionOrders() {
                           <strong>{order.orderNo}</strong>
                         </Link>
                         {order.trackingCode && (
-                          <div style={{ fontSize: 12, color: "var(--primary)", marginTop: 2 }}>
+                          <div className="ap-tracking">
                             GHN: <strong className="mono">{order.trackingCode}</strong>
                           </div>
                         )}
@@ -119,13 +119,11 @@ export function BuyerAuctionOrders() {
                       <td>{formatMoney(order.winningAmount)}</td>
                       <td>{order.totalAmount != null ? formatMoney(order.totalAmount) : "Chưa tính phí ship"}</td>
                       <td>
-                        {order.paymentDeadlineAt
-                          ? new Date(order.paymentDeadlineAt).toLocaleString("vi-VN")
-                          : "—"}
+                        {formatDateTimeVN(order.paymentDeadlineAt)}
                       </td>
                       <td>
-                        <Badge tone={semanticStatusTone(order.status)}>
-                          {statusLabel(AUCTION_ORDER_STATUS, order.status)}
+                        <Badge tone={buyerOrderStatusTone(order.paymentFailed ? "PaymentFailed" : order.status)}>
+                          {order.paymentFailed ? "Thanh toán thất bại" : statusLabel(AUCTION_ORDER_STATUS, order.status)}
                         </Badge>
                       </td>
                     </tr>
@@ -134,13 +132,15 @@ export function BuyerAuctionOrders() {
               </tbody>
             </table>
           </div>
-          {orders.data && orders.data.totalPages > 1 && (
+          {orders.data && (
             <AdminPagination
               page={page}
               pageSize={orders.data.pageSize}
               totalItems={orders.data.totalCount}
               totalPages={orders.data.totalPages}
+              loading={orders.loading}
               onPageChange={setPage}
+              onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
               itemLabel="đơn đấu giá"
             />
           )}

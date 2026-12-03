@@ -1,19 +1,22 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { Badge, Card } from "@/components/ui/Primitives";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Badge, Card, PageHeading } from "@/components/ui/Primitives";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
-import { api, unwrap, type ApiResponse } from "@/lib/api/client";
+import { api, ApiError, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { formatMoney } from "@/lib/presentation";
 import { describeBuyerOrderStatus, paymentMethodDisplayLabel } from "@/features/commerce/order-rules";
 import { notifyNotificationsChanged } from "@/features/notification";
 import { walletService } from "@/features/wallet/services/wallet.service";
+import { auctionOrderService } from "@/features/auction/services/auction-order.service";
 import { WalletTopUpReturn } from "@/features/wallet/WalletTopUpFlow";
+import "@/features/commerce/commerce.css";
 
 type SubOrderSummary = {
   subOrderId: string;
@@ -48,6 +51,7 @@ function validHttpsUrl(url: string): boolean {
 }
 
 function PaymentResultContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const orderId = searchParams.get("orderId") ?? "";
   const checkout = searchParams.get("checkout") ?? "";
@@ -61,6 +65,19 @@ function PaymentResultContent() {
     async (signal) =>
       unwrap(await api.get<ApiResponse<PaymentOrder> | PaymentOrder>(`/api/v1/orders/${encodeURIComponent(orderId)}`, { signal })),
   );
+
+  const regularOrderMissing = order.error instanceof ApiError && order.error.status === 404;
+  const auctionOrder = useApiResource(
+    orderId && regularOrderMissing ? `stripe-return-auction:${orderId}` : null,
+    (signal) => auctionOrderService.detail(orderId, signal),
+  );
+  const auctionId = auctionOrder.data?.auctionId;
+  useEffect(() => {
+    if (!auctionId) return;
+    const base = ROUTES.buyer.auctionPayment(auctionId);
+    const suffix = checkout ? `?checkout=${encodeURIComponent(checkout)}` : "";
+    router.replace(`${base}${suffix}`);
+  }, [auctionId, checkout, router]);
 
   const [checks, setChecks] = useState(0);
   const [repaying, setRepaying] = useState(false);
@@ -95,7 +112,7 @@ function PaymentResultContent() {
 
   // If Wallet reports Success while Commerce order is still PendingPayment, trigger one sync via /pay and reload order.
   useEffect(() => {
-    if (!orderId || paymentStatus !== "SUCCESS") return;
+    if (!orderId || !order.data || paymentStatus !== "SUCCESS") return;
     if (orderStatus === "PAID" || syncedOrderRef.current === orderId) return;
     syncedOrderRef.current = orderId;
     void api.post(`/api/v1/orders/${encodeURIComponent(orderId)}/pay`).then(() => {
@@ -103,7 +120,7 @@ function PaymentResultContent() {
     }).catch(() => {
       reloadOrder();
     });
-  }, [orderId, paymentStatus, orderStatus, reloadOrder]);
+  }, [orderId, order.data, paymentStatus, orderStatus, reloadOrder]);
 
   useEffect(() => {
     if (orderId && isPaymentSuccess && notifiedOrderRef.current !== orderId) {
@@ -113,6 +130,9 @@ function PaymentResultContent() {
   }, [orderId, isPaymentSuccess]);
 
   if (!orderId) return <WalletTopUpReturn />;
+  if (auctionId || (regularOrderMissing && auctionOrder.loading)) {
+    return <LoadingState rows={3} label="Đang mở đơn đấu giá…" />;
+  }
 
   async function handleRetryPayment() {
     if (repaying || !orderId) return;
@@ -146,13 +166,7 @@ function PaymentResultContent() {
 
   return (
     <>
-      <nav className="checkout-breadcrumb" aria-label="Đường dẫn">
-        <Link href={ROUTES.buyer.cart}>Giỏ hàng</Link>
-        <span aria-hidden="true">›</span>
-        <span>Giao hàng &amp; thanh toán</span>
-        <span aria-hidden="true">›</span>
-        <span aria-current="page">Kết quả thanh toán</span>
-      </nav>
+      <PageHeading title="Kết quả thanh toán" />
       <ol className="checkout-progress" aria-label="Tiến trình đặt hàng">
         <li className="is-complete"><span aria-hidden="true">✓</span>Giỏ hàng</li>
         <li className="is-complete"><span aria-hidden="true">✓</span>Giao hàng &amp; thanh toán</li>
@@ -162,13 +176,13 @@ function PaymentResultContent() {
         </li>
       </ol>
 
-      <Card className="card-pad checkout-success-card">
+      <Card className="card-pad checkout-success-card commerce-result-card">
         {payment.loading && !payment.data && !order.data ? (
           <LoadingState rows={4} label="Đang kiểm tra trạng thái thanh toán từ cổng Stripe…" />
         ) : isPaymentSuccess ? (
           <>
             <div className="checkout-success-badge" aria-hidden="true">✓</div>
-            <h1>Thanh toán thành công</h1>
+            <h2>Thanh toán thành công</h2>
             <p className="checkout-success-lead">
               Giao dịch qua <strong>Stripe (Thẻ quốc tế)</strong> đã được xác nhận với số tiền{" "}
               <strong>{formatMoney(displayAmount)}</strong>. Đơn hàng của bạn đã được chuyển đến người bán để chuẩn bị giao hàng.
@@ -178,14 +192,14 @@ function PaymentResultContent() {
           <>
             <div
               className="checkout-success-badge"
-              style={{ background: "#fef2f2", borderColor: "#fecaca", color: "#b91c1c" }}
+              style={{ background: "var(--red-soft)", borderColor: "var(--red)", color: "var(--red-dark)" }}
               aria-hidden="true"
             >
               !
             </div>
-            <h1 style={{ color: "#b91c1c" }}>
+            <h2 style={{ color: "var(--red-dark)" }}>
               {checkout === "cancel" ? "Bạn đã hủy thanh toán" : "Thanh toán chưa hoàn tất"}
-            </h1>
+            </h2>
             <p className="checkout-success-lead">
               {checkout === "cancel"
                 ? "Bạn đã rời trang thanh toán Stripe trước khi hoàn tất giao dịch. Bạn có thể thanh toán lại ngay bên dưới trước khi đơn hàng hết hạn."
@@ -196,12 +210,12 @@ function PaymentResultContent() {
           <>
             <div
               className="checkout-success-badge"
-              style={{ background: "#fffbeb", borderColor: "#fde68a", color: "#b45309" }}
+              style={{ background: "var(--amber-soft)", borderColor: "var(--hairline)", color: "var(--amber)" }}
               aria-hidden="true"
             >
               …
             </div>
-            <h1 style={{ color: "#b45309" }}>Đang xác nhận thanh toán</h1>
+            <h2 style={{ color: "var(--amber)" }}>Đang xác nhận thanh toán</h2>
             <p className="checkout-success-lead">
               Hệ thống đang đối chiếu kết quả thanh toán từ Stripe cho đơn hàng của bạn. Vui lòng đợi trong giây lát hoặc nhấn kiểm tra lại.
             </p>
@@ -278,9 +292,9 @@ function PaymentResultContent() {
         )}
 
         {repayError && (
-          <p className="notice" role="alert" style={{ marginTop: 16 }}>
+          <Notice tone="danger" role="alert" style={{ marginTop: 16 }}>
             {repayError}
-          </p>
+          </Notice>
         )}
 
         <div className="action-row" style={{ marginTop: 22 }}>

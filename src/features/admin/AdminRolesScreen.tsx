@@ -1,10 +1,14 @@
 "use client";
 
+import type { BadgeTone } from "@/components/ui/Primitives";
 import { useState, type FormEvent } from "react";
 import { AdminPagination, Badge, Card, NoData, PageHeading, SectionHeading } from "@/components/ui/Primitives";
-import { Icon } from "@/components/ui/Icon";
+import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
+import { ErrorState } from "@/components/ui/States";
 import { api, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { roleLabel } from "@/lib/status-labels";
 import { adminUsersService, type AdminUser } from "./services/admin-users.service";
 import {
   canonicalRoleCode,
@@ -17,8 +21,7 @@ import {
   userStatusLabel,
   userStatusTone,
 } from "./services/admin-helpers";
-
-type BadgeTone = "sky" | "green" | "amber" | "slate" | "red" | "indigo";
+import "./admin-core.css";
 
 export type SystemRoleItem = {
   id: string;
@@ -123,6 +126,7 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Single-Select Primary Role Assignment State (1-User 1-Primary-Role)
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
@@ -163,15 +167,16 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
 
   const usersQuery = {
     page,
-    limit: 20,
+    limit: pageSize,
     keyword: search,
     role: currentRole?.code ?? "Admin",
     status,
   };
 
   const usersResource = useApiResource(
-    `admin-role-users:${currentRole?.code}:${page}:${search}:${status}`,
+    `admin-role-users:${currentRole?.code}:${page}:${pageSize}:${search}:${status}`,
     async (signal) => adminUsersService.list(usersQuery, signal),
+    { keepPreviousData: true },
   );
 
   const rawUsers = usersResource.data?.items ?? [];
@@ -338,7 +343,7 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
   }
 
   return (
-    <>
+    <div className="page-stack">
       {!embedded && (
         <PageHeading
           overline="Phân quyền tài khoản"
@@ -347,14 +352,9 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
         />
       )}
 
-      <div className="role-rule-strip">
-        <div className="role-rule-content">
-          <Icon name="shield" size={16} />
-          <span>
-            <strong>Quy tắc phân quyền:</strong> Mỗi tài khoản chỉ nắm giữ duy nhất <strong>1 vai trò chính</strong> trong hệ thống. Vai trò <strong>Seller</strong> được kích hoạt tự động sau khi duyệt hồ sơ KYC người bán.
-          </span>
-        </div>
-      </div>
+      <Notice as="div" tone="info" className="role-rule-strip">
+        <strong>Quy tắc phân quyền:</strong> Mỗi tài khoản chỉ nắm giữ duy nhất <strong>1 vai trò chính</strong> trong hệ thống. Vai trò <strong>Người bán</strong> được kích hoạt tự động sau khi duyệt hồ sơ xác minh người bán.
+      </Notice>
 
       {/* Secondary Role Selector (Minimalist Horizontal Tabs) */}
       <div className="role-selector-bar">
@@ -412,7 +412,6 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
                 type="button"
                 className="button button-primary button-small"
                 onClick={openAddUserModal}
-                style={{ display: "flex", alignItems: "center", gap: "6px" }}
               >
                 <span>+</span> Gán tài khoản vào vai trò này
               </button>
@@ -421,13 +420,13 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
         />
 
         <Card>
-          <form className="toolbar" onSubmit={handleSearch}>
-            <label className="field-wrap" style={{ flex: 1, minWidth: 240 }}>
+          <form className="admin-core-filters" onSubmit={handleSearch}>
+            <label className="field-wrap admin-core-grow">
               Tìm kiếm trong vai trò này
               <input
                 className="field"
                 type="search"
-                placeholder="Nhập họ tên, username hoặc email…"
+                placeholder="Nhập họ tên, username, email hoặc User ID…"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
               />
@@ -454,51 +453,31 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
             <button
               className="button button-secondary"
               type="submit"
-              style={{ alignSelf: "flex-end" }}
             >
               Tìm kiếm
             </button>
           </form>
 
-          {usersResource.error && (
-            <p role="alert" className="notice" style={{ margin: "14px 20px" }}>
-              Không tải được danh sách tài khoản: {usersResource.error.message}
-            </p>
-          )}
+          {usersResource.error && <ErrorState cause={usersResource.error} operation="read" onRetry={usersResource.reload} title="Không tải được danh sách tài khoản" />}
 
-          <div style={{ position: "relative", minHeight: "400px" }}>
+          <div className="admin-core-loading-area">
             {usersResource.loading && (
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  backgroundColor: "rgba(255, 255, 255, 0.72)",
-                  backdropFilter: "blur(2px)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  zIndex: 10,
-                  borderRadius: "8px",
-                  transition: "opacity 0.2s ease",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "10px", color: "var(--sky-dark)", fontWeight: 600, fontSize: "13px" }}>
-                  <div className="route-loading-mark" />
-                  Đang tải danh sách tài khoản…
-                </div>
+              <div className="admin-core-loading">
+                <div className="route-loading-mark" />
+                Đang tải danh sách tài khoản…
               </div>
             )}
 
             {users.length > 0 ? (
               <div className="table-scroll">
-                <table className="data-table">
+                <table className="data-table admin-core-table">
                   <thead>
                     <tr>
-                      <th style={{ minWidth: 200 }}>Người dùng</th>
-                      <th style={{ minWidth: 220 }}>Email & SĐT</th>
-                      <th style={{ minWidth: 130 }}>Vai trò chính</th>
-                      <th style={{ minWidth: 140 }}>Trạng thái</th>
-                      <th className="text-right sticky-col-right" style={{ textAlign: "right", whiteSpace: "nowrap", minWidth: 160 }}>
+                      <th>Người dùng</th>
+                      <th>Email & SĐT</th>
+                      <th>Vai trò chính</th>
+                      <th>Trạng thái</th>
+                      <th className="sticky-col-right admin-core-end admin-core-nowrap">
                         Thao tác phân quyền
                       </th>
                     </tr>
@@ -511,21 +490,21 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
                           <td>
                             <strong>{userName(user)}</strong>
                             {user.username && (
-                              <small style={{ display: "block", color: "var(--muted)" }}>
+                              <small className="admin-core-sub">
                                 @{user.username}
                               </small>
                             )}
                           </td>
-                          <td>
+                          <td className="admin-core-break">
                             <div>{user.email}</div>
                             {user.phoneNumber && (
-                              <small style={{ color: "var(--muted)" }}>{user.phoneNumber}</small>
+                              <small className="admin-core-sub">{user.phoneNumber}</small>
                             )}
                           </td>
                           <td>
-                            <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+                            <div className="admin-core-buttons">
                               <Badge tone={roleTone(primaryRole)}>
-                                {primaryRole}
+                                {roleLabel(primaryRole)}
                               </Badge>
                             </div>
                           </td>
@@ -534,8 +513,8 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
                               {userStatusLabel(user.status)}
                             </Badge>
                           </td>
-                          <td className="text-right sticky-col-right" style={{ textAlign: "right" }}>
-                            <div style={{ display: "flex", justifyContent: "flex-end", gap: "6px" }}>
+                          <td className="sticky-col-right admin-core-end">
+                            <div className="admin-core-row-actions">
                               <button
                                 type="button"
                                 className="button button-secondary button-small"
@@ -572,6 +551,7 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
                 totalItems={totalUsers}
                 loading={usersResource.loading}
                 onPageChange={(nextPage) => setPage(nextPage)}
+                onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
                 itemLabel="tài khoản"
               />
             )}
@@ -580,60 +560,56 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
 
       {/* Modal 1: Single-Select Radio Button Role Editor (1-User 1-Primary-Role) */}
       {editingUser && (
-        <div
-          className="admin-modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !busy) closeEditRoles();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !busy) closeEditRoles();
-          }}
+        <Modal
+          open
+          size="md"
+          panelClassName="admin-core-dialog"
+          title="Đổi vai trò chính (1-User 1-Primary-Role)"
+          busy={busy}
+          onClose={closeEditRoles}
+          footer={<>
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={closeEditRoles}
+              disabled={busy}
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              form="admin-edit-role"
+              className="button button-primary"
+              disabled={busy || !selectedRoleToAssign}
+            >
+              {busy ? "Đang lưu…" : "Lưu vai trò chính"}
+            </button>
+          </>}
         >
-          <section
-            className="admin-modal-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="edit-role-modal-title"
-          >
-            <div className="admin-modal-heading">
-              <div>
-                <h2 id="edit-role-modal-title">Đổi vai trò chính (1-User 1-Primary-Role)</h2>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--muted)" }}>
-                  Tài khoản: <strong>{userName(editingUser)}</strong> ({editingUser.email})
-                </p>
-              </div>
-              <button
-                type="button"
-                className="admin-modal-close-btn"
-                onClick={closeEditRoles}
-                disabled={busy}
-                aria-label="Đóng popup"
-                title="Đóng (Esc)"
-              >
-                ✕
-              </button>
-            </div>
+            <p className="admin-core-meta">
+              <span>Tài khoản: <strong>{userName(editingUser)}</strong> ({editingUser.email})</span>
+            </p>
 
             {actionError && (
-              <p role="alert" className="notice">
+              <Notice tone="danger" role="alert">
                 {actionError}
-              </p>
+              </Notice>
             )}
             {actionSuccess && (
-              <p role="status" className="form-success">
+              <Notice tone="success" role="status">
                 {actionSuccess}
-              </p>
+              </Notice>
             )}
 
-            <form onSubmit={(e) => void submitUpdateRoles(e)}>
-              <p style={{ fontSize: "13px", color: "#64748b", marginBottom: "14px" }}>
+            <form id="admin-edit-role" className="admin-core-form" onSubmit={(e) => void submitUpdateRoles(e)}>
+              <p className="admin-core-hint">
                 Chọn <strong>duy nhất 1 vai trò chính</strong> cho tài khoản này (tự động thu hồi toàn bộ Refresh Token cũ sau khi đổi):
               </p>
 
               <div
                 role="radiogroup"
                 aria-label="Vai trò chính"
-                style={{ display: "grid", gap: "10px", marginBottom: "20px" }}
+                className="admin-core-choices"
               >
                 {DEFAULT_SYSTEM_ROLES.map((r) => {
                   const isSellerOption = normalizeRoleCode(r.code) === "seller";
@@ -647,22 +623,7 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
                   return (
                     <label
                       key={r.code}
-                      style={{
-                        display: "flex",
-                        alignItems: "flex-start",
-                        gap: "12px",
-                        padding: "12px 14px",
-                        borderRadius: "10px",
-                        border: `1px solid ${isChecked ? "var(--sky)" : "var(--line)"}`,
-                        background: isDisabledOption
-                          ? "#f8fafc"
-                          : isChecked
-                            ? "var(--primary-soft)"
-                            : "var(--surface)",
-                        opacity: isDisabledOption ? 0.65 : 1,
-                        cursor: isDisabledOption ? "not-allowed" : "pointer",
-                        transition: "all 0.15s ease",
-                      }}
+                      className={`admin-core-choice${isDisabledOption ? " is-disabled" : isChecked ? " is-checked" : ""}`}
                     >
                       <input
                         type="radio"
@@ -674,40 +635,20 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
                           }
                         }}
                         disabled={isDisabledOption}
-                        style={{
-                          marginTop: "3px",
-                          width: "16px",
-                          height: "16px",
-                          cursor: isDisabledOption ? "not-allowed" : "pointer",
-                        }}
                       />
-                      <div style={{ flex: 1 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            gap: "8px",
-                          }}
-                        >
-                          <strong style={{ fontSize: "14px", color: "var(--ink)" }}>
+                      <div className="admin-core-choice-body">
+                        <div className="admin-core-choice-head">
+                          <strong>
                             {r.name}
                           </strong>
-                          <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                          <div className="admin-core-inline">
                             {isSellerOption && !userAlreadySeller && (
                               <Badge tone="amber">Chỉ cấp qua KYC</Badge>
                             )}
                             <Badge tone={r.tone}>{r.code}</Badge>
                           </div>
                         </div>
-                        <p
-                          style={{
-                            margin: "4px 0 0",
-                            fontSize: "12px",
-                            color: "#64748b",
-                            lineHeight: 1.4,
-                          }}
-                        >
+                        <p>
                           {r.description}
                         </p>
                       </div>
@@ -716,18 +657,14 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
                 })}
               </div>
 
-              <div style={{ marginTop: "16px", marginBottom: "16px" }}>
-                <label
-                  htmlFor="role-edit-reason"
-                  style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "6px" }}
-                >
-                  Lý do phân quyền <span style={{ color: "var(--red)" }}>*</span>
+              <div className="field-wrap">
+                <label htmlFor="role-edit-reason">
+                  Lý do phân quyền <span className="admin-core-required">*</span>
                 </label>
                 <input
                   id="role-edit-reason"
                   type="text"
                   className="field"
-                  style={{ width: "100%" }}
                   placeholder="Nhập lý do cập nhật vai trò..."
                   value={editReason}
                   onChange={(e) => setEditReason(e.target.value)}
@@ -735,86 +672,48 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
                 />
               </div>
 
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: "10px",
-                  borderTop: "1px solid var(--line)",
-                  paddingTop: "16px",
-                }}
-              >
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  onClick={closeEditRoles}
-                  disabled={busy}
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  className="button button-primary"
-                  disabled={busy || !selectedRoleToAssign}
-                >
-                  {busy ? "Đang lưu…" : "Lưu vai trò chính"}
-                </button>
-              </div>
             </form>
-          </section>
-        </div>
+        </Modal>
       )}
 
       {/* Modal 2: Assign User into Current Role (Single-Role replacement) */}
       {isAddUserModalOpen && !isCurrentRoleSeller && (
-        <div
-          className="admin-modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !busy) closeAddUserModal();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !busy) closeAddUserModal();
-          }}
+        <Modal
+          open
+          size="md"
+          panelClassName="admin-core-dialog"
+          title={`Gán tài khoản vào vai trò: ${currentRole?.name ?? ""}`}
+          busy={busy}
+          onClose={closeAddUserModal}
+          footer={
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={closeAddUserModal}
+              disabled={busy}
+            >
+              Đóng
+            </button>
+          }
         >
-          <section
-            className="admin-modal-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="add-user-modal-title"
-          >
-            <div className="admin-modal-heading">
-              <div>
-                <h2 id="add-user-modal-title">Gán tài khoản vào vai trò: {currentRole?.name}</h2>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--muted)" }}>
-                  Tìm kiếm tài khoản để chuyển vai trò chính sang <code>{currentRole?.code}</code>
-                </p>
-              </div>
-              <button
-                type="button"
-                className="admin-modal-close-btn"
-                onClick={closeAddUserModal}
-                disabled={busy}
-                aria-label="Đóng popup"
-                title="Đóng (Esc)"
-              >
-                ✕
-              </button>
-            </div>
+            <p className="admin-core-meta">
+              <span>Tìm kiếm tài khoản để chuyển vai trò chính sang <code className="admin-core-code">{currentRole?.code}</code></span>
+            </p>
 
             {actionError && (
-              <p role="alert" className="notice">
+              <Notice tone="danger" role="alert">
                 {actionError}
-              </p>
+              </Notice>
             )}
             {actionSuccess && (
-              <p role="status" className="form-success">
+              <Notice tone="success" role="status">
                 {actionSuccess}
-              </p>
+              </Notice>
             )}
 
             <form
               onSubmit={(e) => void searchCandidates(e)}
-              style={{ display: "flex", gap: "8px", marginBottom: "16px" }}
+              className="admin-core-search-row"
             >
               <input
                 className="field"
@@ -822,7 +721,6 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
                 placeholder="Nhập email, họ tên hoặc username cần gán…"
                 value={candidateKeyword}
                 onChange={(e) => setCandidateKeyword(e.target.value)}
-                style={{ flex: 1 }}
                 required
               />
               <button
@@ -835,19 +733,11 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
             </form>
 
             {candidateLoading && (
-              <p style={{ fontSize: "13px", color: "var(--muted)" }}>Đang tìm kiếm tài khoản…</p>
+              <p className="admin-core-hint">Đang tìm kiếm tài khoản…</p>
             )}
 
             {candidateList.length > 0 && (
-              <div
-                style={{
-                  display: "grid",
-                  gap: "10px",
-                  maxHeight: "300px",
-                  overflowY: "auto",
-                  marginBottom: "16px",
-                }}
-              >
+              <div className="admin-core-candidates">
                 {candidateList.map((c) => {
                   const cPrimary = getPrimaryRole(c);
                   const alreadyHasRole =
@@ -855,47 +745,26 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
                   return (
                     <div
                       key={userId(c)}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        padding: "10px 14px",
-                        border: "1px solid var(--line)",
-                        borderRadius: "8px",
-                        background: "var(--surface)",
-                      }}
+                      className="admin-core-candidate"
                     >
                       <div>
                         <strong>{userName(c)}</strong>
-                        <div style={{ fontSize: "12px", color: "var(--muted)" }}>{c.email}</div>
-                        <div
-                          style={{
-                            display: "flex",
-                            gap: "4px",
-                            marginTop: "4px",
-                            flexWrap: "wrap",
-                          }}
-                        >
+                        <div className="admin-core-muted">{c.email}</div>
+                        <div className="admin-core-buttons">
                           <Badge tone={roleTone(cPrimary)}>
-                            {cPrimary}
+                            {roleLabel(cPrimary)}
                           </Badge>
                         </div>
                       </div>
 
                       {alreadyHasRole ? (
-                        <span
-                          style={{
-                            fontSize: "12px",
-                            color: "var(--green-dark)",
-                            fontWeight: 600,
-                          }}
-                        >
+                        <span className="admin-core-already">
                           ✓ Đã ở vai trò này
                         </span>
                       ) : (
                         <button
                           type="button"
-                          className="button button-primary button-small"
+                          className="button button-secondary button-small"
                           disabled={busy}
                           onClick={() => void assignCurrentRoleToCandidate(c)}
                         >
@@ -912,27 +781,8 @@ export function AdminRolesScreen({ embedded = false }: { embedded?: boolean } = 
               <NoData title={`Không tìm thấy tài khoản nào với từ khóa "${candidateSearch}"`} />
             )}
 
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                borderTop: "1px solid var(--line)",
-                paddingTop: "16px",
-                marginTop: "16px",
-              }}
-            >
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={closeAddUserModal}
-                disabled={busy}
-              >
-                Đóng
-              </button>
-            </div>
-          </section>
-        </div>
+        </Modal>
       )}
-    </>
+    </div>
   );
 }

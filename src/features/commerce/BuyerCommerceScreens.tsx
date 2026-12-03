@@ -1,5 +1,6 @@
 "use client";
 
+import { buyerOrderStatusTone } from "@/lib/order-status-tone";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -11,16 +12,21 @@ import { useToast } from "@/components/ui/Toast";
 import { EmailInput } from "@/components/ui/EmailInput";
 import { ROUTES } from "@/constants/routes";
 import { ApiError, api, unwrap, type ApiResponse } from "@/lib/api/client";
-import { useApiResource } from "@/lib/api/use-api-resource";
+import { clearApiResourceCache, useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN, formatTimeVN } from "@/lib/date-time";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { Icon } from "@/components/ui/Icon";
 import "@/features/fulfillment/components/shipping-tracking.css";
 import { walletService } from "@/features/wallet";
 import { CheckoutVoucherPanel } from "@/features/coupons/CheckoutVoucherPanel";
+import { CartVariantPicker } from "./CartVariantPicker";
+import { getCartCatalogVariants, getSelectableCartVariants, type CartProductDetail } from "./cart-variants";
 import { estimateCheckoutDiscounts, type VoucherCalcInput } from "@/features/coupons/voucher-calculator";
 import { describeRejectedVoucher } from "@/features/coupons/voucher-outcome";
 import { Modal } from "@/components/ui/Modal";
 import { cartService } from "@/features/commerce/services/cart.service";
+import type { Cart, CartItem } from "./types";
+import { groupCartItemsByShop } from "./cart-display";
 import {
   areCartSelectionRecordsEqual,
   clearCartSelection,
@@ -43,15 +49,13 @@ import { clearUnknownOrderMarker, describeCartFailure, describePlaceOrderFailure
 import { describeSubOrderCancellation, type CancelSubOrderResponse } from "@/features/commerce/sub-order-cancellation";
 import { GhnLocationSelect } from "@/features/shipping/GhnLocationSelect";
 import { SavedAddressPicker } from "@/features/profile/SavedAddressPicker";
-import { toGhnSelection } from "@/features/profile/address-rules";
+import { savedAddressStreet, toGhnSelection } from "@/features/profile/address-rules";
 import { EMPTY_GHN_SELECTION, buildShippingAddress, formatAddressLine, ghnWriteBlock, parseGhnSelection, validateGhnSelection, type GhnCheck, type GhnSelection } from "@/features/shipping/ghn-address";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { notifyNotificationsChanged } from "@/features/notification";
 import { notifyCartChanged } from "@/features/commerce/services/commerce.service";
 
 
-type CartItem = { id: string; productId: string; skuId: string; sellerId: string; productName: string; quantity: number; unitPriceSnapshot: number; isAvailable?: boolean; disabledReason?: string | null };
-type Cart = { id: string; buyerId: string; status: string; itemCount: number; subtotalAmount: number; items: CartItem[] };
 type AppliedVoucherDetail = { code: string; scopeType: string; ownerSellerId?: string | null; discountAmount: number };
 type SubOrderItem = { orderItemId?: string; itemId?: string; productId: string; skuId: string; productName: string; skuCode?: string | null; quantity: number; unitPrice: number; lineTotal: number; unitPriceAfterDiscount?: number | null };
 type ShippingAddressSnapshot = { receiverName: string; receiverPhone: string; street: string; ward: string; district?: string | null; province: string; fullAddress?: string | null };
@@ -180,7 +184,14 @@ const CART_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 export function CartScreen() {
   const router = useRouter();
   const cart = useCart();
-  const items = cart.data?.items ?? [];
+  const [optimisticQty, setOptimisticQty] = useState<Record<string, number>>({});
+  const [optimisticRemovedIds, setOptimisticRemovedIds] = useState<string[]>([]);
+  const [variantChange, setVariantChange] = useState<{ previous: Cart; updated: Cart } | null>(null);
+  const displayedCart = variantChange?.previous === cart.data ? variantChange.updated : cart.data;
+  const rawItems = displayedCart?.items ?? [];
+  const items = rawItems
+    .filter((item) => !optimisticRemovedIds.includes(item.id))
+    .map((item) => (optimisticQty[item.id] !== undefined ? { ...item, quantity: optimisticQty[item.id] } : item));
   const productIds = [...new Set(items.map((item) => item.productId).filter(Boolean))];
   const imageKey = productIds.length ? `cart-images:${productIds.join(",")}` : null;
   const productDetails = useApiResource(imageKey, async (signal) => {
@@ -194,7 +205,14 @@ export function CartScreen() {
     }));
     return Object.fromEntries(results) as Record<string, CartProductDetail | null>;
   });
-  const skuIds = [...new Set(items.map((item) => item.skuId).filter(Boolean))].sort();
+  const catalogOptions = Object.fromEntries(Object.entries(productDetails.data ?? {}).map(([productId, detail]) => [
+    productId,
+    getCartCatalogVariants(detail),
+  ]));
+  const skuIds = [...new Set([
+    ...items.map((item) => item.skuId),
+    ...Object.values(catalogOptions).flat().map((variant) => variant.variantId),
+  ].filter(Boolean))].sort();
   const stockKey = skuIds.length ? `cart-stock:${skuIds.join(",")}` : null;
   const stock = useApiResource(stockKey, async (signal) => {
     const result = unwrap(await api.request<ApiResponse<InventoryBalance[]> | InventoryBalance[]>("/api/v1/inventories/by-skus", "POST", {
@@ -218,7 +236,10 @@ export function CartScreen() {
   const [validating, setValidating] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const cartActionsBusy = busyId !== null || bulkBusy || validating || cart.refreshing;
+  const variantSwitchPending = busyId !== null || cart.refreshing;
   const itemIds = items.map((item) => item.id);
+  const quantityBySku = new Map(items.map((item) => [item.skuId, item.quantity]));
   const selectableItems = items.filter((item) => {
     const available = stock.data?.[item.skuId];
     return item.isAvailable !== false && !(stock.data !== null && (available === undefined || available <= 0));
@@ -254,11 +275,7 @@ export function CartScreen() {
   const allSelected = selectableItems.length > 0 && selectedItems.length === selectableItems.length;
   const someSelected = selectedItems.length > 0 && !allSelected;
   const selectedTotal = selectedItems.reduce((sum, item) => sum + item.unitPriceSnapshot * item.quantity, 0);
-  const sellerGroups = items.reduce<Record<string, CartItem[]>>((groups, item) => {
-    const key = item.sellerId || "Gian hàng";
-    groups[key] = [...(groups[key] ?? []), item];
-    return groups;
-  }, {});
+  const sellerGroups = groupCartItemsByShop(items);
   const hasQuantityError = selectedItems.some((item) => {
     const draft = draftQuantities[item.id];
     const desired = draft !== undefined ? Number(draft) : item.quantity;
@@ -311,7 +328,9 @@ export function CartScreen() {
   async function updateQuantity(item: CartItem, nextQuantity: number) {
     const valid = validateQuantity(item, String(nextQuantity));
     if (valid === null || valid === item.quantity) return;
+    const prevOptimisticQty = optimisticQty;
     setActionError("");
+    setOptimisticQty((current) => ({ ...current, [item.id]: valid }));
     setBusyId(item.id);
     try {
       await api.patch(`/api/v1/carts/me/items/${encodeURIComponent(item.id)}`, { quantity: valid });
@@ -320,15 +339,23 @@ export function CartScreen() {
         delete next[item.id];
         return next;
       });
+      setOptimisticQty((current) => {
+        const next = { ...current };
+        delete next[item.id];
+        return next;
+      });
       cart.reload();
     } catch (reason) {
+      setOptimisticQty(prevOptimisticQty);
       setActionError(describeCartFailure(reason));
     } finally {
       setBusyId(null);
     }
   }
   async function removeItem(item: CartItem) {
+    const prevRemovedIds = optimisticRemovedIds;
     setActionError("");
+    setOptimisticRemovedIds((current) => (current.includes(item.id) ? current : [...current, item.id]));
     setBusyId(item.id);
     try {
       await api.delete(`/api/v1/carts/me/items/${encodeURIComponent(item.id)}`);
@@ -340,6 +367,7 @@ export function CartScreen() {
       });
       cart.reload();
     } catch (reason) {
+      setOptimisticRemovedIds(prevRemovedIds);
       setActionError(describeCartFailure(reason));
     } finally {
       setBusyId(null);
@@ -422,21 +450,43 @@ export function CartScreen() {
     }
   }
   async function changeVariant(item: CartItem, newSkuId: string) {
-    if (!newSkuId || newSkuId === item.skuId) return;
+    if (cartActionsBusy || !cart.data || newSkuId === item.skuId) return;
     setBusyId(item.id);
     setActionError("");
     try {
-      await cartService.changeVariant(item.id, newSkuId);
+      const updated = await cartService.changeVariant(item.id, newSkuId);
+      const changedItem = updated.items.find((entry) => entry.skuId === newSkuId);
+      const knownIds = updated.items.map((entry) => entry.id);
+      const selectedIds = (reconciledSelection?.selectedIds ?? []).map((id) =>
+        id === item.id && changedItem ? changedItem.id : id);
+      commitSelection({ selectedIds: [...new Set(selectedIds)].filter((id) => knownIds.includes(id)), knownIds });
+      setVariantChange({
+        previous: cart.data,
+        updated: {
+          ...updated,
+          items: updated.items.map((entry) => {
+            if (entry.id === changedItem?.id) return entry;
+            const previous = rawItems.find((row) => row.id === entry.id && row.skuId === entry.skuId);
+            return previous ? { ...entry, isAvailable: previous.isAvailable, disabledReason: previous.disabledReason } : entry;
+          }),
+        },
+      });
+      const affectedIds = [item.id, changedItem?.id];
+      setDraftQuantities((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !affectedIds.includes(id))));
+      setQuantityErrors((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !affectedIds.includes(id))));
+      setValidation(null);
       cart.reload();
+      stock.reload();
     } catch (reason) {
       setActionError(describeCartFailure(reason));
+      stock.reload();
+      productDetails.reload();
     } finally {
       setBusyId(null);
     }
   }
 
   return <div className="buyer-cart-shell">
-    <nav className="checkout-breadcrumb" aria-label="Đường dẫn"><Link href={ROUTES.home}>Trang chủ</Link><span aria-hidden="true">›</span><span aria-current="page">Giỏ hàng</span></nav>
     <div className="cart-page-heading"><div><h1>Giỏ hàng</h1><p>{items.length ? `${items.length} sản phẩm trong giỏ` : "Chọn sản phẩm cần mua trước khi đặt hàng."}</p></div><Link className="cart-continue-link" href={ROUTES.catalog.index}>Tiếp tục mua sắm</Link></div>
     {actionError && <p className="notice" role="alert">{actionError}</p>}
     {cart.error && <ErrorState cause={cart.error} onRetry={cart.reload} />}
@@ -450,6 +500,7 @@ export function CartScreen() {
               <input
                 type="checkbox"
                 checked={allSelected}
+                disabled={variantSwitchPending}
                 ref={(el) => {
                   if (el) el.indeterminate = someSelected;
                 }}
@@ -458,11 +509,11 @@ export function CartScreen() {
               <span>Chọn tất cả ({selectedItems.length}/{items.length})</span>
             </label>
             <div className="cart-bulk-actions">
-              <button type="button" className="button button-secondary button-small" disabled={!selectedItems.length || bulkBusy} onClick={() => void removeSelected()}>{bulkBusy ? "Đang xóa…" : `Xóa mục đã chọn (${selectedItems.length})`}</button>
-              <button type="button" className="button button-secondary button-small" disabled={bulkBusy} onClick={() => setClearOpen(true)}>Xóa cả giỏ hàng</button>
+              <button type="button" className="button button-secondary button-small" disabled={!selectedItems.length || cartActionsBusy} onClick={() => void removeSelected()}>{bulkBusy ? "Đang xóa…" : `Xóa mục đã chọn (${selectedItems.length})`}</button>
+              <button type="button" className="button button-secondary button-small" disabled={cartActionsBusy} onClick={() => setClearOpen(true)}>Xóa cả giỏ hàng</button>
             </div>
           </div>
-          {Object.entries(sellerGroups).map(([sellerId, group], groupIndex) => {
+          {sellerGroups.map(({ sellerId, items: group }, groupIndex) => {
             const shopTitle = shops.data?.[sellerId] ?? `Gian hàng #${sellerId.slice(0, 8)}`;
             const shopItemIds = group.map((item) => item.id);
             const shopSelectableIds = shopItemIds.filter((id) => selectableItemIdSet.has(id));
@@ -476,7 +527,7 @@ export function CartScreen() {
                   type="checkbox"
                   className="cart-shop-check"
                   checked={shopAllSelected}
-                  disabled={shopSelectableIds.length === 0}
+                  disabled={shopSelectableIds.length === 0 || variantSwitchPending}
                   ref={(el) => {
                     if (el) el.indeterminate = shopPartial;
                   }}
@@ -508,32 +559,36 @@ export function CartScreen() {
                 : (quantityErrors[item.id] || (stock.data && !Number.isInteger(desiredQuantity) ? "Nhập số lượng nguyên hợp lệ." : stock.data && desiredQuantity < 1 ? "Số lượng phải từ 1 trở lên." : available !== undefined && desiredQuantity > available ? `Kho chỉ còn ${available} sản phẩm.` : ""));
               const detail = productDetails.data?.[item.productId];
               const variant = detail?.variants?.find((entry) => entry.variantId === item.skuId);
-              const image = variant?.primaryImageUrl ?? variant?.images?.find((entry) => entry.isActive !== false)?.url ?? detail?.images?.find((entry) => entry.isActive !== false)?.url ?? null;
+              const selectableVariants = getSelectableCartVariants(
+                catalogOptions[item.productId] ?? [], item, quantityBySku, stock.data,
+              );
+              const canChangeVariant = selectableVariants.some((entry) => entry.variantId !== item.skuId);
+              const image = variant?.primaryImageUrl ?? variant?.images?.find((entry) => entry.isActive !== false)?.url ?? detail?.primaryImageUrl ?? detail?.images?.find((entry) => entry.isActive !== false)?.url ?? null;
               return <article className={`cart-product${isOutOfStock ? " is-out-of-stock" : ""}`} key={item.id}>
-                <input className="cart-product-check" type="checkbox" checked={!isOutOfStock && activeSelectedIds.has(item.id)} disabled={isOutOfStock} onChange={() => toggleItem(item.id)} aria-label={`Chọn ${item.productName}`} />
+                <input className="cart-product-check" type="checkbox" checked={!isOutOfStock && activeSelectedIds.has(item.id)} disabled={isOutOfStock || variantSwitchPending} onChange={() => toggleItem(item.id)} aria-label={`Chọn ${item.productName}`} />
                 <Link className="cart-product-image" href={ROUTES.catalog.product(item.productId)} aria-label={`Xem ${item.productName}`}><ThumbnailBox src={resolveImageUrl(image)} alt="" size={52} /></Link>
                 <div className="cart-product-info">
                   <div className="cart-product-title-row">
                     <Link className="cart-product-title" href={ROUTES.catalog.product(item.productId)}><TruncatedText text={item.productName} label="Tên sản phẩm" block /></Link>
                     {isOutOfStock && <Badge tone="red">{outReasonLabel}</Badge>}
                   </div>
-                  {(detail?.variants?.length ?? 0) > 1
-                    ? <label className="field-wrap">Phiên bản<select className="field" value={item.skuId} disabled={busyId !== null} onChange={(event) => void changeVariant(item, event.target.value)}>{detail?.variants?.map((entry) => <option key={entry.variantId} value={entry.variantId}>{entry.name ?? entry.skuCode ?? entry.variantId}</option>)}</select></label>
+                  {canChangeVariant
+                    ? <CartVariantPicker variants={selectableVariants} currentSkuId={item.skuId} currentVariant={variant} disabled={cartActionsBusy || stock.loading || Boolean(stock.error) || productDetails.loading} onConfirm={(newSkuId) => void changeVariant(item, newSkuId)} />
                     : variant?.name && <p>Phiên bản: {variant.name}</p>}
                   <p>Mã SKU: {variant?.skuCode ?? item.skuId}{!isOutOfStock && available !== undefined ? ` · Còn ${available} sản phẩm` : ""}</p>
                   <div className="cart-product-actions"><span className="cart-quantity-label">Số lượng</span><div className="cart-quantity-control" role="group" aria-label={`Số lượng ${item.productName}`}>
-                    <button type="button" disabled={busyId !== null || stock.loading || (isOutOfStock && item.quantity > 1)} aria-label={item.quantity === 1 ? `Xóa ${item.productName} khỏi giỏ hàng` : `Giảm số lượng ${item.productName}`} onClick={() => void (item.quantity === 1 ? removeItem(item) : updateQuantity(item, item.quantity - 1))}>
+                    <button type="button" disabled={cartActionsBusy || stock.loading || (isOutOfStock && item.quantity > 1)} aria-label={item.quantity === 1 ? `Xóa ${item.productName} khỏi giỏ hàng` : `Giảm số lượng ${item.productName}`} onClick={() => void (item.quantity === 1 ? removeItem(item) : updateQuantity(item, item.quantity - 1))}>
                       {item.quantity === 1 ? <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg> : <span aria-hidden="true">−</span>}
                     </button>
-                    <input type="text" inputMode="numeric" pattern="[0-9]*" value={draft} disabled={busyId !== null || isOutOfStock} aria-label={`Nhập số lượng ${item.productName}`} aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? `cart-quantity-error-${item.id}` : undefined} onChange={(event) => setDraft(item, event.target.value)} onBlur={() => commitDraft(item)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
-                    <button type="button" disabled={busyId !== null || stock.loading || isOutOfStock || (available !== undefined && item.quantity >= available)} aria-label={`Tăng số lượng ${item.productName}`} onClick={() => {
+                    <input type="text" inputMode="numeric" pattern="[0-9]*" value={draft} disabled={cartActionsBusy || isOutOfStock} aria-label={`Nhập số lượng ${item.productName}`} aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? `cart-quantity-error-${item.id}` : undefined} onChange={(event) => setDraft(item, event.target.value)} onBlur={() => commitDraft(item)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
+                    <button type="button" disabled={cartActionsBusy || stock.loading || isOutOfStock || (available !== undefined && item.quantity >= available)} aria-label={`Tăng số lượng ${item.productName}`} onClick={() => {
                       const next = item.quantity + 1;
                       if (stock.data && next > (stock.data[item.skuId] ?? 0)) setDraft(item, String(next));
                       else void updateQuantity(item, next);
                     }}><span aria-hidden="true">+</span></button>
                   </div>
                   {isOutOfStock && (
-                    <button type="button" className="button button-secondary button-small" disabled={busyId !== null} onClick={() => void removeItem(item)}>
+                    <button type="button" className="button button-secondary button-small" disabled={cartActionsBusy} onClick={() => void removeItem(item)}>
                       Xóa khỏi giỏ
                     </button>
                   )}
@@ -547,7 +602,7 @@ export function CartScreen() {
           })}
         </> : <div className="cart-empty">{cart.loading ? <LoadingState rows={4} label="Đang tải giỏ hàng…" /> : cart.error ? null : <EmptyState title="Giỏ hàng đang trống" description="Thêm sản phẩm để bắt đầu đặt hàng." actionLabel="Khám phá sản phẩm" actionHref={ROUTES.catalog.index} />}</div>}
       </div>
-      <aside className="buyer-cart-summary"><h2>Tóm tắt đơn hàng</h2><div className="cart-summary-line"><span>Sản phẩm đã chọn ({selectedItems.length})</span><strong>{formatMoney(selectedTotal)}</strong></div><div className="cart-summary-line"><span>Phí vận chuyển</span><strong>{selectedItems.length ? "Tính khi báo giá" : "—"}</strong></div><div className="cart-summary-total"><span>Tạm tính tiền hàng</span><strong>{formatMoney(selectedTotal)}</strong></div><button className="button button-primary" type="button" disabled={!selectedItems.length || hasQuantityError || stock.loading || Boolean(stock.error) || busyId !== null || validating} onClick={() => void continueToCheckout()}>{validating ? "Đang kiểm tra giỏ hàng…" : "Tiếp tục đặt hàng"}</button><p>{stock.error ? "Chưa kiểm tra được tồn kho. Vui lòng tải lại trang." : hasQuantityError ? "Điều chỉnh số lượng theo tồn kho trước khi tiếp tục." : selectedItems.length ? "Bước tiếp theo nhập địa chỉ nhận hàng và thanh toán bằng Ví Nexus." : "Chọn ít nhất một sản phẩm để tiếp tục."}</p></aside>
+      <aside className="buyer-cart-summary"><h2>Tóm tắt đơn hàng</h2><div className="cart-summary-line"><span>Sản phẩm đã chọn ({selectedItems.length})</span><strong>{formatMoney(selectedTotal)}</strong></div><div className="cart-summary-line"><span>Phí vận chuyển</span><strong>{selectedItems.length ? "Tính khi báo giá" : "—"}</strong></div><div className="cart-summary-total"><span>Tạm tính tiền hàng</span><strong>{formatMoney(selectedTotal)}</strong></div><button className="button button-primary" type="button" disabled={!selectedItems.length || hasQuantityError || stock.loading || Boolean(stock.error) || cartActionsBusy} onClick={() => void continueToCheckout()}>{validating ? "Đang kiểm tra giỏ hàng…" : "Tiếp tục đặt hàng"}</button><p>{stock.error ? "Chưa kiểm tra được tồn kho. Vui lòng tải lại trang." : hasQuantityError ? "Điều chỉnh số lượng theo tồn kho trước khi tiếp tục." : selectedItems.length ? "Bước tiếp theo nhập địa chỉ nhận hàng và thanh toán bằng Ví Nexus." : "Chọn ít nhất một sản phẩm để tiếp tục."}</p></aside>
     </div>
     <Modal open={clearOpen} title="Xóa toàn bộ giỏ hàng?" busy={bulkBusy} onClose={() => setClearOpen(false)}
       footer={<><button type="button" className="button button-secondary" disabled={bulkBusy} onClick={() => setClearOpen(false)}>Giữ lại</button><button type="button" className="button button-primary" disabled={bulkBusy} onClick={() => void clearCart()}>{bulkBusy ? "Đang xóa…" : "Xóa cả giỏ hàng"}</button></>}>
@@ -556,7 +611,6 @@ export function CartScreen() {
   </div>;
 }
 
-type CartProductDetail = { primaryImageUrl?: string | null; images?: Array<{ url: string; isActive?: boolean }>; variants?: Array<{ variantId: string; name?: string; skuCode?: string; primaryImageUrl?: string | null; images?: Array<{ url: string; isActive?: boolean }> }> };
 type InventoryBalance = { skuId: string; availableQuantity: number };
 
 export function CheckoutScreen() {
@@ -570,6 +624,8 @@ export function CheckoutScreen() {
   const [errors, setErrors] = useState<ShippingErrors>({});
   const [extra, setExtra] = useState<ShippingExtra>(loadShippingExtra);
   const [ghn, setGhn] = useState<GhnSelection>(loadGhn);
+  const [savedAddressId, setSavedAddressId] = useState("");
+  const [locationRevision, setLocationRevision] = useState(0);
   // What the session kept is only a draft: the codes are checked against the GHN lists before a quote is asked for.
   const [ghnCheck, setGhnCheck] = useState<GhnCheck>({ state: "empty" });
   const [quoteState, setQuoteState] = useState<{ key: string; baseKey: string; data: CheckoutQuoteResponse } | null>(null);
@@ -584,8 +640,8 @@ export function CheckoutScreen() {
   const [voucherModalOpen, setVoucherModalOpen] = useState(false);
   const [selectedVoucherDetails, setSelectedVoucherDetails] = useState<VoucherCalcInput[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<"Wallet" | "Cod" | "Stripe">("Wallet");
-  const [carrierCode, setCarrierCode] = useState<"GHN" | "SIMULATOR">("GHN");
-  const carrierLabel = carrierCode === "SIMULATOR" ? "Vận chuyển Mô phỏng (Simulator)" : "Giao Hàng Nhanh (GHN)";
+  const carrierCode = ghnCheck.state === "unverifiable" ? "SIMULATOR" : "GHN";
+  const carrierLabel = "Giao hàng tiêu chuẩn";
   // The result of the last order attempt is unknown: ordering stays locked (kept per browser tab) until the buyer has checked.
   const [unknownOutcome, setUnknownOutcome] = useState(() =>
     typeof window === "undefined" ? false : readUnknownOrderMarker(window.sessionStorage) !== null);
@@ -666,31 +722,14 @@ export function CheckoutScreen() {
 
   const lastAutoQuotedRef = useRef<string>("");
   useEffect(() => {
-    const canAutoQuote =
-      carrierCode === "SIMULATOR"
-        ? isShippingComplete && items.length > 0
-        : shippingConfirmed && !editingShipping && isShippingComplete && items.length > 0 && !ghnWriteBlock(ghnCheck);
+    const canAutoQuote = shippingConfirmed && !editingShipping && isShippingComplete &&
+      items.length > 0 && (carrierCode === "SIMULATOR" || !ghnWriteBlock(ghnCheck));
     if (!canAutoQuote || quoteReady || quoting || quoteLock.current) return;
     if (lastAutoQuotedRef.current === quoteKey) return;
     lastAutoQuotedRef.current = quoteKey;
     void fetchQuote(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shippingConfirmed, editingShipping, quoteKey, quoteReady, isShippingComplete, ghnCheck.state, items.length, carrierCode]);
-
-  function selectCarrier(nextCarrier: "GHN" | "SIMULATOR") {
-    setCarrierCode(nextCarrier);
-    setQuoteError("");
-    setSubmitError("");
-    lastAutoQuotedRef.current = "";
-    if (nextCarrier === "SIMULATOR") {
-      setGhn((current) => ({
-        ...current,
-        provinceId: current.provinceId ?? (current.provinceName.trim() ? 202 : null),
-        districtId: current.districtId ?? (current.districtName.trim() ? 1442 : null),
-        wardCode: current.wardCode || (current.wardName.trim() ? "20101" : ""),
-      }));
-    }
-  }
 
   const checkoutProductIds = [...new Set(items.map((item) => item.productId).filter(Boolean))];
   const checkoutProducts = useApiResource(checkoutProductIds.length ? `checkout-products:${checkoutProductIds.join(",")}` : null, async (signal) => {
@@ -704,6 +743,7 @@ export function CheckoutScreen() {
   function setField(field: keyof ShippingForm, value: string) {
     const nextForm = { ...form, [field]: value };
     setForm(nextForm);
+    setSavedAddressId("");
     setSubmitError("");
     setQuoteError("");
     if (errors[field]) {
@@ -776,6 +816,10 @@ export function CheckoutScreen() {
       setEditingShipping(false);
     } catch (reason) {
       setQuoteState(null);
+      if (reason instanceof ApiError && reason.errorCode === "SHIPPING_DESTINATION_UNSUPPORTED") {
+        setShippingConfirmed(false);
+        setEditingShipping(true);
+      }
       setQuoteError(describeQuoteFailure(reason).message);
     } finally {
       quoteLock.current = false;
@@ -898,13 +942,6 @@ export function CheckoutScreen() {
   if (completedOrder) {
     return (
       <>
-        <nav className="checkout-breadcrumb" aria-label="Đường dẫn">
-          <Link href={ROUTES.buyer.cart}>Giỏ hàng</Link>
-          <span aria-hidden="true">›</span>
-          <span>Thông tin giao hàng</span>
-          <span aria-hidden="true">›</span>
-          <span aria-current="page">Thanh toán thành công</span>
-        </nav>
         <ol className="checkout-progress" aria-label="Tiến trình đặt hàng"><li className="is-complete"><span aria-hidden="true">✓</span>Giỏ hàng</li><li className="is-complete"><span aria-hidden="true">✓</span>Giao hàng &amp; thanh toán</li><li className="is-current" aria-current="step"><span aria-hidden="true">✓</span>Xác nhận</li></ol>
         <Card className="card-pad checkout-success-card">
           <div className="checkout-success-badge" aria-hidden="true">✓</div>
@@ -943,7 +980,7 @@ export function CheckoutScreen() {
             </div>
             <div className="info-row">
               <span>Trạng thái đơn hàng</span>
-              <Badge>Đã thanh toán · Đã chuyển đến Seller</Badge>
+              <Badge tone={buyerOrderStatusTone("Paid")}>Đã thanh toán - Chờ xác nhận đơn</Badge>
             </div>
           </div>
           <div className="action-row" style={{ marginTop: 22 }}>
@@ -963,56 +1000,53 @@ export function CheckoutScreen() {
   }
 
   return <>
-    <nav className="checkout-breadcrumb" aria-label="Đường dẫn"><Link href={ROUTES.buyer.cart}>Giỏ hàng</Link><span aria-hidden="true">›</span><span aria-current="page">Thông tin giao hàng &amp; Thanh toán</span></nav>
     <ol className="checkout-progress" aria-label="Tiến trình đặt hàng"><li className="is-complete"><span aria-hidden="true">✓</span>Giỏ hàng</li><li className="is-current" aria-current="step"><span aria-hidden="true">2</span>Giao hàng &amp; thanh toán</li><li><span aria-hidden="true">3</span>Xác nhận</li></ol>
     {cart.error && <ErrorState cause={cart.error} onRetry={cart.reload} />}
     <div className="checkout-layout"><div className="checkout-main">
       <section className="checkout-panel" aria-labelledby="checkout-address-heading"><div className="checkout-panel-heading"><div><h1 id="checkout-address-heading">Địa chỉ nhận hàng</h1><p>Điền thông tin để xem tổng thanh toán trước khi đặt hàng.</p></div></div>
         {shippingConfirmed && !editingShipping && <div className="checkout-address-review"><div><span>Liên hệ</span><strong>{form.receiverName} · {form.phone}</strong>{extra.email && <small>{extra.email}</small>}</div><div><span>Giao tới</span><strong>{formatAddressLine(form.address, ghn)}</strong></div>{!submitting && !unknownOutcome && <button className="button button-secondary" type="button" onClick={() => { setEditingShipping(true); setSubmitError(""); setQuoteError(""); }}>Sửa thông tin</button>}</div>}
         <form className="checkout-form" onSubmit={(e) => void handleCheckoutSubmit(e)} noValidate>
-          <fieldset className="checkout-payment-methods" disabled={unknownOutcome || quoting || submitting} style={{ marginBottom: 16 }}>
-            <legend>Đơn vị vận chuyển</legend>
-            <label className={"checkout-payment-choice" + (carrierCode === "GHN" ? " is-selected" : "")}>
-              <input
-                type="radio"
-                name="carrierCode"
-                value="GHN"
-                checked={carrierCode === "GHN"}
-                onChange={() => selectCarrier("GHN")}
-              />
-              <span>
-                <strong>Giao Hàng Nhanh (GHN)</strong>
-                <small>Tính cước động theo khoảng cách &amp; khối lượng kiện hàng.</small>
-              </span>
-            </label>
-            <label className={"checkout-payment-choice" + (carrierCode === "SIMULATOR" ? " is-selected" : "")}>
-              <input
-                type="radio"
-                name="carrierCode"
-                value="SIMULATOR"
-                checked={carrierCode === "SIMULATOR"}
-                onChange={() => selectCarrier("SIMULATOR")}
-              />
-              <span>
-                <strong>Vận chuyển Mô phỏng (Simulator)</strong>
-                <small>Cước cố định 25.000đ · Hỗ trợ nhập địa chỉ thủ công khi GHN gián đoạn.</small>
-              </span>
-            </label>
-          </fieldset>
+          <div className="checkout-payment-choice is-selected">
+            <span>
+              <strong>{carrierLabel}</strong>
+              <small>Phí giao hàng sẽ hiển thị sau khi xác nhận địa chỉ.</small>
+            </span>
+          </div>
 
           {(!shippingConfirmed || editingShipping) && <>
-          <SavedAddressPicker onPick={(saved) => { setForm({ receiverName: saved.recipientName, phone: saved.phone, address: saved.addressLine }); setGhn(toGhnSelection(saved)); setErrors({}); setSubmitError(""); setQuoteError(""); }} />
+          <SavedAddressPicker
+            selectedAddressId={savedAddressId}
+            disabled={quoting || submitting}
+            onPick={(saved) => {
+              setForm({ receiverName: saved.recipientName, phone: saved.phone, address: savedAddressStreet(saved) });
+              setGhn(toGhnSelection(saved));
+              setExtra((current) => ({ ...current, note: "" }));
+              setSavedAddressId(saved.id);
+              setLocationRevision((revision) => revision + 1);
+              setGhnCheck({ state: "pending" });
+              setShippingConfirmed(false);
+              setErrors({});
+              setSubmitError("");
+              setQuoteError("");
+            }}
+          />
           <label className="field-wrap"><span>Họ tên người nhận <abbr className="checkout-required" title="Bắt buộc">*</abbr></span><input className="field" name="receiverName" required autoComplete="name" value={form.receiverName} onChange={(event) => setField("receiverName", event.target.value)} onBlur={() => blurField("receiverName")} aria-invalid={Boolean(errors.receiverName)} placeholder="Ví dụ: Nguyễn Văn A" />{errors.receiverName && <small className="checkout-field-error" role="alert">{errors.receiverName}</small>}</label>
           <div className="checkout-contact-row"><EmailInput label="Email liên hệ" value={extra.email} onChange={(next) => setExtra((current) => ({ ...current, email: next }))} placeholder="contact@example.com" helpText="Tùy chọn: nhận thông báo trạng thái đơn hàng" />
           <label className="field-wrap"><span>Số điện thoại <abbr className="checkout-required" title="Bắt buộc">*</abbr></span><input className="field" name="phone" type="tel" required autoComplete="tel" inputMode="tel" value={form.phone} onChange={(event) => setField("phone", event.target.value)} onBlur={() => blurField("phone")} aria-invalid={Boolean(errors.phone)} placeholder="Ví dụ: 0901234567" />{errors.phone && <small className="checkout-field-error" role="alert">{errors.phone}</small>}</label></div>
           <label className="field-wrap"><span>Địa chỉ cụ thể <abbr className="checkout-required" title="Bắt buộc">*</abbr></span><input className="field" name="address" required autoComplete="street-address" value={form.address} onChange={(event) => setField("address", event.target.value)} onBlur={() => blurField("address")} aria-invalid={Boolean(errors.address)} placeholder="Số nhà, tên đường" />{errors.address && <small className="checkout-field-error" role="alert">{errors.address}</small>}</label>
           <label className="field-wrap">Quốc gia<input className="field checkout-country" value="Việt Nam" readOnly aria-readonly="true" /></label>
           <GhnLocationSelect
+            key={locationRevision}
             value={ghn}
             errors={errors}
-            allowManualFallback={carrierCode === "SIMULATOR"}
+            allowManualFallback
             onCheck={setGhnCheck}
-            onChange={(next) => { setGhn(next); setErrors((current) => ({ ...current, province: undefined, district: undefined, ward: undefined })); setSubmitError(""); }}
+            onChange={(next, source) => {
+              setGhn(next);
+              if (source === "user") setSavedAddressId("");
+              setErrors((current) => ({ ...current, province: undefined, district: undefined, ward: undefined }));
+              setSubmitError("");
+            }}
           />
           <label className="field-wrap">Ghi chú giao hàng<textarea className="field" rows={3} value={extra.note} onChange={(event) => setExtra((current) => ({ ...current, note: event.target.value }))} placeholder="Ví dụ: Giao hàng ngoài giờ hành chính" /></label>
           </>}
@@ -1098,7 +1132,7 @@ export function CheckoutScreen() {
           <span>{items.length ? formatMoney(effectiveGrandTotal) : "—"}</span>
         </strong>
       </div>
-      {unknownOutcome ? <div className="notice state-error" role="alert"><strong>Chưa xác định được kết quả đặt đơn</strong><p>Yêu cầu đặt hàng gần nhất có thể đã được xử lý. Để tránh đặt trùng, nút đặt hàng đang bị khóa.</p><p>Hãy kiểm tra <Link href={ROUTES.buyer.orders}>Đơn mua</Link> và <Link href={ROUTES.buyer.wallet}>Ví của bạn</Link>. Nếu đã có đơn hoặc ví đã bị trừ tiền, bạn không cần đặt lại. Nếu vẫn không chắc chắn, hãy liên hệ hỗ trợ để được đối soát trước khi đặt lại.</p></div> : quoteReady && activeQuote ? <><p>Báo giá có hiệu lực đến {new Date(activeQuote.expiredAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}. {paymentMethod === "Wallet" ? `Số dư ví theo thời điểm báo giá: ${formatMoney(activeQuote.walletBalance)}.` : paymentMethod === "Stripe" ? "Bạn sẽ được chuyển sang cổng Stripe để thanh toán an toàn bằng thẻ." : "Bạn sẽ trả tiền mặt khi nhận hàng."}</p><button className="button checkout-place-order" type="button" disabled={submitting || hasVoucherBlock || (paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal)} onClick={() => void handlePlaceOrder()}>{submitting ? "Đang đặt hàng…" : hasVoucherBlock ? "Vui lòng chọn lại mã giảm giá hợp lệ" : paymentMethod === "Wallet" ? `Đặt hàng bằng Ví Nexus · ${formatMoney(activeQuote.grandTotal)}` : paymentMethod === "Stripe" ? `Thanh toán qua Stripe · ${formatMoney(activeQuote.grandTotal)}` : `Đặt hàng (thanh toán khi nhận) · ${formatMoney(activeQuote.grandTotal)}`}</button>{paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal && <div style={{ display: "grid", gap: 8, marginTop: 8 }}><p className="checkout-field-error" style={{ margin: 0 }}>Số dư Ví Nexus không đủ. Vui lòng nạp thêm trước khi đặt hàng.</p><Link className="button button-secondary button-small" href={ROUTES.buyer.topUp}>Nạp tiền vào Ví Nexus</Link></div>}</> : quoteExpired ? <div style={{ display: "grid", gap: 8 }}><p style={{ margin: 0 }}>Báo giá đã hết hạn. Vui lòng lấy báo giá mới.</p><button className="button button-secondary" type="button" disabled={quoting} onClick={() => { lastAutoQuotedRef.current = ""; void fetchQuote(true); }}>{quoting ? "Đang lấy báo giá…" : "Lấy báo giá mới"}</button></div> : quoteError ? <p className="checkout-field-error" role="alert">{quoteError}</p> : null}
+      {unknownOutcome ? <div className="notice state-error" role="alert"><strong>Chưa xác định được kết quả đặt đơn</strong><p>Yêu cầu đặt hàng gần nhất có thể đã được xử lý. Để tránh đặt trùng, nút đặt hàng đang bị khóa.</p><p>Hãy kiểm tra <Link href={ROUTES.buyer.orders}>Đơn mua</Link> và <Link href={ROUTES.buyer.wallet}>Ví của bạn</Link>. Nếu đã có đơn hoặc ví đã bị trừ tiền, bạn không cần đặt lại. Nếu vẫn không chắc chắn, hãy liên hệ hỗ trợ để được đối soát trước khi đặt lại.</p></div> : quoteReady && activeQuote ? <><p>Báo giá có hiệu lực đến {formatTimeVN(activeQuote.expiredAt)}. {paymentMethod === "Wallet" ? `Số dư ví theo thời điểm báo giá: ${formatMoney(activeQuote.walletBalance)}.` : paymentMethod === "Stripe" ? "Bạn sẽ được chuyển sang cổng Stripe để thanh toán an toàn bằng thẻ." : "Bạn sẽ trả tiền mặt khi nhận hàng."}</p><button className="button checkout-place-order" type="button" disabled={submitting || hasVoucherBlock || (paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal)} onClick={() => void handlePlaceOrder()}>{submitting ? "Đang đặt hàng…" : hasVoucherBlock ? "Vui lòng chọn lại mã giảm giá hợp lệ" : paymentMethod === "Wallet" ? `Đặt hàng bằng Ví Nexus · ${formatMoney(activeQuote.grandTotal)}` : paymentMethod === "Stripe" ? `Thanh toán qua Stripe · ${formatMoney(activeQuote.grandTotal)}` : `Đặt hàng (thanh toán khi nhận) · ${formatMoney(activeQuote.grandTotal)}`}</button>{paymentMethod === "Wallet" && activeQuote.walletBalance < activeQuote.grandTotal && <div style={{ display: "grid", gap: 8, marginTop: 8 }}><p className="checkout-field-error" style={{ margin: 0 }}>Số dư Ví Nexus không đủ. Vui lòng nạp thêm trước khi đặt hàng.</p><Link className="button button-secondary button-small" href={ROUTES.buyer.topUp}>Nạp tiền vào Ví Nexus</Link></div>}</> : quoteExpired ? <div style={{ display: "grid", gap: 8 }}><p style={{ margin: 0 }}>Báo giá đã hết hạn. Vui lòng lấy báo giá mới.</p><button className="button button-secondary" type="button" disabled={quoting} onClick={() => { lastAutoQuotedRef.current = ""; void fetchQuote(true); }}>{quoting ? "Đang lấy báo giá…" : "Lấy báo giá mới"}</button></div> : quoteError ? <p className="checkout-field-error" role="alert">{quoteError}</p> : null}
       {submitError && !unknownOutcome && <><p className="checkout-field-error" role="alert">{submitError}</p><Link href={ROUTES.buyer.cart}>Quay lại giỏ hàng</Link></>}
     </aside></div>
     <Modal
@@ -1154,19 +1188,21 @@ function matchesBuyerOrderTab(status: string, tab: BuyerOrderTabKey): boolean {
 export function OrdersScreen() {
   const { user } = useSession();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [activeTab, setActiveTab] = useState<BuyerOrderTabKey>("all");
   const buyerId = user?.id ?? "";
   const orders = useApiResource(
-    buyerId ? `buyer-orders:${buyerId}:${page}` : null,
+    buyerId ? `buyer-orders:${buyerId}:${page}:${pageSize}` : null,
     (signal) =>
       api
-        .get<ApiResponse<Paged<Order>> | Paged<Order>>(`/api/v1/orders?page=${page}&pageSize=20`, { signal })
+        .get<ApiResponse<Paged<Order>> | Paged<Order>>(`/api/v1/orders?page=${page}&pageSize=${pageSize}`, { signal })
         .then(unwrap),
+    { keepPreviousData: true },
   );
   const allItems = orders.data?.items ?? [];
   const visibleItems = allItems.filter((order) => matchesBuyerOrderTab(order.status, activeTab));
 
-  return <div className="order-page-shell">
+  return <div className="page-stack buyer-orders-list">
     <PageHeading
       title="Đơn mua của tôi"
       description="Theo dõi trạng thái giao hàng và xác nhận khi bạn đã nhận được hàng."
@@ -1204,8 +1240,8 @@ export function OrdersScreen() {
                   <strong>Đơn hàng {resolvedNo}</strong>
                 </Link>
                 <p style={{ margin: "6px 0 0", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-                  <Badge>{describeOrderStatus(order.status, order.subOrders?.[0]?.paymentMethod)}</Badge>
-                  {order.createdAt ? <span style={{ color: "var(--muted)", fontSize: 13 }}>Đặt lúc {new Date(order.createdAt).toLocaleString("vi-VN")}</span> : null}
+                  <Badge tone={buyerOrderStatusTone(order.status)}>{describeOrderStatus(order.status, order.subOrders?.[0]?.paymentMethod)}</Badge>
+                  {order.createdAt ? <span style={{ color: "var(--muted)", fontSize: 13 }}>Đặt lúc {formatDateTimeVN(order.createdAt)}</span> : null}
                 </p>
               </div>
               <div style={{ textAlign: "right" }}>
@@ -1229,14 +1265,15 @@ export function OrdersScreen() {
           />
         )
       )}
-      {orders.data && orders.data.pagination.totalPages > 1 && (
+      {orders.data && (
         <AdminPagination
           page={page}
-          pageSize={orders.data.pagination.pageSize}
+          pageSize={pageSize}
           totalItems={orders.data.pagination.totalCount}
           totalPages={orders.data.pagination.totalPages}
           loading={orders.loading}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="đơn hàng"
         />
       )}
@@ -1379,6 +1416,11 @@ export function OrderDetailScreen() {
           },
         ),
       );
+      if (result?.refundStatus === "Completed" && result.refundTransactionId) {
+        clearApiResourceCache("buyer-wallet-balance");
+        clearApiResourceCache("buyer-wallet-transactions");
+        clearApiResourceCache("checkout-buyer-wallet");
+      }
       const feedback = describeSubOrderCancellation(result, shopTitle);
       setCancelTarget(null);
       setConfirmMessage(feedback);
@@ -1440,7 +1482,7 @@ export function OrderDetailScreen() {
               <Icon name="truck" size={18} />
               <span>Tiến trình đơn {order.data.orderNo} ({subOrders.length} gian hàng)</span>
             </span>
-            <Badge>{describeOrderStatus(primaryStatus, firstSub?.paymentMethod)}</Badge>
+            <Badge tone={buyerOrderStatusTone(primaryStatus)}>{describeOrderStatus(primaryStatus, firstSub?.paymentMethod)}</Badge>
           </div>
           <div className="order-progress-tabs" role="tablist" aria-label="Lọc đơn hàng shop theo trạng thái">
             {SUBORDER_PROGRESS_TABS.map((tab) => {
@@ -1507,7 +1549,7 @@ export function OrderDetailScreen() {
                     <h2 style={{ margin: 0, minWidth: 0 }}>
                       <TruncatedText text={shopTitle} label="Tên gian hàng" block />
                     </h2>
-                    <Badge>{describeOrderStatus(sub.status, sub.paymentMethod)}</Badge>
+                    <Badge tone={buyerOrderStatusTone(sub.status)}>{describeOrderStatus(sub.status, sub.paymentMethod)}</Badge>
                   </div>
                   <span className="suborder-summary-no">{sub.subOrderNo}</span>
                 </div>
@@ -1656,7 +1698,7 @@ export function OrderDetailScreen() {
               </div>
               <div className="info-row">
                 <span>Thời gian tạo đơn</span>
-                <strong>{order.data.createdAt ? new Date(order.data.createdAt).toLocaleString("vi-VN") : "—"}</strong>
+                <strong>{formatDateTimeVN(order.data.createdAt)}</strong>
               </div>
               <div className="info-row">
                 <span>Phương thức thanh toán</span>
@@ -1718,8 +1760,7 @@ export function OrderDetailScreen() {
                 <strong>{cancelTarget.shopTitle}</strong> đã được thanh toán qua{" "}
                 <strong>{isStripePaymentMethod(cancelTarget.sub.paymentMethod) ? "Stripe" : "Ví Nexus"}</strong>. Khi hủy
                 trước khi người bán xác nhận, số tiền{" "}
-                <strong>{formatMoney(Math.max(0, cancelTarget.sub.totalAmount - (cancelTarget.sub.shippingFeeAmount ?? 0)))}</strong> (tiền
-                hàng thực tế sau giảm giá, không bao gồm phí vận chuyển) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã
+                <strong>{formatMoney(cancelTarget.sub.totalAmount)}</strong> (gồm phí vận chuyển, sau giảm giá) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã
                 giảm giá (nếu có).
               </p>
             ) : (

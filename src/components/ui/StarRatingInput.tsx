@@ -62,7 +62,7 @@ export function StarDisplay({ rating, size = 15 }: { rating: number; size?: numb
   return (
     <span
       aria-label={`${clamped}/5 sao`}
-      style={{ color: "#f59e0b", fontSize: size, letterSpacing: "1px", lineHeight: 1 }}
+      style={{ color: "var(--rating-star)", fontSize: size, letterSpacing: "1px", lineHeight: 1 }}
     >
       {"★★★★★".slice(0, clamped)}{"☆☆☆☆☆".slice(0, 5 - clamped)}
     </span>

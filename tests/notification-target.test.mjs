@@ -61,6 +61,10 @@ test("winning, being outbid, a failed or a cancelled auction", () => {
   assert.equal(link(notificationTarget(item("AuctionOutbid", { type: "AuctionOutbid", auctionId: "A1" }), "buyer", NOW)), "/auctions/A1");
   assert.equal(link(notificationTarget(item("AuctionFailed", { auctionId: "A1" }), "seller", NOW)), "/seller/auctions/A1/result");
   assert.equal(link(notificationTarget(item("AuctionCancelled", { auctionId: "A1" }), "seller", NOW)), "/seller/auctions/A1/result");
+  assert.equal(link(notificationTarget(item("AuctionCancelled", { auctionId: "A1", recipientKind: "Participant" }), "buyer", NOW)), "/auctions/A1");
+  assert.equal(link(notificationTarget(item("AuctionCancelled", { auctionId: "A1", recipientKind: "Participant" }), "seller", NOW)), "/auctions/A1");
+  assert.equal(link(notificationTarget(item("AuctionPaymentTimedOut", { auctionId: "A1", audience: "Seller" }), "seller", NOW)), "/seller/auctions/A1/result");
+  assert.equal(link(notificationTarget(item("AuctionPaymentTimedOut", { auctionId: "A1" }), "buyer", NOW)), "/buyer/auctions/A1/payment");
 });
 
 test("the type of the payload wins over the type column when both exist", () => {
@@ -89,9 +93,9 @@ test("an invitation that ran out says so instead of opening a dead end", () => {
   assert.equal(notificationTarget(atTheDeadline, "buyer", NOW)?.kind, "unavailable");
 });
 
-test("unknown types and missing or broken payloads open nothing", () => {
-  assert.equal(notificationTarget(item("Promotion", { type: "Promotion" }), "buyer", NOW), null);
-  assert.equal(notificationTarget(item("Promotion", { orderId: "O1" }), "buyer", NOW), null);
+test("a promotion opens the storefront; unknown or incomplete notifications have no action", () => {
+  assert.equal(link(notificationTarget(item("Promotion", { type: "Promotion" }), "buyer", NOW)), "/");
+  assert.equal(link(notificationTarget(item("Promotion", { orderId: "O1" }), "buyer", NOW)), "/");
   assert.equal(notificationTarget({ notificationType: "AuctionWon", payload: null }, "buyer", NOW), null);
   assert.equal(notificationTarget({ notificationType: "AuctionWon", payload: "{broken" }, "buyer", NOW), null);
   assert.equal(notificationTarget({ notificationType: null, payload: '{"auctionId":"A1"}' }, "buyer", NOW), null);
@@ -114,4 +118,5 @@ test("newer notification types open their screens", () => {
   assert.equal(link("ProductBannedByReport").href, "/seller/products");
   assert.equal(link("ProductReportResolved").href, "/buyer/reports");
   assert.equal(link("OrderRefunded", {}, "seller").href, "/seller/refunds");
+  assert.equal(link("OrderRefunded", { audience: "Buyer", orderId: "O1" }, "seller").href, "/buyer/refunds");
 });

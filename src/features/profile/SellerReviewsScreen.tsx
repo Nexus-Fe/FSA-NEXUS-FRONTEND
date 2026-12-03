@@ -6,16 +6,18 @@ import { AdminPagination, Card, NoData, PageHeading } from "@/components/ui/Prim
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateVN } from "@/lib/date-time";
 import { ReputationScore } from "./ReputationScore";
 import { profileService } from "./services/profile.service";
 
 export function SellerReviewsScreen() {
   const [rating, setRating] = useState<number | null>(null);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const profile = useApiResource("seller-reviews-profile", (signal) => profileService.getProfile(signal));
   const reputation = useApiResource("seller-reviews-reputation", (signal) => profileService.getMyReputation(signal));
-  const reviews = useApiResource(profile.data?.id ? `seller-reviews:${profile.data.id}:${page}:${rating ?? "all"}` : null,
-    (signal) => profileService.getReceivedReviews(profile.data!.id, page, rating, signal));
+  const reviews = useApiResource(profile.data?.id ? `seller-reviews:${profile.data.id}:${page}:${pageSize}:${rating ?? "all"}` : null,
+    (signal) => profileService.getReceivedReviews(profile.data!.id, page, rating, pageSize, signal), { keepPreviousData: true });
 
   return <div className="seller-reviews-page">
     <PageHeading title="Đánh giá & uy tín" description="Theo dõi uy tín Seller và các đánh giá khách hàng đã gửi cho bạn." action={<Link className="button button-secondary" href={ROUTES.buyer.reputation}>Xem chính sách uy tín</Link>} />
@@ -35,16 +37,17 @@ export function SellerReviewsScreen() {
       {reviews.data && (reviews.data.items.length ? <div className="received-review-list">{reviews.data.items.map((review) => <article className="received-review" key={review.reviewId}>
         <div><strong>{review.reviewerDisplayNameMasked || "Người mua"}</strong><span aria-label={`${review.rating} trên 5 sao`}> · {"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</span></div>
         <p>{review.comment || "Không có nhận xét"}</p>
-        <small>{review.referenceType || "Đơn hàng"} · {new Date(review.createdAt).toLocaleDateString("vi-VN")}</small>
+        <small>{review.referenceType || "Đơn hàng"} · {formatDateVN(review.createdAt)}</small>
       </article>)}</div> : <NoData title="Chưa có đánh giá phù hợp" />)}
-      {reviews.data && reviews.data.pagination.totalPages > 1 && (
+      {reviews.data && (
         <AdminPagination
           page={page}
-          pageSize={10}
+          pageSize={pageSize}
           totalItems={reviews.data.pagination.totalCount}
           totalPages={reviews.data.pagination.totalPages}
           loading={reviews.loading}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="đánh giá"
         />
       )}

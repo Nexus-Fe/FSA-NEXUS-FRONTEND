@@ -1,190 +1,234 @@
-// Lucian UX/UI Prompt #047 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#047
+// Lucian UX/UI Prompt #047 · Adapted to Nexus Editorial Monochrome System
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef } from "react";
-import { formatMoney } from "@/lib/presentation";
-import type { RevenueRow } from "./services/seller-revenue.service";
+import { useMemo, useState } from "react";
+import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
+import { RegroupingBudgetBubbles, type BubbleMode } from "@/components/ui/RegroupingBudgetBubbles";
+import { ResplittingDonutChart } from "@/components/ui/ResplittingDonutChart";
+import { TimeSeriesChart } from "@/components/ui/TimeSeriesChart";
+import {
+  buildSellerRevenuePeriods,
+  buildSellerStructureParts,
+  type ChartMeasure,
+  type SellerChartKey,
+} from "@/components/ui/chart-math";
+import type { RevenueAmounts, RevenueRow } from "./services/seller-revenue.service";
 import "./revenue-period-control.css";
 
 export type RevenuePeriod = "7" | "30" | "90" | "all";
+type ChartView = "timeline" | "structure" | "bubbles";
 
-const periods: { value: RevenuePeriod; label: string; description: string }[] = [
-  { value: "7", label: "7 ngày", description: "Doanh thu 7 ngày qua" },
-  { value: "30", label: "30 ngày", description: "Doanh thu 30 ngày qua" },
-  { value: "90", label: "90 ngày", description: "Doanh thu 90 ngày qua" },
-  { value: "all", label: "Toàn bộ", description: "Doanh thu từ trước đến nay" },
+const periods = [
+  { value: "7", label: "7 ngày" },
+  { value: "30", label: "30 ngày" },
+  { value: "90", label: "90 ngày" },
+  { value: "all", label: "Tất cả thời gian" },
+] as const;
+
+const chartViews = [
+  { value: "timeline", label: "Xu hướng" },
+  { value: "structure", label: "Tỷ trọng" },
+  { value: "bubbles", label: "Bong bóng" },
+] as const;
+
+export const revenueSeries = [
+  { key: "gross", label: "Tổng thu trước giảm trừ", direction: "credit", color: "#0a7281" },
+  { key: "productDiscount", label: "Voucher sản phẩm", direction: "debit", color: "#d30005" },
+  { key: "shopDiscount", label: "Mã giảm giá của shop", direction: "debit", color: "#d97706" },
+  { key: "fee", label: "Phí sàn", direction: "debit", color: "#475569" },
+  { key: "net", label: "Thực nhận", direction: "credit", color: "#007d48" },
+] as const satisfies ReadonlyArray<{
+  key: keyof RevenueAmounts;
+  label: string;
+  direction: "credit" | "debit";
+  color: string;
+}>;
+
+const timelineSeries: readonly ChartMeasure<SellerChartKey>[] = [
+  { key: "gross", label: "Tổng thu trước giảm trừ", color: "#0a7281", kind: "bar" },
+  { key: "fee", label: "Phí sàn", color: "#475569", kind: "bar" },
+  { key: "shopDiscount", label: "Mã giảm giá của shop", color: "#d97706", kind: "bar" },
+  { key: "productDiscount", label: "Voucher sản phẩm", color: "#d30005", kind: "bar" },
+  { key: "net", label: "Thực nhận (ròng)", color: "#007d48", kind: "line" },
 ];
 
-type AnimatedValues = { value: number; change: number; points: number[] };
+/** Excludes `net` so bubble group sums equal `gross - deductions = net` without double-counting. */
+const bubbleSeries = [
+  { key: "gross", label: "Tổng thu trước giảm trừ", color: "#0a7281" },
+  { key: "fee", label: "Phí sàn", color: "#475569" },
+  { key: "shopDiscount", label: "Mã giảm giá của shop", color: "#d97706" },
+  { key: "productDiscount", label: "Voucher sản phẩm", color: "#d30005" },
+] as const;
 
-function periodData(rows: RevenueRow[], period: RevenuePeriod, now: number) {
-  const duration = period === "all" ? 0 : Number(period) * 86400000;
-  const timestamps = rows.map(row => new Date(row.completedAt).getTime()).filter(Number.isFinite);
-  const start = duration ? now - duration : Math.min(now, ...timestamps);
-  const span = Math.max(1, now - start);
-  const bins = Array<number>(14).fill(0);
-  let value = 0;
-  let previous = 0;
-  for (const row of rows) {
-    const time = new Date(row.completedAt).getTime();
-    if (!Number.isFinite(time) || time > now) continue;
-    if (time >= start) {
-      value += row.net;
-      const index = Math.min(13, Math.floor((time - start) / span * 14));
-      bins[index] += row.net;
-    } else if (duration && time >= start - duration) {
-      previous += row.net;
-    }
-  }
-  const peak = Math.max(1, ...bins);
-  return {
-    value,
-    change: duration && previous > 0 ? (value - previous) / previous * 100 : null,
-    points: bins.map(amount => 0.05 + amount / peak * 0.85),
-  };
-}
+const viewHints: Record<ChartView, string> = {
+  timeline: "Mỗi cột là một ngày, tuần hoặc tháng. Bấm vào cột để xem chi tiết kỳ đó. Cột trên 0 ₫ là tiền thu, cột dưới 0 ₫ là khoản bị trừ, đường xanh là tiền thực nhận.",
+  structure: "Vòng tròn cho biết mỗi khoản chiếm bao nhiêu % trong tổng thu. Bấm tên khoản bên dưới để ẩn hoặc hiện khoản đó. Chọn Chỉ cột đã chọn để xem riêng một kỳ.",
+  bubbles: "Bong bóng càng to thì số tiền càng lớn. Bong bóng có viền nét đứt là khoản bị trừ. Bấm bong bóng để xem số tiền.",
+};
 
-function linePath(points: number[], width: number) {
-  const coords = points.map((point, index) => [index * width / (points.length - 1), 140 - Math.max(0.05, Math.min(0.98, point)) * 120]);
-  let path = `M${coords[0][0]},${coords[0][1]}`;
-  for (let index = 0; index < coords.length - 1; index++) {
-    const before = coords[index - 1] ?? coords[index];
-    const current = coords[index];
-    const next = coords[index + 1];
-    const after = coords[index + 2] ?? next;
-    path += `C${(current[0] + (next[0] - before[0]) / 6).toFixed(1)},${(current[1] + (next[1] - before[1]) / 6).toFixed(1)} ${
-      (next[0] - (after[0] - current[0]) / 6).toFixed(1)},${(next[1] - (after[1] - current[1]) / 6).toFixed(1)} ${next[0].toFixed(1)},${next[1].toFixed(1)}`;
-  }
-  return { path, last: coords[coords.length - 1] };
-}
+const percentage = new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 1 });
 
-export function RevenuePeriodControl({ period, onChange, rows, now }: {
+type StructureScope = "all" | "group" | "period";
+
+export function RevenuePeriodControl({
+  period,
+  onChange,
+  rows,
+  now,
+}: {
   period: RevenuePeriod;
   onChange: (period: RevenuePeriod) => void;
   rows: RevenueRow[];
   now: number;
 }) {
-  const gradientId = useId().replace(/:/g, "");
-  const activeIndex = periods.findIndex(option => option.value === period);
-  const target = useMemo(() => periodData(rows, period, now), [rows, period, now]);
-  const segmentRef = useRef<HTMLDivElement>(null);
-  const knobRef = useRef<HTMLSpanElement>(null);
-  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const numberRef = useRef<HTMLSpanElement>(null);
-  const percentRef = useRef<HTMLSpanElement>(null);
-  const lineRef = useRef<SVGPathElement>(null);
-  const areaRef = useRef<SVGPathElement>(null);
-  const dotRef = useRef<SVGCircleElement>(null);
-  const haloRef = useRef<SVGCircleElement>(null);
-  const chartRef = useRef<HTMLDivElement>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
-  const chartWidthRef = useRef(350);
-  const shownRef = useRef<AnimatedValues>({ value: 0, change: 0, points: Array(14).fill(0.15) });
-  const previousIndexRef = useRef(activeIndex);
+  const [view, setView] = useState<ChartView>("timeline");
+  const [scope, setScope] = useState<StructureScope>("all");
+  const [bubbleMode, setBubbleMode] = useState<BubbleMode>("period");
+  const [picked, setPicked] = useState<{ period: RevenuePeriod; index: number } | null>(null);
+  const data = useMemo(() => buildSellerRevenuePeriods(rows, period, now), [rows, period, now]);
 
-  const paint = useCallback((state: AnimatedValues) => {
-    const width = chartWidthRef.current;
-    const { path, last } = linePath(state.points, width);
-    if (lineRef.current) lineRef.current.setAttribute("d", path);
-    if (areaRef.current) areaRef.current.setAttribute("d", `${path}L${width},150L0,150Z`);
-    for (const circle of [dotRef.current, haloRef.current]) {
-      circle?.setAttribute("cx", String(last[0]));
-      circle?.setAttribute("cy", String(last[1]));
-    }
-    if (numberRef.current) {
-      const value = Math.round(state.value);
-      numberRef.current.textContent = `${value > 0 ? "+" : value < 0 ? "−" : ""}${formatMoney(Math.abs(value))}`;
-      numberRef.current.dataset.flow = value > 0 ? "credit" : value < 0 ? "debit" : "neutral";
-    }
-    if (percentRef.current) percentRef.current.textContent = `${Math.abs(state.change).toFixed(1)}%`;
-  }, []);
+  // A pick only counts for the preset it was made under and while that bucket still exists.
+  const selectedIndex =
+    data.length === 0
+      ? null
+      : picked && picked.period === period && picked.index < data.length
+        ? picked.index
+        : data.length - 1;
+  const hasGroups = useMemo(
+    () => new Set(data.map((item) => item.group).filter(Boolean)).size > 1,
+    [data],
+  );
+  const effectiveScope: StructureScope = scope === "group" && !hasGroups ? "all" : scope;
+  const anchorIndex = selectedIndex ?? Math.max(0, data.length - 1);
+  const anchorGroup = data[anchorIndex]?.group;
 
-  useEffect(() => {
-    const segment = segmentRef.current;
-    const knob = knobRef.current;
-    if (!segment || !knob) return;
-    const direction = activeIndex - previousIndexRef.current;
-    segment.classList.toggle("go-r", direction > 0);
-    segment.classList.toggle("go-l", direction < 0);
-    previousIndexRef.current = activeIndex;
-    const place = () => {
-      const option = optionRefs.current[activeIndex];
-      if (!option) return;
-      knob.style.setProperty("--l", `${option.offsetLeft}px`);
-      knob.style.setProperty("--r", `${segment.clientWidth - option.offsetLeft - option.offsetWidth}px`);
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(segment);
-    return () => observer.disconnect();
-  }, [activeIndex]);
+  function syncScope(next: StructureScope) {
+    setScope(next);
+    if (next === "all") setBubbleMode("all");
+    else if (next === "period") setBubbleMode("period");
+  }
 
-  useEffect(() => {
-    const chart = chartRef.current;
-    if (!chart) return;
-    const resize = () => {
-      const width = Math.max(1, chart.clientWidth);
-      chartWidthRef.current = width;
-      svgRef.current?.setAttribute("viewBox", `0 0 ${width} 150`);
-      svgRef.current?.querySelectorAll(".u047-grid line").forEach(line => line.setAttribute("x2", String(width)));
-      paint(shownRef.current);
-    };
-    resize();
-    const observer = new ResizeObserver(resize);
-    observer.observe(chart);
-    return () => observer.disconnect();
-  }, [paint]);
+  function syncBubbleMode(next: BubbleMode) {
+    setBubbleMode(next);
+    if (next === "period") setScope("period");
+    else setScope("all");
+  }
 
-  useEffect(() => {
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const to: AnimatedValues = { value: target.value, change: target.change ?? 0, points: target.points };
-    if (reduceMotion) {
-      shownRef.current = to;
-      paint(to);
-      return;
-    }
-    const from = { ...shownRef.current, points: [...shownRef.current.points] };
-    let frame = 0;
-    let start = 0;
-    const step = (time: number) => {
-      if (!start) start = time;
-      const progress = Math.min(1, (time - start) / 750);
-      const eased = 1 - Math.pow(1 - progress, 4);
-      shownRef.current = {
-        value: from.value + (to.value - from.value) * eased,
-        change: from.change + (to.change - from.change) * eased,
-        points: from.points.map((point, index) => point + (to.points[index] - point) * eased),
-      };
-      paint(shownRef.current);
-      if (progress < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [target, paint]);
+  const structure = useMemo(() => {
+    const slice =
+      effectiveScope === "period" && selectedIndex !== null
+        ? [data[selectedIndex]]
+        : effectiveScope === "group" && anchorGroup
+          ? data.filter((item) => item.group === anchorGroup)
+          : data;
+    return buildSellerStructureParts(slice);
+  }, [data, effectiveScope, selectedIndex, anchorGroup]);
 
-  return <div className="u047" aria-label="Doanh thu theo kỳ">
-    <div className="u047-seg" ref={segmentRef} role="radiogroup" aria-label="Kỳ báo cáo">
-      <span className="u047-knob" ref={knobRef} aria-hidden="true" />
-      {periods.map((option, index) => <button key={option.value} ref={node => { optionRefs.current[index] = node; }} className="u047-opt" type="button" role="radio" aria-checked={period === option.value} tabIndex={period === option.value ? 0 : -1} onClick={() => onChange(option.value)} onKeyDown={event => {
-        const direction = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
-        if (!direction) return;
-        event.preventDefault();
-        const nextIndex = (index + direction + periods.length) % periods.length;
-        onChange(periods[nextIndex].value);
-        optionRefs.current[nextIndex]?.focus();
-      }}>{option.label}</button>)}
-    </div>
-    <div className="u047-lab">{periods[activeIndex].description}</div>
-    <div className="u047-row" aria-live="polite"><span className="u047-num" ref={numberRef}>{formatMoney(0)}</span>{target.change !== null && <span className={`u047-chg${target.change < 0 ? " down" : ""}`} aria-label={`${target.change < 0 ? "Giảm" : "Tăng"} ${Math.abs(target.change).toFixed(1)}% so với kỳ trước`}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 7.5L6 4l3.5 3.5" /></svg><span ref={percentRef}>0.0%</span></span>}</div>
-    <div className="u047-chart" ref={chartRef} role="img" aria-label={`Đường doanh thu thực nhận ${periods[activeIndex].description.toLowerCase()}`}>
-      <svg ref={svgRef} viewBox="0 0 350 150" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--ux-accent)" stopOpacity=".28" /><stop offset="1" stopColor="var(--ux-accent)" stopOpacity="0" /></linearGradient></defs>
-        <g className="u047-grid"><line x1="0" x2="350" y1="40" y2="40" /><line x1="0" x2="350" y1="85" y2="85" /></g>
-        <path className="u047-area" ref={areaRef} fill={`url(#${gradientId})`} />
-        <path className="u047-line" ref={lineRef} />
-        <circle className="u047-halo" ref={haloRef} r="9" />
-        <circle className="u047-dot" ref={dotRef} r="5.5" />
-      </svg>
-    </div>
-  </div>;
+  const scopeName =
+    effectiveScope === "period" && selectedIndex !== null
+      ? data[selectedIndex].detailLabel ?? data[selectedIndex].label
+      : effectiveScope === "group" && anchorGroup
+        ? anchorGroup.toLowerCase()
+        : "toàn kỳ đang lọc";
+
+  const netRatioHint =
+    structure.grossTotal > 0
+      ? `Thực nhận ${percentage.format(Math.min(1, structure.netTotal / structure.grossTotal))} tổng thu`
+      : "Chưa có đơn hoàn tất trong kỳ";
+
+  return (
+    <section className="seller-revenue-chart" aria-label="Biểu đồ doanh thu theo kỳ">
+      <header className="seller-revenue-chart-header">
+        <div className="seller-revenue-chart-title">
+          <h3>Doanh thu theo kỳ</h3>
+          <small>Theo dõi tiền thu, các khoản bị trừ và tiền thực nhận của shop</small>
+        </div>
+        <div className="seller-revenue-chart-controls">
+          <div className="chart-control">
+            <span className="chart-control-label" id="rev-period-label">Khoảng thời gian</span>
+          <FluidChoiceBar
+            options={periods}
+            value={period}
+            onChange={onChange}
+            ariaLabel="Kỳ báo cáo"
+            mode="filter"
+            compact
+          />
+          </div>
+          <span className="chart-control-divider" aria-hidden="true" />
+          <div className="chart-control">
+            <span className="chart-control-label">Kiểu biểu đồ</span>
+          <FluidChoiceBar
+            options={chartViews}
+            value={view}
+            onChange={setView}
+            ariaLabel="Kiểu biểu đồ doanh thu"
+            mode="filter"
+            compact
+          />
+          </div>
+          {view === "structure" && (
+            <div className="chart-control">
+              <span className="chart-control-label">Tỷ trọng tính theo</span>
+            <FluidChoiceBar
+              options={[
+                { value: "all", label: "Cả giai đoạn" },
+                ...(hasGroups ? [{ value: "group" as const, label: "Cả năm" }] : []),
+                { value: "period", label: "Chỉ cột đã chọn" },
+              ]}
+              value={effectiveScope}
+              onChange={syncScope}
+              ariaLabel="Phạm vi tính cơ cấu"
+              mode="filter"
+              compact
+            />
+            </div>
+          )}
+        </div>
+      </header>
+
+      <p className="chart-hint" role="note">{viewHints[view]}</p>
+
+      <div className="chart-view" hidden={view !== "timeline"}>
+        <TimeSeriesChart
+          periods={data}
+          series={timelineSeries}
+          label="Biểu đồ doanh thu và thực nhận theo kỳ"
+          selectedIndex={selectedIndex}
+          readoutScope={effectiveScope}
+          onReadoutScopeChange={syncScope}
+          onSelectIndex={(index) => setPicked({ period, index })}
+        />
+      </div>
+
+      <div className="chart-view" hidden={view !== "structure"}>
+        <ResplittingDonutChart
+          parts={structure.parts}
+          label={`Cơ cấu phân bổ tổng thu trước giảm trừ (${scopeName})`}
+          centerTitle="Tổng thu trước giảm trừ"
+          centerTotal={structure.grossTotal}
+          centerHint={netRatioHint}
+          note={
+            effectiveScope === "period" && selectedIndex === null
+              ? "Bạn chưa chọn cột nào: vào Xu hướng, bấm một cột rồi quay lại đây. Tạm thời đang hiển thị cả giai đoạn."
+              : `Cơ cấu 100% tổng thu của ${scopeName} = Thực nhận + Phí sàn + Voucher shop + Voucher sản phẩm`
+          }
+        />
+      </div>
+
+      <div className="chart-view" hidden={view !== "bubbles"}>
+        <RegroupingBudgetBubbles
+          periods={data}
+          series={bubbleSeries}
+          label="Các khoản thu và khấu trừ theo kỳ"
+          mode={bubbleMode}
+          onModeChange={syncBubbleMode}
+          onSelectPeriodIndex={(index) => {
+            setPicked({ period, index });
+            setScope("period");
+          }}
+        />
+      </div>
+    </section>
+  );
 }

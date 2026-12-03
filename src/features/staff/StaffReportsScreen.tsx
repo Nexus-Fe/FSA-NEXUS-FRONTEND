@@ -1,7 +1,10 @@
 "use client";
 
+import { refundWorkflowStatusTone } from "@/lib/order-status-tone";
 import { useState, type FormEvent } from "react";
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
+import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
 import {
   AdminPagination,
   Badge,
@@ -14,6 +17,7 @@ import { ErrorState } from "@/components/ui/States";
 import { REPORT_REFUND_STATUS, statusLabel } from "@/lib/status-labels";
 import { ApiError } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeSplitVN } from "@/lib/date-time";
 import {
   adminReportsService,
   canRetryReportRefund,
@@ -24,6 +28,7 @@ import {
   type ResolveReportPayload,
 } from "@/features/admin/services/admin-reports.service";
 import { extractAdminError } from "@/features/admin/services/admin-helpers";
+import "./staff.css";
 
 type ActionType = "resolve" | "dismiss" | "hideReview" | null;
 
@@ -38,6 +43,7 @@ export function StaffReportsScreen() {
   const [status, setStatus] = useState("");
   const [violationType, setViolationType] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [selectedReport, setSelectedReport] = useState<AdminReportItem | null>(null);
   const [refundBusy, setRefundBusy] = useState(false);
   const [refundFailure, setRefundFailure] = useState<unknown>(null);
@@ -73,14 +79,15 @@ export function StaffReportsScreen() {
 
   const query = {
     page,
-    pageSize: 20,
+    pageSize,
     status: status || undefined,
     violationType: violationType || undefined,
   };
 
   const reports = useApiResource(
-    `staff-reports:${page}:${status}:${violationType}`,
+    `staff-reports:${page}:${pageSize}:${status}:${violationType}`,
     (signal) => adminReportsService.list(query, signal),
+    { keepPreviousData: true },
   );
 
   const records = reports.data?.items ?? [];
@@ -250,7 +257,7 @@ export function StaffReportsScreen() {
   }
 
   return (
-    <>
+    <div className="page-stack">
       <PageHeading
         overline="Nghiệp vụ Vận hành (Staff)"
         title="Khiếu nại & Vi phạm"
@@ -258,7 +265,7 @@ export function StaffReportsScreen() {
       />
 
       <Card className="card-pad">
-        <div className="ops-filters" style={{ margin: 0 }}>
+        <div className="staff-filters">
           <label className="field-wrap">
             Trạng thái xử lý
             <select
@@ -299,19 +306,13 @@ export function StaffReportsScreen() {
       </Card>
 
       <Card>
-        {reports.error && (
-          <p role="alert" className="notice">
-            {reports.error instanceof ApiError
-              ? reports.error.message
-              : "Không thể tải danh sách báo cáo vi phạm."}
-          </p>
-        )}
+        {reports.error && <ErrorState cause={reports.error} operation="read" onRetry={reports.reload} title="Không thể tải danh sách báo cáo vi phạm." />}
 
         {reports.loading && !reports.data ? (
           <TableSkeleton rows={5} cols={5} label="Đang nạp danh sách báo cáo…" />
         ) : records.length > 0 ? (
           <div className="table-scroll">
-            <table className="data-table" style={{ width: "100%", tableLayout: "fixed" }}>
+            <table className="data-table staff-table">
               <thead>
                 <tr>
                   <th style={{ width: "18%" }}>Mã báo cáo</th>
@@ -323,10 +324,9 @@ export function StaffReportsScreen() {
               </thead>
               <tbody>
                 {records.map((item) => {
-                  const d = new Date(item.createdAt);
-                  const validDate = Number.isFinite(d.getTime());
-                  const time = validDate ? d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "—";
-                  const date = validDate ? d.toLocaleDateString("vi-VN") : "—";
+                  const split = formatDateTimeSplitVN(item.createdAt);
+                  const time = split?.time ?? "—";
+                  const date = split?.date || "—";
                   return (
                     <tr
                       key={item.reportId}
@@ -334,27 +334,25 @@ export function StaffReportsScreen() {
                       onClick={() => openDetail(item)}
                       title="Nhấn để xem chi tiết & xử lý báo cáo"
                     >
-                      <td style={{ padding: "12px 10px", wordBreak: "break-word", overflowWrap: "anywhere" }}>
+                      <td className="staff-break">
                         <code>{item.reportId.slice(0, 8)}…</code>
                       </td>
-                      <td style={{ padding: "12px 10px", wordBreak: "break-word" }}>
+                      <td>
                         <strong>{reportViolationTypeLabel(item.violationType)}</strong>
                       </td>
-                      <td style={{ padding: "12px 10px" }}>
-                        <Badge tone={item.targetRole === "Seller" ? "amber" : "sky"}>
+                      <td>
+                        <Badge tone={item.targetRole === "Seller" ? "amber" : "indigo"}>
                           {item.targetRole}
                         </Badge>
                       </td>
-                      <td style={{ padding: "12px 10px" }}>
+                      <td>
                         <Badge tone={reportStatusTone(item.status)}>
                           {reportStatusLabel(item.status)}
                         </Badge>
                       </td>
-                      <td style={{ padding: "12px 10px" }}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: "2px", lineHeight: 1.25 }}>
-                          <strong style={{ fontSize: "13px", fontWeight: 600 }}>{time}</strong>
-                          <span style={{ fontSize: "12px", color: "var(--muted)" }}>{date}</span>
-                        </div>
+                      <td>
+                        <strong>{time}</strong>
+                        <span className="staff-sub">{date}</span>
                       </td>
                     </tr>
                   );
@@ -367,151 +365,32 @@ export function StaffReportsScreen() {
         )}
 
         <AdminPagination
-          page={reports.data?.page ?? page}
-          pageSize={reports.data?.pageSize ?? 20}
+          page={page}
+          pageSize={reports.data?.pageSize ?? pageSize}
           totalItems={reports.data?.total ?? 0}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           loading={reports.loading}
         />
       </Card>
 
       {/* Modal chi tiết & xử lý báo cáo */}
       {selectedReport && (
-        <div
-          className="admin-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="report-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !busy) closeDetail();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !busy) closeDetail();
-          }}
-        >
-          <section className="admin-modal staff-report-detail-dialog" style={{ maxWidth: "700px" }}>
-            <div className="admin-modal-heading">
-              <div>
-                <h2 id="report-modal-title">Chi tiết báo cáo vi phạm</h2>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--muted)" }}>
-                  Mã báo cáo: <code>{selectedReport.reportId}</code>
-                </p>
-              </div>
-              <button
-                type="button"
-                className="admin-modal-close-btn"
-                onClick={closeDetail}
-                disabled={busy}
-                aria-label="Đóng popup"
-              >
-                ✕
-              </button>
-            </div>
-
-            {saved && (
-              <p role="status" className="form-success">
-                {saved}
-              </p>
-            )}
-
-            {error && (
-              <div role="alert" className="notice">
-                <p>{error.message}</p>
-              </div>
-            )}
-
-            <div className="grid-2" style={{ gap: "12px", marginBottom: "16px" }}>
-              <div className="info-row">
-                <span>Người gửi báo cáo (Reporter):</span>
-                <code>{selectedReport.reporterId}</code>
-              </div>
-              <div className="info-row">
-                <span>Người bị báo cáo (Reported):</span>
-                <code>{selectedReport.reportedUserId}</code>
-              </div>
-              <div className="info-row">
-                <span>Phân loại vi phạm:</span>
-                <strong>{reportViolationTypeLabel(selectedReport.violationType)}</strong>
-              </div>
-              <div className="info-row">
-                <span>Trạng thái hiện tại:</span>
-                <Badge tone={reportStatusTone(selectedReport.status)}>
-                  {reportStatusLabel(selectedReport.status)}
-                </Badge>
-              </div>
-              {selectedReport.refundStatus && selectedReport.refundStatus !== "None" && (
-                <div className="info-row" style={{ gridColumn: "span 2" }}>
-                  <span>Hoàn tiền sau xử lý:</span>
-                  <strong>{statusLabel(REPORT_REFUND_STATUS, selectedReport.refundStatus)}</strong>
-                  {canRetryReportRefund(selectedReport.refundStatus) && (
-                    <button type="button" className="button button-secondary button-small" disabled={refundBusy} onClick={() => void retryRefund()}>
-                      {refundBusy ? "Đang thử lại…" : "Thử hoàn tiền lại"}
-                    </button>
-                  )}
-                  {refundFailure != null && <ErrorState cause={refundFailure} operation="write" />}
-                </div>
-              )}
-              {selectedReport.referenceId && (
-                <div className="info-row" style={{ gridColumn: "span 2" }}>
-                  <span>Tham chiếu liên quan ({selectedReport.referenceType || "Đối tượng"}):</span>
-                  <code>{selectedReport.referenceId}</code>
-                </div>
-              )}
-            </div>
-
-            <div style={{ marginBottom: "16px" }}>
-              <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600 }}>
-                Nội dung mô tả từ người tố cáo:
-              </span>
-              <p style={{ margin: "6px 0 0", padding: "12px 14px", background: "var(--bg-subtle, #f8fafc)", borderRadius: "14px", fontSize: "14px", lineHeight: "1.5" }}>
-                {selectedReport.description}
-              </p>
-            </div>
-
-            {selectedReport.evidenceUrls && selectedReport.evidenceUrls.length > 0 && (
-              <div style={{ marginBottom: "16px" }}>
-                <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600, display: "block", marginBottom: "6px" }}>
-                  Bằng chứng đính kèm ({selectedReport.evidenceUrls.length}):
-                </span>
-                <EvidenceThumbnailGrid urls={selectedReport.evidenceUrls} size={72} title="Bằng chứng khiếu nại" />
-              </div>
-            )}
-
-            {selectedReport.resolutionNote && (
-              <div className="form-success" style={{ marginBottom: "16px" }}>
-                <strong style={{ display: "block", color: "#166534", marginBottom: "4px" }}>
-                  Biên bản xử lý trước đó:
-                </strong>
-                <p style={{ margin: 0, fontSize: "13px", color: "#15803d" }}>
-                  {selectedReport.resolutionNote}
-                </p>
-              </div>
-            )}
-
-            {/* Chỉ hiển thị các nút thao tác khi báo cáo chưa bị đóng */}
-            {selectedReport.status !== "Resolved" && selectedReport.status !== "Rejected" && (
+        <Modal
+          open
+          size="md"
+          panelClassName="staff-dialog"
+          title="Chi tiết báo cáo vi phạm"
+          busy={busy}
+          onClose={closeDetail}
+          footer={
+            selectedReport.status !== "Resolved" && selectedReport.status !== "Rejected" ? (
               <>
                 {actionType === null && (
-                  <div className="action-row" style={{ borderTop: "1px solid var(--line)", paddingTop: "16px" }}>
+                  <>
                     <button
                       type="button"
-                      className="button button-primary button-small"
-                      onClick={() => setActionType("resolve")}
-                      style={{ backgroundColor: "#16a34a", borderColor: "#16a34a" }}
-                    >
-                      Ban hành quyết định xử lý
-                    </button>
-                    <button
-                      type="button"
-                      className="button button-secondary button-small"
-                      onClick={() => setActionType("dismiss")}
-                      style={{ color: "var(--red)" }}
-                    >
-                      Bác bỏ báo cáo
-                    </button>
-                    <button
-                      type="button"
-                      className="button button-secondary button-small"
+                      className="button button-secondary"
                       onClick={() => {
                         setActionType("hideReview");
                         setReviewIdToHide(selectedReport.referenceId ?? "");
@@ -520,245 +399,328 @@ export function StaffReportsScreen() {
                     >
                       Ẩn đánh giá vi phạm
                     </button>
-                  </div>
+                    <button
+                      type="button"
+                      className="button button-danger"
+                      onClick={() => setActionType("dismiss")}
+                    >
+                      Bác bỏ báo cáo
+                    </button>
+                    <button
+                      type="button"
+                      className="button button-primary"
+                      onClick={() => setActionType("resolve")}
+                    >
+                      Ban hành quyết định xử lý
+                    </button>
+                  </>
                 )}
-
-                {/* Form Bác bỏ */}
+                {actionType !== null && (
+                  <button
+                    key="cancel"
+                    type="button"
+                    className="button button-secondary"
+                    disabled={busy}
+                    onClick={() => setActionType(null)}
+                  >
+                    Hủy
+                  </button>
+                )}
                 {actionType === "dismiss" && (
-                  <form onSubmit={submitDismiss} style={{ borderTop: "1px solid var(--line)", paddingTop: "16px" }}>
-                    <h3 style={{ fontSize: "15px", marginBottom: "8px" }}>Bác bỏ báo cáo vi phạm</h3>
-                    <label className="field-wrap">
-                      Lý do bác bỏ (tối thiểu 10 ký tự) <span style={{ color: "var(--red)" }}>*</span>
-                      <textarea
-                        className="textarea-field"
-                        required
-                        maxLength={500}
-                        placeholder="Nêu rõ lý do không tiếp nhận hoặc khiếu nại không đủ căn cứ xác thực..."
-                        value={dismissNote}
-                        onChange={(e) => setDismissNote(e.target.value)}
-                      />
-                    </label>
-                    <div className="action-row">
-                      <button
-                        className="button button-primary"
-                        disabled={busy || dismissNote.trim().length < 10}
-                      >
-                        {busy ? "Đang xử lý…" : "Xác nhận bác bỏ"}
-                      </button>
-                      <button
-                        type="button"
-                        className="button button-secondary"
-                        disabled={busy}
-                        onClick={() => setActionType(null)}
-                      >
-                        Hủy
-                      </button>
-                    </div>
-                  </form>
+                  <button
+                    key="dismiss"
+                    type="submit"
+                    form="report-dismiss-form"
+                    className="button button-danger"
+                    disabled={busy || dismissNote.trim().length < 10}
+                  >
+                    {busy ? "Đang xử lý…" : "Xác nhận bác bỏ"}
+                  </button>
                 )}
-
-                {/* Form Xử lý vi phạm */}
                 {actionType === "resolve" && (
-                  <form onSubmit={submitResolve} style={{ borderTop: "1px solid var(--line)", paddingTop: "16px" }}>
-                    <h3 style={{ fontSize: "15px", marginBottom: "8px", color: "#16a34a" }}>
-                      Ban hành chế tài xử lý vi phạm
-                    </h3>
+                  <button
+                    key="resolve"
+                    type="submit"
+                    form="report-resolve-form"
+                    className="button button-primary"
+                    disabled={busy || resolveForm.resolutionNote.trim().length < 10}
+                  >
+                    {busy ? "Đang xử lý…" : "Xác nhận ban hành quyết định"}
+                  </button>
+                )}
+                {actionType === "hideReview" && (
+                  <button
+                    key="hide"
+                    type="submit"
+                    form="report-hide-review-form"
+                    className="button button-danger"
+                    disabled={busy || !reviewIdToHide.trim() || !hideReviewReason.trim()}
+                  >
+                    {busy ? "Đang xử lý…" : "Xác nhận ẩn đánh giá"}
+                  </button>
+                )}
+              </>
+            ) : undefined
+          }
+        >
+          <p className="staff-dialog-meta">
+            Mã báo cáo: <code>{selectedReport.reportId}</code>
+          </p>
 
-                    <div className="grid-2" style={{ gap: "10px" }}>
-                      <label className="field-wrap">
-                        Đối tượng áp dụng chế tài
-                        <select
-                          className="select-field"
-                          value={resolveForm.targetRole}
-                          onChange={(e) =>
-                            setResolveForm((prev) => ({
-                              ...prev,
-                              targetRole: e.target.value as "Account" | "Buyer" | "Seller",
-                            }))
-                          }
-                        >
-                          <option value="Account">Toàn bộ tài khoản</option>
-                          <option value="Buyer">Tư cách Người mua (Buyer)</option>
-                          <option value="Seller">Tư cách Gian hàng (Seller)</option>
-                        </select>
-                      </label>
+          <div className="staff-facts">
+            <div className="info-row">
+              <span>Người gửi báo cáo (Reporter):</span>
+              <code>{selectedReport.reporterId}</code>
+            </div>
+            <div className="info-row">
+              <span>Người bị báo cáo (Reported):</span>
+              <code>{selectedReport.reportedUserId}</code>
+            </div>
+            <div className="info-row">
+              <span>Phân loại vi phạm:</span>
+              <strong>{reportViolationTypeLabel(selectedReport.violationType)}</strong>
+            </div>
+            <div className="info-row">
+              <span>Trạng thái hiện tại:</span>
+              <Badge tone={reportStatusTone(selectedReport.status)}>
+                {reportStatusLabel(selectedReport.status)}
+              </Badge>
+            </div>
+            {selectedReport.refundStatus && selectedReport.refundStatus !== "None" && (
+              <div className="info-row staff-wrap">
+                <span>Hoàn tiền sau xử lý:</span>
+                <Badge tone={refundWorkflowStatusTone(selectedReport.refundStatus)}>{statusLabel(REPORT_REFUND_STATUS, selectedReport.refundStatus)}</Badge>
+                {canRetryReportRefund(selectedReport.refundStatus) && (
+                  <button type="button" className="button button-secondary button-small" disabled={refundBusy} onClick={() => void retryRefund()}>
+                    {refundBusy ? "Đang thử lại…" : "Thử hoàn tiền lại"}
+                  </button>
+                )}
+                {refundFailure != null && <ErrorState cause={refundFailure} operation="write" />}
+              </div>
+            )}
+            {selectedReport.referenceId && (
+              <div className="info-row">
+                <span>Tham chiếu liên quan ({selectedReport.referenceType || "Đối tượng"}):</span>
+                <code>{selectedReport.referenceId}</code>
+              </div>
+            )}
+          </div>
 
-                      <label className="field-wrap">
-                        Biện pháp xử lý chính
-                        <select
-                          className="select-field"
-                          value={resolveForm.penaltyApplied}
-                          onChange={(e) =>
-                            setResolveForm((prev) => ({
-                              ...prev,
-                              penaltyApplied: e.target.value as "Warning" | "DeductPoints" | "Restriction" | "BanAccount" | "Other",
-                            }))
-                          }
-                        >
-                          <option value="Warning">Cảnh cáo nhắc nhở</option>
-                          <option value="DeductPoints">Trừ điểm uy tín</option>
-                          <option value="Restriction">Đình chỉ quyền bán hàng</option>
-                          <option value="BanAccount">Khóa tài khoản</option>
-                          <option value="Other">Hình thức khác</option>
-                        </select>
-                      </label>
-                    </div>
+          <div className="staff-block">
+            <span className="staff-label">Nội dung mô tả từ người tố cáo:</span>
+            <p className="staff-quote">{selectedReport.description}</p>
+          </div>
 
-                    <div className="grid-2" style={{ gap: "10px" }}>
-                      <label className="field-wrap">
-                        Số điểm uy tín trừ (0 - 50)
-                        <input
-                          type="number"
-                          className="field"
-                          min={0}
-                          max={50}
-                          value={resolveForm.scoreDeduction}
-                          onChange={(e) =>
-                            setResolveForm((prev) => ({
-                              ...prev,
-                              scoreDeduction: Number(e.target.value) || 0,
-                            }))
-                          }
-                        />
-                      </label>
+          {selectedReport.evidenceUrls && selectedReport.evidenceUrls.length > 0 && (
+            <div className="staff-block">
+              <span className="staff-label">Bằng chứng đính kèm ({selectedReport.evidenceUrls.length}):</span>
+              <EvidenceThumbnailGrid urls={selectedReport.evidenceUrls} size={72} title="Bằng chứng khiếu nại" />
+            </div>
+          )}
 
-                      <label className="field-wrap">
-                        Thời hạn áp dụng (ngày)
-                        <input
-                          type="number"
-                          className="field"
-                          min={1}
-                          max={365}
-                          value={resolveForm.durationDays}
-                          onChange={(e) =>
-                            setResolveForm((prev) => ({
-                              ...prev,
-                              durationDays: e.target.value,
-                            }))
-                          }
-                        />
-                      </label>
-                    </div>
+          {selectedReport.resolutionNote && (
+            <Notice as="div" tone="success" className="staff-record">
+              <strong>Biên bản xử lý trước đó:</strong>
+              <p>{selectedReport.resolutionNote}</p>
+            </Notice>
+          )}
 
-                    <div style={{ display: "flex", flexDirection: "column", gap: "8px", margin: "10px 0" }}>
-                      <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", cursor: "pointer" }}>
-                        <input
-                          type="checkbox"
-                          checked={resolveForm.suspendSellerShop}
-                          onChange={(e) =>
-                            setResolveForm((prev) => ({
-                              ...prev,
-                              suspendSellerShop: e.target.checked,
-                              penaltyApplied: e.target.checked ? "Restriction" : prev.penaltyApplied,
-                            }))
-                          }
-                        />
-                        <span>Tạm đình chỉ quyền bán hàng (nếu là người bán)</span>
-                      </label>
+          {/* Chỉ hiển thị các biểu mẫu thao tác khi báo cáo chưa bị đóng */}
+          {selectedReport.status !== "Resolved" && selectedReport.status !== "Rejected" && (
+            <>
+              {/* Form Bác bỏ */}
+              {actionType === "dismiss" && (
+                <form id="report-dismiss-form" onSubmit={submitDismiss} className="staff-form staff-section">
+                  <h3>Bác bỏ báo cáo vi phạm</h3>
+                  <label className="field-wrap">
+                    <span>Lý do bác bỏ (tối thiểu 10 ký tự) <span className="staff-required">*</span></span>
+                    <textarea
+                      className="textarea-field"
+                      required
+                      maxLength={500}
+                      placeholder="Nêu rõ lý do không tiếp nhận hoặc khiếu nại không đủ căn cứ xác thực..."
+                      value={dismissNote}
+                      onChange={(e) => setDismissNote(e.target.value)}
+                    />
+                  </label>
+                </form>
+              )}
 
-                      <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", cursor: "pointer", color: "#dc2626" }}>
-                        <input
-                          type="checkbox"
-                          checked={resolveForm.banAccount}
-                          onChange={(e) =>
-                            setResolveForm((prev) => ({
-                              ...prev,
-                              banAccount: e.target.checked,
-                              penaltyApplied: e.target.checked ? "BanAccount" : prev.penaltyApplied === "BanAccount" ? "DeductPoints" : prev.penaltyApplied,
-                            }))
-                          }
-                        />
-                        <strong>Khóa tài khoản toàn diện</strong>
-                      </label>
-                    </div>
+              {/* Form Xử lý vi phạm */}
+              {actionType === "resolve" && (
+                <form id="report-resolve-form" onSubmit={submitResolve} className="staff-form staff-section">
+                  <h3>Ban hành chế tài xử lý vi phạm</h3>
 
+                  <div className="staff-pair">
                     <label className="field-wrap">
-                      Quyết định xử lý & Căn cứ chế tài (tối thiểu 10 ký tự) <span style={{ color: "var(--red)" }}>*</span>
-                      <textarea
-                        className="textarea-field"
-                        required
-                        maxLength={2000}
-                        placeholder="Ghi rõ nội dung kết luận vi phạm và căn cứ áp dụng chế tài..."
-                        value={resolveForm.resolutionNote}
+                      Đối tượng áp dụng chế tài
+                      <select
+                        className="select-field"
+                        value={resolveForm.targetRole}
                         onChange={(e) =>
                           setResolveForm((prev) => ({
                             ...prev,
-                            resolutionNote: e.target.value,
+                            targetRole: e.target.value as "Account" | "Buyer" | "Seller",
+                          }))
+                        }
+                      >
+                        <option value="Account">Toàn bộ tài khoản</option>
+                        <option value="Buyer">Tư cách Người mua (Buyer)</option>
+                        <option value="Seller">Tư cách Gian hàng (Seller)</option>
+                      </select>
+                    </label>
+
+                    <label className="field-wrap">
+                      Biện pháp xử lý chính
+                      <select
+                        className="select-field"
+                        value={resolveForm.penaltyApplied}
+                        onChange={(e) =>
+                          setResolveForm((prev) => ({
+                            ...prev,
+                            penaltyApplied: e.target.value as "Warning" | "DeductPoints" | "Restriction" | "BanAccount" | "Other",
+                          }))
+                        }
+                      >
+                        <option value="Warning">Cảnh cáo nhắc nhở</option>
+                        <option value="DeductPoints">Trừ điểm uy tín</option>
+                        <option value="Restriction">Đình chỉ quyền bán hàng</option>
+                        <option value="BanAccount">Khóa tài khoản</option>
+                        <option value="Other">Hình thức khác</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <div className="staff-pair">
+                    <label className="field-wrap">
+                      Số điểm uy tín trừ (0 - 50)
+                      <input
+                        type="number"
+                        className="field"
+                        min={0}
+                        max={50}
+                        value={resolveForm.scoreDeduction}
+                        onChange={(e) =>
+                          setResolveForm((prev) => ({
+                            ...prev,
+                            scoreDeduction: Number(e.target.value) || 0,
                           }))
                         }
                       />
                     </label>
 
-                    <div className="action-row">
-                      <button
-                        className="button button-primary"
-                        disabled={busy || resolveForm.resolutionNote.trim().length < 10}
-                        style={{ backgroundColor: "#16a34a", borderColor: "#16a34a" }}
-                      >
-                        {busy ? "Đang xử lý…" : "Xác nhận ban hành quyết định"}
-                      </button>
-                      <button
-                        type="button"
-                        className="button button-secondary"
-                        disabled={busy}
-                        onClick={() => setActionType(null)}
-                      >
-                        Hủy
-                      </button>
-                    </div>
-                  </form>
-                )}
-
-                {/* Form Ẩn đánh giá vi phạm */}
-                {actionType === "hideReview" && (
-                  <form onSubmit={submitHideReview} style={{ borderTop: "1px solid var(--line)", paddingTop: "16px" }}>
-                    <h3 style={{ fontSize: "15px", marginBottom: "8px" }}>Ẩn đánh giá vi phạm</h3>
-                    <p style={{ fontSize: "13px", color: "var(--muted)", marginBottom: "12px" }}>
-                      Hành động này sẽ ẩn đánh giá khỏi giao diện công khai và tự động hoàn trả điểm uy tín cho người bị đánh giá tiêu cực.
-                    </p>
                     <label className="field-wrap">
-                      Mã đánh giá <span style={{ color: "var(--red)" }}>*</span>
+                      Thời hạn áp dụng (ngày)
                       <input
+                        type="number"
                         className="field"
-                        required
-                        value={reviewIdToHide}
-                        onChange={(e) => setReviewIdToHide(e.target.value)}
-                        placeholder="Mã định danh đánh giá..."
+                        min={1}
+                        max={365}
+                        value={resolveForm.durationDays}
+                        onChange={(e) =>
+                          setResolveForm((prev) => ({
+                            ...prev,
+                            durationDays: e.target.value,
+                          }))
+                        }
                       />
                     </label>
-                    <label className="field-wrap">
-                      Lý do ẩn đánh giá <span style={{ color: "var(--red)" }}>*</span>
-                      <textarea
-                        className="textarea-field"
-                        required
-                        value={hideReviewReason}
-                        onChange={(e) => setHideReviewReason(e.target.value)}
-                        placeholder="Nêu rõ lý do vi phạm (bôi nhọ, ngôn từ kích động, xúc phạm)..."
-                      />
-                    </label>
-                    <div className="action-row">
-                      <button
-                        className="button button-primary"
-                        disabled={busy || !reviewIdToHide.trim() || !hideReviewReason.trim()}
-                      >
-                        {busy ? "Đang xử lý…" : "Xác nhận ẩn đánh giá"}
-                      </button>
-                      <button
-                        type="button"
-                        className="button button-secondary"
-                        disabled={busy}
-                        onClick={() => setActionType(null)}
-                      >
-                        Hủy
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </>
-            )}
-          </section>
-        </div>
+                  </div>
+
+                  <label className="staff-check">
+                    <input
+                      type="checkbox"
+                      checked={resolveForm.suspendSellerShop}
+                      onChange={(e) =>
+                        setResolveForm((prev) => ({
+                          ...prev,
+                          suspendSellerShop: e.target.checked,
+                          penaltyApplied: e.target.checked ? "Restriction" : prev.penaltyApplied,
+                        }))
+                      }
+                    />
+                    <span>Tạm đình chỉ quyền bán hàng (nếu là người bán)</span>
+                  </label>
+
+                  <label className="staff-check staff-check-danger">
+                    <input
+                      type="checkbox"
+                      checked={resolveForm.banAccount}
+                      onChange={(e) =>
+                        setResolveForm((prev) => ({
+                          ...prev,
+                          banAccount: e.target.checked,
+                          penaltyApplied: e.target.checked ? "BanAccount" : prev.penaltyApplied === "BanAccount" ? "DeductPoints" : prev.penaltyApplied,
+                        }))
+                      }
+                    />
+                    <strong>Khóa tài khoản toàn diện</strong>
+                  </label>
+
+                  <label className="field-wrap">
+                    <span>Quyết định xử lý & Căn cứ chế tài (tối thiểu 10 ký tự) <span className="staff-required">*</span></span>
+                    <textarea
+                      className="textarea-field"
+                      required
+                      maxLength={2000}
+                      placeholder="Ghi rõ nội dung kết luận vi phạm và căn cứ áp dụng chế tài..."
+                      value={resolveForm.resolutionNote}
+                      onChange={(e) =>
+                        setResolveForm((prev) => ({
+                          ...prev,
+                          resolutionNote: e.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                </form>
+              )}
+
+              {/* Form Ẩn đánh giá vi phạm */}
+              {actionType === "hideReview" && (
+                <form id="report-hide-review-form" onSubmit={submitHideReview} className="staff-form staff-section">
+                  <h3>Ẩn đánh giá vi phạm</h3>
+                  <p className="staff-hint">
+                    Hành động này sẽ ẩn đánh giá khỏi giao diện công khai và tự động hoàn trả điểm uy tín cho người bị đánh giá tiêu cực.
+                  </p>
+                  <label className="field-wrap">
+                    <span>Mã đánh giá <span className="staff-required">*</span></span>
+                    <input
+                      className="field"
+                      required
+                      value={reviewIdToHide}
+                      onChange={(e) => setReviewIdToHide(e.target.value)}
+                      placeholder="Mã định danh đánh giá..."
+                    />
+                  </label>
+                  <label className="field-wrap">
+                    <span>Lý do ẩn đánh giá <span className="staff-required">*</span></span>
+                    <textarea
+                      className="textarea-field"
+                      required
+                      value={hideReviewReason}
+                      onChange={(e) => setHideReviewReason(e.target.value)}
+                      placeholder="Nêu rõ lý do vi phạm (bôi nhọ, ngôn từ kích động, xúc phạm)..."
+                    />
+                  </label>
+                </form>
+              )}
+            </>
+          )}
+
+          {saved && (
+            <Notice tone="success" role="status">
+              {saved}
+            </Notice>
+          )}
+
+          {error && (
+            <Notice as="div" tone="danger" role="alert">
+              {error.message}
+            </Notice>
+          )}
+        </Modal>
       )}
-    </>
+    </div>
   );
 }

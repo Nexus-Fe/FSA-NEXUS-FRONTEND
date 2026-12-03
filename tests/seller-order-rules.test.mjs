@@ -40,10 +40,10 @@ test("canSellerAccept allows Paid, PendingConfirmation, and COD in PendingPaymen
 
 test("describeSellerOrderStatus and sellerOrderStatusTone handle COD PendingPayment and SellerRejected", () => {
   assert.equal(describeSellerOrderStatus("PendingPayment", "Cod"), "Chờ bạn xác nhận (COD)");
-  assert.equal(sellerOrderStatusTone("PendingPayment", "Cod"), "amber");
+  assert.equal(sellerOrderStatusTone("PendingPayment"), "amber");
 
   assert.equal(describeSellerOrderStatus("PendingPayment", "Wallet"), "Chờ thanh toán");
-  assert.equal(sellerOrderStatusTone("PendingPayment", "Wallet"), "sky");
+  assert.equal(sellerOrderStatusTone("Paid"), "amber");
 
   assert.equal(describeSellerOrderStatus("SellerRejected", "Cod"), "Đã từ chối");
   assert.equal(describeSellerOrderStatus("SellerRejected", "Wallet"), "Đã từ chối · Đã hoàn tiền cho người mua");

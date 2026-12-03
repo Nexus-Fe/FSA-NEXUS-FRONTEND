@@ -6,11 +6,14 @@ import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
 import { AdminPagination, Badge, Card, NoData, PageHeading } from "@/components/ui/Primitives";
 import { StarDisplay } from "@/components/ui/StarRatingInput";
+import { ErrorState, LoadingState } from "@/components/ui/States";
 import { ReputationHistoryBlock, ReputationPolicyBlock } from "@/features/account/ReputationDetails";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateVN } from "@/lib/date-time";
+import { statusLabel, TRUST_LEVEL } from "@/lib/status-labels";
 import { reviewService } from "./services/review.service";
+import "../seller/seller-portal.css";
 
-const DATE = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
 const SOURCE: Record<string, string> = { Order: "Đơn hàng", Auction: "Đơn đấu giá" };
 const STAR_FILTER_OPTIONS = [
   { value: "", label: "Tất cả" },
@@ -26,11 +29,13 @@ export function SellerReviewsScreen() {
   const { user } = useSession();
   const userId = user?.id ?? null;
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [rating, setRating] = useState("");
   const reputation = useApiResource(userId ? "seller-reputation" : null, (signal) => reviewService.myReputation(signal));
   const reviews = useApiResource(
-    userId ? `received-reviews:${userId}:${page}:${rating}` : null,
-    (signal) => reviewService.received(userId as string, page, 10, rating ? Number(rating) : undefined, signal),
+    userId ? `received-reviews:${userId}:${page}:${pageSize}:${rating}` : null,
+    (signal) => reviewService.received(userId as string, page, pageSize, rating ? Number(rating) : undefined, signal),
+    { keepPreviousData: true },
   );
 
   return (
@@ -38,11 +43,11 @@ export function SellerReviewsScreen() {
       <PageHeading title="Đánh giá & uy tín" description="Đánh giá người mua dành cho gian hàng của bạn, từ các đơn đã hoàn tất." />
       {reputation.data && (
         <Card className="card-pad">
-          <p><strong className="seller-money-amount">{reputation.data.sellerScore}</strong> điểm người bán · mức <strong>{reputation.data.sellerTrustLevel}</strong></p>
+          <p><strong className="seller-money-amount">{reputation.data.sellerScore}</strong> điểm người bán · mức <strong>{statusLabel(TRUST_LEVEL, reputation.data.sellerTrustLevel)}</strong></p>
           <p>{reputation.data.sellerPositiveReviews} đánh giá tích cực · {reputation.data.sellerNegativeReviews} tiêu cực · {reputation.data.sellerPenaltyCount} lần bị phạt</p>
         </Card>
       )}
-      {reputation.error && <p className="notice" role="alert">{reputation.error.message}</p>}
+      {reputation.error && <ErrorState cause={reputation.error} onRetry={reputation.reload} />}
       <ReputationPolicyBlock />
       <ReputationHistoryBlock />
 
@@ -59,40 +64,27 @@ export function SellerReviewsScreen() {
         />
       </div>
 
-      {reviews.error && (
-        <p className="notice" role="alert">
-          {reviews.error.message} <button type="button" className="button button-secondary" onClick={reviews.reload}>Thử lại</button>
-        </p>
-      )}
+      {reviews.error && <ErrorState cause={reviews.error} onRetry={reviews.reload} />}
 
       {reviews.loading && !reviews.data ? (
-        <NoData title="Đang tải đánh giá…" />
+        <LoadingState label="Đang tải đánh giá…" />
       ) : reviews.data?.items.length ? (
         <Card className="card-pad">
-          <div style={{ display: "grid", gap: "10px" }}>
+          <div
+            className="seller-review-list data-state-region"
+            data-refreshing={reviews.refreshing ? "true" : undefined}
+          >
             {reviews.data.items.map((review) => (
-                <article
-                  key={review.reviewId}
-                  style={{
-                    padding: "12px 14px",
-                    borderRadius: 14,
-                    background: "#f5f8f6",
-                    boxShadow: "inset 0 0 0 1px rgba(31, 32, 36, 0.09)",
-                    display: "grid",
-                    gap: "8px",
-                  }}
-                >
-                  <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <article key={review.reviewId} className="seller-review">
+                  <header>
+                    <span className="seller-review-author">
                       <StarDisplay rating={review.rating} size={14} />
-                      <strong style={{ fontSize: 13 }}>{review.reviewerDisplayNameMasked ?? "Người mua"}</strong>
+                      <strong>{review.reviewerDisplayNameMasked ?? "Người mua"}</strong>
                       <Badge tone="slate">{SOURCE[review.referenceType] ?? review.referenceType}</Badge>
                     </span>
-                    <span style={{ fontSize: 12, color: "#64748b" }}>{DATE.format(new Date(review.createdAt))}</span>
+                    <span className="seller-review-date">{formatDateVN(review.createdAt)}</span>
                   </header>
-                  <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, color: "var(--ink)" }}>
-                    {review.comment || "Không có nhận xét."}
-                  </p>
+                  <p>{review.comment || "Không có nhận xét."}</p>
                   {review.mediaUrls && review.mediaUrls.length > 0 && (
                     <EvidenceThumbnailGrid urls={review.mediaUrls} size={56} title="Ảnh đánh giá từ người mua" />
                   )}
@@ -104,14 +96,15 @@ export function SellerReviewsScreen() {
         !reviews.error && <NoData title="Chưa có đánh giá nào." />
       )}
 
-      {reviews.data && reviews.data.pagination.totalPages > 1 && (
+      {reviews.data && (
         <AdminPagination
-          page={reviews.data.pagination.pageIndex}
-          pageSize={reviews.data.pagination.pageSize}
+          page={page}
+          pageSize={pageSize}
           totalItems={reviews.data.pagination.totalCount}
           totalPages={reviews.data.pagination.totalPages}
           loading={reviews.loading}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="đánh giá"
         />
       )}

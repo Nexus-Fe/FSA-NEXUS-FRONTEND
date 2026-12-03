@@ -1,0 +1,386 @@
+.admin-suborders-page {
+  font-family: var(--font-ui);
+}
+
+.admin-suborders-stat-value {
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.admin-suborders-stat-value.is-green {
+  color: var(--success);
+}
+
+/* Long figures wrap inside their summary card. */
+.admin-suborders-page .stat-card small.tabular-nums {
+  white-space: normal;
+}
+
+.admin-suborders-filter-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.admin-suborders-filter-actions .button {
+  min-height: 42px;
+}
+
+.admin-suborders-code-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--info);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.admin-suborders-code-btn:hover {
+  text-decoration: underline;
+}
+
+.admin-suborders-subtext {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.admin-suborders-fee-amount {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.admin-suborders-summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--canvas);
+}
+
+.admin-suborders-summary-strip-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.admin-suborders-summary-strip-metrics strong {
+  color: var(--ink);
+}
+
+
+.admin-suborders-state {
+  padding: 24px;
+}
+
+.admin-suborders-time-cell {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.admin-suborders-modal-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.admin-suborders-head-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-suborders-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.admin-suborders-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
+.admin-suborders-kv-full {
+  grid-column: 1 / -1;
+}
+
+.admin-suborders-modal-block {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-suborders-modal-block h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.admin-suborders-product-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--info);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-suborders-product-link:hover {
+  text-decoration: underline;
+}
+
+.admin-suborders-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.admin-suborders-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.admin-suborders-breakdown-card {
+  padding: 16px 18px;
+  border-radius: var(--radius-surface);
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  display: grid;
+  gap: 4px;
+}
+
+.admin-suborders-breakdown-card h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.admin-suborders-breakdown-card .info-row:last-child {
+  border-bottom: 0;
+}
+
+.admin-suborders-highlight-row strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.admin-suborders-green-row strong {
+  color: var(--success);
+}
+
+@media (max-width: 900px) {
+  .admin-suborders-modal-grid,
+  .admin-suborders-kv-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-suborders-modal-stack,
+  .admin-suborders-modal-block,
+  .admin-suborders-modal-grid,
+  .admin-suborders-kv-grid {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  .admin-suborders-kv-grid .info-row > :last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* The shared ID chip keeps one line by default. */
+  .admin-suborders-kv-grid .info-row button {
+    max-width: 100%;
+    white-space: normal;
+    word-break: break-all;
+    text-align: left;
+  }
+}
+
+.admin-revenue-wallet {
+  display: grid;
+  gap: 20px;
+  padding: clamp(16px, 3vw, 28px);
+  border-color: var(--color-hairline-soft, #e5e5e5);
+  background: var(--color-soft-cloud, #f5f5f5);
+}
+
+.admin-revenue-wallet-heading,
+.admin-revenue-wallet-message,
+.admin-revenue-wallet-history {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.admin-revenue-wallet-heading .button,
+.admin-revenue-wallet-history > div:last-child:not(:first-child) {
+  margin-inline-start: auto;
+}
+
+.admin-revenue-wallet-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-control);
+  color: var(--primary);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.admin-revenue-wallet h2,
+.admin-revenue-wallet-history h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.admin-revenue-wallet-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-revenue-wallet-id,
+.admin-revenue-wallet-metrics dt,
+.admin-revenue-wallet-history p,
+.admin-revenue-wallet-history span {
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.admin-revenue-wallet p,
+.admin-revenue-wallet-history p {
+  margin: 0;
+}
+
+.admin-revenue-wallet-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin: 0;
+}
+
+.admin-revenue-wallet-metrics dd {
+  margin: 4px 0 0;
+  font-size: clamp(1.125rem, 2.5vw, 1.5rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.admin-revenue-wallet-metrics > div:first-child dd {
+  color: var(--primary);
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  line-height: 1.15;
+}
+
+.admin-suborders-order-metrics {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+}
+
+.admin-revenue-wallet-history {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-revenue-wallet-history strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-parent-order {
+  display: grid;
+  gap: 12px;
+  margin-block-end: 16px;
+  padding: clamp(12px, 2vw, 18px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+}
+
+.admin-parent-order-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.admin-parent-order-header h3,
+.admin-parent-order-header p {
+  margin: 0;
+}
+
+.admin-parent-order-header p,
+.admin-parent-order-item-copy > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-parent-order-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-parent-order-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.admin-parent-order-item:hover,
+.admin-parent-order-item[aria-current] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.admin-parent-order-item-copy {
+  display: grid;
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-parent-order-current {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}

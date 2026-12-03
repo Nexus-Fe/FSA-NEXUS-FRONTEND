@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ROUTES } from "@/constants/routes";
@@ -8,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { OtpCodeInput } from "@/components/ui/OtpCodeInput";
 import { Badge, ButtonLink, Card, PageHeading, SectionHeading } from "@/components/ui/Primitives";
 import { ApiError, api, type ApiResponse } from "@/lib/api/client";
+import { roleLabel } from "@/lib/status-labels";
 import {
   classifySellerRegistrationError,
   loadSafeRegistrationDraft,
@@ -119,6 +121,7 @@ export function BecomeSellerScreen() {
   const [reputationScore, setReputationScore] = useState<number | null>(
     typeof user?.reputationScore === "number" ? user.reputationScore : null,
   );
+  const [minRegisterScore, setMinRegisterScore] = useState<number>(50);
 
   // Sensitive Citizen ID (CCCD) — kept ONLY in ephemeral input state, masked by default, cleared immediately on submit
   const [identityCardNumber, setIdentityCardNumber] = useState("");
@@ -218,29 +221,42 @@ export function BecomeSellerScreen() {
         let currentUserId = user?.id ?? "";
 
         try {
-          const meResponse = await api.get<ApiResponse<Record<string, unknown>>>("/api/v1/me");
-          const me = unwrap(meResponse);
-          currentUserId = String(me.id ?? me.userId ?? user?.id ?? "");
-          const roles = Array.isArray(me.roles)
-            ? me.roles.map((r) => String(r).toLowerCase())
-            : [];
-          meHasSellerRole = roles.includes("seller") || Boolean(me.isSeller);
-          meShopName = typeof me.shopName === "string" ? me.shopName.trim() : "";
+          const [meResult, policyResult] = await Promise.allSettled([
+            api.get<ApiResponse<Record<string, unknown>>>("/api/v1/me"),
+            api.get<ApiResponse<Record<string, unknown>>>("/api/v1/reputation/policy"),
+          ]);
 
-          setPersonal({
-            firstName: String(me.firstName ?? user?.firstName ?? ""),
-            lastName: String(me.lastName ?? user?.lastName ?? ""),
-            email: String(me.email ?? user?.email ?? ""),
-            phoneNumber: String(me.phoneNumber ?? ""),
-          });
-          if (typeof me.phoneNumber === "string") {
-            setShopForm((prev) => ({ ...prev, hotline: prev.hotline || me.phoneNumber as string }));
+          if (policyResult.status === "fulfilled") {
+            const policy = unwrap(policyResult.value);
+            if (typeof policy.minScoreToRegisterSeller === "number") {
+              setMinRegisterScore(policy.minScoreToRegisterSeller);
+            }
           }
-          if (typeof me.reputationScore === "number") {
-            setReputationScore(me.reputationScore);
-          }
-          if (meHasSellerRole && !isSellerRole) {
-            await refreshUser();
+
+          if (meResult.status === "fulfilled") {
+            const me = unwrap(meResult.value);
+            currentUserId = String(me.id ?? me.userId ?? user?.id ?? "");
+            const roles = Array.isArray(me.roles)
+              ? me.roles.map((r) => String(r).toLowerCase())
+              : [];
+            meHasSellerRole = roles.includes("seller") || Boolean(me.isSeller);
+            meShopName = typeof me.shopName === "string" ? me.shopName.trim() : "";
+
+            setPersonal({
+              firstName: String(me.firstName ?? user?.firstName ?? ""),
+              lastName: String(me.lastName ?? user?.lastName ?? ""),
+              email: String(me.email ?? user?.email ?? ""),
+              phoneNumber: String(me.phoneNumber ?? ""),
+            });
+            if (typeof me.phoneNumber === "string") {
+              setShopForm((prev) => ({ ...prev, hotline: prev.hotline || me.phoneNumber as string }));
+            }
+            if (typeof me.reputationScore === "number") {
+              setReputationScore(me.reputationScore);
+            }
+            if (meHasSellerRole && !isSellerRole) {
+              await refreshUser();
+            }
           }
         } catch {
           /* Keep session fallback if /api/v1/me fails */
@@ -375,6 +391,36 @@ export function BecomeSellerScreen() {
   }, [isSellerRole, ready, router, syncOnboardingState, user]);
 
   useEffect(() => {
+    if (isSellerRole || (currentStatus !== "PENDING" && currentStatus !== "PENDING_APPROVAL")) return;
+
+    let checking = false;
+    let disposed = false;
+    const checkApproval = async () => {
+      if (checking || document.visibilityState !== "visible") return;
+      checking = true;
+      try {
+        const response = await api.get<ApiResponse<Record<string, unknown>>>("/api/v1/me");
+        const profile = unwrap(response);
+        if (!disposed && Array.isArray(profile.roles) && profile.roles.some((role) => String(role).toLowerCase() === "seller")) {
+          await refreshUser();
+        }
+      } catch {
+        // A temporary failure is retried on the next check.
+      } finally {
+        checking = false;
+      }
+    };
+
+    const interval = window.setInterval(() => void checkApproval(), 10_000);
+    document.addEventListener("visibilitychange", checkApproval);
+    return () => {
+      disposed = true;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", checkApproval);
+    };
+  }, [currentStatus, isSellerRole, refreshUser]);
+
+  useEffect(() => {
     if (!otpOpen) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     otpInputRef.current?.focus();
@@ -433,7 +479,7 @@ export function BecomeSellerScreen() {
       setCurrentStatus("PENDING");
       setNextStep("VERIFY_OTP_VIA_POST_/api/v1/sellers/otp/verify");
     } catch (error) {
-      setClassifiedError(error instanceof ApiError || error instanceof TypeError ? classifySellerRegistrationError(error) : {
+      setClassifiedError(error instanceof ApiError || error instanceof TypeError ? classifySellerRegistrationError(error, minRegisterScore) : {
         category: "BUSINESS_RULE",
         categoryLabel: "Phản hồi hồ sơ",
         title: "Chưa xác nhận được yêu cầu mở shop",
@@ -566,14 +612,14 @@ export function BecomeSellerScreen() {
           <Card className="card-pad">
             <div role="alert" className="form-error">
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 8 }}>
-                <strong style={{ color: "#9f2f2c", fontSize: 15 }}>{classifiedError.title}</strong>
+                <strong style={{ color: "var(--danger)", fontSize: 15 }}>{classifiedError.title}</strong>
                 <Badge tone="red">
-                  Phân loại lỗi: {classifiedError.category} — {classifiedError.categoryLabel}
+                  Phân loại lỗi: {classifiedError.categoryLabel}
                 </Badge>
               </div>
-              <p style={{ margin: "0 0 8px", color: "#9f2f2c", fontSize: 13 }}>{classifiedError.detail}</p>
+              <p style={{ margin: "0 0 8px", color: "var(--danger)", fontSize: 13 }}>{classifiedError.detail}</p>
               {classifiedError.fieldErrors && Object.keys(classifiedError.fieldErrors).length > 0 && (
-                <ul style={{ margin: "8px 0 0", paddingLeft: 20, color: "#9f2f2c", fontSize: 12 }}>
+                <ul style={{ margin: "8px 0 0", paddingLeft: 20, color: "var(--danger)", fontSize: 12 }}>
                   {Object.entries(classifiedError.fieldErrors).map(([field, messages]) => (
                     <li key={field}>
                       <strong>{field}:</strong> {(messages ?? []).join(", ")}
@@ -582,7 +628,7 @@ export function BecomeSellerScreen() {
                 </ul>
               )}
               {(classifiedError.errorCode || classifiedError.status || classifiedError.traceId) && (
-                <p style={{ margin: "10px 0 0", fontSize: 11, color: "#7f1d1d" }}>
+                <p style={{ margin: "10px 0 0", fontSize: "var(--text-min)", color: "var(--danger)" }}>
                   {classifiedError.status ? `HTTP ${classifiedError.status}` : ""}
                   {classifiedError.errorCode ? ` · Mã lỗi: ${classifiedError.errorCode}` : ""}
                   {classifiedError.traceId ? ` · Trace ID: ${classifiedError.traceId}` : ""}
@@ -612,25 +658,25 @@ export function BecomeSellerScreen() {
             <div className="split" style={{ marginBottom: 24 }}>
               <Card className="card-pad">
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
-                  <h2 style={{ margin: 0, fontSize: 20 }}>Hồ sơ Seller đã được phê duyệt</h2>
-                  <Badge tone="green">APPROVED</Badge>
+                  <h2 style={{ margin: 0, fontSize: 20 }}>Hồ sơ người bán đã được phê duyệt</h2>
+                  <Badge tone="green">Đã duyệt</Badge>
                 </div>
                 <p style={{ color: "var(--muted)", fontSize: 13, lineHeight: 1.6 }}>
-                  Tài khoản của bạn đã được Staff phê duyệt và cấp quyền <strong>Seller</strong>. Bạn có thể truy cập ngay vào Kênh người bán để đăng tải sản phẩm, quản lý tồn kho và tạo phiên đấu giá.
+                  Tài khoản của bạn đã được nhân viên phê duyệt và cấp quyền <strong>Người bán</strong>. Bạn có thể truy cập ngay vào Kênh người bán để đăng tải sản phẩm, quản lý tồn kho và tạo phiên đấu giá.
                 </p>
                 <div className="info-row">
                   <span>Vai trò tài khoản</span>
-                  <strong>{(user?.roles ?? ["buyer", "seller"]).join(", ").toUpperCase()}</strong>
+                  <strong>{(user?.roles ?? ["buyer", "seller"]).map((r) => roleLabel(r)).join(", ")}</strong>
                 </div>
                 <div className="info-row">
                   <span>Trạng thái thẩm định</span>
                   <strong>
-                    <Badge tone="green">APPROVED</Badge>
+                    <Badge tone="green">Đã duyệt</Badge>
                   </strong>
                 </div>
                 <div className="action-row">
                   <ButtonLink href={ROUTES.seller.products}>
-                    <Icon name="grid" size={16} /> Vào Kênh người bán (Seller Center)
+                    <Icon name="grid" size={16} /> Vào Kênh người bán
                   </ButtonLink>
                   <ButtonLink href={ROUTES.seller.shop} variant="secondary">
                     <Icon name="users" size={16} /> Hồ sơ gian hàng &amp; Kho
@@ -651,8 +697,8 @@ export function BecomeSellerScreen() {
                   <strong>{sellerProfile?.shopName || shopForm.shopName || "—"}</strong>
                 </div>
                 <div className="info-row">
-                  <span>Mã kho GHN (ghnShopId)</span>
-                  <strong>{sellerProfile?.ghnShopId || "Đồng bộ theo hồ sơ Seller"}</strong>
+                  <span>Mã kho GHN</span>
+                  <strong>{sellerProfile?.ghnShopId || "Đồng bộ theo hồ sơ người bán"}</strong>
                 </div>
                 <div className="info-row">
                   <span>Hotline kho / gian hàng</span>
@@ -674,22 +720,21 @@ export function BecomeSellerScreen() {
 
           {/* REJECTED STATE: Show Rejection Reason clearly & allow resubmission */}
           {effectiveStatus === "REJECTED" && (
-            <Card className="card-pad" style={{ marginBottom: 24, borderColor: "#f1c8c6" }}>
+            <Card className="card-pad" style={{ marginBottom: 24, borderColor: "var(--danger-line)" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
-                <h2 style={{ margin: 0, fontSize: 20, color: "#9f2f2c" }}>Hồ sơ mở gian hàng bị từ chối</h2>
+                <h2 style={{ margin: 0, fontSize: 20, color: "var(--danger)" }}>Hồ sơ mở gian hàng bị từ chối</h2>
                 <Badge tone="red">REJECTED</Badge>
               </div>
               <p style={{ margin: "0 0 14px", fontSize: 13, color: "var(--muted)" }}>
                 Staff đã xem xét hồ sơ đăng ký gian hàng <strong>{shopForm.shopName || registrationId}</strong> và từ chối với lý do sau:
               </p>
-              <div
+              <Notice as="div" tone="danger"
                 role="alert"
-                className="notice"
-                style={{ marginBottom: 16, borderColor: "#f1c8c6", background: "#fff1f0", color: "#9f2f2c" }}
+                style={{ marginBottom: 16 }}
               >
                 <strong>Lý do từ chối từ Staff:</strong>{" "}
                 {rejectionReason || "Hệ thống chưa cung cấp lý do từ chối. Vui lòng liên hệ hỗ trợ để được giải thích."}
-              </div>
+              </Notice>
               <div className="info-row">
                 <span>Mã hồ sơ</span>
                 <strong>{registrationId || "—"}</strong>
@@ -820,11 +865,17 @@ export function BecomeSellerScreen() {
                   <Card className="card-pad">
                     <h2 style={{ margin: "0 0 14px", fontSize: 18 }}>Các bước mở shop</h2>
                     <div className="info-row"><span>Điểm uy tín hiện tại</span><strong>{reputationScore !== null ? `${reputationScore} điểm` : "Chưa có dữ liệu"}</strong></div>
-                    <div className="info-row"><span>Điểm tối thiểu</span><strong>&gt;= 50 điểm</strong></div>
+                    <div className="info-row"><span>Điểm tối thiểu</span><strong>&gt;= {minRegisterScore} điểm</strong></div>
                     <div className="info-row"><span>Email nhận OTP</span><strong>{shopForm.businessEmail || "Email doanh nghiệp"}</strong></div>
-                    <p className="status-note seller-onboarding-note">Chọn Nộp hồ sơ để nhận OTP qua email doanh nghiệp. Hồ sơ chỉ chuyển đến Staff sau khi bạn xác nhận mã thành công.</p>
+                    {reputationScore !== null && reputationScore < minRegisterScore ? (
+                      <Notice tone="warning" title="Chưa đủ điểm uy tín để mở shop" style={{ marginTop: 12 }}>
+                        Điểm uy tín hiện tại ({reputationScore} điểm) thấp hơn mức tối thiểu ({minRegisterScore} điểm). Hãy mua hàng và hoàn tất thêm đơn hàng để tích lũy đủ điểm trước khi đăng ký.
+                      </Notice>
+                    ) : (
+                      <p className="status-note seller-onboarding-note">Chọn Nộp hồ sơ để nhận OTP qua email doanh nghiệp. Hồ sơ chỉ chuyển đến Staff sau khi bạn xác nhận mã thành công.</p>
+                    )}
                     <div className="seller-onboarding-actions">
-                      <button type="button" className="button button-primary full-width" disabled={initialLoading || otpBusy || Object.keys(validateShopRegistrationFields({ ...shopForm, identityCardNumber })).length > 0 || ghnWriteBlock(locationCheck) !== undefined} onClick={() => void sendBusinessOtp()}>{otpBusy ? "Đang gửi mã…" : "Nộp hồ sơ"}</button>
+                      <button type="button" className="button button-primary full-width" disabled={initialLoading || otpBusy || (reputationScore !== null && reputationScore < minRegisterScore) || Object.keys(validateShopRegistrationFields({ ...shopForm, identityCardNumber })).length > 0 || ghnWriteBlock(locationCheck) !== undefined} onClick={() => void sendBusinessOtp()}>{otpBusy ? "Đang gửi mã…" : "Nộp hồ sơ"}</button>
                       <button type="button" className="button button-secondary full-width" disabled={refreshingStatus || initialLoading} onClick={() => void handleManualRefresh()}>{refreshingStatus ? "Đang kiểm tra…" : "Kiểm tra trạng thái hồ sơ"}</button>
                       {editingAfterReject && <button type="button" className="button button-secondary full-width" onClick={() => setEditingAfterReject(false)}>Hủy chỉnh sửa</button>}
                     </div>
@@ -863,26 +914,26 @@ export function BecomeSellerScreen() {
             </div>
           )}
           {/* Explicit Backend Blocker Report Card (per P0 requirement: "Nếu thiếu API đọc trạng thái hồ sơ, ghi blocker cụ thể.") */}
-          {blockers.length > 0 && (
+          {process.env.NODE_ENV !== "production" && blockers.length > 0 && (
             <Card className="card-pad" style={{ marginTop: 24 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
                 <div>
-                  <h2 style={{ margin: 0, fontSize: 18 }}>Ghi nhận Blocker API Backend (Đối chiếu thực tế qua Gateway)</h2>
+                  <h2 style={{ margin: 0, fontSize: 18 }}>Chẩn đoán kết nối máy chủ (chỉ hiện ở môi trường phát triển)</h2>
                   <p style={{ margin: "4px 0 0", fontSize: 12, color: "var(--muted)" }}>
-                    Các endpoint dưới đây đã có route tại Gateway nhưng downstream <code>UserService</code> chưa phản hồi hoặc thiếu REST action.
+                    Một số API hồ sơ người bán chưa phản hồi như kỳ vọng.
                   </p>
                 </div>
-                <Badge tone="amber">{blockers.length} Blocker BE</Badge>
+                <Badge tone="amber">{blockers.length} lỗi kết nối</Badge>
               </div>
               <div className="table-scroll">
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Service / Endpoint</th>
-                      <th>Method / Role</th>
+                      <th>Dịch vụ / Đường dẫn</th>
+                      <th>Phương thức / Vai trò</th>
                       <th>HTTP &amp; Phản hồi thực tế</th>
                       <th>Phản hồi kỳ vọng</th>
-                      <th>Màn bị chặn &amp; Đề xuất BE</th>
+                      <th>Màn hình ảnh hưởng &amp; Gợi ý</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -896,7 +947,7 @@ export function BecomeSellerScreen() {
                         <td>
                           <Badge tone="slate">{b.method}</Badge>
                           <br />
-                          <small>{b.role}</small>
+                          <small>{roleLabel(b.role)}</small>
                         </td>
                         <td>
                           <strong>{b.actualResponse}</strong>
@@ -908,7 +959,7 @@ export function BecomeSellerScreen() {
                           )}
                         </td>
                         <td>
-                          <code style={{ fontSize: 11 }}>{b.expectedResponse}</code>
+                          <code style={{ fontSize: "var(--text-min)" }}>{b.expectedResponse}</code>
                         </td>
                         <td>
                           <strong>{b.blockedSurface}</strong>

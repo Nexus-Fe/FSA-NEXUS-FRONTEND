@@ -1,8 +1,16 @@
+import { formatDateTimeVN } from "@/lib/date-time";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 
 /** Rules for the optional reserve price and Buy Now price a seller may set. All amounts are VND with at most two decimals. */
 
 export type AuctionPriceInput = { start: number; reserve?: number | null; buyNow?: number | null };
+
+/** AuctionService accepts positive whole-thousand VND bid steps. */
+export function validateBidStep(value: number): string | null {
+  return Number.isSafeInteger(value) && value > 0 && value % 1000 === 0
+    ? null
+    : "Bước giá phải là bội số của 1.000đ (ví dụ 1.000đ, 2.000đ).";
+}
 
 function validAmount(value: number): boolean {
   return Number.isFinite(value) && value >= 0 && Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
@@ -42,6 +50,6 @@ export function describeAuctionPriceFailure(cause: unknown): string | null {
 }
 
 export function reserveRestrictionText(restrictedUntil: string | null | undefined): string {
-  const when = restrictedUntil ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(restrictedUntil)) : "";
+  const when = restrictedUntil ? formatDateTimeVN(restrictedUntil, "") : "";
   return `Bạn bị tạm khóa đặt giá sàn${when ? ` đến ${when}` : ""}.`;
 }

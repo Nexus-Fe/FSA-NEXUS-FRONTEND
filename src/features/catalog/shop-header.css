@@ -1,0 +1,45 @@
+/* Public shop header: one compact block with the logo, the name, one row of facts and one action. */
+.shop-head { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; column-gap: 16px; row-gap: 12px; margin-bottom: 24px; padding: 16px; }
+.shop-head-logo { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-surface); background: var(--mist); color: var(--primary); font-size: 26px; font-weight: 800; }
+.shop-head-logo img { width: 100%; height: 100%; object-fit: contain; }
+.shop-head-identity { display: grid; gap: 4px; min-width: 0; }
+:root[data-design="nexus"] .shop-head h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 0; font-size: 24px; overflow-wrap: anywhere; }
+.shop-head-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--muted); font-size: 14px; }
+.shop-head-facts strong { color: var(--ink); font-weight: 700; }
+.shop-head-phone { display: inline-flex; align-items: center; gap: 6px; }
+.shop-head-phone a { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 700; text-decoration: none; }
+.shop-head-phone a:hover { text-decoration: underline; }
+.shop-head-copy { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--muted); cursor: pointer; }
+.shop-head-copy:hover { border-color: var(--ink); color: var(--ink); }
+.shop-head-copied { color: var(--success); font-size: 12px; font-weight: 700; }
+.shop-head-action { grid-column: 3; }
+.shop-head-unavailable { grid-column: 1 / -1; display: grid; justify-items: start; gap: 8px; }
+.shop-head-unavailable p { margin: 0; color: var(--muted); font-size: 14px; }
+@media (max-width: 600px) {
+  .shop-head { grid-template-columns: 56px minmax(0, 1fr); column-gap: 12px; }
+  .shop-head-logo { width: 56px; height: 56px; font-size: 22px; }
+  :root[data-design="nexus"] .shop-head h1 { font-size: 20px; }
+  .shop-head-action { grid-column: 1 / -1; justify-content: center; }
+  .shop-head-copy { width: 40px; height: 40px; }
+}
+
+.shop-auction-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 10px;
+  margin-block: 14px 8px;
+}
+
+.shop-auction-stat {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.shop-auction-stat:hover { border-color: var(--primary); }
+.shop-auction-stat strong { font-size: 1.3rem; color: var(--primary-hover); font-variant-numeric: tabular-nums; }

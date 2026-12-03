@@ -9,7 +9,11 @@ import {
   PageHeading,
   TruncatedText,
 } from "@/components/ui/Primitives";
+import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
+import { ErrorState } from "@/components/ui/States";
 import { ApiError } from "@/lib/api/client";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import {
   adminAuctionConfigsService,
@@ -17,9 +21,11 @@ import {
   type AuctionConfigHistoryItemDto,
 } from "./services/admin-auction-configs.service";
 import { extractAdminError } from "./services/admin-helpers";
+import "@/features/auction/auction-portal.css";
 
 export function AdminAuctionConfigsScreen() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [selectedConfigKey, setSelectedConfigKey] = useState<string>("DEFAULT_AUCTION_POLICY");
@@ -36,16 +42,17 @@ export function AdminAuctionConfigsScreen() {
   const [saved, setSaved] = useState("");
 
   const configsResource = useApiResource(
-    `admin-auction-configs:${page}`,
-    (signal) => adminAuctionConfigsService.list(page, 20, signal),
+    `admin-auction-configs:${page}:${pageSize}`,
+    (signal) => adminAuctionConfigsService.list(page, pageSize, signal),
+    { keepPreviousData: true },
   );
 
   const historyResource = useApiResource(
-    `admin-auction-config-history:${selectedConfigKey}:${historyPage}`,
+    historyModalOpen ? `admin-auction-config-history:${selectedConfigKey}:${historyPage}` : null,
     async (signal) => {
-      if (!historyModalOpen) return null;
       return adminAuctionConfigsService.history(selectedConfigKey, historyPage, 10, signal);
     },
+    { keepPreviousData: true },
   );
 
   function openEdit(config: AuctionConfigDto) {
@@ -133,21 +140,17 @@ export function AdminAuctionConfigsScreen() {
         }
       />
 
-      {saved && (
-        <p role="status" className="form-success">
-          {saved}
-        </p>
-      )}
-      {configsResource.error && <div className="notice" role="alert">Không tải được cấu hình đấu giá: {configsResource.error.message} <button type="button" className="button button-secondary button-small" onClick={configsResource.reload}>Thử lại</button></div>}
+      {saved && <Notice tone="success" role="status">{saved}</Notice>}
+      {configsResource.error && <ErrorState cause={configsResource.error} operation="read" onRetry={configsResource.reload} title="Không tải được cấu hình đấu giá" />}
 
-      <Card>
-        {configsResource.loading ? (
+      <Card className="ap-table-card">
+        {configsResource.loading && !configsResource.data ? (
           <NoData title="Đang nạp cấu hình quy tắc đấu giá…" />
-        ) : configsResource.error ? (
+        ) : configsResource.error && !configsResource.data ? (
           <NoData title="Không tải được cấu hình đấu giá" />
         ) : items.length > 0 ? (
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="data-table ap-config-table">
               <thead>
                 <tr>
                   <th>Khóa cấu hình (Key)</th>
@@ -157,7 +160,7 @@ export function AdminAuctionConfigsScreen() {
                   <th>Phiên bản</th>
                   <th>Trạng thái</th>
                   <th>Cập nhật gần nhất</th>
-                  <th style={{ width: "160px", textAlign: "right" }}>Thao tác</th>
+                  <th className="ap-right" style={{ width: 180 }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -173,8 +176,8 @@ export function AdminAuctionConfigsScreen() {
                       <td>
                         <code>{cfg.configKey}</code>
                         {cfg.description && (
-                          <small style={{ display: "block", color: "var(--muted)" }}>
-                            <TruncatedText text={cfg.description} label="Mô tả cấu hình đấu giá" maxWidth={240} />
+                          <small>
+                            <TruncatedText text={cfg.description} label="Mô tả cấu hình đấu giá" maxWidth={200} />
                           </small>
                         )}
                       </td>
@@ -193,26 +196,12 @@ export function AdminAuctionConfigsScreen() {
                           {cfg.isActive ? "Đang áp dụng" : "Không kích hoạt"}
                         </Badge>
                       </td>
-                      <td>
-                        {new Date(cfg.updatedAt).toLocaleString("vi-VN", {
-                          dateStyle: "short",
-                          timeStyle: "short",
-                        })}
-                      </td>
-                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                        <div
-                          style={{
-                            display: "inline-flex",
-                            gap: "6px",
-                            justifyContent: "flex-end",
-                            alignItems: "center",
-                            flexWrap: "nowrap",
-                          }}
-                          onClick={(e) => e.stopPropagation()}
-                        >
+                      <td>{formatDateTimeVN(cfg.updatedAt)}</td>
+                      <td className="ap-right">
+                        <div className="ap-row-actions" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
-                            className="button button-primary button-small"
+                            className="button button-secondary button-small"
                             onClick={(e) => {
                               e.stopPropagation();
                               openEdit(cfg);
@@ -243,214 +232,151 @@ export function AdminAuctionConfigsScreen() {
         )}
 
         <AdminPagination
-          page={configsResource.data?.pagination?.pageIndex ?? page}
-          pageSize={configsResource.data?.pagination?.pageSize ?? 20}
+          page={page}
+          pageSize={configsResource.data?.pagination?.pageSize ?? pageSize}
           totalItems={configsResource.data?.pagination?.totalCount ?? items.length}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           loading={configsResource.loading}
         />
       </Card>
 
       {/* Modal Chỉnh sửa cấu hình */}
       {editModalOpen && (
-        <div
-          className="admin-modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !busy) setEditModalOpen(false);
-          }}
+        <Modal
+          open
+          title="Cập nhật quy tắc chống tỉa giá"
+          busy={busy}
+          onClose={() => setEditModalOpen(false)}
+          footer={<>
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={busy}
+              onClick={() => setEditModalOpen(false)}
+            >
+              Hủy
+            </button>
+            <button type="submit" form="auction-config-edit-form" className="button button-primary" disabled={busy}>
+              {busy ? "Đang lưu…" : "Ban hành phiên bản mới"}
+            </button>
+          </>}
         >
-          <section
-            className="admin-modal-dialog"
-            style={{ maxWidth: "560px" }}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="auction-config-edit-title"
-          >
-            <div className="admin-modal-heading">
-              <div>
-                <h2 id="auction-config-edit-title">Cập nhật quy tắc chống tỉa giá</h2>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--muted)" }}>
-                  Phiên bản mới sẽ áp dụng cho tất cả các phiên đấu giá tạo sau thời điểm này.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="admin-modal-close-btn"
-                onClick={() => setEditModalOpen(false)}
-                disabled={busy}
-                aria-label="Đóng popup"
-              >
-                ✕
-              </button>
-            </div>
+          <p className="ap-hint">
+            Phiên bản mới sẽ áp dụng cho tất cả các phiên đấu giá tạo sau thời điểm này.
+          </p>
 
-            {error && (
-              <div role="alert" className="notice">
-                <p>{error.message}</p>
-              </div>
-            )}
+          {error && (
+            <Notice as="div" tone="danger" role="alert">
+              <p>{error.message}</p>
+            </Notice>
+          )}
 
-            <form className="auth-fields" onSubmit={handleSubmit}>
-              <label className="field-wrap">
-                Thời gian tự động gia hạn thêm (phút) <span style={{ color: "var(--red)" }}>*</span>
-                <input
-                  type="number"
-                  className="field"
-                  required
-                  min={1}
-                  max={60}
-                  value={form.antiSnipingExtensionMinutes}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, antiSnipingExtensionMinutes: e.target.value }))
-                  }
-                />
-                <small style={{ color: "var(--muted)" }}>
-                  Số phút được cộng thêm khi có lượt đặt giá hợp lệ trong những phút cuối phiên.
-                </small>
-              </label>
+          <form id="auction-config-edit-form" className="ap-dialog-form" onSubmit={handleSubmit}>
+            <label className="field-wrap">
+              <span>Thời gian tự động gia hạn thêm (phút) <span className="ap-required">*</span></span>
+              <input
+                type="number"
+                className="field"
+                required
+                min={1}
+                max={60}
+                value={form.antiSnipingExtensionMinutes}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, antiSnipingExtensionMinutes: e.target.value }))
+                }
+              />
+              <small>
+                Số phút được cộng thêm khi có lượt đặt giá hợp lệ trong những phút cuối phiên.
+              </small>
+            </label>
 
-              <label className="field-wrap">
-                Số lần gia hạn tối đa cho phép (lần) <span style={{ color: "var(--red)" }}>*</span>
-                <input
-                  type="number"
-                  className="field"
-                  required
-                  min={0}
-                  max={20}
-                  value={form.maxExtensionCount}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, maxExtensionCount: e.target.value }))
-                  }
-                />
-                <small style={{ color: "var(--muted)" }}>
-                  Giới hạn số lần gia hạn tối đa để tránh phiên đấu giá kéo dài vô hạn.
-                </small>
-              </label>
-              <label className="field-wrap">
-                Bước giá mặc định (%)
-                <input type="number" className="field" required min={0.01} max={100} step={0.01} value={form.defaultBidStepPercent} onChange={(event) => setForm((previous) => ({ ...previous, defaultBidStepPercent: event.target.value }))} />
-                <small style={{ color: "var(--muted)" }}>Dùng khi phiên đấu giá không nhập bước giá riêng.</small>
-              </label>
-
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: "10px",
-                  borderTop: "1px solid var(--line)",
-                  paddingTop: "16px",
-                  marginTop: "16px",
-                }}
-              >
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  disabled={busy}
-                  onClick={() => setEditModalOpen(false)}
-                >
-                  Hủy
-                </button>
-                <button type="submit" className="button button-primary" disabled={busy}>
-                  {busy ? "Đang lưu…" : "Ban hành phiên bản mới"}
-                </button>
-              </div>
-            </form>
-          </section>
-        </div>
+            <label className="field-wrap">
+              <span>Số lần gia hạn tối đa cho phép (lần) <span className="ap-required">*</span></span>
+              <input
+                type="number"
+                className="field"
+                required
+                min={0}
+                max={20}
+                value={form.maxExtensionCount}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, maxExtensionCount: e.target.value }))
+                }
+              />
+              <small>
+                Giới hạn số lần gia hạn tối đa để tránh phiên đấu giá kéo dài vô hạn.
+              </small>
+            </label>
+            <label className="field-wrap">
+              Bước giá mặc định (%)
+              <input type="number" className="field" required min={0.01} max={100} step={0.01} value={form.defaultBidStepPercent} onChange={(event) => setForm((previous) => ({ ...previous, defaultBidStepPercent: event.target.value }))} />
+              <small>Dùng khi phiên đấu giá không nhập bước giá riêng.</small>
+            </label>
+          </form>
+        </Modal>
       )}
 
       {/* Modal Lịch sử các phiên bản */}
       {historyModalOpen && (
-        <div
-          className="admin-modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setHistoryModalOpen(false);
-          }}
-        >
-          <section
-            className="admin-modal-dialog"
-            style={{ maxWidth: "700px" }}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="auction-config-history-title"
-          >
-            <div className="admin-modal-heading">
-              <div>
-                <h2 id="auction-config-history-title">Lịch sử phiên bản cấu hình</h2>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--muted)" }}>
-                  Khóa cấu hình: <code>{selectedConfigKey}</code>
-                </p>
-              </div>
-              <button
-                type="button"
-                className="admin-modal-close-btn"
-                onClick={() => setHistoryModalOpen(false)}
-                aria-label="Đóng popup"
-              >
-                ✕
-              </button>
-            </div>
+        <Modal open title="Lịch sử phiên bản cấu hình" onClose={() => setHistoryModalOpen(false)}>
+          <p className="ap-dialog-code">
+            Khóa cấu hình: <code>{selectedConfigKey}</code>
+          </p>
 
-            {historyResource.error && <p className="notice" role="alert">Không tải được lịch sử cấu hình: {historyResource.error.message}</p>}
-            {historyResource.loading ? (
-              <NoData title="Đang tải lịch sử phiên bản…" />
-            ) : historyResource.error ? (
-              <button type="button" className="button button-secondary" onClick={historyResource.reload}>Thử lại</button>
-            ) : historyResource.data?.items?.length ? (
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Phiên bản</th>
-                      <th>Giá trị áp dụng</th>
-                      <th>Các trường thay đổi</th>
-                      <th>Thời điểm</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {historyResource.data.items.map((item: AuctionConfigHistoryItemDto) => {
-                      const val = item.value || {};
-                      return (
-                        <tr key={item.configId + item.version}>
-                          <td>
-                            <Badge tone={item.isActive ? "green" : "slate"}>
-                              v{item.version} {item.isActive ? "(Hiện tại)" : ""}
-                            </Badge>
-                          </td>
-                          <td>
-                            <div>Gia hạn: <strong>{val.antiSnipingExtensionMinutes ?? "—"}p</strong></div>
-                            <div>Tối đa: <strong>{val.maxExtensionCount ?? "—"} lần</strong></div>
-                            <div>Bước giá: <strong>{val.defaultBidStepPercent ?? "—"}%</strong></div>
-                          </td>
-                          <td>
-                            {item.changes && item.changes.length > 0 ? (
-                              item.changes.map((ch, idx) => (
-                                <div key={idx} style={{ fontSize: "12px" }}>
-                                  <code>{ch.field}</code>: {String(ch.oldValue ?? "null")} →{" "}
-                                  <strong>{String(ch.newValue ?? "null")}</strong>
-                                </div>
-                              ))
-                            ) : (
-                              <span style={{ color: "var(--muted)" }}>Khởi tạo ban đầu</span>
-                            )}
-                          </td>
-                          <td>
-                            {new Date(item.updatedAt).toLocaleString("vi-VN", {
-                              dateStyle: "short",
-                              timeStyle: "short",
-                            })}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <NoData title="Chưa có dữ liệu lịch sử thay đổi phiên bản." />
-            )}
-          </section>
-        </div>
+          {historyResource.loading ? (
+            <NoData title="Đang tải lịch sử phiên bản…" />
+          ) : historyResource.error ? (
+            <ErrorState cause={historyResource.error} operation="read" onRetry={historyResource.reload} title="Không tải được lịch sử cấu hình" />
+          ) : historyResource.data?.items?.length ? (
+            <div className="table-scroll">
+              <table className="data-table ap-history-table">
+                <thead>
+                  <tr>
+                    <th>Phiên bản</th>
+                    <th>Giá trị áp dụng</th>
+                    <th>Các trường thay đổi</th>
+                    <th>Thời điểm</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {historyResource.data.items.map((item: AuctionConfigHistoryItemDto) => {
+                    const val = item.value || {};
+                    return (
+                      <tr key={item.configId + item.version}>
+                        <td>
+                          <Badge tone={item.isActive ? "green" : "slate"}>
+                            v{item.version} {item.isActive ? "(Hiện tại)" : ""}
+                          </Badge>
+                        </td>
+                        <td>
+                          <div>Gia hạn: <strong>{val.antiSnipingExtensionMinutes ?? "—"}p</strong></div>
+                          <div>Tối đa: <strong>{val.maxExtensionCount ?? "—"} lần</strong></div>
+                          <div>Bước giá: <strong>{val.defaultBidStepPercent ?? "—"}%</strong></div>
+                        </td>
+                        <td>
+                          {item.changes && item.changes.length > 0 ? (
+                            item.changes.map((ch, idx) => (
+                              <div key={idx} className="ap-changes">
+                                <code>{ch.field}</code>: {String(ch.oldValue ?? "null")} →{" "}
+                                <strong>{String(ch.newValue ?? "null")}</strong>
+                              </div>
+                            ))
+                          ) : (
+                            <span className="ap-muted">Khởi tạo ban đầu</span>
+                          )}
+                        </td>
+                        <td>{formatDateTimeVN(item.updatedAt)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <NoData title="Chưa có dữ liệu lịch sử thay đổi phiên bản." />
+          )}
+        </Modal>
       )}
     </>
   );

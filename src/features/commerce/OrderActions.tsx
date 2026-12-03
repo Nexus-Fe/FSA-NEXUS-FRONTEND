@@ -1,8 +1,10 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
+import { clearApiResourceCache } from "@/lib/api/use-api-resource";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { formatMoney } from "@/lib/presentation";
 import { GhnLocationSelect } from "@/features/shipping/GhnLocationSelect";
@@ -62,13 +64,20 @@ export function RepayButton({ orderId, total, onDone }: { orderId: string; total
 export function CompleteOrderButton({ orderId, onDone }: { orderId: string; onDone: (message: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  const [completedOrderId, setCompletedOrderId] = useState<string | null>(null);
   const [result, setResult] = useState<ActionResult | null>(null);
+
+  if (completedOrderId === orderId) {
+    return null;
+  }
 
   async function complete() {
     setBusy(true);
     setResult(null);
     try {
       await api.post(`/api/v1/orders/${encodeURIComponent(orderId)}/complete`);
+      setCompletedOrderId(orderId);
+      clearApiResourceCache();
       setOpen(false);
       onDone("Đã hoàn tất đơn hàng. Tiền hàng được giải ngân cho người bán theo quy định.");
     } catch (cause) {
@@ -83,7 +92,7 @@ export function CompleteOrderButton({ orderId, onDone }: { orderId: string; onDo
       <button type="button" className="button button-secondary" onClick={() => { setResult(null); setOpen(true); }}>Hoàn tất đơn hàng</button>
       <Modal
         open={open}
-        title="Hoàn tất đơn hàng?"
+        size="sm" title="Hoàn tất đơn hàng?"
         busy={busy}
         onClose={() => setOpen(false)}
         footer={<>
@@ -92,7 +101,7 @@ export function CompleteOrderButton({ orderId, onDone }: { orderId: string; onDo
         </>}
       >
         <p>Chỉ xác nhận khi bạn đã nhận đủ hàng của tất cả gian hàng trong đơn. Sau khi hoàn tất, tiền hàng được giải ngân cho người bán.</p>
-        {result && <p className="notice" role="alert">{result.text}</p>}
+        {result && <Notice tone="danger" role="alert">{result.text}</Notice>}
       </Modal>
     </>
   );
@@ -168,7 +177,7 @@ export function ChangeAddressButton({ subOrderId, onDone }: { subOrderId: string
           <label>Số điện thoại<input className="field" type="tel" inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} aria-invalid={Boolean(errors.phone)} />{errors.phone && <small className="checkout-field-error" role="alert">{errors.phone}</small>}</label>
           <label>Địa chỉ cụ thể<input className="field" value={form.street} onChange={(e) => setForm({ ...form, street: e.target.value })} aria-invalid={Boolean(errors.street)} />{errors.street && <small className="checkout-field-error" role="alert">{errors.street}</small>}</label>
           <GhnLocationSelect value={ghn} errors={errors} disabled={busy} onChange={setGhn} />
-          {result && <p className="notice" role="alert">{result.text}</p>}
+          {result && <Notice tone="danger" role="alert">{result.text}</Notice>}
           <div className="voucher-dialog-actions">
             <button type="button" className="button button-secondary" disabled={busy} onClick={() => setOpen(false)}>Đóng</button>
             <button type="submit" className="button button-primary" disabled={busy}>{busy ? "Đang lưu…" : "Lưu địa chỉ mới"}</button>

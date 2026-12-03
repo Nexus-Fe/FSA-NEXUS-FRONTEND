@@ -1,14 +1,14 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useState } from "react";
 import { Card } from "@/components/ui/Primitives";
 import { FileDropZone, IMAGE_UPLOAD_PRESET } from "@/components/ui/FileDropZone";
 import { StarRatingInput } from "@/components/ui/StarRatingInput";
 import { ApiError } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateVN } from "@/lib/date-time";
 import { REVIEW_ERROR_TEXT, REVIEW_REASON_TEXT, reviewService, type ReviewReferenceType } from "./services/review.service";
-
-const DATE = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
 
 export function reviewErrorText(cause: unknown, fallback: string): string {
   if (cause instanceof ApiError && cause.errorCode && REVIEW_ERROR_TEXT[cause.errorCode]) return REVIEW_ERROR_TEXT[cause.errorCode];
@@ -68,15 +68,15 @@ export function PartnerReviewCard({ referenceType, referenceId, title, counterpa
     <h2>{title}</h2>
     {!referenceId && <p className="status-note">Đơn hàng chưa có mã để đánh giá.</p>}
     {referenceId && eligibility.loading && !answer && <p>Đang kiểm tra điều kiện đánh giá…</p>}
-    {eligibility.error && <p className="notice" role="alert">{reviewErrorText(eligibility.error, "Chưa kiểm tra được điều kiện đánh giá.")} <button type="button" className="button button-secondary" onClick={eligibility.reload}>Thử lại</button></p>}
+    {eligibility.error && <Notice tone="danger" role="alert">{reviewErrorText(eligibility.error, "Chưa kiểm tra được điều kiện đánh giá.")} <button type="button" className="button button-secondary" onClick={eligibility.reload}>Thử lại</button></Notice>}
     {notice && <p className="form-success" role="status">{notice}</p>}
-    {error && <p className="notice" role="alert">{error}</p>}
+    {error && <Notice tone="danger" role="alert">{error}</Notice>}
     {answer && !answer.canReview && !notice && <p className="status-note" role="status">{REVIEW_REASON_TEXT[answer.reason ?? ""] ?? "Chưa thể đánh giá đơn này."}</p>}
     {answer?.canReview && <form className="auth-fields" onSubmit={(event) => void submit(event)}>
       <StarRatingInput value={rating} onChange={setRating} />
       <label className="field-wrap">Nhận xét<textarea className="textarea-field" maxLength={1000} value={comment} onChange={(event) => setComment(event.target.value)} /></label>
       <div className="field-wrap"><span>Ảnh đính kèm (tùy chọn, tối đa 5 ảnh)</span><FileDropZone {...IMAGE_UPLOAD_PRESET} disabled={busy} onFilesChange={setImages} /></div>
-      {answer.expiresAt && <small>Có thể đánh giá đến {DATE.format(new Date(answer.expiresAt))}.</small>}
+      {answer.expiresAt && <small>Có thể đánh giá đến {formatDateVN(answer.expiresAt)}.</small>}
       <button className="button button-primary" type="submit" disabled={busy}>{busy ? "Đang gửi…" : `Gửi đánh giá ${counterpart}`}</button>
     </form>}
   </Card>;

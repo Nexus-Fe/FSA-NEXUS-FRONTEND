@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AuctionHubClient, type HubStatus } from "@/lib/realtime/hub-client";
 import { asBidPlaced, type BidPlacedEvent } from "./realtime-rules";
+import { refreshIntervalMs } from "./realtime-rules";
 
 let configPromise: Promise<string | null> | null = null;
 
@@ -15,7 +16,7 @@ function loadHubUrl(): Promise<string | null> {
   return configPromise;
 }
 
-type Handlers = { onBid?: (event: BidPlacedEvent) => void; onStatusChanged?: () => void; onCancelled?: () => void };
+type Handlers = { onBid?: (event: BidPlacedEvent) => void; onStatusChanged?: () => void; onCancelled?: () => void; onConnected?: () => void };
 
 /**
  * Joins one auction on the hub while the room is open and reports whether the live connection is up. The handlers are read through a ref so a
@@ -36,12 +37,18 @@ export function useAuctionRealtime(auctionId: string | null, handlers: Handlers)
     void loadHubUrl().then((url) => {
       if (cancelled || !url) return;
       client = new AuctionHubClient(url);
-      offs.push(client.onStatus(setStatus));
-      offs.push(client.on("BidPlaced", (payload) => { const event = asBidPlaced(payload); if (event) latest.current.onBid?.(event); }));
+      offs.push(client.onStatus((next) => {
+        setStatus(next);
+        if (next === "connected") latest.current.onConnected?.();
+      }));
+      offs.push(client.on("BidPlaced", (payload) => {
+        const event = asBidPlaced(payload);
+        if (event?.auctionId.toLowerCase() === auctionId.toLowerCase()) latest.current.onBid?.(event);
+      }));
       offs.push(client.on("AuctionStatusChanged", () => latest.current.onStatusChanged?.()));
       offs.push(client.on("AuctionCancelled", () => latest.current.onCancelled?.()));
-      void client.start().then(() => client?.join(auctionId));
-      // The join is also repeated by the client after every reconnect.
+      client.join(auctionId);
+      void client.start();
     });
     return () => {
       cancelled = true;
@@ -51,5 +58,23 @@ export function useAuctionRealtime(auctionId: string | null, handlers: Handlers)
     };
   }, [auctionId]);
 
+  return status;
+}
+
+/** Shared detail-page refresh: SignalR first, with visible-tab polling if the hub is unavailable. */
+export function useAuctionStatusRefresh(auctionId: string | null, refresh: () => void): HubStatus {
+  const latestRefresh = useRef(refresh);
+  useEffect(() => { latestRefresh.current = refresh; });
+  const status = useAuctionRealtime(auctionId, {
+    onStatusChanged: () => latestRefresh.current(),
+    onCancelled: () => latestRefresh.current(),
+  });
+  useEffect(() => {
+    if (!auctionId) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") latestRefresh.current();
+    }, refreshIntervalMs(status === "connected"));
+    return () => window.clearInterval(timer);
+  }, [auctionId, status]);
   return status;
 }

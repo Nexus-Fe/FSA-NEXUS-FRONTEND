@@ -1,0 +1,3 @@
+/* Buyer notifications: the filter is the shared choice bar, and the row actions do not touch each other. */
+:root[data-design="nexus"] .buyer-main .notification-toolbar .fluid-choice-bar { margin: 0; }
+:root[data-design="nexus"] .buyer-main .notification-list li > .button { margin: 0 8px 8px 0; }

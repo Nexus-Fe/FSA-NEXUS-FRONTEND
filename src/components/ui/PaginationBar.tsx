@@ -46,33 +46,76 @@ function Slot({ item, current, back, disabled, onSelect }: { item: PageItem; cur
   );
 }
 
-export function PaginationBar({ page, totalPages, onPageChange, disabled = false }: { page: number; totalPages: number; onPageChange: (page: number) => void; disabled?: boolean }) {
-  const [prevPage, setPrevPage] = useState(page);
+export function PaginationBar({
+  page,
+  totalPages,
+  onPageChange,
+  disabled = false,
+  loading = false,
+}: {
+  page: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+  disabled?: boolean;
+  loading?: boolean;
+}) {
+  const isDisabled = disabled || loading;
+  const [optimistic, setOptimistic] = useState<{ target: number; source: number } | null>(null);
+  const [wasLoading, setWasLoading] = useState(loading);
+  if (optimistic && page !== optimistic.source) {
+    setOptimistic(null);
+  }
+  if (wasLoading !== loading) {
+    setWasLoading(loading);
+    if (wasLoading && !loading && optimistic) {
+      setOptimistic(null);
+    }
+  }
+  useEffect(() => {
+    if (!optimistic) return;
+    const timer = window.setTimeout(() => setOptimistic(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [optimistic]);
+
+  const activePage = optimistic ? Math.min(Math.max(1, optimistic.target), totalPages) : page;
+  const [prevPage, setPrevPage] = useState(activePage);
   const [back, setBack] = useState(false);
   const [tick, setTick] = useState(0);
-  if (prevPage !== page) {
-    setBack(page < prevPage);
-    setPrevPage(page);
+  if (prevPage !== activePage) {
+    setBack(activePage < prevPage);
+    setPrevPage(activePage);
     setTick((value) => value + 1);
   }
 
-  const items = getPageItems(page, totalPages);
-  const at = Math.max(0, items.indexOf(page));
+  function selectPage(nextPage: number) {
+    if (isDisabled || nextPage === activePage) return;
+    setOptimistic({ target: nextPage, source: page });
+    onPageChange(nextPage);
+  }
+
+  const items = getPageItems(activePage, totalPages);
+  const at = Math.max(0, items.indexOf(activePage));
   return (
-    <div className="u449" role="group" aria-label="Các trang">
-      <button type="button" className="u449-ar" aria-label="Trang trước" disabled={disabled || page <= 1} onClick={() => onPageChange(Math.max(1, page - 1))}>
+    <div
+      className="u449"
+      role="group"
+      aria-label="Các trang"
+      aria-busy={loading || undefined}
+      data-loading={loading ? "true" : undefined}
+    >
+      <button type="button" className="u449-ar" aria-label="Trang trước" disabled={isDisabled || activePage <= 1} onClick={() => selectPage(Math.max(1, activePage - 1))}>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
       </button>
       <div className="u449-sl" style={{ gridTemplateColumns: `repeat(${items.length}, 32px)` }}>
         <span className="u449-pill" data-t={tick % 2} style={{ ["--x" as string]: `${at * 34}px` }} aria-hidden="true" />
         {items.map((item, index) => (
-          <Slot key={index} item={item} current={item === page} back={back} disabled={disabled} onSelect={onPageChange} />
+          <Slot key={index} item={item} current={item === activePage} back={back} disabled={isDisabled} onSelect={selectPage} />
         ))}
       </div>
-      <button type="button" className="u449-ar" aria-label="Trang sau" disabled={disabled || page >= totalPages} onClick={() => onPageChange(Math.min(totalPages, page + 1))}>
+      <button type="button" className="u449-ar" aria-label="Trang sau" disabled={isDisabled || activePage >= totalPages} onClick={() => selectPage(Math.min(totalPages, activePage + 1))}>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
       </button>
-      <p className="u449-live" role="status">{`Trang ${page}`}</p>
+      <p className="u449-live" role="status">{loading ? `Đang chuyển sang trang ${activePage}…` : `Trang ${activePage}`}</p>
     </div>
   );
 }

@@ -1,0 +1,71 @@
+/* Product page: name, price and choices stacked tightly, labels on the left, one hint under the two actions. */
+@media (min-width: 901px) {
+  /* The picture column is taller than the text: give the extra height to the last row, not to the gap above the price. */
+  .product-detail-hero { grid-template-rows: auto 1fr; }
+}
+.product-detail-hero .product-detail-heading { margin-bottom: 16px; }
+:root[data-design="nexus"] .product-detail-heading h1 { margin: 0 0 8px; }
+.product-detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; color: var(--muted); font-size: 13px; }
+.product-detail-meta p { margin: 0; }
+
+.product-purchase { display: grid; align-content: start; gap: 16px; }
+.product-purchase .product-detail-price { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.product-purchase .product-detail-price small { margin-right: 8px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.product-purchase .product-detail-options { gap: 12px; }
+.product-purchase .product-detail-option-group legend { float: left; width: 96px; margin: 0; padding: 9px 0 0; font-size: 14px; }
+.product-purchase .product-detail-option-list { margin-left: 96px; }
+.product-purchase .product-detail-option:disabled { border-style: dashed; color: var(--subtle); opacity: .55; cursor: not-allowed; }
+.product-purchase > .field-wrap,
+.product-purchase-quantity { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 0; }
+.product-purchase-quantity > label { color: var(--ink); font-size: 14px; }
+.product-purchase .product-detail-actions { margin: 0; }
+.product-purchase-hint { margin: -8px 0 0; color: var(--muted); font-size: 13px; }
+.product-purchase-hint:empty { display: none; }
+.product-purchase-hint.is-problem { color: var(--danger); font-weight: 600; }
+.product-purchase-sku { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -8px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.product-purchase .product-detail-field-error { margin: -8px 0 0 96px; }
+.product-purchase .notice { margin: 0; }
+@media (max-width: 560px) {
+  .product-purchase .product-detail-option-group legend { float: none; width: auto; padding: 0 0 8px; }
+  .product-purchase .product-detail-option-list { margin-left: 0; }
+  .product-purchase > .field-wrap,
+  .product-purchase-quantity { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .product-purchase .product-detail-field-error { margin-left: 0; }
+}
+
+/* A size up: the choices and the two actions are the point of this page. */
+:root[data-design="nexus"] .product-detail-heading h1 { font-size: clamp(30px, 3.2vw, 44px); }
+.product-detail-meta { font-size: 15px; }
+.product-detail-meta .product-detail-rating { font-size: 15px; }
+:root[data-design="nexus"] .product-purchase { gap: 20px; }
+:root[data-design="nexus"] .product-purchase .product-detail-price { padding-bottom: 20px; font-size: clamp(34px, 3.4vw, 46px); }
+:root[data-design="nexus"] .product-purchase .product-detail-price small { font-size: 16px; }
+:root[data-design="nexus"] .product-purchase .product-detail-options { gap: 16px; }
+:root[data-design="nexus"] .product-purchase .product-detail-option-group legend { width: 112px; padding-top: 12px; font-size: 16px; }
+:root[data-design="nexus"] .product-purchase .product-detail-option-list { gap: 10px; margin-left: 112px; }
+:root[data-design="nexus"] .product-purchase .product-detail-option { min-width: 52px; min-height: 46px; padding: 10px 18px; font-size: 15px; }
+:root[data-design="nexus"] .product-purchase > .field-wrap,
+:root[data-design="nexus"] .product-purchase-quantity { grid-template-columns: 112px minmax(0, 1fr); }
+:root[data-design="nexus"] .product-purchase-quantity > label { font-size: 16px; }
+:root[data-design="nexus"] .product-purchase .cart-quantity-control button { width: 46px; height: 46px; font-size: 18px; }
+:root[data-design="nexus"] .product-purchase .cart-quantity-control input { width: 60px; height: 46px; font-size: 16px; }
+:root[data-design="nexus"] .product-purchase .product-detail-stock-badge { font-size: 15px; }
+:root[data-design="nexus"] .product-purchase .product-detail-actions { gap: 12px; }
+:root[data-design="nexus"] .product-purchase .product-detail-actions .button { min-height: 52px; padding-inline: 28px; font-size: 15px; }
+:root[data-design="nexus"] .product-purchase .product-detail-actions .button-primary { min-width: 240px; }
+.product-purchase-hint { font-size: 14px; }
+.product-purchase-sku { font-size: 13px; }
+:root[data-design="nexus"] .product-purchase .product-detail-field-error { margin-left: 112px; font-size: 13px; }
+@media (max-width: 560px) {
+  :root[data-design="nexus"] .product-detail-heading h1 { font-size: 28px; }
+  :root[data-design="nexus"] .product-purchase .product-detail-option-group legend { width: auto; padding: 0 0 8px; }
+  :root[data-design="nexus"] .product-purchase .product-detail-option-list { margin-left: 0; }
+  :root[data-design="nexus"] .product-purchase > .field-wrap,
+  :root[data-design="nexus"] .product-purchase-quantity { grid-template-columns: minmax(0, 1fr); }
+  :root[data-design="nexus"] .product-purchase .product-detail-actions .button { padding-inline: 16px; }
+  :root[data-design="nexus"] .product-purchase .product-detail-actions .button-primary { min-width: 0; }
+  :root[data-design="nexus"] .product-purchase .product-detail-field-error { margin-left: 0; }
+}
+/* The quantity box has a fixed grid elsewhere: size the box with its buttons, and keep the focus ring inside it. */
+:root[data-design="nexus"] .product-purchase .cart-quantity-control { grid-template-columns: 46px 60px 46px; height: 48px; }
+:root[data-design="nexus"] .product-purchase .cart-quantity-control :is(input, button):focus-visible { outline-offset: -2px; }

@@ -2,11 +2,11 @@ import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 
 export type AuctionOrderDetail = {
   id: string; orderNo: string; auctionId: string; productId?: string; skuId?: string | null; productName: string;
-  sellerId: string; imageUrl?: string | null; createdAt: string; platformFeeAmount: number; sellerReceiveAmount: number;
+  buyerId?: string; sellerId: string; imageUrl?: string | null; createdAt: string; platformFeeAmount: number; sellerReceiveAmount: number;
   invoice?: { invoiceNo: string; status: string; issuedAt: string; totalAmount: number } | null;
-  winningAmount: number; depositAmount: number; shippingFeeAmount: number | null; totalAmount: number | null;
-  status: string; orderSource?: string; paymentDeadlineAt: string; sellerRespondDeadlineAt: string | null;
-  paidAt: string | null; shippedAt: string | null; deliveredAt: string | null;
+  winningAmount: number; depositAmount: number; remainingAmount?: number; shippingFeeAmount: number | null; totalAmount: number | null;
+  status: string; paymentMethod?: string; orderSource?: string; paymentDeadlineAt: string; sellerRespondDeadlineAt: string | null;
+  paidAt: string | null; shippedAt: string | null; deliveredAt: string | null; completedAt?: string | null;
   shippingAddress?: string | null; contactPhone?: string | null;
   carrierCode?: string | null; trackingCode?: string | null; labelPrintUrl?: string | null; estimatedDeliveryAt?: string | null;
 };
@@ -48,22 +48,25 @@ const path = (id: string) => `/api/v1/auction-orders/${encodeURIComponent(id)}`;
 
 export const auctionOrderService = {
   detail: async (id: string, signal?: AbortSignal) => unwrap(await api.get<ApiResponse<AuctionOrderDetail> | AuctionOrderDetail>(path(id), { signal })),
-  buyerList: async (page = 1, status?: string, signal?: AbortSignal) => {
-    const query = new URLSearchParams({ page: String(page), pageSize: "10" });
+  buyerList: async (page = 1, status?: string, signal?: AbortSignal, pageSize = 10) => {
+    const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
     if (status) query.set("status", status);
     const raw = unwrap(await api.get<ApiResponse<RawOrdersPage> | RawOrdersPage>(`/api/v1/auction-orders/me?${query}`, { signal }));
     return normalizeOrdersPage(raw, page, 10);
   },
-  sellerList: async (page = 1, signal?: AbortSignal, filters?: { status?: string; auctionId?: string }) => {
-    const query = new URLSearchParams({ page: String(page), pageSize: "10" });
+  sellerList: async (page = 1, signal?: AbortSignal, filters?: { status?: string; auctionId?: string }, pageSize = 10) => {
+    const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
     if (filters?.status) query.set("status", filters.status);
     if (filters?.auctionId) query.set("auctionId", filters.auctionId);
     const raw = unwrap(await api.get<ApiResponse<RawOrdersPage> | RawOrdersPage>(`/api/v1/auction-orders/seller?${query}`, { signal }));
     return normalizeOrdersPage(raw, page, 10);
   },
   submitShipping: (id: string, address: ShippingAddress) => api.put(`${path(id)}/shipping`, { shippingAddress: address, contactPhone: address.phoneNumber }),
-  pay: async (id: string) => unwrap(await api.post<ApiResponse<{ status: string }> | { status: string }>(`${path(id)}/pay`)),
+  pay: async (id: string, method: "Wallet" | "Stripe" = "Wallet") => unwrap(await api.post<
+    ApiResponse<{ status: string; paymentUrl?: string | null }> | { status: string; paymentUrl?: string | null }
+  >(`${path(id)}/pay?paymentMethod=${method}`)),
   accept: (id: string) => api.post(`${path(id)}/accept`, { note: null }),
   reject: (id: string, reasonNote: string) => api.post(`${path(id)}/reject`, { reasonNote, reasonCode: "SellerRejected" }),
+  cancel: (id: string, reason: string) => api.post(`${path(id)}/cancel`, { reason }),
   confirmReceipt: (id: string) => api.post(`${path(id)}/confirm-receipt`),
 };

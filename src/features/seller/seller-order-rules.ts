@@ -1,4 +1,4 @@
-export type SellerOrderTone = "sky" | "amber" | "green" | "red";
+import { orderStatusTone } from "@/lib/order-status-tone";
 
 export function isCodPayment(method: string | null | undefined): boolean {
   return (method ?? "").trim().toUpperCase() === "COD";
@@ -42,11 +42,6 @@ export function describeSellerOrderStatus(status: string, paymentMethod?: string
   );
 }
 
-export function sellerOrderStatusTone(status: string, paymentMethod?: string | null): SellerOrderTone {
-  const key = status.replace(/[^a-z]/gi, "").toUpperCase();
-  if (key === "PENDINGPAYMENT" && isCodPayment(paymentMethod)) return "amber";
-  if (key === "CONFIRMED" || key === "SELLERACCEPTED" || key === "PROCESSING") return "amber";
-  if (key === "COMPLETED") return "green";
-  if (key === "CANCELLED" || key === "SELLERREJECTED") return "red";
-  return "sky";
+export function sellerOrderStatusTone(status: string | null | undefined) {
+  return orderStatusTone(status, "seller");
 }

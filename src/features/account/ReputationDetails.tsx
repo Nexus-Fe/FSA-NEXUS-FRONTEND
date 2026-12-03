@@ -5,11 +5,12 @@ import { useSession } from "@/components/auth/SessionProvider";
 import { AdminPagination, Badge, Card, NoData } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
+import { formatReputationNote } from "@/lib/status-labels";
 import { accountService } from "./account.service";
 import { reputationReasonLabel, signedPoints } from "./account-rules";
 
-const when = (value: string) =>
-  new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+const when = (value: string) => formatDateTimeVN(value);
 
 const ROLE_LABELS: Record<string, string> = {
   BUYER: "Người mua",
@@ -32,16 +33,16 @@ function PolicyMetric({
 }) {
   const palette =
     tone === "green"
-      ? { bg: "#f0fdf4", border: "#bbf7d0", color: "#15803d" }
+      ? { bg: "var(--success-bg)", border: "var(--success-line)", color: "var(--success)" }
       : tone === "red"
-        ? { bg: "#fef2f2", border: "#fecaca", color: "#b91c1c" }
-        : { bg: "#f8fafc", border: "var(--line, #e2e8f0)", color: "var(--ink)" };
+        ? { bg: "var(--danger-bg)", border: "var(--danger-line)", color: "var(--danger)" }
+        : { bg: "var(--canvas)", border: "var(--line, var(--line))", color: "var(--ink)" };
 
   return (
     <div
       style={{
         padding: "12px 14px",
-        borderRadius: 10,
+        borderRadius: "var(--radius-control)",
         background: palette.bg,
         border: `1px solid ${palette.border}`,
         display: "grid",
@@ -101,9 +102,11 @@ export function ReputationHistoryBlock() {
   const { user } = useSession();
   const userId = user?.id ?? null;
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const history = useApiResource(
-    userId ? `reputation-history:${userId}:${page}` : null,
-    (signal) => accountService.reputationHistory(userId ?? "", page, signal),
+    userId ? `reputation-history:${userId}:${page}:${pageSize}` : null,
+    (signal) => accountService.reputationHistory(userId ?? "", page, pageSize, signal),
+    { keepPreviousData: true },
   );
   const rows = history.data ?? [];
   return (
@@ -139,7 +142,14 @@ export function ReputationHistoryBlock() {
                     </Badge>
                   </td>
                   <td style={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{row.scoreAfter}</td>
-                  <td>{reputationReasonLabel(row.reason)}</td>
+                  <td>
+                    <div>{reputationReasonLabel(row.reason)}</div>
+                    {row.note && (
+                      <small style={{ display: "block", color: "var(--muted)", marginTop: "2px" }}>
+                        {formatReputationNote(row.note, row.reason)}
+                      </small>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -150,10 +160,11 @@ export function ReputationHistoryBlock() {
       )}
       <AdminPagination
         page={page}
-        pageSize={20}
-        totalPages={rows.length === 20 ? page + 1 : page}
+        pageSize={pageSize}
+        totalPages={rows.length === pageSize ? page + 1 : page}
         loading={history.loading}
         onPageChange={setPage}
+        onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
         itemLabel="thay đổi"
       />
     </Card>

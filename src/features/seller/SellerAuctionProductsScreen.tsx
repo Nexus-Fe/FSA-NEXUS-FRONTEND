@@ -3,13 +3,19 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, ButtonLink, Card, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
-import { PaginationBar } from "@/components/ui/PaginationBar";
+import { AdminPagination, Badge, ButtonLink, Card, NoData, PageHeading, SectionHeading, TruncatedText } from "@/components/ui/Primitives";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
+import { useToast } from "@/components/ui/Toast";
+import { Notice } from "@/components/ui/Notice";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { Icon } from "@/components/ui/Icon";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { catalogService, type SellerAuctionProductItem } from "../catalog/services/catalog.service";
+import { sellerCatalogService } from "./services/catalog.service";
+import "./seller-portal.css";
 
 function auctionProductStatus(status?: string): { label: string; tone: "green" | "amber" | "slate" | "red" } {
   switch (status?.toUpperCase()) {
@@ -29,11 +35,7 @@ function auctionProductStatus(status?: string): { label: string; tone: "green" |
 }
 
 function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return "—";
-  const date = new Date(dateStr);
-  return Number.isFinite(date.getTime())
-    ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(date)
-    : "—";
+  return formatDateTimeVN(dateStr);
 }
 
 export function SellerAuctionProductsScreen() {
@@ -41,6 +43,8 @@ export function SellerAuctionProductsScreen() {
   const searchParams = useSearchParams();
 
   const rawPage = searchParams.get("page");
+  const requestedPageSize = Number(searchParams.get("pageSize"));
+  const pageSize = [10, 30, 50].includes(requestedPageSize) ? requestedPageSize : 10;
   const page = useMemo(() => {
     if (rawPage && !isNaN(Number(rawPage)) && Number(rawPage) >= 1) {
       return Number(rawPage);
@@ -51,23 +55,81 @@ export function SellerAuctionProductsScreen() {
   const [q, setQ] = useState(searchParams.get("keyword") ?? "");
   const [keyword, setKeyword] = useState(searchParams.get("keyword") ?? "");
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") ?? "");
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+  const [confirmTarget, setConfirmTarget] = useState<null | { kind: "lock" | "delete"; item: SellerAuctionProductItem }>(null);
+  const [confirmError, setConfirmError] = useState<unknown>(null);
+  const { showToast } = useToast();
 
   const prevQRef = useRef(q);
 
   const resource = useApiResource(
-    `seller-auction-products:${page}:${keyword}:${statusFilter}`,
+    `seller-auction-products:${page}:${pageSize}:${keyword}:${statusFilter}`,
     (signal) =>
       catalogService.getSellerAuctionProducts(
-        { page, pageSize: 10, keyword: keyword || undefined, status: statusFilter || undefined },
+        { page, pageSize, keyword: keyword || undefined, status: statusFilter || undefined },
         signal,
       ).then((res) => res.data),
+    { keepPreviousData: true },
   );
+
+  const handleLockAuctionProduct = (item: SellerAuctionProductItem) => {
+    setConfirmError(null);
+    setConfirmTarget({ kind: "lock", item });
+  };
+
+  const handleSubmitAuctionProduct = async (item: SellerAuctionProductItem) => {
+    setActionBusyId(item.productId);
+    setActionError("");
+    try {
+      await sellerCatalogService.changeStatus(item.productId, "PENDING_APPROVAL");
+      showToast(`Đã gửi duyệt sản phẩm đấu giá "${item.name}".`, "success");
+      resource.reload();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Không gửi duyệt được sản phẩm đấu giá.";
+      setActionError(message);
+      showToast(message, "error");
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const handleDeleteAuctionProduct = (item: SellerAuctionProductItem) => {
+    setConfirmError(null);
+    setConfirmTarget({ kind: "delete", item });
+  };
+
+  const runConfirmTarget = async () => {
+    if (!confirmTarget || actionBusyId) return;
+    const { kind, item } = confirmTarget;
+    setActionBusyId(item.productId);
+    setConfirmError(null);
+    setActionError("");
+    try {
+      if (kind === "lock") {
+        await sellerCatalogService.changeStatus(item.productId, "INACTIVE");
+        showToast(`Đã khóa sản phẩm đấu giá "${item.name}".`, "success");
+      } else {
+        await sellerCatalogService.deleteProduct(item.productId);
+        showToast(`Đã xóa sản phẩm đấu giá "${item.name}".`, "success");
+      }
+      setConfirmTarget(null);
+      resource.reload();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : (kind === "lock" ? "Không khóa được sản phẩm đấu giá." : "Không xóa được sản phẩm đấu giá.");
+      setConfirmError(cause);
+      setActionError(message);
+      showToast(message, "error");
+    } finally {
+      setActionBusyId(null);
+    }
+  };
 
   const handlePageChange = useCallback(
     (newPage: number) => {
       const currentParams = new URLSearchParams(searchParams.toString());
       currentParams.set("page", String(newPage));
-      router.push(`${ROUTES.seller.auctionProducts}?${currentParams.toString()}`);
+      router.push(`${ROUTES.seller.auctionProducts}?${currentParams.toString()}`, { scroll: false });
     },
     [searchParams, router],
   );
@@ -130,34 +192,19 @@ export function SellerAuctionProductsScreen() {
       />
 
       <Card className="seller-products-list">
-        <div
-          className="toolbar seller-products-search"
-          style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}
-        >
-          <div style={{ position: "relative", flex: 1, minWidth: "220px", display: "flex", alignItems: "center" }}>
+        <div className="toolbar seller-products-search seller-ap-toolbar">
+          <div className="seller-ap-search">
             <input
-              className="field"
+              className={`field${q ? " has-clear" : ""}`}
               placeholder="Tìm theo tên sản phẩm, thương hiệu..."
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              style={{ width: "100%", paddingRight: q ? 32 : undefined }}
             />
             {q && (
               <button
                 type="button"
                 onClick={handleClear}
-                style={{
-                  position: "absolute",
-                  right: 8,
-                  background: "transparent",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--muted)",
-                  padding: "4px 8px",
-                  display: "flex",
-                  alignItems: "center",
-                  fontSize: 14,
-                }}
+                className="seller-ap-clear"
                 aria-label="Xóa từ khóa tìm kiếm"
               >
                 ✕
@@ -165,12 +212,12 @@ export function SellerAuctionProductsScreen() {
             )}
           </div>
 
-          <div style={{ minWidth: "180px" }}>
+          <div className="seller-ap-status">
             <select
               className="select-field"
               value={statusFilter}
               onChange={(e) => handleStatusChange(e.target.value)}
-              style={{ width: "100%" }}
+              aria-label="Trạng thái"
             >
               <option value="">Tất cả trạng thái</option>
               <option value="Active">Đã duyệt (Sẵn sàng tạo phiên)</option>
@@ -188,6 +235,7 @@ export function SellerAuctionProductsScreen() {
             onRetry={resource.reload}
           />
         )}
+        {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
 
         {resource.loading && !resource.data && <LoadingState label="Đang tải danh sách sản phẩm đấu giá…" />}
 
@@ -197,13 +245,13 @@ export function SellerAuctionProductsScreen() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th style={{ width: 64 }}>Ảnh</th>
+                    <th className="seller-ap-image-column">Ảnh</th>
                     <th>Tên sản phẩm</th>
                     <th>Mã SKU</th>
                     <th>Thương hiệu</th>
                     <th>Trạng thái</th>
                     <th>Ngày tạo</th>
-                    <th style={{ textAlign: "right" }}>Thao tác</th>
+                    <th className="text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -219,21 +267,10 @@ export function SellerAuctionProductsScreen() {
                             <img
                               src={item.primaryImageUrl}
                               alt={item.name}
-                              style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 6 }}
+                              className="seller-ap-thumb"
                             />
                           ) : (
-                            <div
-                              style={{
-                                width: 44,
-                                height: 44,
-                                background: "var(--surface-muted, #f3f4f6)",
-                                borderRadius: 6,
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                color: "var(--muted, #9ca3af)",
-                              }}
-                            >
+                            <div className="seller-ap-thumb">
                               <Icon name="package" size={20} />
                             </div>
                           )}
@@ -241,13 +278,13 @@ export function SellerAuctionProductsScreen() {
                         <td>
                           <Link
                             href={ROUTES.seller.auctionProduct(item.productId)}
-                            style={{ fontWeight: 600, color: "var(--primary)" }}
+                            className="seller-ap-name"
                           >
                             <TruncatedText text={item.name} maxWidth={280} />
                           </Link>
                         </td>
                         <td>
-                          <code className="mono" style={{ fontSize: 13, background: "var(--surface-muted, #f3f4f6)", padding: "2px 6px", borderRadius: 4 }}>
+                          <code className="mono seller-ap-code">
                             {item.skuCode}
                           </code>
                         </td>
@@ -255,27 +292,69 @@ export function SellerAuctionProductsScreen() {
                         <td>
                           <Badge tone={st.tone}>{st.label}</Badge>
                         </td>
-                        <td className="tabular-nums" style={{ fontSize: 13 }}>
+                        <td className="tabular-nums">
                           {formatDate(item.createdAt)}
                         </td>
-                        <td style={{ textAlign: "right" }}>
-                          <div className="action-row" style={{ justifyContent: "flex-end", gap: 6 }}>
-                            <ButtonLink
-                              href={ROUTES.seller.auctionProduct(item.productId)}
-                              variant="secondary"
-                              small
-                            >
-                              Chi tiết
-                            </ButtonLink>
-                            {isApproved && (
-                              <ButtonLink
-                                href={`${ROUTES.seller.newAuction}?productId=${encodeURIComponent(item.productId)}`}
-                                small
-                              >
-                                + Tạo phiên
-                              </ButtonLink>
-                            )}
-                          </div>
+                        <td className="text-right">
+                          {(() => {
+                            const statusKey = (item.status ?? "").toUpperCase().replace(/[^A-Z]/g, "");
+                            const isBusy = actionBusyId === item.productId;
+                            const canLock = statusKey === "ACTIVE";
+                            const canSubmit = statusKey === "DRAFT" || statusKey === "INACTIVE";
+                            const canDelete = !["BANNED", "INAUCTION", "AUCTIONED"].includes(statusKey);
+
+                            return (
+                              <RowActionsMenu
+                                ariaLabel={`Thao tác sản phẩm đấu giá ${item.name}`}
+                                primary={
+                                  isApproved
+                                    ? {
+                                        label: "+ Tạo phiên",
+                                        href: `${ROUTES.seller.newAuction}?productId=${encodeURIComponent(item.productId)}`,
+                                        variant: "secondary",
+                                      }
+                                    : {
+                                        label: "Chi tiết",
+                                        href: ROUTES.seller.auctionProduct(item.productId),
+                                        variant: "secondary",
+                                      }
+                                }
+                                items={[
+                                  ...(isApproved
+                                    ? [{ label: "Xem chi tiết", href: ROUTES.seller.auctionProduct(item.productId) }]
+                                    : []),
+                                  ...(canLock
+                                    ? [
+                                        {
+                                          label: isBusy ? "Đang xử lý…" : "Khóa sản phẩm",
+                                          disabled: isBusy,
+                                          onClick: () => handleLockAuctionProduct(item),
+                                        },
+                                      ]
+                                    : canSubmit
+                                      ? [
+                                          {
+                                            label: isBusy ? "Đang xử lý…" : "Gửi duyệt mở bán",
+                                            disabled: isBusy,
+                                            onClick: () => void handleSubmitAuctionProduct(item),
+                                          },
+                                        ]
+                                      : []),
+                                  ...(canDelete
+                                    ? [
+                                        {
+                                          label: isBusy ? "Đang xử lý…" : "Xóa sản phẩm",
+                                          danger: true,
+                                          dividerBefore: true,
+                                          disabled: isBusy,
+                                          onClick: () => handleDeleteAuctionProduct(item),
+                                        },
+                                      ]
+                                    : []),
+                                ]}
+                              />
+                            );
+                          })()}
                         </td>
                       </tr>
                     );
@@ -284,21 +363,17 @@ export function SellerAuctionProductsScreen() {
               </table>
             </div>
 
-            {totalPages > 1 && (
-              <div style={{ marginTop: 16 }}>
-                <PaginationBar
-                  page={page}
-                  totalPages={totalPages}
-                  onPageChange={handlePageChange}
-                  disabled={resource.loading}
-                />
-              </div>
-            )}
+            {resource.data && <AdminPagination page={page} pageSize={pageSize} totalItems={resource.data.pagination.totalCount} totalPages={totalPages} onPageChange={handlePageChange} onPageSizeChange={(size) => {
+              const params = new URLSearchParams(searchParams.toString());
+              params.set("page", "1");
+              params.set("pageSize", String(size));
+              router.push(`${ROUTES.seller.auctionProducts}?${params.toString()}`);
+            }} loading={resource.loading} itemLabel="sản phẩm đấu giá" />}
           </>
         ) : (
           !resource.loading &&
           !resource.error && (
-            <div style={{ padding: "32px 16px", textAlign: "center" }}>
+            <div className="seller-ap-empty">
               <NoData
                 title={
                   keyword || statusFilter
@@ -306,17 +381,26 @@ export function SellerAuctionProductsScreen() {
                     : "Chưa có sản phẩm đấu giá nào."
                 }
               />
-              {!keyword && !statusFilter && (
-                <div style={{ marginTop: 16 }}>
-                  <ButtonLink href={ROUTES.seller.newAuctionProduct}>
-                    <Icon name="plus" size={16} /> Tạo sản phẩm đấu giá mới
-                  </ButtonLink>
-                </div>
-              )}
             </div>
           )
         )}
       </Card>
+      <ConfirmDialog
+        open={confirmTarget !== null}
+        title={confirmTarget?.kind === "delete" ? "Xóa sản phẩm đấu giá?" : "Khóa sản phẩm đấu giá?"}
+        confirmLabel={confirmTarget?.kind === "delete" ? "Xóa sản phẩm" : "Khóa sản phẩm"}
+        tone={confirmTarget?.kind === "delete" ? "danger" : "default"}
+        busy={Boolean(confirmTarget && actionBusyId === confirmTarget.item.productId)}
+        error={confirmError}
+        onConfirm={() => void runConfirmTarget()}
+        onClose={() => { if (!actionBusyId) setConfirmTarget(null); }}
+      >
+        <p>
+          {confirmTarget?.kind === "delete"
+            ? `Xóa sản phẩm đấu giá "${confirmTarget.item.name}"? Thao tác sẽ ẩn sản phẩm khỏi sàn.`
+            : `Khóa (tạm ngừng) sản phẩm đấu giá "${confirmTarget?.item.name ?? ""}"?`}
+        </p>
+      </ConfirmDialog>
     </>
   );
 }

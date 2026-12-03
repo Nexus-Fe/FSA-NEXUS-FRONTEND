@@ -1,4 +1,5 @@
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
+import type { Cart } from "../types";
 import { normalizeValidation, type CartValidation } from "../cart-rules";
 
 export type CartShopGroup = { sellerId: string; shopName: string; distinctItemCount: number; totalQuantity: number; shopSubtotal: number };
@@ -18,7 +19,7 @@ export const cartService = {
   async clear(): Promise<void> {
     await api.delete("/api/v1/carts/me/clear");
   },
-  async changeVariant(cartItemId: string, newSkuId: string): Promise<void> {
-    await api.patch(`/api/v1/carts/me/items/${encodeURIComponent(cartItemId)}/variant`, { newSkuId });
+  async changeVariant(cartItemId: string, newSkuId: string): Promise<Cart> {
+    return unwrap(await api.patch<ApiResponse<Cart> | Cart>(`/api/v1/carts/me/items/${encodeURIComponent(cartItemId)}/variant`, { newSkuId }));
   },
 };

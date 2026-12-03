@@ -61,6 +61,8 @@ export function ErrorState({
  */
 export function DataState({
   loading,
+  busy = false,
+  keepContentWhileLoading = false,
   error,
   empty,
   onRetry,
@@ -72,6 +74,8 @@ export function DataState({
   children,
 }: {
   loading: boolean;
+  busy?: boolean;
+  keepContentWhileLoading?: boolean;
   error: unknown;
   empty: boolean;
   onRetry?: () => void;
@@ -83,8 +87,14 @@ export function DataState({
   skeleton?: ReactNode;
   children: ReactNode;
 }) {
-  if (loading) return <>{skeleton ?? <LoadingState />}</>;
+  if (loading && !keepContentWhileLoading) return <>{skeleton ?? <LoadingState />}</>;
   if (error) return <ErrorState cause={error} onRetry={onRetry} />;
-  if (empty) return <EmptyState title={emptyTitle} description={emptyDescription} actionLabel={emptyActionLabel} actionHref={emptyActionHref} />;
-  return <>{children}</>;
+  if (empty && !loading) return <EmptyState title={emptyTitle} description={emptyDescription} actionLabel={emptyActionLabel} actionHref={emptyActionHref} />;
+  if (empty && loading) return <>{skeleton ?? <LoadingState />}</>;
+  const isRefreshing = busy || (loading && keepContentWhileLoading);
+  return (
+    <div className="data-state-region" data-refreshing={isRefreshing ? "true" : undefined} aria-busy={isRefreshing || undefined}>
+      {children}
+    </div>
+  );
 }

@@ -5,7 +5,7 @@ export type ActiveSession = { sessionId: string; deviceInfo: string | null; ipAd
 export type PreferenceRow = { id: string | null; notificationType: string; channelCode: string; isDisabled: boolean; isMandatory: boolean; isDefault: boolean; isChannelDisabled: boolean };
 export type ReputationHistoryRow = { logId: string; targetRole: string; changeAmount: number; scoreAfter: number; reason: string; referenceType: string | null; referenceId: string | null; note: string | null; createdAt: string };
 export type ReputationPolicy = {
-  enforcementEnabled: boolean; initialScore: number; minScore: number; maxScore: number; minScoreToBid: number; minScoreToSell: number;
+  enforcementEnabled: boolean; initialScore: number; minScore: number; maxScore: number; minScoreToBid: number; minScoreToSell: number; minScoreToRegisterSeller?: number;
   paymentTimeoutPenalty: number; sellerCancelPenalty: number; orderCompletedReward: number; antiFarmingCooldownDays: number;
   trustLevels?: Array<Record<string, unknown>>;
 };

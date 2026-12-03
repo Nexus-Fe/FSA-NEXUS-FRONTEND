@@ -1,8 +1,10 @@
 "use client";
 
+import { sellerOrderStatusTone } from "@/features/seller/seller-order-rules";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ErrorState, LoadingState } from "@/components/ui/States";
 import { AdminPagination, Badge, Card, clickableRowProps, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -10,6 +12,7 @@ import { formatMoney } from "@/lib/presentation";
 import { AUCTION_ORDER_STATUS, statusLabel } from "@/lib/status-labels";
 import { dateText } from "./AuctionPages";
 import { auctionOrderService } from "./services/auction-order.service";
+import "./seller-auction.css";
 
 const statuses = [
   { value: "", label: "Tất cả" },
@@ -27,9 +30,10 @@ const statuses = [
 export function SellerAuctionOrders() {
   const router = useRouter();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState("");
-  const orders = useApiResource(`seller-auction-orders:${page}:${statusFilter}`,
-    (signal) => auctionOrderService.sellerList(page, signal, { status: statusFilter }));
+  const orders = useApiResource(`seller-auction-orders:${page}:${pageSize}:${statusFilter}`,
+    (signal) => auctionOrderService.sellerList(page, signal, { status: statusFilter }, pageSize), { keepPreviousData: true });
   const data = orders.data;
 
   return <div className="auction-surface">
@@ -42,18 +46,14 @@ export function SellerAuctionOrders() {
         </select>
       </label>
     </div>
-    {orders.error && <div className="notice" role="alert">{orders.error.message}{" "}
-      <button type="button" className="button button-secondary button-small" onClick={orders.reload}>Tải lại</button>
-    </div>}
-    {orders.loading && !data ? <NoData title="Đang tải đơn đấu giá…" /> : data?.items.length ? <Card>
+    {orders.error && <ErrorState cause={orders.error} onRetry={orders.reload} />}
+    {orders.loading && !data ? <LoadingState label="Đang tải đơn đấu giá…" /> : data?.items.length ? <Card>
       <div className="table-scroll"><table className="data-table auction-operations-table">
         <thead><tr><th>Mã đơn</th><th>Sản phẩm</th><th>Mã vận đơn GHN</th><th>Giá trúng</th>
           <th>Ngày tạo</th><th>Trạng thái</th><th>Vận chuyển</th></tr></thead>
         <tbody>{data.items.map((order) => {
           const detailHref = ROUTES.seller.auctionOrder(order.id);
-          const status = order.status.toLowerCase();
-          const tone = order.paymentFailed || status === "cancelled" ? "red" : status === "paid" ? "sky" :
-            status === "completed" ? "green" : "slate";
+          const tone = sellerOrderStatusTone(order.paymentFailed ? "PaymentFailed" : order.status);
           return <tr key={order.id} {...clickableRowProps(() => router.push(detailHref), "Xem đơn đấu giá")}>
             <td><Link href={detailHref}><strong>{order.orderNo}</strong></Link></td>
             <td><TruncatedText text={order.productName} label="Tên sản phẩm" maxWidth={240} /></td>
@@ -65,8 +65,8 @@ export function SellerAuctionOrders() {
           </tr>;
         })}</tbody>
       </table></div>
-      {data.totalPages > 1 && <AdminPagination page={page} pageSize={data.pageSize} totalItems={data.totalCount}
-        totalPages={data.totalPages} onPageChange={setPage} itemLabel="đơn đấu giá" />}
+      <AdminPagination page={page} pageSize={data.pageSize} totalItems={data.totalCount}
+        totalPages={data.totalPages} loading={orders.loading} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="đơn đấu giá" />
     </Card> : !orders.error && <NoData title="Chưa có đơn đấu giá" />}
   </div>;
 }

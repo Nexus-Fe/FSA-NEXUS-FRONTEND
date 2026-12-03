@@ -10,18 +10,24 @@ import {
   PageHeading,
   TruncatedText,
 } from "@/components/ui/Primitives";
+import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
 import { ApiError } from "@/lib/api/client";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { roleLabel } from "@/lib/status-labels";
 import {
   adminNotificationsService,
   type InAppNotificationItemResponse,
 } from "./services/admin-notifications.service";
+import "./admin-ops.css";
 
 export function AdminNotificationsScreen() {
   const [activeTab, setActiveTab] = useState<"notifications" | "event-logs">("notifications");
 
   // Notifications state
   const [notifPage, setNotifPage] = useState(1);
+  const [notifPageSize, setNotifPageSize] = useState(10);
   const [notifUserId, setNotifUserId] = useState("");
   const [notifType, setNotifType] = useState("");
   const [notifStatus, setNotifStatus] = useState("");
@@ -29,76 +35,49 @@ export function AdminNotificationsScreen() {
 
   // Event Logs state
   const [eventPage, setEventPage] = useState(1);
+  const [eventPageSize, setEventPageSize] = useState(10);
   const [sourceService, setSourceService] = useState("");
   const [eventType, setEventType] = useState("");
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
 
   // Resource: Notifications
   const notifResource = useApiResource(
-    `admin-notifications:${notifPage}:${notifUserId}:${notifType}:${notifStatus}`,
+    activeTab === "notifications" ? `admin-notifications:${notifPage}:${notifPageSize}:${notifUserId}:${notifType}:${notifStatus}` : null,
     async (signal) => {
-      if (activeTab !== "notifications") return null;
-      try {
-        return await adminNotificationsService.searchNotifications(
+      return adminNotificationsService.searchNotifications(
           {
             page: notifPage,
-            pageSize: 20,
+            pageSize: notifPageSize,
             userId: notifUserId || undefined,
             notificationType: notifType || undefined,
             status: notifStatus || undefined,
           },
           signal,
         );
-      } catch {
-        return {
-          items: [],
-          pagination: {
-            pageIndex: 1,
-            pageSize: 20,
-            totalCount: 0,
-            totalPages: 1,
-            hasPreviousPage: false,
-            hasNextPage: false,
-          },
-        };
-      }
     },
+    { keepPreviousData: true },
   );
 
   // Resource: Event Logs
   const eventLogsResource = useApiResource(
-    `admin-event-logs:${eventPage}:${sourceService}:${eventType}`,
+    activeTab === "event-logs" ? `admin-event-logs:${eventPage}:${eventPageSize}:${sourceService}:${eventType}` : null,
     async (signal) => {
-      if (activeTab !== "event-logs") return null;
-      try {
-        return await adminNotificationsService.listEventLogs(
+      return adminNotificationsService.listEventLogs(
           {
             page: eventPage,
-            pageSize: 20,
+            pageSize: eventPageSize,
             sourceService: sourceService || undefined,
             eventType: eventType || undefined,
           },
           signal,
         );
-      } catch {
-        return {
-          items: [],
-          pagination: {
-            pageIndex: 1,
-            pageSize: 20,
-            totalCount: 0,
-            totalPages: 1,
-            hasPreviousPage: false,
-            hasNextPage: false,
-          },
-        };
-      }
     },
+    { keepPreviousData: true },
   );
 
   // Resource: Event Log Detail
   const eventDetailResource = useApiResource(
-    `admin-event-log-detail:${selectedEventId}`,
+    selectedEventId ? `admin-event-log-detail:${selectedEventId}` : null,
     async (signal) => {
       if (!selectedEventId) return null;
       try {
@@ -113,13 +92,13 @@ export function AdminNotificationsScreen() {
   const eventItems = eventLogsResource.data?.items ?? [];
 
   return (
-    <>
+    <div className="page-stack">
       <PageHeading
         overline="Giám sát & Thông báo"
         title="Lịch sử thông báo & Nhật ký sự kiện"
         description="Tra cứu lịch sử phát thông báo toàn sàn và theo dõi nhật ký sự kiện đồng bộ từ các microservices."
         action={
-          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          <div className="action-row admin-ops-row-actions">
             <button
               type="button"
               className="button button-secondary button-small"
@@ -196,18 +175,18 @@ export function AdminNotificationsScreen() {
           </div>
 
           {notifResource.error && (
-            <p role="alert" className="notice">
+            <Notice tone="danger" role="alert" className="admin-ops-inset">
               {notifResource.error instanceof ApiError
                 ? notifResource.error.message
                 : "Không thể nạp lịch sử thông báo."}
-            </p>
+            </Notice>
           )}
 
-          {notifResource.loading ? (
+          {notifResource.loading && !notifResource.data ? (
             <NoData title="Đang nạp lịch sử thông báo…" />
           ) : notifItems.length > 0 ? (
             <div className="table-scroll">
-              <table className="data-table" style={{ width: "100%", tableLayout: "fixed" }}>
+              <table className="data-table admin-ops-fixed-table">
                 <thead>
                   <tr>
                     <th style={{ width: "14%" }}>Mã thông báo</th>
@@ -237,7 +216,7 @@ export function AdminNotificationsScreen() {
                       </td>
                       <td>
                         <strong><TruncatedText text={item.title || "—"} label="Tiêu đề thông báo" maxWidth={240} /></strong>
-                        <p style={{ margin: "2px 0 0", fontSize: "13px", color: "var(--muted)" }}>
+                        <p className="admin-ops-cell-sub">
                           <TruncatedText text={item.body || "—"} label="Nội dung thông báo" maxWidth={340} />
                         </p>
                       </td>
@@ -246,12 +225,7 @@ export function AdminNotificationsScreen() {
                           {item.isRead ? "Đã đọc" : "Chưa đọc"}
                         </Badge>
                       </td>
-                      <td>
-                        {new Date(item.createdAt).toLocaleString("vi-VN", {
-                          dateStyle: "short",
-                          timeStyle: "short",
-                        })}
-                      </td>
+                      <td>{formatDateTimeVN(item.createdAt)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -262,10 +236,11 @@ export function AdminNotificationsScreen() {
           )}
 
           <AdminPagination
-            page={notifResource.data?.pagination?.pageIndex ?? notifPage}
-            pageSize={notifResource.data?.pagination?.pageSize ?? 20}
+            page={notifPage}
+            pageSize={notifResource.data?.pagination?.pageSize ?? notifPageSize}
             totalItems={notifResource.data?.pagination?.totalCount ?? 0}
             onPageChange={setNotifPage}
+            onPageSizeChange={(size) => { setNotifPage(1); setNotifPageSize(size); }}
             loading={notifResource.loading}
           />
         </Card>
@@ -310,18 +285,18 @@ export function AdminNotificationsScreen() {
           </div>
 
           {eventLogsResource.error && (
-            <p role="alert" className="notice">
+            <Notice tone="danger" role="alert" className="admin-ops-inset">
               {eventLogsResource.error instanceof ApiError
                 ? eventLogsResource.error.message
                 : "Không thể nạp danh sách sự kiện."}
-            </p>
+            </Notice>
           )}
 
-          {eventLogsResource.loading ? (
+          {eventLogsResource.loading && !eventLogsResource.data ? (
             <NoData title="Đang nạp nhật ký sự kiện…" />
           ) : eventItems.length > 0 ? (
             <div className="table-scroll">
-              <table className="data-table" style={{ width: "100%", tableLayout: "fixed" }}>
+              <table className="data-table admin-ops-fixed-table">
                 <thead>
                   <tr>
                     <th style={{ width: "18%" }}>Dịch vụ nguồn</th>
@@ -350,24 +325,19 @@ export function AdminNotificationsScreen() {
                           <span>
                             <code>{evt.actorId.slice(0, 8)}…</code>
                             {evt.actorRole && (
-                              <span style={{ marginLeft: "4px" }}>
-                                <Badge tone="sky">{evt.actorRole}</Badge>
+                              <span className="admin-ops-actor-role">
+                                <Badge tone="sky">{roleLabel(evt.actorRole)}</Badge>
                               </span>
                             )}
                           </span>
                         ) : (
-                          <span style={{ color: "var(--muted)" }}>Hệ thống</span>
+                          <span className="admin-ops-muted">Hệ thống</span>
                         )}
                       </td>
                       <td>
                         {evt.traceId ? <code>{evt.traceId.slice(0, 10)}…</code> : "—"}
                       </td>
-                      <td>
-                        {new Date(evt.occurredAt).toLocaleString("vi-VN", {
-                          dateStyle: "short",
-                          timeStyle: "short",
-                        })}
-                      </td>
+                      <td>{formatDateTimeVN(evt.occurredAt)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -378,10 +348,11 @@ export function AdminNotificationsScreen() {
           )}
 
           <AdminPagination
-            page={eventLogsResource.data?.pagination?.pageIndex ?? eventPage}
-            pageSize={eventLogsResource.data?.pagination?.pageSize ?? 20}
+            page={eventPage}
+            pageSize={eventLogsResource.data?.pagination?.pageSize ?? eventPageSize}
             totalItems={eventLogsResource.data?.pagination?.totalCount ?? 0}
             onPageChange={setEventPage}
+            onPageSizeChange={(size) => { setEventPage(1); setEventPageSize(size); }}
             loading={eventLogsResource.loading}
           />
         </Card>
@@ -389,37 +360,13 @@ export function AdminNotificationsScreen() {
 
       {/* Modal Chi tiết Thông báo */}
       {selectedNotif && (
-        <div
-          className="admin-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="notif-detail-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelectedNotif(null);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setSelectedNotif(null);
-          }}
-        >
-          <section className="admin-modal" style={{ maxWidth: "600px" }}>
-            <div className="admin-modal-heading">
-              <div>
-                <h2 id="notif-detail-title">Chi tiết thông báo</h2>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--muted)" }}>
-                  Mã: <code>{selectedNotif.id}</code>
-                </p>
-              </div>
-              <button
-                type="button"
-                className="admin-modal-close-btn"
-                onClick={() => setSelectedNotif(null)}
-                aria-label="Đóng popup"
-              >
-                ✕
-              </button>
-            </div>
+        <Modal open title="Chi tiết thông báo" onClose={() => setSelectedNotif(null)}>
+          <div className="admin-ops-detail">
+            <p className="admin-ops-muted">
+              Mã: <code>{selectedNotif.id}</code>
+            </p>
 
-            <div className="grid-2" style={{ gap: "10px", marginBottom: "14px" }}>
+            <div className="admin-ops-facts">
               <div className="info-row">
                 <span>Người nhận:</span>
                 <code>{selectedNotif.userId}</code>
@@ -436,26 +383,26 @@ export function AdminNotificationsScreen() {
               </div>
               <div className="info-row">
                 <span>Thời gian gửi:</span>
-                <strong>{new Date(selectedNotif.createdAt).toLocaleString("vi-VN")}</strong>
+                <strong>{formatDateTimeVN(selectedNotif.createdAt)}</strong>
               </div>
             </div>
 
-            <div style={{ marginBottom: "14px" }}>
-              <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600 }}>Tiêu đề:</span>
-              <p style={{ margin: "4px 0 0", fontWeight: 600, fontSize: "15px" }}>{selectedNotif.title || "—"}</p>
+            <div>
+              <span className="admin-ops-label">Tiêu đề:</span>
+              <p className="admin-ops-message-title">{selectedNotif.title || "—"}</p>
             </div>
 
-            <div style={{ marginBottom: "14px" }}>
-              <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600 }}>Nội dung chi tiết:</span>
-              <p style={{ margin: "4px 0 0", padding: "10px", background: "var(--bg-subtle, #f8fafc)", borderRadius: "6px", fontSize: "14px", lineHeight: "1.5" }}>
+            <div>
+              <span className="admin-ops-label">Nội dung chi tiết:</span>
+              <p className="admin-ops-message-body">
                 {selectedNotif.body || "—"}
               </p>
             </div>
 
             {selectedNotif.payload && (
               <div>
-                <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600 }}>Dữ liệu Payload:</span>
-                <pre style={{ margin: "4px 0 0", padding: "10px", background: "var(--hero-bg-deep)", color: "var(--primary-accent-light)", borderRadius: "8px", fontSize: "12px", overflowX: "auto" }}>
+                <span className="admin-ops-label">Dữ liệu Payload:</span>
+                <pre className="admin-ops-code">
                   {(() => {
                     try {
                       return JSON.stringify(JSON.parse(selectedNotif.payload), null, 2);
@@ -466,47 +413,23 @@ export function AdminNotificationsScreen() {
                 </pre>
               </div>
             )}
-          </section>
-        </div>
+          </div>
+        </Modal>
       )}
 
       {/* Modal Chi tiết Event Log */}
       {selectedEventId && (
-        <div
-          className="admin-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="event-detail-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelectedEventId(null);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setSelectedEventId(null);
-          }}
-        >
-          <section className="admin-modal" style={{ maxWidth: "700px" }}>
-            <div className="admin-modal-heading">
-              <div>
-                <h2 id="event-detail-title">Chi tiết sự kiện hệ thống</h2>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--muted)" }}>
-                  Mã sự kiện: <code>{selectedEventId}</code>
-                </p>
-              </div>
-              <button
-                type="button"
-                className="admin-modal-close-btn"
-                onClick={() => setSelectedEventId(null)}
-                aria-label="Đóng popup"
-              >
-                ✕
-              </button>
-            </div>
+        <Modal open title="Chi tiết sự kiện hệ thống" onClose={() => setSelectedEventId(null)}>
+          <div className="admin-ops-detail">
+            <p className="admin-ops-muted">
+              Mã sự kiện: <code>{selectedEventId}</code>
+            </p>
 
             {eventDetailResource.loading ? (
               <NoData title="Đang tải dữ liệu Payload & Headers…" />
             ) : eventDetailResource.data ? (
               <div>
-                <div className="grid-2" style={{ gap: "10px", marginBottom: "14px" }}>
+                <div className="admin-ops-facts">
                   <div className="info-row">
                     <span>Dịch vụ nguồn:</span>
                     <strong>{eventDetailResource.data.summary.sourceService}</strong>
@@ -525,17 +448,17 @@ export function AdminNotificationsScreen() {
                   </div>
                 </div>
 
-                <div style={{ marginBottom: "14px" }}>
-                  <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600 }}>Message Payload (JSON):</span>
-                  <pre style={{ margin: "4px 0 0", padding: "10px", background: "var(--hero-bg-deep)", color: "var(--primary-accent-light)", borderRadius: "8px", fontSize: "12px", overflowX: "auto", maxHeight: "250px" }}>
+                <div>
+                  <span className="admin-ops-label">Message Payload (JSON):</span>
+                  <pre className="admin-ops-code admin-ops-code-short">
                     {JSON.stringify(eventDetailResource.data.payload, null, 2)}
                   </pre>
                 </div>
 
                 {eventDetailResource.data.headers && (
                   <div>
-                    <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600 }}>Correlation Headers:</span>
-                    <pre style={{ margin: "4px 0 0", padding: "10px", background: "var(--hero-bg-deep)", color: "var(--primary-accent-light)", borderRadius: "8px", fontSize: "12px", overflowX: "auto" }}>
+                    <span className="admin-ops-label">Correlation Headers:</span>
+                    <pre className="admin-ops-code">
                       {JSON.stringify(eventDetailResource.data.headers, null, 2)}
                     </pre>
                   </div>
@@ -544,9 +467,9 @@ export function AdminNotificationsScreen() {
             ) : (
               <NoData title="Không tìm thấy chi tiết sự kiện." />
             )}
-          </section>
-        </div>
+          </div>
+        </Modal>
       )}
-    </>
+    </div>
   );
 }

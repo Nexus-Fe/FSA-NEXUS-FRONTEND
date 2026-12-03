@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Badge, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
+import { Modal } from "@/components/ui/Modal";
+import { SelectBox } from "@/components/ui/SelectBox";
+import { Notice } from "@/components/ui/Notice";
+import { ErrorState } from "@/components/ui/States";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import {
   adminCategoriesService,
   type AdminCategory,
   type CategoryInput,
 } from "./services/admin-categories.service";
+import "./admin-core.css";
 
 type FormState = CategoryInput & { isActive: boolean };
 
@@ -24,7 +29,6 @@ export function AdminCategoriesScreen() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
-  const confirmDialog = useRef<HTMLDialogElement>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -33,13 +37,6 @@ export function AdminCategoriesScreen() {
   const records = categories.data ?? [];
   const categoryNames = new Map(records.map((category) => [category.categoryId, category.name]));
   const categoryToDelete = records.find((category) => category.categoryId === deleting);
-
-  useEffect(() => {
-    const dialog = confirmDialog.current;
-    if (!dialog) return;
-    if (deleting && !dialog.open) dialog.showModal();
-    if (!deleting && dialog.open) dialog.close();
-  }, [deleting]);
 
   function openCreate() {
     setEditing(null);
@@ -127,13 +124,13 @@ export function AdminCategoriesScreen() {
   }
 
   return (
-    <>
+    <div className="page-stack">
       <PageHeading
         overline="Quản lý sản phẩm"
         title="Danh mục sản phẩm"
         description="Quản lý cấu trúc cây danh mục và trạng thái hiển thị của các ngành hàng toàn sàn."
         action={
-          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          <div className="admin-core-actions">
             <button
               type="button"
               className="button button-primary button-small"
@@ -153,33 +150,29 @@ export function AdminCategoriesScreen() {
         }
       />
 
-      {categories.error && (
-        <p className="notice" role="alert">
-          Không tải được danh mục: {categories.error.message}
-        </p>
-      )}
+      {categories.error && <ErrorState cause={categories.error} operation="read" onRetry={categories.reload} title="Không tải được danh mục" />}
       {error && !modalOpen && (
-        <p className="notice" role="alert">
+        <Notice tone="danger" role="alert">
           {error}
-        </p>
+        </Notice>
       )}
       {saved && (
-        <p className="form-success" role="status">
+        <Notice tone="success" role="status">
           {saved}
-        </p>
+        </Notice>
       )}
 
       <Card>
         {records.length ? (
           <div className="table-scroll">
-            <table className="data-table" style={{ width: "100%", tableLayout: "fixed" }}>
+            <table className="data-table admin-core-table admin-core-fixed">
               <thead>
                 <tr>
                   <th style={{ width: "32%" }}>Tên danh mục</th>
-                  <th style={{ width: "26%" }}>Danh mục cha</th>
-                  <th style={{ width: "10%", textAlign: "center" }}>Thứ tự</th>
+                  <th style={{ width: "22%" }}>Danh mục cha</th>
+                  <th className="admin-core-center" style={{ width: "10%" }}>Thứ tự</th>
                   <th style={{ width: "16%" }}>Trạng thái</th>
-                  <th style={{ width: "16%", minWidth: "140px", textAlign: "right" }}>Thao tác</th>
+                  <th className="admin-core-end" style={{ width: "20%" }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -193,7 +186,7 @@ export function AdminCategoriesScreen() {
                     <td>
                       <strong><TruncatedText text={category.name} label="Tên danh mục" maxWidth={240} /></strong>
                       {category.description && (
-                        <small style={{ display: "block", color: "var(--muted)" }}>
+                        <small className="admin-core-sub">
                           <TruncatedText text={category.description} label="Mô tả danh mục" maxWidth={260} />
                         </small>
                       )}
@@ -203,21 +196,15 @@ export function AdminCategoriesScreen() {
                         ? (categoryNames.get(category.parentId) ?? category.parentId)
                         : "—"}
                     </td>
-                    <td style={{ textAlign: "center" }}>{category.sortOrder ?? 0}</td>
+                    <td className="admin-core-center">{category.sortOrder ?? 0}</td>
                     <td>
                       <Badge tone={category.isActive === false ? "slate" : "green"}>
                         {category.isActive === false ? "Đã ẩn (Disabled)" : "Đang hiển thị"}
                       </Badge>
                     </td>
-                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    <td className="admin-core-end admin-core-nowrap">
                       <div
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "flex-end",
-                          gap: "8px",
-                          flexWrap: "nowrap",
-                        }}
+                        className="admin-core-row-actions"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <button
@@ -264,55 +251,43 @@ export function AdminCategoriesScreen() {
 
       {/* Modal Popup Tạo / Sửa danh mục */}
       {modalOpen && (
-        <div
-          className="admin-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="category-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !busy) closeModal();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !busy) closeModal();
-          }}
+        <Modal
+          open
+          size="md"
+          panelClassName="admin-core-dialog"
+          title={editing ? "Chỉnh sửa danh mục" : "Tạo danh mục mới"}
+          busy={busy}
+          onClose={closeModal}
+          footer={<>
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={busy}
+              onClick={closeModal}
+            >
+              Hủy
+            </button>
+            <button type="submit" form="admin-category-form" className="button button-primary" disabled={busy}>
+              {busy ? "Đang lưu…" : editing ? "Lưu thay đổi" : "Tạo danh mục"}
+            </button>
+          </>}
         >
-          <section
-            className="admin-modal-dialog"
-            style={{ maxWidth: "600px", width: "100%", maxHeight: "90vh", overflowY: "auto" }}
-          >
-            <div className="admin-modal-heading">
-              <div>
-                <h2 id="category-modal-title">
-                  {editing ? "Chỉnh sửa danh mục" : "Tạo danh mục mới"}
-                </h2>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--muted)" }}>
-                  {editing
-                    ? `Mã danh mục: ${editing}`
-                    : "Thiết lập thông tin danh mục hàng hóa mới toàn sàn."}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="admin-modal-close-btn"
-                onClick={closeModal}
-                disabled={busy}
-                aria-label="Đóng popup"
-                title="Đóng (Esc)"
-              >
-                ✕
-              </button>
-            </div>
+            <p className="admin-core-meta">
+              {editing
+                ? `Mã danh mục: ${editing}`
+                : "Thiết lập thông tin danh mục hàng hóa mới toàn sàn."}
+            </p>
 
             {error && (
-              <p className="notice" role="alert" style={{ marginBottom: "14px" }}>
+              <Notice tone="danger" role="alert">
                 {error}
-              </p>
+              </Notice>
             )}
 
-            <form onSubmit={(event) => void submit(event)}>
+            <form id="admin-category-form" className="admin-core-form" onSubmit={(event) => void submit(event)}>
               <div className="form-grid">
                 <label className="field-wrap">
-                  Tên danh mục <span style={{ color: "var(--red)" }}>*</span>
+                  <span>Tên danh mục <span className="admin-core-required">*</span></span>
                   <input
                     className="field"
                     required
@@ -324,33 +299,33 @@ export function AdminCategoriesScreen() {
                     }
                   />
                 </label>
-                <label className="field-wrap">
-                  Danh mục cha
+                <div className="field-wrap">
+                  <label htmlFor="category-parent-select">Danh mục cha</label>
                   {editing ? (
                     <input
+                      id="category-parent-select"
                       className="field"
                       disabled
                       readOnly
                       value={form.parentId ? (categoryNames.get(form.parentId) ?? form.parentId) : "Không có (Danh mục gốc)"}
-                      style={{ background: "#f8fafc", color: "#64748b", cursor: "not-allowed" }}
                     />
                   ) : (
-                    <select
-                      className="select-field"
+                    <SelectBox
+                      id="category-parent-select"
                       value={form.parentId ?? ""}
-                      onChange={(event) =>
-                        setForm((value) => ({ ...value, parentId: event.target.value || null }))
+                      options={[
+                        { value: "", label: "Không có (Danh mục gốc)" },
+                        ...records.map((category) => ({
+                          value: category.categoryId,
+                          label: category.name,
+                        })),
+                      ]}
+                      onChange={(nextValue) =>
+                        setForm((value) => ({ ...value, parentId: nextValue || null }))
                       }
-                    >
-                      <option value="">Không có (Danh mục gốc)</option>
-                      {records.map((category) => (
-                        <option key={category.categoryId} value={category.categoryId}>
-                          {category.name}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   )}
-                </label>
+                </div>
                 <label className="field-wrap">
                   Thứ tự hiển thị
                   <input
@@ -365,30 +340,31 @@ export function AdminCategoriesScreen() {
                   />
                 </label>
                 {editing && (
-                  <label className="field-wrap">
-                    Trạng thái
-                    <select
-                      className="select-field"
+                  <div className="field-wrap">
+                    <label htmlFor="category-status-select">Trạng thái</label>
+                    <SelectBox
+                      id="category-status-select"
                       value={form.isActive ? "active" : "inactive"}
-                      onChange={(event) =>
+                      options={[
+                        { value: "active", label: "Đang hiển thị" },
+                        { value: "inactive", label: "Đã ẩn" },
+                      ]}
+                      onChange={(nextValue) =>
                         setForm((value) => ({
                           ...value,
-                          isActive: event.target.value === "active",
+                          isActive: nextValue === "active",
                         }))
                       }
-                    >
-                      <option value="active">Đang hiển thị</option>
-                      <option value="inactive">Đã ẩn</option>
-                    </select>
-                  </label>
+                    />
+                  </div>
                 )}
               </div>
               {editing && (
-                <p className="status-note" style={{ marginTop: "10px", fontSize: "12px" }}>
+                <p className="admin-core-hint">
                   Không thể thay đổi danh mục cha sau khi khởi tạo. Bạn có thể ẩn hoặc bật hiển thị lại danh mục bất cứ lúc nào.
                 </p>
               )}
-              <label className="field-wrap" style={{ marginTop: "12px" }}>
+              <label className="field-wrap">
                 Mô tả
                 <textarea
                   className="textarea-field"
@@ -399,57 +375,33 @@ export function AdminCategoriesScreen() {
                   }
                 />
               </label>
-              <div
-                style={{
-                  marginTop: "20px",
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: "10px",
-                }}
-              >
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  disabled={busy}
-                  onClick={closeModal}
-                >
-                  Hủy
-                </button>
-                <button className="button button-primary" disabled={busy}>
-                  {busy ? "Đang lưu…" : editing ? "Lưu thay đổi" : "Tạo danh mục"}
-                </button>
-              </div>
             </form>
-          </section>
-        </div>
+        </Modal>
       )}
-      <dialog
-        ref={confirmDialog}
-        className="admin-modal-dialog admin-category-confirm"
-        aria-labelledby="delete-category-title"
-        aria-describedby="delete-category-description"
-        onCancel={(event) => {
-          if (busy) event.preventDefault();
-          else setDeleting(null);
-        }}
-        onClick={(event) => {
-          if (event.target === event.currentTarget && !busy) setDeleting(null);
-        }}
-      >
-        <h2 id="delete-category-title">Xóa danh mục?</h2>
-        <p id="delete-category-description">
-          Bạn có chắc muốn xóa danh mục <strong>{categoryToDelete?.name}</strong>? Thao tác này có thể ảnh hưởng đến các sản phẩm đang thuộc danh mục.
-        </p>
-        {error && <p className="notice" role="alert">{error}</p>}
-        <div className="action-row">
-          <button type="button" className="button button-danger" disabled={busy || !deleting} onClick={() => deleting && void removeCategory(deleting)}>
-            {busy ? "Đang xóa…" : "Xác nhận xóa"}
-          </button>
-          <button type="button" className="button button-secondary" disabled={busy} onClick={() => setDeleting(null)}>
-            Hủy
-          </button>
-        </div>
-      </dialog>
-    </>
+      {deleting && (
+        <Modal
+          open
+          size="sm"
+          tone="danger"
+          panelClassName="admin-core-dialog"
+          title="Xóa danh mục?"
+          busy={busy}
+          onClose={() => setDeleting(null)}
+          footer={<>
+            <button type="button" className="button button-secondary" disabled={busy} onClick={() => setDeleting(null)}>
+              Hủy
+            </button>
+            <button type="button" className="button button-danger" disabled={busy || !deleting} onClick={() => deleting && void removeCategory(deleting)}>
+              {busy ? "Đang xóa…" : "Xác nhận xóa"}
+            </button>
+          </>}
+        >
+          <p>
+            Bạn có chắc muốn xóa danh mục <strong>{categoryToDelete?.name}</strong>? Thao tác này có thể ảnh hưởng đến các sản phẩm đang thuộc danh mục.
+          </p>
+          {error && <Notice tone="danger" role="alert">{error}</Notice>}
+        </Modal>
+      )}
+    </div>
   );
 }

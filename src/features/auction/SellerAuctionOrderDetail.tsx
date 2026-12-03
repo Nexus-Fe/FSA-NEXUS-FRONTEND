@@ -1,7 +1,9 @@
 "use client";
 
+import { sellerOrderStatusTone } from "@/features/seller/seller-order-rules";
 import { Badge, ButtonLink, Card, PageHeading } from "@/components/ui/Primitives";
 import { ThumbnailBox } from "@/components/ui/BackendImage";
+import { Notice } from "@/components/ui/Notice";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useSession } from "@/components/auth/SessionProvider";
@@ -23,7 +25,7 @@ export function AuctionOrderAmounts({ order }: { order: AuctionOrderDetail }) {
     <div className="info-row"><span>Cọc đã áp dụng</span><strong>{formatMoney(order.depositAmount)}</strong></div>
     <div className="info-row"><span>Khoản thanh toán sau cọc</span><strong>{formatMoney(order.totalAmount)}</strong></div>
     <div className="info-row"><span>Phí sàn</span><strong>−{formatMoney(order.platformFeeAmount)}</strong></div>
-    <div className="info-row"><span>Tiền seller nhận</span><strong>{formatMoney(order.sellerReceiveAmount)}</strong></div>
+    <div className="info-row"><span>Tiền người bán nhận</span><strong>{formatMoney(order.sellerReceiveAmount)}</strong></div>
   </>;
 }
 
@@ -47,7 +49,7 @@ export function SellerAuctionOrderDetail({ orderId, openShipping }: { orderId: s
     </div>
     {resource.loading && !order && <LoadingState label="Đang tải đơn đấu giá…" />}
     {resource.error && <ErrorState cause={resource.error} onRetry={resource.reload} />}
-    {resource.data && !order && <p className="notice" role="alert">Bạn không có quyền quản lý đơn đấu giá này.</p>}
+    {resource.data && !order && <Notice tone="danger" role="alert">Bạn không có quyền quản lý đơn đấu giá này.</Notice>}
     {order && <>
       <div className="seller-auction-print-heading"><h1>{order.invoice ? `Hóa đơn ${order.invoice.invoiceNo}` : "Phiếu thông tin đơn đấu giá"}</h1></div>
       <div className="seller-auction-detail-grid">
@@ -55,7 +57,7 @@ export function SellerAuctionOrderDetail({ orderId, openShipping }: { orderId: s
           <Card className="card-pad">
             <h2>Thông tin đơn</h2>
             <div className="info-row"><span>Mã đơn</span><strong>{order.orderNo}</strong></div>
-            <div className="info-row"><span>Trạng thái</span><Badge>{statusLabel(AUCTION_ORDER_STATUS, order.status)}</Badge></div>
+            <div className="info-row"><span>Trạng thái</span><Badge tone={sellerOrderStatusTone(order.status)}>{statusLabel(AUCTION_ORDER_STATUS, order.status)}</Badge></div>
             <div className="info-row"><span>Ngày tạo</span><strong>{dateText(order.createdAt)}</strong></div>
             <div className="info-row"><span>Thanh toán</span><strong>{dateText(order.paidAt)}</strong></div>
             {order.invoice && <div className="info-row"><span>Hóa đơn</span><strong>{order.invoice.invoiceNo} · {dateText(order.invoice.issuedAt)}</strong></div>}

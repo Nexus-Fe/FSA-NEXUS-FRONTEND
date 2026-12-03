@@ -34,6 +34,11 @@ export function canOfferBuyNow(input: { buyNowAvailable?: boolean; buyNowPriceAm
   return Boolean(input.buyNowAvailable && input.buyNowPriceAmount && input.status.toUpperCase() === "RUNNING" && input.canBid && input.userId && input.userId !== input.sellerId);
 }
 
+/** An entered bid prompts only when it crosses an available Buy Now price from below. */
+export function shouldOfferBuyNowBeforeBid(currentPrice: number, bid: number, buyNowPrice: number | null): boolean {
+  return buyNowPrice !== null && buyNowPrice > 0 && currentPrice < buyNowPrice && bid > buyNowPrice;
+}
+
 /** The line shown after a successful Buy Now. The goods money is locked and the shipping fee is still to pay, so nothing here says "paid". */
 export function buyNowSuccessText(): string {
   return "Tiền hàng đã được khóa trong ví; còn bước thanh toán phí giao hàng.";

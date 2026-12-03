@@ -50,8 +50,7 @@ export function ImageLightbox({
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(15, 23, 42, 0.82)",
-        backdropFilter: "blur(4px)",
+        background: "rgba(var(--ink-rgb), .82)",
         display: "grid",
         placeItems: "center",
         zIndex: 2000,
@@ -61,25 +60,25 @@ export function ImageLightbox({
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          background: "#fff",
-          borderRadius: "12px",
+          background: "var(--surface)",
+          borderRadius: "var(--radius-surface)",
           maxWidth: "92vw",
           maxHeight: "90vh",
-          width: "min(760px, 92vw)",
+          width: "min(760px, 100%)",
           padding: "16px",
           display: "flex",
           flexDirection: "column",
           gap: "12px",
-          boxShadow: "0 24px 60px rgba(0,0,0,0.35)",
+          boxShadow: "var(--shadow-overlay)",
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
           <div>
-            <strong style={{ fontSize: "15px", color: "var(--ink)" }}>{title}</strong>
+            <strong style={{ color: "var(--ink)" }}>{title}</strong>
             {validImages.length > 1 && (
-              <span style={{ marginLeft: "8px", fontSize: "12px", color: "var(--muted)" }}>
+              <small style={{ marginLeft: "8px", color: "var(--muted)" }}>
                 ({index + 1} / {validImages.length})
-              </span>
+              </small>
             )}
           </div>
           <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
@@ -100,8 +99,8 @@ export function ImageLightbox({
         <div
           style={{
             position: "relative",
-            background: "#0f172a",
-            borderRadius: "8px",
+            background: "var(--ink)",
+            borderRadius: "var(--radius-control)",
             display: "grid",
             placeItems: "center",
             minHeight: "280px",
@@ -126,19 +125,8 @@ export function ImageLightbox({
                 type="button"
                 aria-label="Ảnh trước"
                 onClick={() => setIndex((prev) => (prev - 1 + validImages.length) % validImages.length)}
-                style={{
-                  position: "absolute",
-                  left: "10px",
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  background: "rgba(255,255,255,0.9)",
-                  border: "none",
-                  borderRadius: "999px",
-                  width: "36px",
-                  height: "36px",
-                  cursor: "pointer",
-                  fontWeight: 700,
-                }}
+                className="button button-secondary"
+                style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", width: "36px", minHeight: "36px", height: "36px", padding: 0 }}
               >
                 ‹
               </button>
@@ -146,19 +134,8 @@ export function ImageLightbox({
                 type="button"
                 aria-label="Ảnh tiếp theo"
                 onClick={() => setIndex((prev) => (prev + 1) % validImages.length)}
-                style={{
-                  position: "absolute",
-                  right: "10px",
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  background: "rgba(255,255,255,0.9)",
-                  border: "none",
-                  borderRadius: "999px",
-                  width: "36px",
-                  height: "36px",
-                  cursor: "pointer",
-                  fontWeight: 700,
-                }}
+                className="button button-secondary"
+                style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", width: "36px", minHeight: "36px", height: "36px", padding: 0 }}
               >
                 ›
               </button>
@@ -175,8 +152,8 @@ export function ImageLightbox({
                 onClick={() => setIndex(idx)}
                 style={{
                   padding: 0,
-                  border: idx === index ? "2px solid var(--primary)" : "1px solid var(--line)",
-                  borderRadius: "6px",
+                  border: idx === index ? "2px solid var(--ink)" : "1px solid var(--line)",
+                  borderRadius: "var(--radius-control)",
                   overflow: "hidden",
                   width: "52px",
                   height: "52px",
@@ -212,7 +189,7 @@ export function EvidenceThumbnailGrid({
   const [broken, setBroken] = useState<Record<number, boolean>>({});
   const validUrls = filterValidImages(urls);
 
-  if (!validUrls.length) return <span style={{ fontSize: "13px", color: "var(--muted)" }}>Không có ảnh đính kèm</span>;
+  if (!validUrls.length) return <small style={{ color: "var(--muted)" }}>Không có ảnh đính kèm</small>;
 
   return (
     <>
@@ -237,7 +214,7 @@ export function EvidenceThumbnailGrid({
               style={{
                 padding: 0,
                 border: "1px solid var(--line)",
-                borderRadius: "8px",
+                borderRadius: "var(--radius-control)",
                 overflow: "hidden",
                 width: size,
                 height: size,

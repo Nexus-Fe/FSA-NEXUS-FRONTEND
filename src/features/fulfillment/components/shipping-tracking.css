@@ -1,18 +1,16 @@
-/* Shopee-inspired order & shipment tracking styled with Nexus Deep Forest & Green Glass tokens */
+/* Order & shipment tracking styled with Nike Editorial Monochrome System */
 
 .order-tabs {
   display: flex;
   flex-wrap: nowrap;
-  gap: 6px;
+  gap: 8px;
   overflow-x: auto;
-  padding: 6px;
+  padding: 0 0 8px;
   margin-bottom: 18px;
-  border: 1px solid var(--glass-border);
-  border-radius: 20px;
-  background: var(--glass-surface);
-  box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   scrollbar-width: none;
 }
 
@@ -25,28 +23,30 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 9px 14px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--color-hairline, #cacacb);
+  border-radius: var(--radius-lg, 30px);
+  background: #ffffff;
+  color: var(--color-ink, #111111);
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  transition: transform 0.16s ease, opacity 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+  transition: background-color 0.16s ease-out, color 0.16s ease-out, border-color 0.16s ease-out;
 }
 
 .order-tab:hover {
-  background: rgba(255, 255, 255, 0.72);
-  color: var(--ink);
+  border-color: var(--color-primary, #0a7281);
+  background: var(--color-primary-soft, #e6f3f5);
 }
 
 .order-tab.is-active {
-  background: var(--primary);
-  color: #fff;
-  box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.24);
+  background: var(--color-primary, #0a7281);
+  border-color: var(--color-primary, #0a7281);
+  color: #ffffff;
+  box-shadow: none;
 }
 
 .order-tab-count {
@@ -56,28 +56,26 @@
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: 9999px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  background: rgba(var(--primary-rgb), 0.12);
-  color: var(--primary);
+  background: var(--color-soft-cloud, #f5f5f5);
+  color: var(--color-ink, #111111);
 }
 
 .order-tab.is-active .order-tab-count {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
 }
 
 /* Horizontal Progress Stepper */
 .shipment-stepper-card {
-  padding: 18px 22px;
-  border: 1px solid var(--glass-border);
-  border-radius: 20px;
-  background: var(--glass-surface);
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(10px) saturate(120%);
-  backdrop-filter: blur(10px) saturate(120%);
+  padding: 24px;
+  border: 1px solid var(--color-hairline-soft, #e5e5e5);
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: none;
   margin-bottom: 18px;
 }
 
@@ -89,16 +87,16 @@
   gap: 10px;
   margin-bottom: 20px;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-hairline-soft, #e5e5e5);
 }
 
 .shipment-stepper-title {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-ink, #111111);
 }
 
 .shipment-stepper {
@@ -125,8 +123,8 @@
   top: 20px;
   left: -50%;
   right: 50%;
-  height: 3px;
-  background: var(--line);
+  height: 2px;
+  background: var(--color-hairline-soft, #e5e5e5);
   z-index: 0;
 }
 
@@ -134,53 +132,69 @@
   display: none;
 }
 
-.shipment-step.is-done::before,
+.shipment-step.is-done::before {
+  background: #065f46;
+}
+
 .shipment-step.is-current::before {
-  background: var(--primary);
+  background: var(--color-primary, #0a7281);
 }
 
 .shipment-step-icon {
   position: relative;
   z-index: 1;
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #fff;
-  border: 2px solid var(--line);
-  color: var(--muted);
-  transition: transform 0.18s ease, opacity 0.18s ease;
+  background: #ffffff;
+  border: 1px solid var(--color-hairline, #cacacb);
+  color: var(--color-mute, #707072);
 }
 
 .shipment-step.is-done .shipment-step-icon {
-  background: var(--primary-soft);
-  border-color: var(--primary);
-  color: var(--primary);
+  background: #ecfdf5;
+  border-color: #065f46;
+  color: #065f46;
 }
 
 .shipment-step.is-current .shipment-step-icon {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: #fff;
-  box-shadow: 0 0 0 4px rgba(var(--primary-rgb), 0.16);
+  background: var(--color-primary, #0a7281);
+  border-color: var(--color-primary, #0a7281);
+  color: #ffffff;
+}
+
+.shipment-step.is-completed-final .shipment-step-icon {
+  background: #065f46;
+  border-color: #065f46;
+  color: #ffffff;
 }
 
 .shipment-step-label {
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-mute, #707072);
 }
 
-.shipment-step.is-done .shipment-step-label,
+.shipment-step.is-done .shipment-step-label {
+  color: #065f46;
+}
+
 .shipment-step.is-current .shipment-step-label {
-  color: var(--ink);
+  color: #064952;
+  font-weight: 600;
+}
+
+.shipment-step.is-completed-final .shipment-step-label {
+  color: #065f46;
+  font-weight: 600;
 }
 
 .shipment-step-time {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--color-mute, #707072);
   font-variant-numeric: tabular-nums;
 }
 
@@ -188,28 +202,28 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  font-size: 13.5px;
-  line-height: 1.45;
+  padding: 12px 16px;
+  border-radius: 0;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .shipment-alert-strip.is-danger {
-  background: var(--red-soft);
-  border: 1px solid rgba(220, 38, 38, 0.25);
-  color: var(--red-dark);
+  background: #fff5f5;
+  border: 1px solid var(--color-sale, #d30005);
+  color: var(--color-sale, #d30005);
 }
 
 .shipment-alert-strip.is-warning {
-  background: var(--amber-soft);
-  border: 1px solid rgba(217, 119, 6, 0.28);
-  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #b45309;
 }
 
 .shipment-alert-strip.is-success {
-  background: var(--green-soft);
-  border: 1px solid rgba(22, 163, 74, 0.25);
-  color: #166534;
+  background: #f2fbf6;
+  border: 1px solid var(--color-success, #007d48);
+  color: var(--color-success, #007d48);
 }
 
 /* Tracking Code Bar */
@@ -219,10 +233,10 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--primary-border);
-  border-radius: 12px;
-  background: var(--primary-soft);
+  padding: 12px 16px;
+  border: 1px solid var(--color-hairline-soft, #e5e5e5);
+  border-radius: 0;
+  background: var(--color-soft-cloud, #f5f5f5);
   margin: 12px 0;
 }
 
@@ -231,29 +245,27 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  color: var(--ink);
-  font-size: 13.5px;
+  color: var(--color-ink, #111111);
+  font-size: 14px;
 }
 
 .tracking-carrier-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--primary);
-  color: #fff;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: var(--color-primary, #0a7281);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .tracking-code-value {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: 0.03em;
+  font-weight: 600;
+  color: var(--color-ink, #111111);
 }
 
 .tracking-code-actions {
@@ -267,33 +279,33 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 11px;
-  border: 1px solid var(--primary-border);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--primary);
+  padding: 6px 14px;
+  border: 1px solid var(--color-hairline, #cacacb);
+  border-radius: 9999px;
+  background: #ffffff;
+  color: var(--color-ink, #111111);
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.14s ease, background-color 0.14s ease;
+  transition: background-color 0.14s ease-out, color 0.14s ease-out, border-color 0.14s ease-out;
 }
 
 .tracking-icon-btn:hover:not(:disabled) {
-  background: var(--primary);
-  color: #fff;
-  border-color: var(--primary);
+  background: var(--color-primary, #0a7281);
+  color: #ffffff;
+  border-color: var(--color-primary, #0a7281);
 }
 
 .tracking-icon-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 /* Vertical Timeline List */
 .shipment-timeline-wrap {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .shipment-timeline-header {
@@ -307,9 +319,9 @@
 
 .shipment-timeline-header h3 {
   margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink, #111111);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -346,8 +358,8 @@
   position: absolute;
   top: 22px;
   bottom: -18px;
-  width: 2px;
-  background: var(--line);
+  width: 1px;
+  background: var(--color-hairline, #cacacb);
 }
 
 .shipment-timeline-item:last-child .shipment-timeline-rail::after {
@@ -357,32 +369,42 @@
 .shipment-timeline-dot {
   position: relative;
   z-index: 1;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #fff;
-  border: 2px solid var(--line);
-  color: var(--muted);
+  background: #ffffff;
+  border: 1px solid var(--color-hairline, #cacacb);
+  color: var(--color-mute, #707072);
 }
 
 .shipment-timeline-item.is-latest .shipment-timeline-dot {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: #fff;
-  box-shadow: 0 0 0 4px rgba(var(--primary-rgb), 0.16);
+  background: var(--color-info, #1151ff);
+  border-color: var(--color-info, #1151ff);
+  color: #ffffff;
 }
 
 .shipment-timeline-item.is-danger .shipment-timeline-dot {
-  background: var(--red);
-  border-color: var(--red);
-  color: #fff;
+  background: var(--color-sale, #d30005);
+  border-color: var(--color-sale, #d30005);
+  color: #ffffff;
 }
 
 .shipment-timeline-item.is-success .shipment-timeline-dot {
-  background: var(--green);
-  border-color: var(--green);
+  background: var(--color-success, #007d48);
+  border-color: var(--color-success, #007d48);
+  color: #ffffff;
+}
+
+.shipment-timeline-item.is-order-violet { --shipment-event-color: #5b21b6; }
+.shipment-timeline-item.is-order-amber { --shipment-event-color: #92400e; }
+.shipment-timeline-item.is-order-red { --shipment-event-color: #b91c1c; }
+.shipment-timeline-item.is-order-green { --shipment-event-color: #047857; }
+
+.shipment-timeline-item[class*="is-order-"]:not(.is-order-slate) .shipment-timeline-dot {
+  background: var(--shipment-event-color);
+  border-color: var(--shipment-event-color);
   color: #fff;
 }
 
@@ -392,21 +414,17 @@
 }
 
 .shipment-timeline-title {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1.35;
-}
-
-.shipment-timeline-item.is-latest .shipment-timeline-title {
-  color: var(--primary);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink, #111111);
+  line-height: 1.4;
 }
 
 .shipment-timeline-desc {
   margin-top: 3px;
   font-size: 13px;
-  color: var(--muted);
-  line-height: 1.45;
+  color: var(--color-mute, #707072);
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -415,8 +433,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  font-size: 11.5px;
-  color: var(--muted);
+  font-size: 12px;
+  color: var(--color-mute, #707072);
   font-variant-numeric: tabular-nums;
 }
 
@@ -441,9 +459,9 @@
 
   .shipment-step::before {
     top: -12px;
-    left: 20px;
+    left: 19px;
     right: auto;
-    width: 2px;
+    width: 1px;
     height: 12px;
   }
 
@@ -461,7 +479,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .order-tab,
-  .shipment-step-icon,
   .tracking-icon-btn {
     transition: none;
   }

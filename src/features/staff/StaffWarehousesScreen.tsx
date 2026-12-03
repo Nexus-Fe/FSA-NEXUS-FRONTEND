@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -14,10 +13,12 @@ import {
 } from "@/components/ui/Primitives";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { Icon } from "@/components/ui/Icon";
+import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { sellerRegistrationsService, type SellerRegistration } from "./services/seller-registrations.service";
+import "./staff.css";
 
 export type WarehouseItem = {
   id: string;
@@ -71,6 +72,7 @@ export function StaffWarehousesScreen() {
   const [keyword, setKeyword] = useState(searchParams.get("keyword") ?? "");
   const [provinceFilter, setProvinceFilter] = useState(searchParams.get("province") ?? "");
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") ?? "");
+  const [pageSize, setPageSize] = useState(10);
 
   const prevQRef = useRef(q);
 
@@ -91,11 +93,11 @@ export function StaffWarehousesScreen() {
   const isActiveParam = statusFilter === "active" ? "true" : statusFilter === "inactive" ? "false" : undefined;
 
   const resource = useApiResource(
-    `staff-warehouses:${page}:${keyword}:${provinceFilter}:${statusFilter}`,
+    `staff-warehouses:${page}:${pageSize}:${keyword}:${provinceFilter}:${statusFilter}`,
     async (signal) => {
       const params = new URLSearchParams({
         page: String(page),
-        pageSize: "15",
+        pageSize: String(pageSize),
       });
       if (keyword.trim()) params.set("keyword", keyword.trim());
       if (provinceFilter) params.set("provinceName", provinceFilter);
@@ -107,13 +109,14 @@ export function StaffWarehousesScreen() {
       );
       return unwrap(res);
     },
+    { keepPreviousData: true },
   );
 
   const handlePageChange = useCallback(
     (newPage: number) => {
       const currentParams = new URLSearchParams(searchParams.toString());
       currentParams.set("page", String(newPage));
-      router.push(`${ROUTES.staff.warehouses}?${currentParams.toString()}`);
+      router.push(`${ROUTES.staff.warehouses}?${currentParams.toString()}`, { scroll: false });
     },
     [searchParams, router],
   );
@@ -154,7 +157,6 @@ export function StaffWarehousesScreen() {
   };
 
   const rawItems = resource.data?.items;
-  const totalPages = resource.data?.pagination?.totalPages ?? 1;
 
   // Filter warehouses in memory by shop name or seller name if keyword is provided and matched seller
   const displayItems = useMemo(() => {
@@ -182,13 +184,13 @@ export function StaffWarehousesScreen() {
   }, [rawItems, keyword, sellerMap]);
 
   return (
-    <>
+    <div className="page-stack">
       <PageHeading
         overline="Nghiệp vụ Staff · Gian hàng & Sản phẩm"
         title="Quản lý kho bãi toàn sàn"
         description="Theo dõi toàn bộ kho hàng đăng ký của các gian hàng trên sàn với đầy đủ các trạng thái, hỗ trợ lọc theo khu vực và tìm kiếm theo tên shop, người bán."
         action={
-          <div className="action-row">
+          <div className="action-row staff-page-actions">
             <ButtonLink href="/staff/sellers" variant="secondary">
               Duyệt người bán
             </ButtonLink>
@@ -199,35 +201,20 @@ export function StaffWarehousesScreen() {
         }
       />
 
-      <Card className="card-pad" style={{ marginBottom: 16 }}>
-        <div
-          className="toolbar"
-          style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}
-        >
-          <div style={{ position: "relative", flex: 1, minWidth: "240px", display: "flex", alignItems: "center" }}>
+      <Card className="card-pad">
+        <div className="staff-filters">
+          <div className="staff-search staff-grow" style={{ flex: "3 1 260px" }}>
             <input
               className="field"
               placeholder="Tìm theo tên kho, tên shop, tên người bán, địa chỉ..."
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              style={{ width: "100%", paddingRight: q ? 32 : undefined }}
             />
             {q && (
               <button
                 type="button"
                 onClick={handleClear}
-                style={{
-                  position: "absolute",
-                  right: 8,
-                  background: "transparent",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--muted)",
-                  padding: "4px 8px",
-                  display: "flex",
-                  alignItems: "center",
-                  fontSize: 14,
-                }}
+                className="staff-search-clear"
                 aria-label="Xóa từ khóa"
               >
                 ✕
@@ -235,12 +222,11 @@ export function StaffWarehousesScreen() {
             )}
           </div>
 
-          <div style={{ minWidth: "180px" }}>
+          <div style={{ flex: "1 1 180px" }}>
             <select
               className="select-field"
               value={provinceFilter}
               onChange={(e) => handleFilterChange(e.target.value, statusFilter)}
-              style={{ width: "100%" }}
             >
               {PROVINCES.map((p) => (
                 <option key={p.value} value={p.value}>
@@ -250,12 +236,11 @@ export function StaffWarehousesScreen() {
             </select>
           </div>
 
-          <div style={{ minWidth: "170px" }}>
+          <div style={{ flex: "1 1 180px" }}>
             <select
               className="select-field"
               value={statusFilter}
               onChange={(e) => handleFilterChange(provinceFilter, e.target.value)}
-              style={{ width: "100%" }}
             >
               <option value="">Tất cả trạng thái kho</option>
               <option value="active">Đang hoạt động</option>
@@ -272,18 +257,14 @@ export function StaffWarehousesScreen() {
       </Card>
 
       <Card>
-        {resource.error && (
-          <p role="alert" className="notice">
-            {resource.error.message}
-          </p>
-        )}
+        {resource.error && <ErrorState cause={resource.error} operation="read" onRetry={resource.reload} />}
 
         {resource.loading && !resource.data ? (
           <TableSkeleton rows={5} cols={7} label="Đang tải danh sách kho bãi…" />
         ) : displayItems.length > 0 ? (
           <>
             <div className="table-scroll">
-              <table className="data-table" style={{ width: "100%" }}>
+              <table className="data-table staff-table staff-table-wide">
                 <thead>
                   <tr>
                     <th style={{ width: 110 }}>Mã kho</th>
@@ -292,7 +273,7 @@ export function StaffWarehousesScreen() {
                     <th style={{ width: "16%" }}>Khu vực / Tỉnh thành</th>
                     <th style={{ width: "20%" }}>Địa chỉ lấy hàng</th>
                     <th style={{ width: 120 }}>Trạng thái</th>
-                    <th style={{ width: 110, textAlign: "right" }}>Thao tác</th>
+                    <th className="staff-end" style={{ width: 110 }}>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -303,71 +284,61 @@ export function StaffWarehousesScreen() {
                     return (
                       <tr key={w.id}>
                         <td>
-                          <code className="mono" style={{ fontSize: 13, background: "var(--surface-muted, #f3f4f6)", padding: "2px 6px", borderRadius: 4 }}>
+                          <code className="mono staff-code staff-nowrap">
                             {w.code}
                           </code>
                           {w.ghnShopId ? (
-                            <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>
+                            <div className="staff-sub">
                               GHN: {w.ghnShopId}
                             </div>
                           ) : null}
                         </td>
                         <td>
                           <strong>
-                            <TruncatedText text={w.name} label="Tên kho" maxWidth={220} />
+                            <TruncatedText text={w.name} label="Tên kho" maxWidth={150} />
                           </strong>
                           {w.contactPhone && (
-                            <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
-                              📞 {w.contactPhone}
+                            <div className="staff-sub">
+                              <Icon name="phone" size={12} /> {w.contactPhone}
                             </div>
                           )}
                         </td>
                         <td>
                           {w.sellerId ? (
                             <div>
-                              <Link
-                                href={`/staff/sellers/${w.sellerId}`}
-                                style={{ color: "var(--primary)", fontWeight: 600, fontSize: 13, display: "inline-flex", alignItems: "center", gap: 4 }}
-                                title="Bấm để xem hồ sơ gian hàng người bán"
-                              >
+                              <span className="staff-link">
                                 <Icon name="store" size={13} />
-                                <TruncatedText text={seller?.shopName || "Gian hàng người bán"} label="Tên shop" maxWidth={180} />
-                              </Link>
+                                <TruncatedText text={seller?.shopName || "Gian hàng người bán"} label="Tên shop" maxWidth={130} />
+                              </span>
                               {seller?.applicantName && (
-                                <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
+                                <div className="staff-sub">
                                   Chủ kho: {seller.applicantName}
                                 </div>
                               )}
                             </div>
                           ) : (
-                            <span style={{ color: "var(--muted)" }}>Kho hệ thống</span>
+                            <span className="staff-muted">Kho hệ thống</span>
                           )}
                         </td>
                         <td>
                           <strong>{w.provinceName || "—"}</strong>
                           {w.districtId ? (
-                            <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>
+                            <div className="staff-sub">
                               Quận/Huyện ID: {w.districtId}
                             </div>
                           ) : null}
                         </td>
-                        <td style={{ fontSize: 13, lineHeight: 1.4 }}>
-                          <TruncatedText text={w.address || "—"} label="Địa chỉ lấy hàng" maxWidth={240} />
+                        <td>
+                          <TruncatedText text={w.address || "—"} label="Địa chỉ lấy hàng" maxWidth={150} />
                         </td>
                         <td>
                           <Badge tone={isActive ? "green" : "slate"}>
                             {isActive ? "Đang hoạt động" : "Tạm dừng"}
                           </Badge>
                         </td>
-                        <td style={{ textAlign: "right" }}>
+                        <td className="staff-end">
                           {w.sellerId ? (
-                            <ButtonLink
-                              href={`/staff/sellers/${w.sellerId}`}
-                              variant="secondary"
-                              small
-                            >
-                              Xem Shop
-                            </ButtonLink>
+                            <code className="mono">{w.sellerId.slice(0, 8)}…</code>
                           ) : (
                             "—"
                           )}
@@ -379,17 +350,16 @@ export function StaffWarehousesScreen() {
               </table>
             </div>
 
-            {totalPages > 1 && (
-              <div style={{ marginTop: 16 }}>
-                <AdminPagination
-                  page={page}
-                  pageSize={resource.data?.pagination?.pageSize ?? 15}
-                  totalItems={resource.data?.pagination?.totalCount ?? 0}
-                  loading={resource.loading}
-                  onPageChange={handlePageChange}
-                  itemLabel="kho hàng"
-                />
-              </div>
+            {resource.data && (
+              <AdminPagination
+                page={page}
+                pageSize={resource.data?.pagination?.pageSize ?? pageSize}
+                totalItems={resource.data?.pagination?.totalCount ?? 0}
+                loading={resource.loading}
+                onPageChange={handlePageChange}
+                onPageSizeChange={(size) => { handlePageChange(1); setPageSize(size); }}
+                itemLabel="kho hàng"
+              />
             )}
           </>
         ) : (
@@ -405,6 +375,6 @@ export function StaffWarehousesScreen() {
           )
         )}
       </Card>
-    </>
+    </div>
   );
 }

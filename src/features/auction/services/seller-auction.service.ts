@@ -55,10 +55,10 @@ function pageQuery(page: number, pageSize: number, bidderKey?: string) {
 export const sellerAuctionService = {
   detail: (id: string, signal?: AbortSignal) => read<SellerAuctionWorkspace>(id, "", signal),
   topBidder: (id: string, signal?: AbortSignal) => read<PagedData<SellerAuctionParticipant>>(id, "/participants?page=1&pageSize=1", signal),
-  participants: (id: string, page: number, signal?: AbortSignal, bidderKey?: string) =>
-    read<PagedData<SellerAuctionParticipant>>(id, `/participants?${pageQuery(page, bidderKey ? 1 : 20, bidderKey)}`, signal),
-  bids: (id: string, page: number, oldestFirst: boolean, bidderKey?: string, signal?: AbortSignal) => {
-    const query = pageQuery(page, 20, bidderKey);
+  participants: (id: string, page: number, signal?: AbortSignal, bidderKey?: string, pageSize = 20) =>
+    read<PagedData<SellerAuctionParticipant>>(id, `/participants?${pageQuery(page, bidderKey ? 1 : pageSize, bidderKey)}`, signal),
+  bids: (id: string, page: number, oldestFirst: boolean, bidderKey?: string, signal?: AbortSignal, pageSize = 20) => {
+    const query = pageQuery(page, pageSize, bidderKey);
     if (oldestFirst) query.set("oldestFirst", "true");
     return read<PagedData<SellerAuctionBid>>(id, `/bids?${query}`, signal);
   },

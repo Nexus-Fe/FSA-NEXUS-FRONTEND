@@ -1,0 +1,115 @@
+/* Buyer commerce pages inside the shared frame: checkout, payment result, orders, reports. */
+
+/* Order list rows: order on the left, amount and action on the right. */
+:root[data-design="nexus"] .buyer-main .order-list-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+:root[data-design="nexus"] .buyer-main .order-list-row strong { color: var(--primary-hover); font-weight: 700; }
+.order-list-title { display: inline-flex; align-items: center; gap: 6px; }
+.order-list-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; }
+.order-list-meta > span:not(.badge) { color: var(--muted); }
+.order-list-side { text-align: right; }
+.order-list-side strong { display: block; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+
+/* A wide status bar scrolls inside the column instead of widening it. */
+.buyer-main .order-page-shell { grid-template-columns: minmax(0, 1fr); }
+.buyer-main .order-page-shell > * { min-width: 0; }
+.buyer-main .order-page-shell .price-strikethrough { font-size: max(var(--text-min), .82em); }
+
+/* Status bars sit in a gapped column or a card header, so they bring no margin of their own. */
+:root[data-design="nexus"] .buyer-main :is(.order-page-shell, .shipment-stepper-card, .buyer-report-history-card) .fluid-choice-bar { margin: 0; }
+
+/* Messages above the cart columns keep their distance from them. */
+.buyer-main .buyer-cart-shell > .notice { margin-bottom: 16px; }
+
+/* The page title already names the checkout; the address panel heading is a section heading. */
+.buyer-main .checkout-panel-heading h2 { margin: 0; font-size: 20px; }
+
+/* The payment confirmation spans the same column as the title and breadcrumb. */
+.buyer-main .commerce-result-card { max-width: none; margin: 0 0 40px; }
+.commerce-result-card h2 { margin: 0 0 10px; font-size: 24px; color: var(--success); }
+
+/* Narrow screens: long status text and product names stay inside their cards. */
+.buyer-main .suborder-address-trigger .suborder-address-shop { flex-wrap: wrap; }
+.buyer-main .suborder-address-trigger .badge { white-space: normal; }
+.buyer-main .checkout-item > div { grid-template-columns: minmax(0, 1fr); }
+/* Report history sits in a narrow column: its tabs wrap so that none of them is hidden. */
+.buyer-reports-page .fluid-choice-bar { flex-wrap: wrap; }
+
+/* Cart inline variant attribute picker popover */
+.cart-variant-picker { position: relative; display: inline-block; max-width: 100%; }
+.cart-variant-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.cart-variant-trigger:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-soft); }
+.cart-variant-trigger:disabled { opacity: 0.6; cursor: not-allowed; }
+.cart-variant-trigger-label { color: var(--muted); white-space: nowrap; }
+.cart-variant-trigger-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.cart-variant-chevron { font-size: 11px; color: var(--muted); transition: transform 0.15s ease; }
+.cart-variant-chevron.is-open { transform: rotate(180deg); }
+
+.cart-variant-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  min-width: 280px;
+  max-width: min(360px, 85vw);
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  display: grid;
+  gap: 12px;
+}
+.cart-variant-groups { display: grid; gap: 10px; }
+.cart-variant-group { display: grid; gap: 6px; }
+.cart-variant-group-label { font-size: 12px; font-weight: 700; color: var(--muted); }
+.cart-variant-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.cart-variant-pill {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.cart-variant-pill:hover { border-color: var(--primary); }
+.cart-variant-pill.is-selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  font-weight: 700;
+}
+.cart-variant-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+.cart-variant-meta strong { color: var(--primary-hover); font-size: 13px; }
+.cart-variant-unavailable { color: var(--danger); font-weight: 600; }
+.cart-variant-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+@media (max-width: 600px) {
+  .cart-variant-picker { display: block; }
+  .cart-variant-popover { position: static; min-width: 0; max-width: 100%; margin-top: 6px; padding: 10px; }
+  .cart-variant-meta, .cart-variant-actions { flex-wrap: wrap; }
+}

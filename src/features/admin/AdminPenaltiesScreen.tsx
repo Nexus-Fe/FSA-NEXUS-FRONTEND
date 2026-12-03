@@ -12,8 +12,12 @@ import {
 } from "@/components/ui/Primitives";
 import { CopyableId } from "@/components/ui/CopyableId";
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
+import { Notice } from "@/components/ui/Notice";
+import { ErrorState } from "@/components/ui/States";
 import { ApiError } from "@/lib/api/client";
+import { formatDateTimeVN, formatDateVN } from "@/lib/date-time";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { roleLabel } from "@/lib/status-labels";
 import {
   adminPenaltiesService,
   penaltyStatusLabel,
@@ -23,6 +27,7 @@ import {
   targetRoleTone,
 } from "./services/admin-penalties.service";
 import { extractAdminError, formatPolicyClause } from "./services/admin-helpers";
+import "./admin-core.css";
 
 const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,6 +38,7 @@ export function AdminPenaltiesScreen() {
   const [targetRole, setTargetRole] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [selected, setSelected] = useState("");
 
   // Revoke state
@@ -46,15 +52,16 @@ export function AdminPenaltiesScreen() {
 
   const query = {
     page,
-    limit: 20,
+    limit: pageSize,
     userId: userIdFilter || undefined,
     targetRole: targetRole || undefined,
     status: status || undefined,
   };
 
   const penalties = useApiResource(
-    `admin-penalties:${page}:${userIdFilter}:${targetRole}:${status}`,
+    `admin-penalties:${page}:${pageSize}:${userIdFilter}:${targetRole}:${status}`,
     (signal) => adminPenaltiesService.list(query, signal),
+    { keepPreviousData: true },
   );
 
   const detail = useApiResource(
@@ -122,30 +129,31 @@ export function AdminPenaltiesScreen() {
   }
 
   return (
-    <>
+    <div className="page-stack">
       <PageHeading
         overline={isStaff ? "Nhân viên vận hành" : "Quản trị hệ thống"}
         title="Quản lý xử phạt toàn sàn"
         description={isStaff ? "Tra cứu biên bản xử phạt vi phạm của Người mua và Gian hàng." : "Tra cứu biên bản xử phạt vi phạm của Người mua và Gian hàng. Thu hồi chế tài kỷ luật khi khắc phục vi phạm."}
         action={
-          <button
-            type="button"
-            className="button button-secondary button-small"
-            disabled={penalties.loading}
-            onClick={penalties.reload}
-          >
-            {penalties.loading ? "Đang làm mới…" : "Làm mới dữ liệu"}
-          </button>
+          <div className="admin-core-actions">
+            <button
+              type="button"
+              className="button button-secondary button-small"
+              disabled={penalties.loading}
+              onClick={penalties.reload}
+            >
+              {penalties.loading ? "Đang làm mới…" : "Làm mới dữ liệu"}
+            </button>
+          </div>
         }
       />
 
-      <Card className="card-pad">
+      <Card className="card-pad admin-core-card">
         <form
           onSubmit={handleSearch}
-          className="ops-filters"
-          style={{ alignItems: "end", margin: 0 }}
+          className="admin-core-filters is-bare"
         >
-          <label className="field-wrap" style={{ margin: 0 }}>
+          <label className="field-wrap">
             <span>Tìm theo User ID (GUID)</span>
             <input
               className="field"
@@ -155,7 +163,7 @@ export function AdminPenaltiesScreen() {
             />
           </label>
 
-          <label className="field-wrap" style={{ margin: 0 }}>
+          <label className="field-wrap">
             <span>Đối tượng chịu phạt</span>
             <select
               className="select-field"
@@ -172,7 +180,7 @@ export function AdminPenaltiesScreen() {
             </select>
           </label>
 
-          <label className="field-wrap" style={{ margin: 0 }}>
+          <label className="field-wrap">
             <span>Trạng thái án phạt</span>
             <select
               className="select-field"
@@ -189,7 +197,7 @@ export function AdminPenaltiesScreen() {
             </select>
           </label>
 
-          <div style={{ display: "flex", gap: "8px" }}>
+          <div className="admin-core-filter-buttons">
             <button type="submit" className="button button-primary">
               Tìm kiếm
             </button>
@@ -212,34 +220,32 @@ export function AdminPenaltiesScreen() {
           </div>
         </form>
         {filterError && (
-          <p role="alert" className="notice" style={{ marginTop: "10px", color: "var(--red)" }}>
+          <Notice tone="danger" role="alert">
             {filterError}
-          </p>
+          </Notice>
         )}
       </Card>
 
-      <Card>
+      <Card className="admin-core-card">
         {penalties.loading && !records.length ? (
           <NoData title="Đang tải danh sách án phạt vi phạm…" />
         ) : penalties.error ? (
-          <p role="alert" className="notice">
-            {penalties.error.message}
-          </p>
+          <ErrorState cause={penalties.error} operation="read" onRetry={penalties.reload} />
         ) : !records.length ? (
           <NoData title="Không tìm thấy quyết định xử phạt nào." />
         ) : (
           <div className="table-scroll">
-            <table className="data-table" style={{ width: "100%", tableLayout: "fixed", minWidth: 0 }}>
+            <table className="data-table admin-core-table admin-core-penalties">
               <thead>
                 <tr>
-                  <th style={{ width: "20%", padding: "10px 8px", whiteSpace: "normal" }}>Người vi phạm</th>
-                  <th style={{ width: "10%", padding: "10px 8px", whiteSpace: "normal" }}>Vai trò</th>
-                  <th style={{ width: "15%", padding: "10px 8px", whiteSpace: "normal" }}>Hình thức xử phạt</th>
-                  <th style={{ width: "14%", padding: "10px 8px", whiteSpace: "normal" }}>Loại vi phạm</th>
-                  <th style={{ width: "16%", padding: "10px 8px", whiteSpace: "normal" }}>Lý do</th>
-                  <th style={{ width: "10%", padding: "10px 8px", whiteSpace: "normal" }}>Trạng thái</th>
-                  <th style={{ width: "8%", padding: "10px 8px", whiteSpace: "normal" }}>Thời hạn</th>
-                  <th style={{ width: "8%", padding: "10px 8px", whiteSpace: "normal" }}>Ngày ban hành</th>
+                  <th style={{ width: "19%" }}>Người vi phạm</th>
+                  <th style={{ width: "10%" }}>Vai trò</th>
+                  <th style={{ width: "14%" }}>Hình thức xử phạt</th>
+                  <th style={{ width: "13%" }}>Loại vi phạm</th>
+                  <th style={{ width: "16%" }}>Lý do</th>
+                  <th style={{ width: "10%" }}>Trạng thái</th>
+                  <th style={{ width: "9%" }}>Thời hạn</th>
+                  <th style={{ width: "9%" }}>Ngày ban hành</th>
                 </tr>
               </thead>
               <tbody>
@@ -250,7 +256,7 @@ export function AdminPenaltiesScreen() {
                     onClick={() => openDetail(item.id)}
                     title="Nhấn để xem chi tiết quyết định xử phạt"
                   >
-                    <td style={{ padding: "10px 8px", wordBreak: "break-word", overflowWrap: "anywhere" }}>
+                    <td className="admin-core-break">
                       <button
                         type="button"
                         className="user-cell-btn"
@@ -259,47 +265,46 @@ export function AdminPenaltiesScreen() {
                           openDetail(item.id);
                         }}
                         title="Bấm để xem chi tiết án phạt"
-                        style={{ textAlign: "left", wordBreak: "break-word", overflowWrap: "anywhere" }}
                       >
                         <strong>{item.userEmail || item.userId}</strong>
                       </button>
                       {item.userId && (
-                        <div style={{ marginTop: "4px" }} onClick={(e) => e.stopPropagation()}>
+                        <div className="admin-core-under" onClick={(e) => e.stopPropagation()}>
                           <CopyableId id={item.userId} />
                         </div>
                       )}
                     </td>
-                    <td style={{ padding: "10px 8px" }}>
+                    <td>
                       <Badge tone={targetRoleTone(item.targetRole)}>
-                        {item.targetRole?.toUpperCase() === "ACCOUNT" ? "Tài khoản" : item.targetRole?.toUpperCase() === "SELLER" ? "Người bán" : item.targetRole}
+                        {roleLabel(item.targetRole)}
                       </Badge>
                     </td>
-                    <td style={{ padding: "10px 8px", wordBreak: "break-word" }}>
+                    <td>
                       <strong>{penaltyTypeLabel(item.penaltyApplied)}</strong>
                       {item.pointsDeducted > 0 && (
-                        <span style={{ color: "#dc2626", marginLeft: "4px", fontSize: "12px" }}>
+                        <span className="admin-core-deducted">
                           (-{item.pointsDeducted}đ)
                         </span>
                       )}
                     </td>
-                    <td style={{ padding: "10px 8px", fontSize: "13px", wordBreak: "break-word" }}>
+                    <td>
                       {penaltyViolationTypeLabel(item.violationType)}
                     </td>
-                    <td style={{ padding: "10px 8px", fontSize: "13px" }}>
+                    <td>
                       <TruncatedText text={item.reason || "—"} label="Lý do xử phạt" maxWidth={240} />
                     </td>
-                    <td style={{ padding: "10px 8px" }}>
+                    <td>
                       <Badge tone={penaltyStatusTone(item.status)}>
                         {penaltyStatusLabel(item.status)}
                       </Badge>
                     </td>
-                    <td style={{ padding: "10px 8px", fontSize: "12px", whiteSpace: "nowrap" }}>
+                    <td className="admin-core-nowrap">
                       {item.expiresAt
-                        ? new Date(item.expiresAt).toLocaleDateString("vi-VN")
+                        ? formatDateVN(item.expiresAt)
                         : "Vô thời hạn"}
                     </td>
-                    <td style={{ padding: "10px 8px", fontSize: "12px", color: "var(--muted)", whiteSpace: "nowrap" }}>
-                      {new Date(item.issuedAt).toLocaleDateString("vi-VN")}
+                    <td className="admin-core-nowrap admin-core-date">
+                      {formatDateVN(item.issuedAt)}
                     </td>
                   </tr>
                 ))}
@@ -311,9 +316,11 @@ export function AdminPenaltiesScreen() {
         {Boolean(penalties.data?.total) && (
           <AdminPagination
             page={page}
-            pageSize={20}
+            pageSize={pageSize}
             totalItems={penalties.data?.total}
+            loading={penalties.loading}
             onPageChange={(nextPage) => setPage(nextPage)}
+            onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
             itemLabel="án phạt"
           />
         )}
@@ -339,8 +346,8 @@ export function AdminPenaltiesScreen() {
             <div className="admin-modal-heading">
               <div>
                 <h2 id="penalty-modal-title">Chi tiết quyết định xử phạt</h2>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--muted)" }}>
-                  Mã biên bản: <code>{selected}</code>
+                <p className="admin-core-meta">
+                  <span>Mã biên bản: <code className="admin-core-code">{selected}</code></span>
                 </p>
               </div>
               <button
@@ -356,27 +363,23 @@ export function AdminPenaltiesScreen() {
             </div>
 
             {detail.loading && <NoData title="Đang tải chi tiết biên bản xử phạt…" />}
-            {detail.error && (
-              <p role="alert" className="notice">
-                {detail.error.message}
-              </p>
-            )}
+            {detail.error && <ErrorState cause={detail.error} operation="read" onRetry={detail.reload} />}
             {error && (
-              <div role="alert" className="notice">
+              <Notice as="div" tone="danger" role="alert" className="admin-core-error">
                 <p>{error.message}</p>
-              </div>
+              </Notice>
             )}
             {saved && (
-              <p role="status" className="form-success">
+              <Notice tone="success" role="status">
                 {saved}
-              </p>
+              </Notice>
             )}
 
             {detail.data && (
-              <>
-                <div className="admin-detail-grid-2col" style={{ marginBottom: "14px" }}>
+              <div className="admin-core-form">
+                <div className="admin-detail-grid-2col">
                   {/* Cột 1: Đối tượng & Án phạt */}
-                  <div style={{ display: "grid", gap: "2px" }}>
+                  <div className="admin-core-facts">
                     <div className="info-row">
                       <span>Người vi phạm</span>
                       <strong>{detail.data.userFullName || detail.data.userEmail || "—"}</strong>
@@ -388,13 +391,13 @@ export function AdminPenaltiesScreen() {
                       </div>
                     )}
                     <div className="info-row">
-                      <span>User ID</span>
-                      <code style={{ fontSize: "12px" }}>{detail.data.userId}</code>
+                      <span>Mã người dùng</span>
+                      <code className="admin-core-code">{detail.data.userId}</code>
                     </div>
                     <div className="info-row">
                       <span>Vai trò áp dụng</span>
                       <Badge tone={targetRoleTone(detail.data.targetRole)}>
-                        {detail.data.targetRole}
+                        {roleLabel(detail.data.targetRole)}
                       </Badge>
                     </div>
                     <div className="info-row">
@@ -413,7 +416,7 @@ export function AdminPenaltiesScreen() {
                   </div>
 
                   {/* Cột 2: Phân loại & Thời hạn */}
-                  <div style={{ display: "grid", gap: "2px" }}>
+                  <div className="admin-core-facts">
                     <div className="info-row">
                       <span>Loại vi phạm</span>
                       <Badge tone="slate">
@@ -428,79 +431,69 @@ export function AdminPenaltiesScreen() {
                     )}
                     <div className="info-row">
                       <span>Thời điểm lập biên bản</span>
-                      <strong>{new Date(detail.data.issuedAt).toLocaleString("vi-VN")}</strong>
+                      <strong>{formatDateTimeVN(detail.data.issuedAt)}</strong>
                     </div>
                     <div className="info-row">
                       <span>Thời hạn thi hành</span>
                       <strong>
                         {detail.data.expiresAt
-                          ? new Date(detail.data.expiresAt).toLocaleString("vi-VN")
+                          ? formatDateTimeVN(detail.data.expiresAt)
                           : "Vô thời hạn"}
                       </strong>
                     </div>
                     {detail.data.createdBy && (
                       <div className="info-row">
                         <span>Người ban hành</span>
-                        <small style={{ color: "var(--muted)" }}>{detail.data.createdBy}</small>
+                        <small>{detail.data.createdBy}</small>
                       </div>
                     )}
                   </div>
                 </div>
 
                 {/* Hàng ngang: Lý do xử phạt */}
-                <div style={{ padding: "10px 14px", borderRadius: "8px", background: "var(--canvas)", border: "1px solid var(--line)", marginBottom: "12px" }}>
-                  <span style={{ fontSize: "12px", color: "var(--muted)", display: "block", marginBottom: "4px" }}>
+                <div className="admin-core-quote">
+                  <span>
                     Lý do xử phạt
                   </span>
-                  <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--ink)", lineHeight: "1.5" }}>
+                  <p>
                     {detail.data.reason || "—"}
-                  </div>
+                  </p>
                 </div>
 
                 {/* Evidence URLs */}
                 {Boolean(detail.data.evidenceUrls?.length) && (
-                  <div style={{ borderTop: "1px solid var(--line)", paddingTop: "12px", marginBottom: "12px" }}>
-                    <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--ink)", display: "block", marginBottom: "6px" }}>
+                  <div className="admin-core-section">
+                    <h3>
                       Tài liệu & Bằng chứng vi phạm:
-                    </span>
+                    </h3>
                     <EvidenceThumbnailGrid urls={detail.data.evidenceUrls} size={68} title="Bằng chứng xử phạt" />
                   </div>
                 )}
 
                 {/* Revoke Audit Information */}
                 {String(detail.data.status).toUpperCase() === "REVOKED" && (
-                  <div
-                    style={{
-                      borderTop: "1px solid var(--line)",
-                      paddingTop: "12px",
-                      marginBottom: "12px",
-                      background: "#f0fdf4",
-                      padding: "10px 14px",
-                      borderRadius: "8px",
-                      border: "1px solid #bbf7d0",
-                    }}
-                  >
-                    <span style={{ fontSize: "13px", fontWeight: 700, color: "#166534", display: "block", marginBottom: "6px" }}>
+                  <div className="admin-core-box is-success">
+                    <h3>
                       Thông tin thu hồi án phạt:
-                    </span>
+                    </h3>
                     <div className="admin-detail-grid-2col">
-                      <div style={{ display: "grid", gap: "2px" }}>
+                      <div className="admin-core-facts">
                         {detail.data.revokedAt && (
-                          <div className="info-row" style={{ color: "#166534" }}>
+                          <div className="info-row">
                             <span>Thời điểm thu hồi</span>
-                            <strong>{new Date(detail.data.revokedAt).toLocaleString("vi-VN")}</strong>
+                            <strong>{formatDateTimeVN(detail.data.revokedAt)}</strong>
                           </div>
                         )}
                         {detail.data.revokedBy && (
-                          <div className="info-row" style={{ color: "#166534" }}>
+                          <div className="info-row">
                             <span>Người thực hiện</span>
                             <small>{detail.data.revokedBy}</small>
                           </div>
                         )}
                       </div>
-                      <div style={{ display: "grid", gap: "2px" }}>
+                      <div className="admin-core-facts">
                         {detail.data.revokeReason && (
-                          <div className="info-row" style={{ color: "#166534" }}>
+                          <div className="info-row">
                             <span>Lý do thu hồi</span>
                             <strong>{detail.data.revokeReason}</strong>
                           </div>
@@ -512,18 +505,7 @@ export function AdminPenaltiesScreen() {
 
                 {/* Actions */}
                 {!showRevokeForm && (
-                  <div
-                    className="action-row"
-                    style={{
-                      display: "flex",
-                      justifyContent: "flex-end",
-                      alignItems: "center",
-                      gap: "10px",
-                      borderTop: "1px solid var(--line)",
-                      paddingTop: "14px",
-                      marginTop: "14px",
-                    }}
-                  >
+                  <div className="admin-core-footer is-ruled">
                     {!isStaff && String(detail.data.status).toUpperCase() === "ACTIVE" && (
                       <button
                         type="button"
@@ -552,25 +534,15 @@ export function AdminPenaltiesScreen() {
                 {/* Revoke Form */}
                 {showRevokeForm && (
                   <form
-                    className="auth-fields"
+                    className="admin-core-form admin-core-section"
                     onSubmit={submitRevoke}
-                    style={{ borderTop: "1px solid var(--line)", paddingTop: "14px", marginTop: "14px" }}
                   >
-                    <div
-                      style={{
-                        padding: "10px 12px",
-                        background: "#fef2f2",
-                        borderRadius: "8px",
-                        border: "1px solid #fee2e2",
-                        fontSize: "13px",
-                        color: "#991b1b",
-                      }}
-                    >
+                    <Notice as="div" tone="warning">
                       Thu hồi án phạt sẽ giải phóng các hạn chế tương ứng (`Restriction`, `Suspended`), khôi phục trạng thái hoạt động bình thường cho tài khoản hoặc gian hàng.
-                    </div>
+                    </Notice>
 
                     <label className="field-wrap">
-                      Lý do thu hồi án phạt <span style={{ color: "var(--red)" }}>*</span>
+                      <span>Lý do thu hồi án phạt <span className="admin-core-required">*</span></span>
                       <textarea
                         className="textarea-field"
                         required
@@ -599,11 +571,11 @@ export function AdminPenaltiesScreen() {
                     </div>
                   </form>
                 )}
-              </>
+              </div>
             )}
           </section>
         </div>
       )}
-    </>
+    </div>
   );
 }

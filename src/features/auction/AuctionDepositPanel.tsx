@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
@@ -43,7 +44,7 @@ const DEPOSIT_TIERS = [
   { key: "excellent", label: "Uy tín Rất Tốt", range: "80–100 điểm", ratePercent: 5 },
   { key: "good", label: "Uy tín Khá", range: "60–79 điểm", ratePercent: 10 },
   { key: "average", label: "Uy tín Trung bình", range: "40–59 điểm", ratePercent: 15 },
-  { key: "low", label: "Uy tín Thấp / Khách mới", range: "0–39 điểm hoặc chưa có điểm", ratePercent: 20 },
+  { key: "low", label: "Uy tín Thấp", range: "0–39 điểm hoặc chưa có điểm", ratePercent: 20 },
 ] as const;
 
 type DepositTierKey = (typeof DEPOSIT_TIERS)[number]["key"];
@@ -188,8 +189,8 @@ export function AuctionDepositPanel({ auctionId, userId, requirement, deposit, l
         <div><span>Trạng thái cọc</span><strong>{depositState(deposit?.status ?? "")}</strong></div>
       </div>
     )}
-    {(error || wallet.error) && <p className="notice" role="alert">Không tải được điều kiện cọc hoặc số dư ví. Hãy kiểm tra lại.</p>}
-    {actionError && <p className="notice" role="alert">{actionError}</p>}
+    {(error || wallet.error) && <Notice tone="danger" role="alert">Không tải được điều kiện cọc hoặc số dư ví. Hãy kiểm tra lại.</Notice>}
+    {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
     {notice && <p className="form-success" role="status">{notice}</p>}
     <div className="action-row">
       {canCreate && <button type="button" className="button button-primary" disabled={busy || loading || available === undefined || available < amount} onClick={() => { setActionError(""); setConfirmOpen(true); }}>Đặt cọc để tham gia</button>}
@@ -211,7 +212,7 @@ export function AuctionDepositPanel({ auctionId, userId, requirement, deposit, l
     >
       <p>Ví Nexus sẽ giữ <strong>{formatMoney(amount)}</strong> cho phiên đấu giá này. Số tiền đang giữ không thể dùng để thanh toán hoặc rút.</p>
       <p>Chính sách phiên bản {requirement?.policyVersion}: nếu vi phạm nghĩa vụ thanh toán, cọc có thể được phân bổ {requirement?.forfeiturePolicy.sellerPercent}% cho người bán và {requirement?.forfeiturePolicy.platformPercent}% cho nền tảng.</p>
-      {actionError && <p className="notice" role="alert">{actionError}</p>}
+      {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
     </Modal>
   </Card>;
 }

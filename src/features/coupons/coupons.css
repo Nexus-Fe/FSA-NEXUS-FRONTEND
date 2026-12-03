@@ -1,0 +1,38 @@
+/* Voucher screens. Colours and radii come from theme.css. */
+.voucher-page .voucher-filters { margin-top: 0; }
+.voucher-form > .voucher-form-grid { margin: 0; }
+.voucher-form > .voucher-dialog-actions { padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* Local draft screen */
+.coupon-search { flex: 1; max-width: 360px; }
+.coupon-draft-table small { display: block; color: var(--muted); }
+.coupon-draft-table th:last-child, .coupon-draft-table td:last-child { text-align: right; white-space: nowrap; }
+.coupon-draft-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.coupon-dialog-hint { margin: 0; color: var(--muted); font-size: 13px; }
+.coupon-required { color: var(--danger); }
+
+/* Sample codes at checkout: the chosen one is primary, crimson stays for actions. */
+:root[data-design="nexus"] .checkout-voucher-heading span { color: var(--muted); }
+:root[data-design="nexus"] .checkout-voucher-chip { border-color: var(--control-border); color: var(--ink); }
+:root[data-design="nexus"] .checkout-voucher-chip.is-selected { border-color: var(--primary); background: var(--primary); color: var(--color-on-primary, #ffffff); box-shadow: none; }
+:root[data-design="nexus"] .checkout-voucher-estimate strong { color: var(--ink); }
+
+.voucher-product-scope { display: grid; gap: 8px; }
+.voucher-product-picker-list {
+  display: grid;
+  gap: 6px;
+  max-height: 200px;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+}
+.voucher-product-option {
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: var(--radius-control);
+}
+.voucher-product-option:hover { background: var(--surface); }
+.voucher-product-option small { color: var(--muted); font-weight: 400; }

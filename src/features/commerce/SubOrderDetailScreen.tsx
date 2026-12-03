@@ -1,5 +1,7 @@
 "use client";
 
+import { buyerOrderStatusTone } from "@/lib/order-status-tone";
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -11,7 +13,8 @@ import { ErrorState, LoadingState } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
 import { ROUTES } from "@/constants/routes";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
-import { useApiResource } from "@/lib/api/use-api-resource";
+import { clearApiResourceCache, useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { normalizeStatus } from "@/lib/status-labels";
 import { canReportSubOrder, orderReportHref } from "@/features/commerce/order-report";
@@ -24,6 +27,7 @@ import { TrackingCodeBar } from "@/features/fulfillment/components/TrackingCodeB
 import { ShipmentTimelineList } from "@/features/fulfillment/components/ShipmentTimelineList";
 import type { TimelineEvent } from "@/features/fulfillment/types";
 import "@/features/fulfillment/components/shipping-tracking.css";
+import "@/features/commerce/commerce.css";
 
 type AppliedVoucherDetail = { code: string; scopeType: string; ownerSellerId?: string | null; discountAmount: number };
 type SubOrderItem = {
@@ -93,9 +97,7 @@ function isFallbackShopName(name: string | null | undefined, sellerId: string): 
 
 function formatDateTime(value: string | null | undefined): string {
   if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString("vi-VN");
+  return formatDateTimeVN(value, "") || value;
 }
 
 function formatShippingAddress(addr: ShippingAddressSnapshot | null | undefined): string {
@@ -234,6 +236,7 @@ export function SubOrderDetailScreen({
   const [previewItem, setPreviewItem] = useState<OrderItemPreviewSnapshot | null>(null);
   const [confirmingReceipt, setConfirmingReceipt] = useState(false);
   const [awaitingReceiptConfirm, setAwaitingReceiptConfirm] = useState(false);
+  const [confirmedReceiptSubId, setConfirmedReceiptSubId] = useState<string | null>(null);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelModalError, setCancelModalError] = useState("");
   const [cancellingSubOrder, setCancellingSubOrder] = useState(false);
@@ -257,12 +260,14 @@ export function SubOrderDetailScreen({
 
   const effectiveOrderId = sub?.orderId || orderId;
   const statusKey = (sub?.status ?? "").replace(/[^a-z]/gi, "").toUpperCase();
-  const canConfirmReceipt = ["SHIPPING", "SHIPPED", "DELIVERED"].includes(statusKey);
-  const isCompleted = statusKey === "COMPLETED";
+  const isLocallyConfirmed = Boolean(sub && confirmedReceiptSubId === sub.subOrderId);
+  const isCompleted = isLocallyConfirmed || statusKey === "COMPLETED";
   const isRejected = statusKey === "SELLERREJECTED";
   const isCancelled = statusKey === "CANCELLED" || statusKey === "REFUNDED";
-  const canCancelSub = Boolean(sub && canCancelSubOrder(sub));
-  const showReceiptAction = Boolean(sub && !isCompleted && !isRejected && !isCancelled);
+  const isReturningOrFailed = ["RETURNING", "RETURNED", "DELIVERYFAILED"].includes(statusKey);
+  const canConfirmReceipt = !isLocallyConfirmed && statusKey === "DELIVERED";
+  const canCancelSub = Boolean(sub && !isLocallyConfirmed && canCancelSubOrder(sub));
+  const showReceiptAction = Boolean(sub && !isCompleted && !isRejected && !isCancelled && !isReturningOrFailed);
 
   async function handleConfirmReceipt() {
     if (!sub || !awaitingReceiptConfirm || confirmingReceipt) return;
@@ -270,9 +275,17 @@ export function SubOrderDetailScreen({
     setActionError("");
     setActionMessage("");
     try {
-      await api.post(`/api/v1/sub-orders/${encodeURIComponent(sub.subOrderId)}/confirm-receipt`, {});
+      const receipt = unwrap(await api.post<ApiResponse<{ escrowSettled: boolean }> | { escrowSettled: boolean }>(
+        `/api/v1/sub-orders/${encodeURIComponent(sub.subOrderId)}/confirm-receipt`, {},
+      ));
+      setConfirmedReceiptSubId(sub.subOrderId);
       setAwaitingReceiptConfirm(false);
-      setActionMessage("Đã xác nhận nhận hàng. Hệ thống đang cập nhật trạng thái giải ngân cho người bán.");
+      const message = receipt?.escrowSettled === true
+        ? "Đã xác nhận nhận hàng và ghi nhận quyết toán đơn."
+        : "Đã xác nhận nhận hàng. Đơn đang chờ quyết toán.";
+      setActionMessage(message);
+      showToast(message, "success");
+      clearApiResourceCache();
       subResource.reload();
     } catch (reason) {
       setActionError(describeCartFailure(reason));
@@ -297,6 +310,11 @@ export function SubOrderDetailScreen({
           },
         ),
       );
+      if (result?.refundStatus === "Completed" && result.refundTransactionId) {
+        clearApiResourceCache("buyer-wallet-balance");
+        clearApiResourceCache("buyer-wallet-transactions");
+        clearApiResourceCache("checkout-buyer-wallet");
+      }
       const feedback = describeSubOrderCancellation(result, resolvedShopName);
       setCancelModalOpen(false);
       setActionMessage(feedback);
@@ -329,7 +347,7 @@ export function SubOrderDetailScreen({
                 <button
                   type="button"
                   className="button button-secondary"
-                  style={{ borderColor: "var(--danger, #dc2626)", color: "var(--danger, #dc2626)" }}
+                  style={{ borderColor: "var(--danger, var(--danger))", color: "var(--danger, var(--danger))" }}
                   disabled={cancellingSubOrder}
                   onClick={() => {
                     setCancelModalError("");
@@ -347,7 +365,7 @@ export function SubOrderDetailScreen({
         }
       />
 
-      {actionError && <p className="notice" role="alert">{actionError}</p>}
+      {actionError && <Notice tone="danger" role="alert">{actionError}</Notice>}
       {actionMessage && <p className="form-success" role="status">{actionMessage}</p>}
       {subResource.error && <ErrorState cause={subResource.error} onRetry={subResource.reload} />}
       {subResource.loading && !sub && <LoadingState rows={5} label="Đang tải chi tiết đơn hàng shop…" />}
@@ -365,7 +383,7 @@ export function SubOrderDetailScreen({
                   <div className="suborder-address-shop">
                     <Icon name="store" size={16} />
                     <strong>{resolvedShopName}</strong>
-                    <Badge>{describeBuyerOrderStatus(sub.status, sub.paymentMethod)}</Badge>
+                    <Badge tone={buyerOrderStatusTone(isLocallyConfirmed ? "Completed" : sub.status)}>{describeBuyerOrderStatus(isLocallyConfirmed ? "Completed" : sub.status, sub.paymentMethod)}</Badge>
                   </div>
                   <div className="suborder-address-line">
                     <Icon name="mapPin" size={15} />
@@ -391,7 +409,7 @@ export function SubOrderDetailScreen({
                     <p>
                       {canConfirmReceipt
                         ? "Chỉ xác nhận khi bạn đã thực sự nhận được hàng."
-                        : "Bạn có thể xác nhận sau khi đơn chuyển sang đang giao hoặc đã giao."}
+                        : "Bạn có thể xác nhận sau khi đơn hàng được giao thành công."}
                     </p>
                     {awaitingReceiptConfirm && (
                       <p role="alert" style={{ marginTop: 8 }}>
@@ -429,7 +447,7 @@ export function SubOrderDetailScreen({
               )}
 
               {isRejected && (
-                <div className="notice" role="alert" style={{ marginBottom: 16 }}>
+                <Notice as="div" tone="danger" role="alert" style={{ marginBottom: 16 }}>
                   {isCodPaymentMethod(sub.paymentMethod) ? (
                     <strong>Đơn hàng COD đã bị người bán từ chối.</strong>
                   ) : (
@@ -437,13 +455,13 @@ export function SubOrderDetailScreen({
                       <strong>Đơn hàng đã bị người bán từ chối.</strong> Vui lòng kiểm tra lịch sử <strong>Ví Nexus</strong> để xác nhận khoản hoàn tiền.
                     </>
                   )}
-                </div>
+                </Notice>
               )}
 
               {isCancelled && !isRejected && (
-                <div className="notice" role="status" style={{ marginBottom: 16 }}>
+                <Notice as="div" role="status" style={{ marginBottom: 16 }}>
                   <strong>Đơn hàng đã hủy.</strong>
-                </div>
+                </Notice>
               )}
 
               {isCompleted && (
@@ -609,7 +627,7 @@ export function SubOrderDetailScreen({
                   <Icon name="truck" size={17} />
                   <span>Thông tin giao hàng</span>
                 </h2>
-                <Badge>{describeBuyerOrderStatus(sub.status, sub.paymentMethod)}</Badge>
+                <Badge tone={buyerOrderStatusTone(sub.status)}>{describeBuyerOrderStatus(sub.status, sub.paymentMethod)}</Badge>
               </div>
 
               <div className="info-row">
@@ -674,6 +692,7 @@ export function SubOrderDetailScreen({
                     <ErrorState cause={timeline.error} onRetry={timeline.reload} />
                   ) : (
                     <ShipmentTimelineList
+                      viewer="buyer"
                       events={timeline.data ? buildAugmentedTimeline(sub, timeline.data.timeline ?? []) : []}
                       carrierEvents={carrier.data?.events}
                       loading={timeline.loading}
@@ -733,7 +752,7 @@ export function SubOrderDetailScreen({
       </Modal>
 
       <Modal
-        open={cancelModalOpen && Boolean(sub)}
+        tone="danger" size="sm" open={cancelModalOpen && Boolean(sub)}
         title={sub ? `Hủy đơn hàng của ${resolvedShopName}?` : "Hủy đơn hàng shop"}
         busy={cancellingSubOrder}
         onClose={() => {
@@ -772,7 +791,7 @@ export function SubOrderDetailScreen({
               <p>
                 Đơn hàng <strong>{sub.subOrderNo}</strong> của <strong>{resolvedShopName}</strong> đã được thanh toán qua{" "}
                 <strong>{isStripePaymentMethod(sub.paymentMethod) ? "Stripe" : "Ví Nexus"}</strong>. Khi hủy trước khi người bán xác nhận, số tiền{" "}
-                <strong>{formatMoney(Math.max(0, sub.totalAmount - (sub.shippingFeeAmount ?? 0)))}</strong> (tiền hàng thực tế sau giảm giá, không bao gồm phí vận chuyển) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã giảm giá (nếu
+                <strong>{formatMoney(sub.totalAmount)}</strong> (gồm phí vận chuyển, sau giảm giá) sẽ được hoàn lại vào <strong>Ví Nexus</strong>, đồng thời giải phóng tồn kho và mã giảm giá (nếu
                 có).
               </p>
             ) : (
@@ -781,7 +800,7 @@ export function SubOrderDetailScreen({
                 chỗ và mã giảm giá (nếu có) sẽ được giải phóng.
               </p>
             )}
-            {cancelModalError && <p className="notice" role="alert">{cancelModalError}</p>}
+            {cancelModalError && <Notice tone="danger" role="alert">{cancelModalError}</Notice>}
           </div>
         )}
       </Modal>

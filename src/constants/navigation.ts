@@ -271,7 +271,6 @@ export const adminNavigationSections: NavigationSection[] = [
       items: [
         { label: "Phiên đấu giá", href: ROUTES.admin.auctions, icon: "gavel" },
         { label: "Sản phẩm đấu giá", href: ROUTES.admin.auctionProducts, icon: "package" },
-        { label: "Giám sát đấu giá", href: ROUTES.admin.auctions, icon: "gavel" },
         { label: "Vận hành đấu giá", href: ROUTES.admin.auctionOps, icon: "activity" },
         { label: "Cài đặt đấu giá", href: ROUTES.admin.auctionConfigs, icon: "slidersHorizontal" },
         { label: "Quyết toán đấu giá", href: ROUTES.admin.auctionSettlements, icon: "checkSquare" },
@@ -286,6 +285,7 @@ export const adminNavigationSections: NavigationSection[] = [
       label: "Đơn hàng & Vận chuyển",
       icon: "bag",
       items: [
+        { label: "Đơn hàng con & Doanh thu", href: ROUTES.admin.subOrders, icon: "receiptText" },
         { label: "Hoàn tiền", href: ROUTES.admin.refunds, icon: "rotateCcw", feature: "refunds" },
         { label: "Vận đơn & Giả lập GHN", href: ROUTES.admin.shipments, icon: "truck" },
       ],
@@ -301,9 +301,6 @@ export const adminNavigationSections: NavigationSection[] = [
         { label: "Cài đặt hệ thống", href: ROUTES.admin.configs, icon: "settings" },
         { label: "Nhật ký & Thông báo", href: ROUTES.admin.notifications, icon: "bell" },
         { label: "Trung tâm thông báo", href: ROUTES.admin.notificationCenter, icon: "mail" },
-        { label: "Nhật ký kiểm toán", href: ROUTES.admin.auditLogs, icon: "fileClock", feature: "audit" },
-        { label: "Cảnh báo bảo mật", href: ROUTES.admin.securityAlerts, icon: "shieldAlert", feature: "security-alerts" },
-        { label: "Sức khỏe hệ thống", href: ROUTES.admin.systemHealth, icon: "heartPulse", feature: "system-health" },
       ],
     },
   },

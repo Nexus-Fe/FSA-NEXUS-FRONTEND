@@ -6,18 +6,20 @@ import { CopyableId } from "@/components/ui/CopyableId";
 import { ErrorState } from "@/components/ui/States";
 import { api, fetchBlob, unwrap } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { asLedgerPage, exportFileName, ledgerQuery, movementLabel, type LedgerFilter } from "../inventory-ledger";
 
-const when = (value: string) => new Date(value).toLocaleString("vi-VN");
+const when = (value: string) => formatDateTimeVN(value);
 const MOVEMENTS = ["INTAKE", "ADJUST", "RESERVE", "RELEASE", "COMMIT", "RETURN"] as const;
 
 /** The seller's stock movement book with filters, totals and a spreadsheet export of exactly what the filters select. */
 export function InventoryLedgerPanel() {
   const [filter, setFilter] = useState<LedgerFilter>({});
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [exporting, setExporting] = useState(false);
   const [exportFailure, setExportFailure] = useState<unknown>(null);
-  const ledger = useApiResource(`inventory-ledger:${page}:${JSON.stringify(filter)}`, async (signal) => asLedgerPage(unwrap(await api.get<unknown>(`/api/v1/inventories/ledgers?${ledgerQuery(filter, page)}`, { signal }))));
+  const ledger = useApiResource(`inventory-ledger:${page}:${pageSize}:${JSON.stringify(filter)}`, async (signal) => asLedgerPage(unwrap(await api.get<unknown>(`/api/v1/inventories/ledgers?${ledgerQuery(filter, page, pageSize)}`, { signal }))), { keepPreviousData: true });
   const data = ledger.data;
 
   function change(next: LedgerFilter) { setFilter(next); setPage(1); }
@@ -60,12 +62,14 @@ export function InventoryLedgerPanel() {
         <thead><tr><th>Thời điểm</th><th>Loại</th><th>Số lượng</th><th>SKU</th><th>Kho</th><th>Ghi chú</th></tr></thead>
         <tbody>{data.rows.map((row) => <tr key={row.id}><td style={{ whiteSpace: "nowrap" }}>{when(row.createdAt)}</td><td>{movementLabel(row.movementType)}</td><td className="tabular-nums">{row.quantity}</td><td><CopyableId id={row.skuId} /></td><td><TruncatedText text={row.warehouseName ?? "—"} label="Kho" maxWidth={180} /></td><td><TruncatedText text={row.note ?? "—"} label="Ghi chú" maxWidth={220} /></td></tr>)}</tbody>
       </table></div> : <NoData title="Không có biến động phù hợp." />}
-      {data.totalPages > 1 && (
+      {data && (
         <AdminPagination
           page={page}
+          pageSize={pageSize}
           totalPages={data.totalPages}
           loading={ledger.loading}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="giao dịch"
         />
       )}

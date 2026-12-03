@@ -216,11 +216,13 @@ export function InventoryAlertsPanel({ products }: InventoryAlertsPanelProps = {
                                     title="Nhấn để phóng to ảnh"
                                     style={{ width: 36, height: 36, minWidth: 36, maxWidth: 36 }}
                                   >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img
                                       src={info.imageUrl}
                                       alt={info.productName}
                                       className="inventory-alert-thumb-img"
                                       loading="lazy"
+                                      decoding="async"
                                       style={{ width: "100%", height: "100%", maxWidth: 36, maxHeight: 36, objectFit: "cover", display: "block" }}
                                     />
                                     <span className="inventory-alert-thumb-zoom-icon" aria-hidden="true">
@@ -235,7 +237,7 @@ export function InventoryAlertsPanel({ products }: InventoryAlertsPanelProps = {
                                 ) : (
                                   <div
                                     className="inventory-alert-product-thumb"
-                                    style={{ display: "grid", placeItems: "center", color: "var(--muted)", fontSize: 10, width: 36, height: 36 }}
+                                    style={{ display: "grid", placeItems: "center", color: "var(--muted)", fontSize: "var(--text-min)", width: 36, height: 36 }}
                                   >
                                     SP
                                   </div>
@@ -267,10 +269,10 @@ export function InventoryAlertsPanel({ products }: InventoryAlertsPanelProps = {
                               <CopyableId id={item.skuId} />
                             )}
                           </td>
-                          <td style={{ textAlign: "center", fontWeight: 700, color: item.availableQuantity <= 0 ? "var(--red, #dc2626)" : "#059669" }}>
+                          <td style={{ textAlign: "center", fontWeight: 700, color: item.availableQuantity <= 0 ? "var(--danger)" : "var(--success)" }}>
                             {item.availableQuantity}
                           </td>
-                          <td style={{ textAlign: "center", fontWeight: 600, color: "#b45309" }}>
+                          <td style={{ textAlign: "center", fontWeight: 600, color: "var(--warning)" }}>
                             {item.reservedQuantity}
                           </td>
                           <td>
@@ -324,11 +326,13 @@ export function InventoryAlertsPanel({ products }: InventoryAlertsPanelProps = {
                                     title="Nhấn để phóng to ảnh"
                                     style={{ width: 36, height: 36, minWidth: 36, maxWidth: 36 }}
                                   >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img
                                       src={info.imageUrl}
                                       alt={info.productName}
                                       className="inventory-alert-thumb-img"
                                       loading="lazy"
+                                      decoding="async"
                                       style={{ width: "100%", height: "100%", maxWidth: 36, maxHeight: 36, objectFit: "cover", display: "block" }}
                                     />
                                     <span className="inventory-alert-thumb-zoom-icon" aria-hidden="true">
@@ -343,7 +347,7 @@ export function InventoryAlertsPanel({ products }: InventoryAlertsPanelProps = {
                                 ) : (
                                   <div
                                     className="inventory-alert-product-thumb"
-                                    style={{ display: "grid", placeItems: "center", color: "var(--muted)", fontSize: 10, width: 36, height: 36 }}
+                                    style={{ display: "grid", placeItems: "center", color: "var(--muted)", fontSize: "var(--text-min)", width: 36, height: 36 }}
                                   >
                                     SP
                                   </div>
@@ -376,7 +380,7 @@ export function InventoryAlertsPanel({ products }: InventoryAlertsPanelProps = {
                             )}
                           </td>
                           <td style={{ textAlign: "center", fontWeight: 700 }}>{item.totalQuantity}</td>
-                          <td style={{ textAlign: "center", fontWeight: 600, color: "#b45309" }}>{item.daysWithoutMovement} ngày</td>
+                          <td style={{ textAlign: "center", fontWeight: 600, color: "var(--warning)" }}>{item.daysWithoutMovement} ngày</td>
                         </tr>
                       );
                     })}

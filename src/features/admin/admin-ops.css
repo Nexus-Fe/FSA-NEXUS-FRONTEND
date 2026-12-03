@@ -1,0 +1,212 @@
+/* Admin operations, finance and monitoring screens. */
+.admin-ops-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+}
+
+.admin-ops-stack > :is(h2, h3, p),
+.admin-ops-stack .ops-section-head > h2 {
+  margin: 0;
+}
+
+.admin-ops-stack > h2,
+.admin-ops-stack > h3,
+.admin-ops-stack .ops-section-head > h2 {
+  font-size: 16px;
+}
+
+.admin-ops-stack p,
+.admin-ops-stack .ops-source > span {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.admin-ops-stack .grid-2 strong {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-ops-stack .grid-2 p {
+  margin: 4px 0 0;
+}
+
+.admin-ops-stack > .badge,
+.admin-ops-stack .ops-source > .badge {
+  justify-self: start;
+}
+
+.admin-ops-stack > :is(.notice, .state-error, .section-heading) {
+  margin: 0;
+}
+
+.ops-filters.admin-ops-filters,
+.voucher-filters.admin-ops-filters {
+  margin: 0;
+}
+
+.admin-ops-form {
+  display: grid;
+  gap: 14px;
+  max-width: 640px;
+}
+
+.admin-ops-form > .button {
+  justify-self: start;
+}
+
+.admin-ops-narrow {
+  max-width: 420px;
+}
+
+.admin-ops-submit {
+  justify-self: start;
+}
+
+.admin-ops-link {
+  color: var(--info);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.admin-ops-link:hover {
+  text-decoration: underline;
+}
+
+.admin-ops-id-title {
+  overflow-wrap: anywhere;
+}
+
+.admin-ops-cell-sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-ops-row-actions {
+  margin: 0;
+}
+
+.data-table td.admin-ops-usage {
+  min-width: 220px;
+  white-space: normal;
+}
+
+.admin-ops-progress {
+  width: 160px;
+  height: 8px;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--mist);
+}
+
+.admin-ops-progress::-webkit-progress-bar {
+  background: var(--mist);
+}
+
+.admin-ops-progress::-webkit-progress-value {
+  background: var(--color-primary, #0a7281);
+}
+
+.admin-ops-progress::-moz-progress-bar {
+  background: var(--color-primary, #0a7281);
+}
+
+.admin-ops-muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.notice.admin-ops-inset {
+  margin: 16px 20px;
+}
+
+.data-table.admin-ops-fixed-table {
+  width: 100%;
+  min-width: 960px;
+  table-layout: fixed;
+}
+
+.data-table.admin-ops-fixed-table td {
+  overflow-wrap: anywhere;
+}
+
+.admin-ops-actor-role {
+  margin-left: 4px;
+}
+
+/* Read-only detail dialogs (notification and event log). */
+.admin-ops-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+
+.admin-ops-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
+.admin-ops-facts .info-row > :last-child {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.admin-ops-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-ops-message-title {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.admin-ops-message-body,
+.admin-ops-code {
+  margin: 4px 0 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.admin-ops-code {
+  max-width: 100%;
+  overflow: auto;
+  font-size: 12px;
+  overflow-wrap: normal;
+}
+
+.admin-ops-code-short {
+  max-height: 250px;
+}
+
+/* Labels inside dialogs match the portal forms. */
+:root[data-design="nexus"] .modal-panel label.admin-ops-field { color: var(--muted); font-size: 13px; font-weight: 600; }
+:root[data-design="nexus"] .modal-panel label.admin-ops-field > :is(input, textarea) { color: var(--ink); font-size: 14px; font-weight: 400; }
+
+/* The template editor needs more room than a plain question. */
+:root[data-design="nexus"] .modal-panel.modal-sm:has(.admin-ops-template) {
+  width: min(100%, 640px);
+}
+
+@media (max-width: 600px) {
+  .admin-ops-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

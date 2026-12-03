@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -13,9 +14,6 @@ import { FirebaseClientError, signInWithGooglePopup } from "@/lib/auth/firebase-
 import { profileService } from "@/features/profile";
 import { ReputationScore } from "@/features/profile/ReputationScore";
 import type { AuthUser } from "./types";
-import { ghnWriteBlock, type GhnCheck } from "@/features/shipping/ghn-address";
-import { ShopRegistrationForm, ShopRegistrationReview, emptyShopRegistrationFields, validateShopRegistrationFields, type ShopRegistrationFields } from "@/features/seller/components/ShopRegistrationForm";
-import { keepSellerRegistrationHandoff } from "@/features/seller/services/seller-registration-handoff";
 import { AuthSplitLayout } from "./components/AuthSplitLayout";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
@@ -188,6 +186,7 @@ export function LoginScreen() {
 
         <PasswordInput
           id="login-password"
+          visibilityToggleTabIndex={-1}
           label="Mật khẩu"
           autoComplete="current-password"
           placeholder="Nhập mật khẩu"
@@ -195,7 +194,7 @@ export function LoginScreen() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           headerAction={
-            <Link className="forgot-password-link" href={ROUTES.auth.forgotPassword}>
+            <Link className="forgot-password-link" href={ROUTES.auth.forgotPassword} tabIndex={-1}>
               Quên mật khẩu?
             </Link>
           }
@@ -220,38 +219,25 @@ export function LoginScreen() {
 }
 
 type RegisterFields = { username: string; firstName: string; lastName: string; email: string; phoneNumber: string; password: string; confirmPassword: string };
-type RegistrationChoice = "buyer" | "seller";
-type RegistrationStep = "account" | "shop" | "review" | "verify" | "signingIn" | "complete";
+type RegistrationStep = "account" | "verify" | "signingIn" | "complete";
 
-const roleConfig = {
-  buyer: {
-    steps: ["Tài khoản", "Xác thực email"],
-    cta: "Tạo tài khoản và gửi OTP",
-  },
-  seller: {
-    steps: ["Tài khoản", "Thông tin shop", "Xem lại", "Xác thực email"],
-    cta: "Tiếp tục điền hồ sơ gian hàng",
-  },
-} as const;
+const REGISTRATION_STEPS = ["Tài khoản", "Xác thực email"] as const;
 
 export function RegisterScreen() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, ready, setAuthenticatedUser } = useSession();
   const searchRole = searchParams.get("role");
-  const [overrideRole, setOverrideRole] = useState<RegistrationChoice | null>(null);
+  const [overrideWantsSeller, setOverrideWantsSeller] = useState<boolean | null>(null);
   const [prevSearchRole, setPrevSearchRole] = useState(searchRole);
 
   if (prevSearchRole !== searchRole) {
     setPrevSearchRole(searchRole);
-    setOverrideRole(null);
+    setOverrideWantsSeller(null);
   }
 
-  const choice: RegistrationChoice = overrideRole ?? (searchRole === "seller" ? "seller" : "buyer");
-  const setChoice = (newChoice: RegistrationChoice) => setOverrideRole(newChoice);
+  const wantsSeller = overrideWantsSeller ?? (searchRole === "seller");
   const [fields, setFields] = useState<RegisterFields>({ username: "", firstName: "", lastName: "", email: "", phoneNumber: "", password: "", confirmPassword: "" });
-  const [shop, setShop] = useState<ShopRegistrationFields>(emptyShopRegistrationFields);
-  const [locationCheck, setLocationCheck] = useState<GhnCheck>({ state: "empty" });
   const [otp, setOtp] = useState("");
   const [otpSignal, setOtpSignal] = useState(0);
   const [otpSuccess, setOtpSuccess] = useState(false);
@@ -313,37 +299,9 @@ export function RegisterScreen() {
     }
   }
 
-  function continueFromAccount(event: FormEvent<HTMLFormElement>) {
+  function submitAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError(null);
-    const validationError = validateAccount();
-    if (validationError) { setError(validationError); return; }
-    if (choice === "buyer") {
-      void sendAccountOtp();
-      return;
-    }
-    setShop((current) => ({
-      ...current,
-      hotline: current.hotline || fields.phoneNumber.trim(),
-      businessEmail: current.businessEmail || fields.email.trim(),
-    }));
-    setStep("shop");
-  }
-
-  function reviewShop(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const errors = validateShopRegistrationFields(shop);
-    if (Object.keys(errors).length) {
-      setError(Object.values(errors)[0] ?? "Vui lòng kiểm tra lại thông tin shop.");
-      return;
-    }
-    const locationBlock = ghnWriteBlock(locationCheck);
-    if (locationBlock) {
-      setError(locationBlock);
-      return;
-    }
-    setError(null);
-    setStep("review");
+    void sendAccountOtp();
   }
 
   async function verify(event: FormEvent<HTMLFormElement>) {
@@ -354,7 +312,6 @@ export function RegisterScreen() {
     try {
       await authService.verifyOtp(fields.email, otp);
       clearStoredCooldown(fields.email);
-      if (choice === "seller") keepSellerRegistrationHandoff(fields.email, shop);
       setOtpSuccess(true);
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (!reduceMotion) await new Promise((resolve) => window.setTimeout(resolve, 650));
@@ -363,7 +320,7 @@ export function RegisterScreen() {
         const session = await authService.login({ identifier: fields.email.trim(), password: fields.password });
         setAuthenticatedUser(session.user);
         setFields((current) => ({ ...current, password: "", confirmPassword: "" }));
-        router.replace(choice === "seller" ? ROUTES.buyer.becomeSeller : ROUTES.home);
+        router.replace(wantsSeller ? ROUTES.buyer.becomeSeller : ROUTES.home);
       } catch {
         setFields((current) => ({ ...current, password: "", confirmPassword: "" }));
         setStep("complete");
@@ -395,10 +352,12 @@ export function RegisterScreen() {
     }
   }
 
-  const title = step === "account" ? "Tạo tài khoản NEXUS" : step === "shop" ? "Hồ sơ gian hàng Seller" : step === "review" ? "Xem lại hồ sơ đăng ký" : step === "verify" ? "Xác thực tài khoản" : step === "signingIn" ? "Đang đăng nhập" : "Tài khoản đã sẵn sàng";
-  const description = step === "account" ? "Chọn vai trò và điền thông tin để bắt đầu trải nghiệm hệ sinh thái." : step === "shop" ? "Thiết lập tên gian hàng, hotline và kho hàng GHN để chuẩn bị kinh doanh." : step === "review" ? "Kiểm tra thông tin gian hàng trước khi kích hoạt tài khoản qua OTP." : step === "verify" ? `Nhập mã 6 chữ số gửi tới email ${fields.email}.` : step === "signingIn" ? "Đang mở phiên làm việc an toàn cho bạn…" : "Tài khoản đã xác thực thành công. Bạn có thể đăng nhập ngay.";
-  const currentStepsList = roleConfig[choice].steps;
-  const currentStep = step === "account" ? 1 : step === "shop" ? 2 : step === "review" ? 3 : currentStepsList.length;
+  const title = step === "account" ? "Tạo tài khoản NEXUS" : step === "verify" ? "Xác thực tài khoản" : step === "signingIn" ? "Đang đăng nhập" : "Tài khoản đã sẵn sàng";
+  const description = step === "account" ? "Điền thông tin cơ bản để tạo tài khoản và bắt đầu trải nghiệm NEXUS." : step === "verify" ? `Nhập mã 6 chữ số gửi tới email ${fields.email}.` : step === "signingIn" ? "Đang mở phiên làm việc an toàn cho bạn…" : "Tài khoản đã xác thực thành công. Bạn có thể đăng nhập ngay.";
+  const currentStep = step === "account" ? 1 : REGISTRATION_STEPS.length;
+  const loginFallbackHref = wantsSeller
+    ? `${ROUTES.auth.login}?next=${encodeURIComponent(ROUTES.buyer.becomeSeller)}`
+    : ROUTES.auth.login;
 
   return (
     <AuthSplitLayout wide>
@@ -409,7 +368,7 @@ export function RegisterScreen() {
 
       {step !== "complete" && (
         <ol className="registration-stepper" aria-label="Các bước đăng ký">
-          {currentStepsList.map((label, index) => (
+          {REGISTRATION_STEPS.map((label, index) => (
             <li className={index + 1 === currentStep ? "active" : index + 1 < currentStep ? "complete" : ""} key={label}>
               <span>{index + 1}</span>
               {label}
@@ -419,60 +378,7 @@ export function RegisterScreen() {
       )}
 
       {step === "account" && (
-        <>
-          {/* Thẻ Chọn Vai Trò Toàn Diện (Icon Vector SVG + Radio + WAI-ARIA) */}
-          <div className="role-cards-container" role="radiogroup" aria-label="Hình thức đăng ký tài khoản">
-            <div
-              className={`role-card ${choice === "buyer" ? "active" : ""}`}
-              onClick={() => setChoice("buyer")}
-              role="radio"
-              aria-checked={choice === "buyer"}
-              tabIndex={0}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setChoice("buyer"); }}
-            >
-              <div className="role-card-header">
-                <div className="role-card-icon-wrap buyer-icon">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                    <line x1="3" y1="6" x2="21" y2="6" />
-                    <path d="M16 10a4 4 0 0 1-8 0" />
-                  </svg>
-                </div>
-                <div className="role-card-title-group">
-                  <strong className="role-card-title">Người mua hàng</strong>
-                  <span className="role-card-badge">Phổ biến</span>
-                </div>
-                <span className="role-card-radio" aria-hidden="true" />
-              </div>
-              <span className="role-card-desc">Khám phá sản phẩm, đấu giá trực tuyến và đặt mua hàng nhanh chóng.</span>
-            </div>
-
-            <div
-              className={`role-card ${choice === "seller" ? "active" : ""}`}
-              onClick={() => setChoice("seller")}
-              role="radio"
-              aria-checked={choice === "seller"}
-              tabIndex={0}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setChoice("seller"); }}
-            >
-              <div className="role-card-header">
-                <div className="role-card-icon-wrap seller-icon">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                    <polyline points="9 22 9 12 15 12 15 22" />
-                  </svg>
-                </div>
-                <div className="role-card-title-group">
-                  <strong className="role-card-title">Mở gian hàng (Seller)</strong>
-                  <span className="role-card-badge">Kinh doanh</span>
-                </div>
-                <span className="role-card-radio" aria-hidden="true" />
-              </div>
-              <span className="role-card-desc">Đăng bán sản phẩm, mở phiên đấu giá và kết nối bưu cục kho vận GHN.</span>
-            </div>
-          </div>
-
-          <form className="auth-fields" onSubmit={continueFromAccount}>
+        <form className="auth-fields" onSubmit={submitAccount}>
             {/* Grid hàng 1: Tên đăng nhập & Email */}
             <div className="form-grid">
               <label className="field-wrap" htmlFor="register-username">
@@ -496,7 +402,7 @@ export function RegisterScreen() {
                 placeholder="name@example.com"
                 required
                 value={fields.email}
-                helpText="Mã OTP xác thực sẽ được gửi tới email này"
+                helpText=""
                 onChange={(next) => updateField("email", next)}
               />
             </div>
@@ -548,6 +454,7 @@ export function RegisterScreen() {
 
               <PasswordInput
                 id="register-password"
+                visibilityToggleTabIndex={-1}
                 label="Mật khẩu (tối thiểu 8 ký tự)"
                 autoComplete="new-password"
                 minLength={8}
@@ -560,6 +467,7 @@ export function RegisterScreen() {
             {/* Hàng 4: Xác nhận mật khẩu */}
             <PasswordInput
               id="register-confirm-password"
+              visibilityToggleTabIndex={-1}
               label="Xác nhận mật khẩu"
               autoComplete="new-password"
               minLength={8}
@@ -569,6 +477,23 @@ export function RegisterScreen() {
               onChange={(event) => updateField("confirmPassword", event.target.value)}
             />
 
+            <label className={`auth-seller-intent ${wantsSeller ? "is-checked" : ""}`} htmlFor="register-wants-seller">
+              <input
+                id="register-wants-seller"
+                type="checkbox"
+                checked={wantsSeller}
+                onChange={(event) => setOverrideWantsSeller(event.target.checked)}
+              />
+              <span className="auth-seller-intent-body">
+                <strong className="auth-seller-intent-title">
+                  Tôi muốn mở gian hàng (Seller) ngay sau khi tạo tài khoản
+                </strong>
+                <span className="auth-seller-intent-desc">
+                  Sau khi xác thực OTP, bạn sẽ được chuyển sang bước thiết lập Shop &amp; địa chỉ lấy hàng GHN. Bạn vẫn có thể đăng ký bán hàng bất kỳ lúc nào sau này.
+                </span>
+              </span>
+            </label>
+
             {error && <p className="form-error" role="alert">{error}</p>}
 
             <button className="auth-submit-btn" type="submit" disabled={submitting}>
@@ -576,7 +501,7 @@ export function RegisterScreen() {
                 "Đang gửi mã…"
               ) : (
                 <>
-                  <span>{roleConfig[choice].cta}</span>
+                  <span>{wantsSeller ? "Tạo tài khoản & tiếp tục mở Shop" : "Tạo tài khoản và gửi OTP"}</span>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <line x1="5" y1="12" x2="19" y2="12" />
                     <polyline points="12 5 19 12 12 19" />
@@ -585,48 +510,6 @@ export function RegisterScreen() {
               )}
             </button>
           </form>
-        </>
-      )}
-
-      {step === "shop" && (
-        <form className="auth-fields" onSubmit={reviewShop}>
-          <ShopRegistrationForm idPrefix="new-seller" value={shop} onChange={setShop} onLocationCheck={setLocationCheck} />
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="action-row auth-action-row">
-            <button className="auth-secondary-btn" type="button" onClick={() => setStep("account")}>
-              Quay lại
-            </button>
-            <button className="auth-submit-btn" type="submit">
-              <span>Kiểm tra thông tin shop</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <line x1="5" y1="12" x2="19" y2="12" />
-                <polyline points="12 5 19 12 12 19" />
-              </svg>
-            </button>
-          </div>
-        </form>
-      )}
-
-      {step === "review" && (
-        <div className="auth-fields">
-          <div className="info-row">
-            <span>Tài khoản liên kết</span>
-            <strong>{fields.username.trim()} · {fields.email.trim()}</strong>
-          </div>
-          <ShopRegistrationReview value={shop} />
-          <p className="status-note">
-            Nhấn Tiếp tục sẽ tạo tài khoản và gửi mã OTP kích hoạt tới email {fields.email.trim()}. Hồ sơ shop sẽ được đồng bộ tự động.
-          </p>
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="action-row auth-action-row">
-            <button className="auth-secondary-btn" type="button" onClick={() => setStep("shop")}>
-              Sửa thông tin shop
-            </button>
-            <button className="auth-submit-btn" type="button" disabled={submitting} onClick={() => void sendAccountOtp()}>
-              {submitting ? "Đang gửi OTP…" : "Xác nhận & Gửi OTP"}
-            </button>
-          </div>
-        </div>
       )}
 
       {step === "verify" && (
@@ -657,7 +540,7 @@ export function RegisterScreen() {
       {step === "complete" && (
         <div className="auth-fields">
           <p className="form-success" role="status">{message}</p>
-          <Link className="auth-submit-btn" href={ROUTES.auth.login} style={{ textDecoration: "none" }}>
+          <Link className="auth-submit-btn" href={loginFallbackHref} style={{ textDecoration: "none" }}>
             Đăng nhập ngay
           </Link>
         </div>
@@ -698,7 +581,7 @@ export function ForgotPasswordScreen() {
   }
 
   return (
-    <AuthSplitLayout closeHref={ROUTES.auth.login}>
+    <AuthSplitLayout>
       <div className="auth-split-heading">
         <h1>Quên mật khẩu</h1>
         <p>Nhập email đăng ký để nhận mã OTP đặt lại mật khẩu.</p>
@@ -757,7 +640,7 @@ export function ResetPasswordScreen() {
   }
 
   return (
-    <AuthSplitLayout closeHref={ROUTES.auth.login}>
+    <AuthSplitLayout>
       <div className="auth-split-heading">
         <h1>Đặt lại mật khẩu</h1>
         <p>Nhập email, mã OTP xác thực và thiết lập mật khẩu mới.</p>
@@ -822,11 +705,13 @@ export function ResetPasswordScreen() {
         </form>
       )}
 
-      <p className="auth-single-footnote">
-        <Link href={ROUTES.auth.forgotPassword}>Gửi lại mã OTP</Link>
-        <span style={{ margin: "0 8px", color: "var(--line)" }}>•</span>
-        <Link href={ROUTES.auth.login}>Đăng nhập</Link>
-      </p>
+      {!done && (
+        <p className="auth-single-footnote">
+          <Link href={ROUTES.auth.forgotPassword}>Gửi lại mã OTP</Link>
+          <span style={{ margin: "0 8px", color: "var(--line)" }}>•</span>
+          <Link href={ROUTES.auth.login}>Đăng nhập</Link>
+        </p>
+      )}
     </AuthSplitLayout>
   );
 }
@@ -1028,13 +913,13 @@ export function AccountProfileScreen() {
       </aside>
       <div className="profile-content">
         <section id="profile-information" className="profile-panel"><div className="profile-panel-heading"><div><h1>Hồ sơ cá nhân</h1><p>Cập nhật thông tin cá nhân và phương thức liên hệ.</p></div></div>
-          {profile.error&&<div className="profile-load-error"><p role="alert" className="notice">{profile.error.message}</p><button type="button" className="button button-secondary" onClick={() => profile.reload()}>Thử tải lại</button></div>}
+          {profile.error&&<div className="profile-load-error"><Notice tone="danger" role="alert">{profile.error.message}</Notice><button type="button" className="button button-secondary" onClick={() => profile.reload()}>Thử tải lại</button></div>}
           {profile.loading?<NoData title="Đang tải hồ sơ…"/>:profile.error?null:<form className="profile-form" key={revision} onSubmit={e=>void save(e)}>
             <div className="profile-form-grid"><label className="field-wrap">Họ<input className="field" name="firstName" required maxLength={100} autoComplete="family-name" defaultValue={p.firstName}/></label><label className="field-wrap">Tên<input className="field" name="lastName" required maxLength={100} autoComplete="given-name" defaultValue={p.lastName}/></label></div>
             <div className="profile-form-grid"><label className="field-wrap">Email<input className="field" type="email" value={email} readOnly aria-readonly="true" /></label><label className="field-wrap">Số điện thoại liên hệ<input className="field" name="phoneNumber" type="tel" maxLength={20} autoComplete="tel" defaultValue={p.phoneNumber??""}/></label></div>
             <label className="field-wrap">Tên đăng nhập<input className="field" name="username" minLength={3} maxLength={50} autoComplete="username" defaultValue={p.username??""}/></label>
             <label id="profile-address" className="field-wrap">Địa chỉ liên hệ<textarea className="textarea-field" name="address" maxLength={255} autoComplete="street-address" defaultValue={p.address??""}/></label>
-            {error&&<p role="alert" className="notice">{error}</p>}
+            {error&&<Notice tone="danger" role="alert">{error}</Notice>}
             <div className="profile-actions"><button type="reset" className="button button-secondary" disabled={busy}>Hủy thao tác</button><button type="submit" className="button button-primary" disabled={busy||profile.loading}>{busy?"Đang lưu…":"Lưu thay đổi"}</button></div>
           </form>}
         </section>

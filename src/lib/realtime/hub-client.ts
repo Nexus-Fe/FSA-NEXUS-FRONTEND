@@ -34,6 +34,7 @@ export class AuctionHubClient {
     private readonly baseUrl: string,
     private readonly makeSocket: SocketFactory = (url) => new WebSocket(url) as unknown as SocketLike,
     private readonly doFetch: typeof fetch = (...args) => fetch(...args),
+    private readonly endpoint?: { path: string; accessToken: () => string | null },
   ) {}
 
   onStatus(listener: (status: HubStatus) => void): () => void {
@@ -86,12 +87,19 @@ export class AuctionHubClient {
 
   private async open(): Promise<void> {
     try {
-      const response = await this.doFetch(`${this.baseUrl.replace(/\/$/, "")}/hubs/auctions/negotiate?negotiateVersion=1`, { method: "POST", headers: { "X-Requested-With": "XMLHttpRequest" } });
+      const path = this.endpoint?.path ?? "/hubs/auctions";
+      const accessToken = this.endpoint?.accessToken();
+      const headers: Record<string, string> = { "X-Requested-With": "XMLHttpRequest" };
+      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+      const base = this.baseUrl.replace(/\/$/, "");
+      const response = await this.doFetch(`${base}${path}/negotiate?negotiateVersion=1`, { method: "POST", headers });
       if (!response.ok) throw new Error(`negotiate ${response.status}`);
       const token = connectionTokenOf(await response.json());
       if (!token) throw new Error("negotiate without a connection token");
       if (this.status === "stopped") return;
-      const socket = this.makeSocket(`${toSocketUrl(this.baseUrl.replace(/\/$/, ""))}/hubs/auctions?id=${encodeURIComponent(token)}`);
+      const query = new URLSearchParams({ id: token });
+      if (accessToken) query.set("access_token", accessToken);
+      const socket = this.makeSocket(`${toSocketUrl(base)}${path}?${query}`);
       this.socket = socket;
       this.buffer = "";
       this.handshaken = false;

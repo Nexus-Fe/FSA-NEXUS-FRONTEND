@@ -1,15 +1,16 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useState } from "react";
 import { Card } from "@/components/ui/Primitives";
 import { FileDropZone, IMAGE_UPLOAD_PRESET } from "@/components/ui/FileDropZone";
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
 import { StarDisplay, StarRatingInput } from "@/components/ui/StarRatingInput";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateVN } from "@/lib/date-time";
 import { reviewErrorText } from "./PartnerReviewCard";
 import { REVIEW_REASON_TEXT, reviewService } from "./services/review.service";
 
-const DATE = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 function imagesError(files: File[]): string {
@@ -95,18 +96,18 @@ export function ProductReviewCard({ productId, productName, subOrderId }: { prod
     <h3>{productName}</h3>
     {!subOrderId && <p className="status-note">Chưa xác định được đơn con của sản phẩm này nên chưa thể đánh giá.</p>}
     {subOrderId && eligibility.loading && !answer && <p>Đang kiểm tra điều kiện đánh giá…</p>}
-    {(eligibility.error || mine.error) && <p className="notice" role="alert">{reviewErrorText(eligibility.error ?? mine.error, "Chưa kiểm tra được điều kiện đánh giá.")} <button type="button" className="button button-secondary" onClick={reload}>Thử lại</button></p>}
+    {(eligibility.error || mine.error) && <Notice tone="danger" role="alert">{reviewErrorText(eligibility.error ?? mine.error, "Chưa kiểm tra được điều kiện đánh giá.")} <button type="button" className="button button-secondary" onClick={reload}>Thử lại</button></Notice>}
     {notice && <p className="form-success" role="status">{notice}</p>}
-    {error && <p className="notice" role="alert">{error}</p>}
+    {error && <Notice tone="danger" role="alert">{error}</Notice>}
 
-    {existing && !editing && <div style={{ display: "grid", gap: "8px", padding: "12px 14px", borderRadius: 12, background: "#f8fafc", border: "1px solid rgba(31,32,36,0.09)" }}>
+    {existing && !editing && <div style={{ display: "grid", gap: "8px", padding: "12px 14px", borderRadius: "var(--radius-surface)", background: "var(--canvas)", border: "1px solid rgba(31,32,36,0.09)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <StarDisplay rating={existing.rating} />
           <strong>{existing.rating}/5 sao</strong>
           {existing.status !== "Published" && <em style={{ fontSize: 12, color: "var(--muted)" }}>· {existing.status === "Hidden" ? "đã bị ẩn bởi quản trị" : existing.status}</em>}
         </span>
-        <small style={{ color: "var(--muted)" }}>Gửi ngày {DATE.format(new Date(existing.createdAt))}</small>
+        <small style={{ color: "var(--muted)" }}>Gửi ngày {formatDateVN(existing.createdAt)}</small>
       </div>
       {existing.comment && <p style={{ margin: 0, lineHeight: 1.5 }}>{existing.comment}</p>}
       {existing.reviewImages && existing.reviewImages.length > 0 && (
@@ -126,7 +127,7 @@ export function ProductReviewCard({ productId, productName, subOrderId }: { prod
       <StarRatingInput value={rating} onChange={setRating} />
       <label className="field-wrap">Nhận xét<textarea className="textarea-field" minLength={3} maxLength={2000} required value={comment} onChange={(event) => setComment(event.target.value)} /></label>
       <div className="field-wrap"><span>{editing ? "Ảnh mới (thay toàn bộ ảnh cũ, tối đa 5)" : "Ảnh đánh giá (tối đa 5)"}</span><FileDropZone {...IMAGE_UPLOAD_PRESET} onFilesChange={setImages} /></div>
-      {!editing && answer?.expiresAt && <small>Có thể đánh giá đến {DATE.format(new Date(answer.expiresAt))}.</small>}
+      {!editing && answer?.expiresAt && <small>Có thể đánh giá đến {formatDateVN(answer.expiresAt)}.</small>}
       <div className="action-row">
         <button className="button button-primary" type="submit" disabled={busy}>{busy ? "Đang gửi…" : editing ? "Lưu thay đổi" : "Gửi đánh giá sản phẩm"}</button>
         {editing && <button type="button" className="button button-secondary" onClick={() => setEditing(false)} disabled={busy}>Hủy</button>}

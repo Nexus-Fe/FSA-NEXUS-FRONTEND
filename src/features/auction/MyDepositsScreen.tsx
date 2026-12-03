@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState } from "@/components/ui/States";
 import Link from "next/link";
 import { useState } from "react";
 import { AdminPagination, Badge, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
@@ -7,13 +8,13 @@ import { TableSkeleton } from "@/components/ui/Skeleton";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
-import { describeError, formatError } from "@/lib/errors/error-messages";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { semanticStatusTone } from "@/lib/status-labels";
 import { depositStatusLabel } from "./auction-outcome";
 import { auctionService } from "./services/auction.service";
+import "./buyer-auction-frame.css";
 
-const DATE = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" });
 /** The auction service names why a deposit was taken in English; the buyer reads it in Vietnamese. */
 function capturePurposeLabel(purpose: string | null): string {
   switch ((purpose ?? "").toLowerCase()) {
@@ -23,18 +24,19 @@ function capturePurposeLabel(purpose: string | null): string {
     default: return purpose ?? "—";
   }
 }
-const when = (value: string | null) => (value ? DATE.format(new Date(value)) : "—");
+const when = (value: string | null) => formatDateTimeVN(value);
 const FILTERS = [["", "Tất cả"], ["Authorized", "Đang giữ"], ["Captured", "Đã tính vào đơn"], ["Released", "Đã hoàn lại"], ["Failed", "Chưa giữ được"]] as const;
 
 /** The deposits the buyer has put on auctions, with their state. View only. */
 export function MyDepositsScreen() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [status, setStatus] = useState("");
-  const deposits = useApiResource(`my-deposits:${page}:${status}`, (signal) => auctionService.myDeposits(page, status, signal));
+  const deposits = useApiResource(`my-deposits:${page}:${pageSize}:${status}`, (signal) => auctionService.myDeposits(page, status, signal, pageSize), { keepPreviousData: true });
   return <div className="auction-surface">
     <PageHeading title="Cọc của tôi" description="Khoản cọc giữ trong Ví Nexus cho từng phiên đấu giá. Màn này chỉ để xem." />
     <FluidChoiceBar mode="filter" ariaLabel="Lọc theo trạng thái cọc" options={FILTERS.map(([value, label]) => ({ value, label }))} value={status} onChange={(next) => { setStatus(next); setPage(1); }} />
-    {deposits.error && <p className="notice" role="alert">{formatError(describeError(deposits.error, { operation: "read" }))} <button type="button" className="button button-secondary" onClick={deposits.reload}>Thử lại</button></p>}
+    {deposits.error && <ErrorState cause={deposits.error} onRetry={deposits.reload} />}
     {deposits.loading && !deposits.data ? <TableSkeleton rows={5} cols={4} label="Đang tải danh sách cọc…" /> : deposits.data?.items.length ? <Card>
       <div className="table-scroll"><table className="data-table"><thead><tr><th>Phiên</th><th>Số tiền</th><th>Tỷ lệ</th><th>Trạng thái</th><th>Mục đích trừ cọc</th><th>Mốc thời gian</th></tr></thead><tbody>
         {deposits.data.items.map((item) => <tr key={item.depositId}>
@@ -46,14 +48,15 @@ export function MyDepositsScreen() {
           <td><small>Giữ: {when(item.authorizedAt)}<br />Hoàn: {when(item.releasedAt)}<br />Trừ: {when(item.capturedAt)}</small></td>
         </tr>)}
       </tbody></table></div>
-      {deposits.data.pagination.totalPages > 1 && (
+      {deposits.data && (
         <AdminPagination
-          page={deposits.data.pagination.pageIndex}
+          page={page}
           pageSize={deposits.data.pagination.pageSize}
           totalItems={deposits.data.pagination.totalCount}
           totalPages={deposits.data.pagination.totalPages}
           loading={deposits.loading}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="khoản cọc"
         />
       )}

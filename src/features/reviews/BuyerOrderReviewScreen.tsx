@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useParams } from "next/navigation";
 import { ButtonLink, NoData, PageHeading } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
@@ -54,7 +55,7 @@ export function BuyerOrderReviewScreen() {
       const subOrderId = sub.subOrderId;
       return <section key={subOrderId ?? index} className="review-suborder" aria-label={`Đơn gian hàng ${sub.subOrderNo ?? index + 1}`}>
         <h2>Đơn gian hàng {sub.subOrderNo ?? index + 1}{sub.shopName ? ` · ${sub.shopName}` : ""}</h2>
-        {!subOrderId && <p className="notice" role="alert">Đơn gian hàng này chưa có mã nên chưa thể đánh giá. Hãy tải lại trang hoặc liên hệ hỗ trợ.</p>}
+        {!subOrderId && <Notice tone="warning" role="alert">Đơn gian hàng này chưa có mã nên chưa thể đánh giá. Hãy tải lại trang hoặc liên hệ hỗ trợ.</Notice>}
         {subOrderId && !isCompleted(sub.status) && <p className="status-note" role="status">Đơn gian hàng này chưa hoàn tất. Bạn có thể đánh giá sau khi xác nhận đã nhận hàng.</p>}
         <div className="split">
           <div>

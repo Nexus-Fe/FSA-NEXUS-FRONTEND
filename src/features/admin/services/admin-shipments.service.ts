@@ -66,6 +66,10 @@ export type AdminSubOrderDetail = {
   discountAmount: number;
   shippingFeeAmount: number;
   totalAmount: number;
+  sellerReceiveAmount?: number;
+  platformFeeAmount?: number;
+  platformFeePercent?: number | null;
+  isEscrowSettled?: boolean;
   createdAt: string;
   items: SubOrderItemDetail[];
   carrierCode?: string | null;

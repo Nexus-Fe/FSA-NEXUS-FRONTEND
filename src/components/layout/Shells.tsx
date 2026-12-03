@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { memo, Suspense, useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { memo, Suspense, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { AccountMenu, type AccountMenuItem } from "./AccountMenu";
 import type { NavigationItem, NavigationSection } from "@/constants/navigation";
 import { buyerNavigationSections } from "@/constants/navigation";
@@ -17,6 +17,8 @@ import { NexusBrandHeader } from "@/components/ui/NexusLogo";
 import { useEnabledNavigationSections } from "@/lib/features/use-enabled-navigation";
 import { NavLinks } from "./NavLinks";
 import { Breadcrumbs } from "./Breadcrumbs";
+import { buyerPageWidth } from "@/lib/layout/buyer-page-width";
+import "./buyer-frame.css";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { categoryGroups, loadCategories } from "@/features/catalog/categories";
 import {
@@ -57,7 +59,6 @@ export function resolveUserRole(
   const primary = getPrimaryPortalRole(user);
   const normalized = getNormalizedRoles(user);
 
-  // Admin and Staff always stay locked to their strict system role regardless of context:
   if (primary === "admin") {
     return { key: "admin", label: "Quản trị viên", tone: "indigo" };
   }
@@ -65,7 +66,6 @@ export function resolveUserRole(
     return { key: "staff", label: "Nhân viên", tone: "sky" };
   }
 
-  // If in a Seller portal and the user possesses the Seller role, favor Seller:
   if (contextualRole) {
     const ctx = contextualRole.toLocaleLowerCase("en-US");
     if ((ctx.includes("bán") || ctx.includes("seller")) && normalized.includes("seller")) {
@@ -80,7 +80,6 @@ export function resolveUserRole(
     return { key: "buyer", label: "Người mua", tone: "slate" };
   }
 
-  // Fallback to contextual role string if user session is not yet loaded:
   if (contextualRole) {
     const ctx = contextualRole.toLocaleLowerCase("en-US");
     if (ctx.includes("quản trị") || ctx.includes("admin")) return { key: "admin", label: contextualRole, tone: "indigo" };
@@ -111,7 +110,6 @@ export function getRoleHomeLabel(
 }
 
 function dashboardsForRoles(user: { roles?: string[]; role?: string | null } | null | undefined) {
-  // Admin and Staff have dedicated portals and never see Marketplace dashboard switchers.
   if (isAdminOrStaffUser(user)) return [];
   const normalized = getNormalizedRoles(user);
   return roleDashboardLinks.filter((entry) => normalized.includes(entry.role));
@@ -120,11 +118,13 @@ function dashboardsForRoles(user: { roles?: string[]; role?: string | null } | n
 export function Brand({
   compact = false,
   light = false,
+  height = 24,
 }: {
   compact?: boolean;
   light?: boolean;
+  height?: number;
 }) {
-  return <NexusBrandHeader compact={compact} light={light} height={26} />;
+  return <NexusBrandHeader compact={compact} light={light} height={height} />;
 }
 
 function AccountNavigation() {
@@ -152,44 +152,34 @@ function AccountNavigation() {
     }
   };
 
-  const buyerItems: AccountMenuItem[] = user
-    ? [
-        isSeller
-          ? { href: ROUTES.seller.shop, label: "Hồ sơ gian hàng & Kho", icon: "warehouse", dividerAfter: true }
-          : { href: ROUTES.buyer.becomeSeller, label: "Đăng ký bán hàng", icon: "warehouse", dividerAfter: true },
-        { href: ROUTES.buyer.wallet, label: "Ví của tôi", icon: "wallet" },
-        { href: ROUTES.buyer.reports, label: "Báo cáo", icon: "flag" },
-        { href: ROUTES.auth.profile, label: "Hồ sơ cá nhân", icon: "user" },
-        { href: ROUTES.auth.addresses, label: "Sổ địa chỉ", icon: "warehouse" },
-        { href: ROUTES.auth.sessions, label: "Phiên đăng nhập", icon: "shield" },
-        { href: ROUTES.auth.notificationPreferences, label: "Tuỳ chọn thông báo", icon: "flag" },
-        { href: ROUTES.auth.changePassword, label: "Đổi mật khẩu", icon: "shield" },
-      ]
-    : [];
+  if (!user) return null;
+
+  const buyerItems: AccountMenuItem[] = [
+    isSeller
+      ? { href: ROUTES.seller.shop, label: "Hồ sơ gian hàng & Kho", icon: "warehouse", dividerAfter: true }
+      : { href: ROUTES.buyer.becomeSeller, label: "Đăng ký bán hàng", icon: "warehouse", dividerAfter: true },
+    { href: ROUTES.buyer.orders, label: "Đơn mua", icon: "orders" },
+    { href: ROUTES.buyer.wallet, label: "Ví của tôi", icon: "wallet" },
+    { href: ROUTES.buyer.reports, label: "Báo cáo", icon: "flag", dividerAfter: true },
+    { href: ROUTES.auth.profile, label: "Hồ sơ cá nhân", icon: "user" },
+    { href: ROUTES.auth.addresses, label: "Sổ địa chỉ", icon: "warehouse" },
+    { href: ROUTES.auth.sessions, label: "Phiên đăng nhập", icon: "shield" },
+    { href: ROUTES.auth.notificationPreferences, label: "Tuỳ chọn thông báo", icon: "flag" },
+    { href: ROUTES.auth.changePassword, label: "Đổi mật khẩu", icon: "shield" },
+  ];
 
   return (
     <div className="account-nav">
-      {user ? (
-        <AccountMenu
-          placement="down"
-          triggerVariant="avatar"
-          displayName={displayName}
-          avatarUrl={avatarUrl}
-          subtitle={user.email ?? user.username ?? undefined}
-          rolePill={roleInfo}
-          items={buyerItems}
-          onLogout={() => void logout()}
-        />
-      ) : (
-        <div className="header-auth-actions">
-          <Link className="header-action-pill account-login" href={ROUTES.auth.login}>
-            Đăng nhập
-          </Link>
-          <Link className="header-action-pill header-action-pill-primary" href={ROUTES.auth.register}>
-            Đăng ký
-          </Link>
-        </div>
-      )}
+      <AccountMenu
+        placement="down"
+        triggerVariant="avatar"
+        displayName={displayName}
+        avatarUrl={avatarUrl}
+        subtitle={user.email ?? user.username ?? undefined}
+        rolePill={roleInfo}
+        items={buyerItems}
+        onLogout={() => void logout()}
+      />
     </div>
   );
 }
@@ -230,8 +220,12 @@ function PortalAccountMenu({ role }: { role: string }) {
   }
 
   const portalItems: AccountMenuItem[] = [];
-  if (canAccessMarketplace) {
-    portalItems.push({ href: ROUTES.home, label: "Xem sàn thương mại", icon: "bag", highlight: true, dividerAfter: true });
+  if (canAccessMarketplace && isSeller) {
+    portalItems.push(
+      { href: ROUTES.home, label: "Về trang mua hàng", icon: "home", highlight: true },
+      { href: ROUTES.buyer.orders, label: "Đơn mua", icon: "orders" },
+      { href: ROUTES.buyer.cart, label: "Giỏ hàng", icon: "bag", dividerAfter: true },
+    );
   }
   if (user) {
     portalItems.push(
@@ -297,7 +291,7 @@ function BuyerCategoryMenu() {
                 href={`${ROUTES.catalog.index}?categoryId=${encodeURIComponent(parent.id)}`}
               >
                 <span className="buyer-nav-dropdown-icon">
-                  <Icon name="layers" size={17} />
+                  <Icon name="layers" size={16} />
                 </span>
                 <span className="buyer-nav-dropdown-copy">
                   <span className="buyer-nav-dropdown-label">{parent.name}</span>
@@ -336,7 +330,7 @@ function BuyerHeaderNav({ isSeller }: { isSeller: boolean }) {
   );
 
   return (
-    <div className="buyer-nav-wrap">
+    <div className="buyer-nav-wrap" data-seller={isSeller || undefined}>
       <Suspense fallback={null}>
         <NavLinks
           sections={dynamicBuyerSections}
@@ -378,33 +372,178 @@ function HeaderCartLink() {
   const displayCount = user?.id ? cartCount : null;
 
   return (
-    <Link href={ROUTES.buyer.cart} className="header-action-pill header-cart-link">
-      <Icon name="bag" size={16} />
-      <span>Giỏ hàng</span>
+    <Link
+      href={ROUTES.buyer.cart}
+      className="button-icon-circular header-cart-link"
+      aria-label={displayCount !== null && displayCount > 0 ? `Giỏ hàng (${displayCount} sản phẩm)` : "Giỏ hàng"}
+      title="Giỏ hàng"
+    >
+      <Icon name="bag" size={19} />
+      <span className="sr-only">Giỏ hàng</span>
       {displayCount !== null && displayCount > 0 && (
-        <span className="header-cart-count" aria-label={`${displayCount} sản phẩm trong giỏ`}>
-          {displayCount}
+        <span className="header-cart-count" aria-hidden="true">
+          {displayCount > 99 ? "99+" : displayCount}
         </span>
       )}
     </Link>
   );
 }
 
-const SiteFooter = memo(function SiteFooter() {
+const SiteFooter = memo(function SiteFooter({ isSeller = false }: { isSeller?: boolean }) {
   return (
     <footer className="site-footer">
-      <div>
-        <Brand compact />
-        <p>Copyright 2026</p>
+      <div className="site-footer-inner">
+        <div className="site-footer-columns">
+          <div className="site-footer-col">
+            <h3>Mua sắm</h3>
+            <ul>
+              <li><Link href={ROUTES.catalog.index}>Tất cả sản phẩm</Link></li>
+              <li><Link href={ROUTES.catalog.shops}>Gian hàng đối tác</Link></li>
+              <li><Link href={ROUTES.buyer.cart}>Giỏ hàng</Link></li>
+              <li><Link href={ROUTES.buyer.orders}>Tra cứu đơn mua</Link></li>
+            </ul>
+          </div>
+          <div className="site-footer-col">
+            <h3>Đấu giá trực tuyến</h3>
+            <ul>
+              <li><Link href={ROUTES.auction.index}>Phiên đang diễn ra</Link></li>
+              <li><Link href={ROUTES.buyer.auctions}>Đấu giá của tôi</Link></li>
+              <li><Link href={ROUTES.buyer.watchlist}>Theo dõi phiên</Link></li>
+              <li><Link href={ROUTES.buyer.auctionOrders}>Đơn hàng đấu giá</Link></li>
+            </ul>
+          </div>
+          <div className="site-footer-col">
+            <h3>Tài khoản & Ví</h3>
+            <ul>
+              <li><Link href={ROUTES.buyer.wallet}>Ví NEXUS</Link></li>
+              <li><Link href={ROUTES.buyer.deposits}>Quản lý tiền cọc</Link></li>
+              <li><Link href={ROUTES.buyer.refunds}>Hoàn tiền & Trả hàng</Link></li>
+              <li><Link href={ROUTES.buyer.reports}>Báo cáo & Hỗ trợ</Link></li>
+            </ul>
+          </div>
+          <div className="site-footer-col">
+            <h3>Về NEXUS</h3>
+            <ul>
+              {!isSeller && <li><Link href={ROUTES.buyer.becomeSeller}>Đăng ký bán hàng</Link></li>}
+              <li><Link href={ROUTES.auth.profile}>Hồ sơ cá nhân</Link></li>
+              <li><Link href={ROUTES.auth.addresses}>Sổ địa chỉ</Link></li>
+              <li><Link href={ROUTES.auth.sessions}>Bảo mật phiên đăng nhập</Link></li>
+            </ul>
+          </div>
+        </div>
+        <div className="site-footer-legal">
+          <div className="site-footer-brand-meta">
+            <span>Việt Nam</span>
+            <span>© 2026 NEXUS, Inc. Bảo lưu mọi quyền.</span>
+          </div>
+          <div className="site-footer-legal-links">
+            <span>Điều khoản dịch vụ</span>
+            <span>Chính sách bảo mật</span>
+            <span>Quy chế hoạt động sàn TMĐT</span>
+          </div>
+        </div>
       </div>
-      <p>© NEXUS</p>
     </footer>
   );
 });
 
+function HeaderSearchInner({
+  initialKeyword,
+  isCatalogPage,
+  currentQuery,
+}: {
+  initialKeyword: string;
+  isCatalogPage: boolean;
+  currentQuery: string;
+}) {
+  const router = useRouter();
+  const [keyword, setKeyword] = useState(initialKeyword);
+  const trimmed = keyword.trim();
+
+  function buildCatalogUrl(nextKeyword: string): string {
+    if (isCatalogPage) {
+      const next = new URLSearchParams(currentQuery);
+      next.delete("page");
+      if (nextKeyword) {
+        next.set("keyword", nextKeyword);
+      } else {
+        next.delete("keyword");
+      }
+      const qs = next.toString();
+      return qs ? `${ROUTES.catalog.index}?${qs}` : ROUTES.catalog.index;
+    }
+    return nextKeyword
+      ? `${ROUTES.catalog.index}?keyword=${encodeURIComponent(nextKeyword)}`
+      : ROUTES.catalog.index;
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    router.push(buildCatalogUrl(trimmed));
+  }
+
+  return (
+    <form
+      action={ROUTES.catalog.index}
+      method="get"
+      className={`header-search${trimmed ? " has-value" : ""}`}
+      onSubmit={handleSubmit}
+    >
+      <button type="submit" className="header-search-submit" aria-label="Tìm kiếm">
+        <Icon name="search" size={18} />
+      </button>
+      <label className="sr-only" htmlFor="site-search">
+        Tìm sản phẩm, gian hàng
+      </label>
+      <input
+        id="site-search"
+        type="search"
+        name="keyword"
+        maxLength={100}
+        value={keyword}
+        onChange={(event) => setKeyword(event.target.value)}
+        placeholder="Tìm kiếm"
+      />
+      {keyword && (
+        <button
+          type="button"
+          className="header-search-clear"
+          aria-label="Xóa từ khóa tìm kiếm"
+          onClick={() => {
+            setKeyword("");
+            if (isCatalogPage && initialKeyword) {
+              router.push(buildCatalogUrl(""), { scroll: false });
+            }
+          }}
+        >
+          <Icon name="xCircle" size={15} />
+        </button>
+      )}
+    </form>
+  );
+}
+
+function HeaderSearchBar() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const isCatalogPage = pathname === ROUTES.catalog.index;
+  const urlKeyword = isCatalogPage ? (searchParams.get("keyword") ?? "") : "";
+  return (
+    <HeaderSearchInner
+      key={`${pathname}:${urlKeyword}`}
+      initialKeyword={urlKeyword}
+      isCatalogPage={isCatalogPage}
+      currentQuery={searchParams.toString()}
+    />
+  );
+}
+
 export function BuyerShell({ children }: { children: ReactNode }) {
   const { user, ready } = useSession();
+  const pathname = usePathname();
   const router = useRouter();
+  const [drawerOpenPath, setDrawerOpenPath] = useState<string | null>(null);
+  const mobileDrawerOpen = drawerOpenPath !== null && drawerOpenPath === pathname;
   const restrictedToPortal = ready && isAdminOrStaffUser(user);
   const portalRedirectHref = restrictedToPortal ? getRoleHomeRoute(user) : null;
 
@@ -413,6 +552,17 @@ export function BuyerShell({ children }: { children: ReactNode }) {
       router.replace(portalRedirectHref);
     }
   }, [portalRedirectHref, router]);
+
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDrawerOpenPath(null);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileDrawerOpen]);
+
+  const enabledBuyerSections = useEnabledNavigationSections(buyerNavigationSections);
 
   if (restrictedToPortal) {
     return (
@@ -423,65 +573,183 @@ export function BuyerShell({ children }: { children: ReactNode }) {
   }
 
   const dashboardLinks = dashboardsForRoles(user);
-  const hasPrivilegedRole = dashboardLinks.length > 0;
-  const homeHref = getRoleHomeRoute(user);
-  const homeLabel = getRoleHomeLabel(user);
   const isSeller = getNormalizedRoles(user).includes("seller");
+  const dynamicBuyerSections = enabledBuyerSections.filter(
+    (section) => !(section.kind === "item" && section.item.href === ROUTES.buyer.becomeSeller && isSeller),
+  );
 
   return (
     <div className="site-shell buyer-glass-shell">
-      <header className="buyer-header">
+      <div className="utility-bar">
+        <div className="utility-bar-inner">
+          <div className="utility-bar-left">
+            <Link href={ROUTES.catalog.shops}>Gian hàng đối tác</Link>
+            <span className="utility-sep" aria-hidden="true">|</span>
+            <Link href={ROUTES.auction.index}>Đấu giá trực tuyến</Link>
+          </div>
+          <nav aria-label="Tiện ích nhanh" className="utility-bar-links">
+            {dashboardLinks.map(({ role, label, href }) => (
+              <span key={role} className="utility-item-wrap">
+                <Link href={href}>{label}</Link>
+                <span className="utility-sep" aria-hidden="true">|</span>
+              </span>
+            ))}
+            {!isSeller && (
+              <span className="utility-item-wrap">
+                <Link href={ROUTES.buyer.becomeSeller}>Bán hàng cùng NEXUS</Link>
+                <span className="utility-sep" aria-hidden="true">|</span>
+              </span>
+            )}
+            <Link href={ROUTES.buyer.orders}>Đơn mua</Link>
+            <span className="utility-sep" aria-hidden="true">|</span>
+            {user ? (
+              <Link href={ROUTES.buyer.wallet}>Ví của tôi</Link>
+            ) : (
+              <>
+                <Link href={ROUTES.auth.register}>Đăng ký</Link>
+                <span className="utility-sep" aria-hidden="true">|</span>
+                <Link href={ROUTES.auth.login}>Đăng nhập</Link>
+              </>
+            )}
+          </nav>
+        </div>
+      </div>
+
+      <header className="buyer-header primary-nav">
         <div className="buyer-header-inner">
-          <Link href={homeHref} aria-label={`NEXUS - ${homeLabel}`} title={homeLabel}>
-            <Brand />
-          </Link>
-          <form action={ROUTES.catalog.index} method="get" className="header-search">
-            <Icon name="search" size={18} />
-            <label className="sr-only" htmlFor="site-search">
-              Tìm sản phẩm, gian hàng
-            </label>
-            <input
-              id="site-search"
-              type="search"
-              name="keyword"
-              placeholder="Tìm sản phẩm, gian hàng…"
-            />
-            <button type="submit" aria-label="Tìm kiếm">
-              <Icon name="arrow" size={17} />
+          <div className="buyer-header-left">
+            <button
+              type="button"
+              className="button-icon-circular buyer-mobile-menu-btn"
+              aria-label="Mở menu điều hướng"
+              aria-expanded={mobileDrawerOpen}
+              aria-controls="buyer-mobile-drawer"
+              onClick={() => setDrawerOpenPath(mobileDrawerOpen ? null : (pathname ?? "/"))}
+            >
+              <Icon name="menu" size={20} />
             </button>
-          </form>
-          <div className="header-actions">
-            {hasPrivilegedRole &&
-              dashboardLinks.map(({ role, label, href, icon }) => (
-                <Link
-                  key={role}
-                  className="button button-secondary button-small role-dashboard-link"
-                  href={href}
-                  aria-label={label}
-                  title={label}
-                >
-                  <Icon name={icon} size={18} />
-                  <span>{label}</span>
-                </Link>
-              ))}
-            <Link href={ROUTES.buyer.orders} className="header-action-pill">
-              <Icon name="orders" size={16} />
-              <span>Đơn mua</span>
+            <Link href={ROUTES.home} className="buyer-brand-link" aria-label="Nexus · Trang chủ" title="Trang chủ">
+              <Brand height={24} />
             </Link>
+          </div>
+
+          <BuyerHeaderNav isSeller={isSeller} />
+
+          <div className="header-actions">
+            <Suspense
+              fallback={
+                <form action={ROUTES.catalog.index} method="get" className="header-search">
+                  <button type="submit" className="header-search-submit" aria-label="Tìm kiếm">
+                    <Icon name="search" size={18} />
+                  </button>
+                  <label className="sr-only" htmlFor="site-search">
+                    Tìm sản phẩm, gian hàng
+                  </label>
+                  <input
+                    id="site-search"
+                    type="search"
+                    name="keyword"
+                    placeholder="Tìm kiếm"
+                  />
+                </form>
+              }
+            >
+              <HeaderSearchBar />
+            </Suspense>
+
+            <Link
+              href={ROUTES.catalog.index}
+              className="button-icon-circular buyer-mobile-search-btn"
+              aria-label="Tìm kiếm sản phẩm"
+              title="Tìm kiếm"
+            >
+              <Icon name="search" size={19} />
+            </Link>
+
+            <Link
+              href={ROUTES.buyer.watchlist}
+              className="button-icon-circular header-watchlist-link"
+              aria-label="Theo dõi phiên"
+              title="Theo dõi phiên"
+            >
+              <Icon name="heart" size={19} />
+            </Link>
+
             <HeaderCartLink />
             <NotificationBell href={ROUTES.buyer.notifications} />
             <AccountNavigation />
           </div>
         </div>
-        <BuyerHeaderNav isSeller={isSeller} />
       </header>
-      <main id="main-content" className="buyer-main">
+      {mobileDrawerOpen && (
+        <div
+          className="buyer-drawer-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setDrawerOpenPath(null);
+          }}
+        >
+          <aside id="buyer-mobile-drawer" className="buyer-drawer" aria-label="Menu di động">
+            <div className="buyer-drawer-head">
+              <Brand compact />
+              <button
+                type="button"
+                className="button-icon-circular"
+                aria-label="Đóng menu điều hướng"
+                onClick={() => setDrawerOpenPath(null)}
+              >
+                <Icon name="close" size={18} />
+              </button>
+            </div>
+            <div className="buyer-drawer-body" onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setDrawerOpenPath(null); }}>
+              <form
+                action={ROUTES.catalog.index}
+                method="get"
+                className="header-search buyer-drawer-search"
+                onSubmit={() => setDrawerOpenPath(null)}
+              >
+                <button type="submit" className="header-search-submit" aria-label="Tìm kiếm">
+                  <Icon name="search" size={18} />
+                </button>
+                <label className="sr-only" htmlFor="mobile-site-search">
+                  Tìm sản phẩm, gian hàng
+                </label>
+                <input
+                  id="mobile-site-search"
+                  type="search"
+                  name="keyword"
+                  placeholder="Tìm sản phẩm, gian hàng"
+                />
+              </form>
+              <Suspense fallback={null}>
+                <NavLinks sections={dynamicBuyerSections} variant="side" ariaLabel="Điều hướng di động" />
+              </Suspense>
+              <div className="buyer-drawer-footer-actions">
+                <Link className="button button-secondary" href={ROUTES.buyer.orders}>
+                  Đơn mua
+                </Link>
+                {!user && (
+                  <>
+                    <Link className="button button-primary" href={ROUTES.auth.login}>
+                      Đăng nhập
+                    </Link>
+                    <Link className="button button-secondary" href={ROUTES.auth.register}>
+                      Đăng ký
+                    </Link>
+                  </>
+                )}
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      <main id="main-content" className="buyer-main" data-width={buyerPageWidth(pathname)}>
         <Suspense fallback={null}>
           <Breadcrumbs />
         </Suspense>
         {children}
       </main>
-      <SiteFooter />
+      <SiteFooter isSeller={isSeller} />
       <BackToTop />
     </div>
   );
@@ -516,7 +784,7 @@ export function PortalShell({
             title={portalHomeLabel}
             style={{ display: "inline-flex", textDecoration: "none" }}
           >
-            <Brand />
+            <Brand height={22} />
           </Link>
         </div>
         <p className="sidebar-label">{subtitle}</p>
@@ -572,7 +840,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
     <div className="auth-shell">
       <header className="auth-header">
         <Link href={homeHref} aria-label={`NEXUS - ${homeLabel}`} title={homeLabel}>
-          <Brand />
+          <Brand height={24} />
         </Link>
         <Link className="auth-home" href={homeHref}>
           {homeLabel}
@@ -580,8 +848,8 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </header>
       <main className="auth-main">{children}</main>
       <footer className="auth-footer">
-        <span>© NEXUS</span>
-        <span>Điều khoản dịch vụ　·　Chính sách bảo mật</span>
+        <span>© 2026 NEXUS, Inc.</span>
+        <span>Điều khoản dịch vụ · Chính sách bảo mật</span>
       </footer>
     </div>
   );

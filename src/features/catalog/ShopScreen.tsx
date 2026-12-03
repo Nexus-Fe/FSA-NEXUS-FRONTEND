@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { BreadcrumbTrail } from "@/components/layout/Breadcrumbs";
 import { createContext, useContext, useEffect, useMemo, useReducer, type Dispatch } from "react";
 import { SellerAuctionStats } from "@/features/auction/SellerAuctionStats";
+import { parseShopAuctionStatus, shopAuctionHref } from "@/features/auction/seller-stats";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { BackendImage } from "@/components/ui/BackendImage";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -13,9 +15,10 @@ import { CardGridSkeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/States";
 import { SwipeCarousel } from "@/components/ui/SwipeCarousel";
 import { ROUTES } from "@/constants/routes";
-import { auctionService } from "@/features/auction";
+import { AuctionListScreen, auctionService } from "@/features/auction";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN, formatDateVN } from "@/lib/date-time";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
 import { sellerService } from "@/features/seller/services/seller.service";
 import {
@@ -28,6 +31,7 @@ import {
   type SellerShowcaseConfig,
 } from "@/features/seller/shop-showcase-state";
 import { CatalogScreen } from "./CatalogScreens";
+import "./shop-header.css";
 
 type PublicSellerProfile = {
   shopName: string;
@@ -75,19 +79,20 @@ type ShopPreviewPage = {
   pagination?: { totalCount?: number };
 };
 
-export type ShopMiniTab = "overview" | "products" | "auctions" | "info";
+export type ShopMiniTab = "overview" | "products" | "auctions" | "auction-list" | "info";
 
 const SHOP_TAB_OPTIONS: ReadonlyArray<{ value: ShopMiniTab; label: string }> = [
   { value: "overview", label: "Dạo shop" },
   { value: "products", label: "Tất cả sản phẩm" },
   { value: "auctions", label: "Đấu giá & Uy tín" },
+  { value: "auction-list", label: "Phiên đấu giá" },
   { value: "info", label: "Thông tin gian hàng" },
 ];
 
-const CATALOG_QUERY_KEYS = ["keyword", "categoryId", "sortBy", "minPrice", "maxPrice", "brand", "minRating", "page", "pageSize"];
+const CATALOG_QUERY_KEYS = ["keyword", "categoryId", "categoryIds", "sortBy", "minPrice", "maxPrice", "brand", "minRating", "page", "pageSize"];
 
 function resolveInitialTab(rawTab: string | null, hasCatalogFilter: boolean): ShopMiniTab {
-  if (rawTab === "overview" || rawTab === "products" || rawTab === "auctions" || rawTab === "info") {
+  if (rawTab === "overview" || rawTab === "products" || rawTab === "auctions" || rawTab === "auction-list" || rawTab === "info") {
     return rawTab;
   }
   return hasCatalogFilter ? "products" : "overview";
@@ -157,17 +162,11 @@ export function useShopPageDispatch() {
 }
 
 function formatJoinedDate(value?: string | null): string {
-  if (!value) return "—";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "—";
-  return parsed.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return formatDateVN(value);
 }
 
 function formatAuctionDateTime(value?: string | null): string {
-  if (!value) return "—";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "—";
-  return parsed.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return formatDateTimeVN(value);
 }
 
 export function ShopScreen() {
@@ -332,50 +331,52 @@ export function ShopScreen() {
     <ShopPageDispatchContext.Provider value={dispatch}>
       <ShopPageStateContext.Provider value={contextValue}>
         <div className="buyer-glass-page public-shop-page">
-          <nav className="public-shop-breadcrumb" aria-label="Đường dẫn">
-            <Link href={ROUTES.home}>Trang chủ</Link><span aria-hidden="true">/</span>
-            <Link href={ROUTES.catalog.shops}>Gian hàng</Link><span aria-hidden="true">/</span>
-            <span aria-current="page"><TruncatedText text={shopName || "Gian hàng"} label="Gian hàng" /></span>
-          </nav>
+          <BreadcrumbTrail items={[
+            { href: ROUTES.home, label: "Trang chủ" },
+            state.activeTab === "auction-list"
+              ? { href: ROUTES.auction.index, label: "Đấu giá" }
+              : { href: ROUTES.catalog.shops, label: "Gian hàng" },
+            { href: ROUTES.catalog.shop(sellerId), label: shopName || "Gian hàng" },
+          ]} />
 
-          <Card className="card-pad public-shop-profile">
+          <Card className="shop-head">
             {shopName ? <>
-              <div className="public-shop-logo" aria-hidden="true">
+              <div className="shop-head-logo" aria-hidden="true">
                 {profile.data?.logoUrl
                   ? <BackendImage src={resolveImageUrl(profile.data.logoUrl)} alt="" compact />
                   : <span>{shopName.charAt(0).toLocaleUpperCase("vi-VN")}</span>}
               </div>
-              <div className="public-shop-identity">
-                <p className="overline">Gian hàng trên Nexus</p>
-                <h1><TruncatedText text={shopName} label="Tên gian hàng" block /></h1>
-                <p>Khám phá sản phẩm nổi bật, bộ lọc toàn bộ mặt hàng và thông tin liên hệ của gian hàng.</p>
-                <div className="product-detail-seller-facts">
-                  {typeof profile.data?.ratingAvg === "number" && profile.data.ratingAvg > 0 && <span>★ {profile.data.ratingAvg.toFixed(1)}/5</span>}
-                  {typeof profile.data?.totalProducts === "number" && <span>{profile.data.totalProducts} sản phẩm</span>}
+              <div className="shop-head-identity">
+                <h1 title={shopName}>{shopName}</h1>
+                <div className="shop-head-facts">
+                  {typeof profile.data?.ratingAvg === "number" && profile.data.ratingAvg > 0 && <span><strong>★ {profile.data.ratingAvg.toFixed(1)}</strong>/5</span>}
+                  {typeof profile.data?.totalProducts === "number" && (profile.data.totalProducts > 0
+                    ? <span><strong>{profile.data.totalProducts}</strong> sản phẩm</span>
+                    : <span>Chưa có sản phẩm</span>)}
+                  <SellerAuctionStats sellerId={sellerId} compact />
+                  {profile.data?.hotline && (
+                    <span className="shop-head-phone">
+                      <a href={`tel:${profile.data.hotline.replace(/\s+/g, "")}`} aria-label={`Gọi gian hàng: ${profile.data.hotline}`}><Icon name="phone" size={15} />{profile.data.hotline}</a>
+                      <button
+                        type="button"
+                        className="shop-head-copy"
+                        aria-label="Sao chép số điện thoại"
+                        title="Sao chép số điện thoại"
+                        onClick={() => void copyHotline(profile.data!.hotline!)}
+                      >
+                        <Icon name={state.copiedHotline ? "check" : "copy"} size={15} />
+                      </button>
+                      <span className="shop-head-copied" role="status">{state.copiedHotline ? "Đã sao chép" : ""}</span>
+                    </span>
+                  )}
                 </div>
-                <SellerAuctionStats sellerId={sellerId} />
-                {profile.data?.hotline && (
-                  <p className="public-shop-contact">
-                    Liên hệ gian hàng: <strong>{profile.data.hotline}</strong>{" "}
-                    <button
-                      type="button"
-                      className="button button-secondary button-small"
-                      onClick={() => void copyHotline(profile.data!.hotline!)}
-                    >
-                      {state.copiedHotline ? "Đã sao chép" : "Sao chép"}
-                    </button>
-                  </p>
-                )}
               </div>
-              <button
-                type="button"
-                className="button button-primary public-shop-action"
-                onClick={() => switchTab("products")}
-              >
-                Chọn mua sản phẩm
-              </button>
-            </> : <div className="public-shop-unavailable">
-              <p className="overline">Gian hàng trên Nexus</p>
+              {profile.data?.totalProducts !== 0 && (
+                <button type="button" className="button button-primary shop-head-action" onClick={() => switchTab("products")}>
+                  Xem sản phẩm{typeof profile.data?.totalProducts === "number" ? ` (${profile.data.totalProducts})` : ""}
+                </button>
+              )}
+            </> : <div className="shop-head-unavailable">
               <h1>Thông tin gian hàng</h1>
               <p role={profile.error ? "alert" : "status"}>
                 {profile.error
@@ -535,6 +536,7 @@ export function ShopScreen() {
                         <article className={`product-card${isOutOfStock ? " is-out-of-stock" : ""}`} key={product.id}>
                           <Link href={ROUTES.catalog.product(product.id)} className="product-media">
                             <BackendImage src={resolveImageUrl(product.imageUrl ?? null)} alt={product.name} compact />
+                            {isOutOfStock && <span className="badge-promo">Hết hàng</span>}
                           </Link>
                           <div className="product-body">
                             <div className="shop-featured-badges">
@@ -547,12 +549,9 @@ export function ShopScreen() {
                             <p className={`product-seller${isOutOfStock ? " is-out-of-stock" : ""}`}>{shopProductStatusLabel(product)}</p>
                             <div className="product-bottom">
                               <div className="product-card-price">
-                                <span>{hasPriceRange ? "Giá từ" : "Giá bán"}</span>
+                                {hasPriceRange && <span>Từ </span>}
                                 <strong>{formatMoney(product.price ?? Number.NaN)}</strong>
                               </div>
-                              <Link aria-label={`Xem ${product.name}`} href={ROUTES.catalog.product(product.id)} className="round-link">
-                                <Icon name="arrow" size={18} />
-                              </Link>
                             </div>
                           </div>
                         </article>
@@ -610,19 +609,17 @@ export function ShopScreen() {
                         <article className={`product-card${isOutOfStock ? " is-out-of-stock" : ""}`} key={product.id}>
                           <Link href={ROUTES.catalog.product(product.id)} className="product-media">
                             <BackendImage src={resolveImageUrl(product.imageUrl ?? null)} alt={product.name} compact />
+                            {isOutOfStock && <span className="badge-promo">Hết hàng</span>}
                           </Link>
                           <div className="product-body">
-                            <p className="product-category">{metaText ? <TruncatedText text={metaText} label="Thương hiệu / Danh mục" block /> : ""}</p>
-                            <h3><Link href={ROUTES.catalog.product(product.id)}><TruncatedText text={product.name} label="Tên sản phẩm" block /></Link></h3>
                             <p className={`product-seller${isOutOfStock ? " is-out-of-stock" : ""}`}>{shopProductStatusLabel(product)}</p>
+                            <h3><Link href={ROUTES.catalog.product(product.id)}><TruncatedText text={product.name} label="Tên sản phẩm" block /></Link></h3>
+                            {metaText && <p className="product-category"><TruncatedText text={metaText} label="Thương hiệu / Danh mục" block /></p>}
                             <div className="product-bottom">
                               <div className="product-card-price">
-                                <span>{hasPriceRange ? "Giá từ" : "Giá bán"}</span>
+                                {hasPriceRange && <span>Từ </span>}
                                 <strong>{formatMoney(product.price ?? Number.NaN)}</strong>
                               </div>
-                              <Link aria-label={`Xem ${product.name}`} href={ROUTES.catalog.product(product.id)} className="round-link">
-                                <Icon name="arrow" size={18} />
-                              </Link>
                             </div>
                           </div>
                         </article>
@@ -654,7 +651,7 @@ export function ShopScreen() {
                 <SectionHeading
                   title="Hoạt động đấu giá & Độ tin cậy"
                   hint="Thống kê thực tế ghi nhận từ hệ thống đấu giá Nexus."
-                  action={<ButtonLink href={ROUTES.auction.index} variant="secondary" small>Mở sàn đấu giá</ButtonLink>}
+                  action={<ButtonLink href={shopAuctionHref(sellerId)} variant="secondary" small>Xem phiên đấu giá của shop</ButtonLink>}
                 />
                 <div className="public-shop-info-grid">
                   <div>
@@ -665,15 +662,15 @@ export function ShopScreen() {
                         : "Chưa có đánh giá trung bình."}
                     </p>
                   </div>
-                  <div>
-                    <Badge tone="green">Thống kê phiên đấu giá</Badge>
-                    <div style={{ marginTop: 10 }}>
-                      <SellerAuctionStats sellerId={sellerId} />
-                      <p className="status-note">Chỉ hiển thị thống kê đấu giá khi gian hàng có lịch sử phiên đã quyết toán trên hệ thống.</p>
-                    </div>
-                  </div>
                 </div>
+                <SellerAuctionStats sellerId={sellerId} linkToAuctions />
               </Card>
+            </div>
+          )}
+
+          {state.activeTab === "auction-list" && sellerId && (
+            <div className="public-shop-mini-layout" role="tabpanel" aria-label="Phiên đấu giá">
+              <AuctionListScreen key={sellerId} sellerId={sellerId} shopStatus={parseShopAuctionStatus(searchParams.get("status"))} />
             </div>
           )}
 

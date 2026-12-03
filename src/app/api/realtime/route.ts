@@ -1,10 +1,10 @@
 import { connection } from "next/server";
 
 // The browser opens the auction hub (a WebSocket) straight to the Gateway: the Next.js proxy route cannot carry a WebSocket. The address comes
-// from REALTIME_URL, read per request like /api/features. Unset means realtime is off and the room keeps refreshing on a timer.
+// from REALTIME_URL or the configured Gateway address, read per request.
 export async function GET(): Promise<Response> {
   await connection();
-  const raw = process.env.REALTIME_URL?.trim();
+  const raw = process.env.REALTIME_URL?.trim() || process.env.API_GATEWAY_URL?.trim();
   let url: string | null = null;
   try {
     if (raw) {

@@ -15,7 +15,7 @@ export function AuctionBidLeaderboard({ auctionId, recentBids = [], inRoom = fal
   inRoom?: boolean;
   refreshSignal?: number;
 }) {
-  const resource = useApiResource(`bid-leaderboard:${auctionId}`, (signal) => auctionService.allBids(auctionId, signal));
+  const resource = useApiResource(`bid-leaderboard:${auctionId}`, (signal) => auctionService.allBids(auctionId, signal), { keepOnError: true });
   const reloadLeaderboard = resource.reload;
   useEffect(() => {
     if (refreshSignal && refreshSignal > 0) reloadLeaderboard();
@@ -30,7 +30,7 @@ export function AuctionBidLeaderboard({ auctionId, recentBids = [], inRoom = fal
       <button type="button" className="button button-secondary button-small" disabled={resource.loading} onClick={resource.reload}>Cập nhật</button>
     </div>
     {resource.error && <ErrorState title="Không tải được bảng xếp hạng" cause={resource.error} onRetry={resource.reload} />}
-    {resource.loading && !resource.data ? <NoData title="Đang tải bảng xếp hạng…" /> : ranking?.length ? (
+    {resource.loading && !resource.data && !resource.error ? <NoData title="Đang tải bảng xếp hạng…" /> : ranking?.length ? (
       <div className="table-scroll" {...(inRoom ? { tabIndex: 0, role: "region", "aria-label": "Bảng xếp hạng người tham gia" } : {})}>
         <table className="data-table">
           <thead><tr>

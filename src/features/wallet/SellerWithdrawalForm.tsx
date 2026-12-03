@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { Notice } from "@/components/ui/Notice";
 import { Card } from "@/components/ui/Primitives";
 import { SelectBox } from "@/components/ui/SelectBox";
 import { ErrorState } from "@/components/ui/States";
@@ -105,11 +106,11 @@ export function SellerWithdrawalForm({ balance, accounts, onManageAccounts, onCl
           aria-describedby={amountError ? "seller-withdrawal-amount-error" : undefined}
           onChange={(event) => setAmount(event.target.value)} />
       </label>
-      {amountError && <p id="seller-withdrawal-amount-error" className="form-error" role="alert">{amountError}</p>}
+      {amountError && <Notice tone="danger" id="seller-withdrawal-amount-error" role="alert">{amountError}</Notice>}
       <div className="info-row"><span>Khả dụng dự kiến sau khi rút</span>
         <strong aria-live="polite">{available !== undefined && amount && !amountError ? formatMoney(available - value) : "—"}</strong>
       </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && <Notice tone="danger" role="alert">{error}</Notice>}
       <div className="action-row">
         <button className="button button-primary" type="submit"
           disabled={busy || (!uncertain && (!selected || !amount || Boolean(amountError) || balance?.status.toUpperCase() !== "ACTIVE"))}>

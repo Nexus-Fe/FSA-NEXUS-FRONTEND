@@ -1,17 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { AdminPagination, Badge, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { EvidenceThumbnailGrid } from "@/components/ui/ImageLightbox";
+import { Notice } from "@/components/ui/Notice";
+import { TableSkeleton } from "@/components/ui/Skeleton";
+import { ErrorState } from "@/components/ui/States";
 import { StarDisplay } from "@/components/ui/StarRatingInput";
-import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import {
   reviewModerationService,
   type AdminProductReviewItem,
 } from "./services/review-moderation.service";
+import "./staff.css";
 
 const STATUS_FILTERS = [
   { value: "", label: "Tất cả trạng thái" },
@@ -39,6 +42,7 @@ export function StaffProductReviewsScreen() {
   const [productIdInput, setProductIdInput] = useState("");
   const [appliedProductId, setAppliedProductId] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const [selectedReview, setSelectedReview] = useState<AdminProductReviewItem | null>(null);
   const [moderateAction, setModerateAction] = useState<"HIDE" | "PUBLISH">("HIDE");
@@ -48,18 +52,19 @@ export function StaffProductReviewsScreen() {
   const [feedback, setFeedback] = useState("");
 
   const resource = useApiResource(
-    `admin-product-reviews:${page}:${status}:${rating}:${appliedProductId}`,
+    `admin-product-reviews:${page}:${pageSize}:${status}:${rating}:${appliedProductId}`,
     (signal) =>
       reviewModerationService.list(
         {
           page,
-          pageSize: 20,
+          pageSize,
           status: status || undefined,
           rating: rating ? Number(rating) : undefined,
           productId: appliedProductId || undefined,
         },
         signal,
       ),
+    { keepPreviousData: true },
   );
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
@@ -107,7 +112,7 @@ export function StaffProductReviewsScreen() {
   const totalPages = resource.data?.totalPages ?? 1;
 
   return (
-    <>
+    <div className="page-stack">
       <PageHeading
         overline="Kiểm duyệt nội dung"
         title="Kiểm duyệt đánh giá sản phẩm"
@@ -115,11 +120,8 @@ export function StaffProductReviewsScreen() {
       />
 
       <Card className="card-pad">
-        <form
-          onSubmit={handleSearch}
-          style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}
-        >
-          <label className="field-wrap" style={{ minWidth: 180 }}>
+        <form onSubmit={handleSearch} className="staff-filters">
+          <label className="field-wrap">
             Trạng thái
             <select
               className="select-field"
@@ -136,7 +138,7 @@ export function StaffProductReviewsScreen() {
               ))}
             </select>
           </label>
-          <label className="field-wrap" style={{ minWidth: 150 }}>
+          <label className="field-wrap">
             Số sao
             <select
               className="select-field"
@@ -154,7 +156,7 @@ export function StaffProductReviewsScreen() {
               ))}
             </select>
           </label>
-          <label className="field-wrap" style={{ flex: "1 1 240px" }}>
+          <label className="field-wrap staff-grow">
             Mã sản phẩm (UUID)
             <input
               className="field"
@@ -163,13 +165,13 @@ export function StaffProductReviewsScreen() {
               onChange={(event) => setProductIdInput(event.target.value)}
             />
           </label>
-          <button type="submit" className="button button-primary button-small">
+          <button type="submit" className="button button-primary">
             Lọc
           </button>
           {(status || rating || appliedProductId) && (
             <button
               type="button"
-              className="button button-secondary button-small"
+              className="button button-secondary"
               onClick={() => {
                 setStatus("");
                 setRating("");
@@ -184,32 +186,28 @@ export function StaffProductReviewsScreen() {
         </form>
       </Card>
 
-      {resource.error && (
-        <p role="alert" className="notice">
-          {formatError(describeError(resource.error))}
-        </p>
-      )}
+      {resource.error && <ErrorState cause={resource.error} operation="read" onRetry={resource.reload} />}
       {actionError && (
-        <p role="alert" className="notice">
+        <Notice tone="danger" role="alert">
           {actionError}
-        </p>
+        </Notice>
       )}
       {feedback && (
-        <p role="status" className="form-success">
+        <Notice tone="success" role="status">
           {feedback}
-        </p>
+        </Notice>
       )}
 
       {selectedReview && (
-        <Card className="card-pad">
-          <h3>
+        <Card className="card-pad staff-section">
+          <h2>
             {moderateAction === "HIDE" ? "Ẩn đánh giá" : "Hiển thị lại đánh giá"}{" "}
             <code>{selectedReview.id.slice(0, 8)}</code>
-          </h3>
+          </h2>
           {selectedReview.comment && (
-            <p style={{ color: "var(--muted)", marginTop: 4 }}>{selectedReview.comment}</p>
+            <p className="staff-quote">{selectedReview.comment}</p>
           )}
-          <form onSubmit={(event) => void submitModeration(event)} className="auth-fields">
+          <form onSubmit={(event) => void submitModeration(event)} className="staff-form">
             <label className="field-wrap">
               Lý do kiểm duyệt (tùy chọn)
               <input
@@ -221,7 +219,7 @@ export function StaffProductReviewsScreen() {
               />
             </label>
             <div className="action-row">
-              <button type="submit" className="button button-primary button-small" disabled={busy}>
+              <button type="submit" className={`button ${moderateAction === "HIDE" ? "button-danger" : "button-primary"}`} disabled={busy}>
                 {busy
                   ? "Đang xử lý…"
                   : moderateAction === "HIDE"
@@ -230,7 +228,7 @@ export function StaffProductReviewsScreen() {
               </button>
               <button
                 type="button"
-                className="button button-secondary button-small"
+                className="button button-secondary"
                 disabled={busy}
                 onClick={() => setSelectedReview(null)}
               >
@@ -243,10 +241,10 @@ export function StaffProductReviewsScreen() {
 
       <Card>
         {resource.loading && !resource.data ? (
-          <NoData title="Đang tải danh sách đánh giá…" />
+          <TableSkeleton rows={5} cols={7} label="Đang tải danh sách đánh giá…" />
         ) : items.length ? (
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="data-table staff-table staff-table-wide">
               <thead>
                 <tr>
                   <th>Sản phẩm</th>
@@ -264,19 +262,17 @@ export function StaffProductReviewsScreen() {
                   return (
                     <tr key={review.id}>
                       <td>
-                        <Link href={ROUTES.catalog.product(review.productId)}>
-                          <code>{review.productId.slice(0, 8)}</code>
-                        </Link>
+                        <code>{review.productId.slice(0, 8)}</code>
                       </td>
                       <td>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <span className="staff-nowrap" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                           <StarDisplay rating={review.rating} />
                           <strong>{review.rating}/5</strong>
                         </span>
                       </td>
                       <td style={{ maxWidth: 360 }}>
-                        <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>
-                          <TruncatedText text={review.comment || "—"} label="Nội dung đánh giá" maxWidth={260} />
+                        <p className="staff-comment">
+                          <TruncatedText text={review.comment || "—"} label="Nội dung đánh giá" maxWidth={200} />
                         </p>
                         {review.reviewImages && review.reviewImages.length > 0 && (
                           <div style={{ marginTop: 6 }}>
@@ -287,7 +283,7 @@ export function StaffProductReviewsScreen() {
                       <td>
                         <code>{review.buyerId.slice(0, 8)}</code>
                       </td>
-                      <td>{new Date(review.createdAt).toLocaleString("vi-VN")}</td>
+                      <td className="staff-muted">{formatDateTimeVN(review.createdAt)}</td>
                       <td>
                         <Badge tone={reviewStatusTone(review.status)}>
                           {reviewStatusLabel(review.status)}
@@ -296,7 +292,7 @@ export function StaffProductReviewsScreen() {
                       <td>
                         <button
                           type="button"
-                          className="button button-secondary button-small"
+                          className={`button button-small ${isHidden ? "button-secondary" : "button-danger"}`}
                           onClick={() => openModerate(review, isHidden ? "PUBLISH" : "HIDE")}
                         >
                           {isHidden ? "Hiển thị lại" : "Ẩn đánh giá"}
@@ -311,18 +307,20 @@ export function StaffProductReviewsScreen() {
         ) : (
           <NoData title="Không có đánh giá nào khớp bộ lọc" />
         )}
-      </Card>
 
-      {totalPages > 1 && resource.data && (
+      {resource.data && (
         <AdminPagination
           page={page}
           pageSize={resource.data.pageSize}
           totalItems={resource.data.total}
           totalPages={totalPages}
+          loading={resource.loading}
           onPageChange={setPage}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="đánh giá"
         />
       )}
-    </>
+      </Card>
+    </div>
   );
 }

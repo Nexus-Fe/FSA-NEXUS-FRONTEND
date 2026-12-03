@@ -1,6 +1,9 @@
 "use client";
 
+import { Badge } from "@/components/ui/Primitives";
+import { orderStatusTone, type OrderViewer } from "@/lib/order-status-tone";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { normalizeStatus } from "@/lib/status-labels";
 import { shipmentStatusLabel } from "../shipment-labels";
 import "./shipping-tracking.css";
@@ -13,15 +16,8 @@ type StepDef = {
 };
 
 function formatShortTime(value: string | null | undefined): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleString("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    day: "2-digit",
-    month: "2-digit",
-  });
+  const formatted = formatDateTimeVN(value, "");
+  return formatted || null;
 }
 
 function resolveStepIndex(status: string | null | undefined): number {
@@ -41,6 +37,7 @@ export function OrderProgressStepper({
   deliveredAt,
   completedAt,
   orderNo,
+  viewer,
 }: {
   status: string;
   createdAt?: string | null;
@@ -48,10 +45,20 @@ export function OrderProgressStepper({
   deliveredAt?: string | null;
   completedAt?: string | null;
   orderNo?: string | null;
+  viewer?: OrderViewer;
 }) {
   const key = normalizeStatus(status);
   const isCancelled = key === "CANCELLED" || key === "CANCELED" || key === "EXPIRED" || key === "SELLERREJECTED";
   const isReturning = key === "RETURNING" || key === "RETURNED" || key === "REFUNDED" || key === "DELIVERYFAILED";
+  const isDeliveredOrCompleted = key === "DELIVERED" || key === "COMPLETED";
+  const isPending = !key || key === "PENDINGPAYMENT" || key === "AWAITINGPAYMENT" || key === "PENDING" || key === "PAYMENTPROCESSING";
+  const statusColor = isCancelled
+    ? "#991b1b"
+    : isReturning || isPending
+      ? "#92400e"
+      : isDeliveredOrCompleted
+        ? "#065f46"
+        : "var(--color-primary, #0a7281)";
 
   const steps: StepDef[] = [
     { key: "placed", label: "Đơn hàng đã đặt", icon: "receipt", time: createdAt },
@@ -70,9 +77,9 @@ export function OrderProgressStepper({
           <Icon name="truck" size={18} />
           {orderNo ? `Tiến độ đơn ${orderNo}` : "Tiến độ giao hàng"}
         </span>
-        <strong style={{ fontSize: 13.5, color: isCancelled || isReturning ? "var(--red)" : "var(--primary)" }}>
-          {shipmentStatusLabel(status)}
-        </strong>
+        {viewer
+          ? <Badge tone={orderStatusTone(status, viewer)}>{shipmentStatusLabel(status)}</Badge>
+          : <strong style={{ fontSize: 13.5, color: statusColor }}>{shipmentStatusLabel(status)}</strong>}
       </div>
 
       {isCancelled ? (
@@ -84,7 +91,7 @@ export function OrderProgressStepper({
           </div>
         </div>
       ) : isReturning ? (
-        <div className="shipment-alert-strip is-warning" role="status">
+        <div className={`shipment-alert-strip ${viewer ? "is-danger" : "is-warning"}`} role="status">
           <Icon name="rotateCcw" size={18} />
           <div>
             <strong>{shipmentStatusLabel(status)}</strong>
@@ -100,13 +107,14 @@ export function OrderProgressStepper({
       ) : (
         <ol className="shipment-stepper">
           {steps.map((step, index) => {
-            const isDone = index < activeIndex || (index === 4 && key === "COMPLETED");
-            const isCurrent = index === activeIndex && key !== "COMPLETED";
+            const isFinalStepDone = index === 4 && isDeliveredOrCompleted;
+            const isDone = index < activeIndex || isFinalStepDone;
+            const isCurrent = index === activeIndex && !isDeliveredOrCompleted;
             const timeText = formatShortTime(step.time);
             return (
               <li
                 key={step.key}
-                className={`shipment-step${isDone ? " is-done" : ""}${isCurrent ? " is-current" : ""}`}
+                className={`shipment-step${isDone ? " is-done" : ""}${isCurrent ? " is-current" : ""}${isFinalStepDone ? " is-completed-final" : ""}`}
                 aria-current={isCurrent ? "step" : undefined}
               >
                 <span className="shipment-step-icon">

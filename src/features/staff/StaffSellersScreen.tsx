@@ -5,11 +5,17 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { AdminPagination, Badge, Card, NoData, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
+import { Icon } from "@/components/ui/Icon";
+import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
+import { ErrorState } from "@/components/ui/States";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { SELLER_PROFILE_STATUS, TRUST_LEVEL, semanticStatusTone, statusLabel as mapStatusLabel } from "@/lib/status-labels";
 import { StaffWarehouseRetry } from "./StaffWarehouseRetry";
 import { sellerRegistrationsService, type SellerRegistration } from "./services/seller-registrations.service";
+import "./staff.css";
 
 const statuses = [
   { value: "", label: "Tất cả" },
@@ -70,22 +76,21 @@ function DocumentLink({
   return (
     <div className="info-row">
       <span>{label}</span>
-      <div style={{ display: "inline-flex", gap: "8px", alignItems: "center" }}>
+      <div className="staff-inline">
         {onPreview && (
           <button
             type="button"
             className="button button-secondary button-small"
-            style={{ fontSize: "12px", padding: "3px 8px" }}
             onClick={() => onPreview(label, href)}
           >
-            🔍 Xem ảnh trực tiếp
+            <Icon name="eye" size={13} /> Xem ảnh trực tiếp
           </button>
         )}
         <a
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          style={{ fontSize: "12px", color: "var(--muted)" }}
+          className="staff-link"
         >
           Mở tab mới ↗
         </a>
@@ -103,96 +108,28 @@ function DocPreviewModal({
 }) {
   if (!previewDoc) return null;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      onClick={onClose}
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: "rgba(15, 23, 42, 0.75)",
-        backdropFilter: "blur(4px)",
-        display: "grid",
-        placeItems: "center",
-        zIndex: 1100,
-        padding: "20px",
-      }}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          background: "#ffffff",
-          borderRadius: "12px",
-          padding: "20px",
-          maxWidth: "800px",
-          width: "100%",
-          maxHeight: "90vh",
-          display: "flex",
-          flexDirection: "column",
-          boxShadow: "0 20px 40px rgba(0, 0, 0, 0.25)",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
-          <h3 style={{ fontSize: "16px", fontWeight: 700, margin: 0 }}>
-            {previewDoc.label}
-          </h3>
-          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-            <a
-              href={previewDoc.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="button button-secondary button-small"
-              style={{ fontSize: "12px" }}
-            >
-              Mở ảnh gốc ↗
-            </a>
-            <button
-              type="button"
-              onClick={onClose}
-              style={{
-                border: "none",
-                background: "#f1f5f9",
-                width: "28px",
-                height: "28px",
-                borderRadius: "50%",
-                cursor: "pointer",
-                fontSize: "14px",
-                display: "grid",
-                placeItems: "center",
-              }}
-              aria-label="Đóng xem ảnh"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-
-        <div
-          style={{
-            flex: 1,
-            overflow: "auto",
-            background: "#0f172a",
-            borderRadius: "8px",
-            display: "grid",
-            placeItems: "center",
-            padding: "10px",
-            minHeight: "360px",
-          }}
+    <Modal
+      open
+      size="lg"
+      panelClassName="staff-dialog"
+      title={previewDoc.label}
+      onClose={onClose}
+      footer={
+        <a
+          href={previewDoc.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="button button-secondary"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={previewDoc.url}
-            alt={previewDoc.label}
-            style={{
-              maxWidth: "100%",
-              maxHeight: "70vh",
-              objectFit: "contain",
-              borderRadius: "4px",
-            }}
-          />
-        </div>
+          Mở ảnh gốc ↗
+        </a>
+      }
+    >
+      <div className="staff-doc-frame">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={previewDoc.url} alt={previewDoc.label} />
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -201,11 +138,12 @@ export function StaffSellersScreen() {
   const isAdmin = usePathname().startsWith("/admin/");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
-  const registrations = useApiResource(`seller-registrations:${status}:${page}`, (signal) => sellerRegistrationsService.list({ page, limit: 20, status }, signal));
+  const registrations = useApiResource(`seller-registrations:${status}:${page}:${pageSize}`, (signal) => sellerRegistrationsService.list({ page, limit: pageSize, status }, signal), { keepPreviousData: true });
   const records = registrations.data?.items ?? [];
 
-  return <>
+  return <div className="page-stack">
     <PageHeading overline="Nghiệp vụ Vận hành" title="Duyệt người bán" description="Hồ sơ đăng ký tài khoản bán hàng." />
     <FluidChoiceBar
       mode="filter"
@@ -215,16 +153,16 @@ export function StaffSellersScreen() {
       onChange={(next) => { setStatus(next); setPage(1); }}
     />
     <Card>
-      {registrations.error && <p role="alert" className="notice">{registrations.error.message}</p>}
+      {registrations.error && <ErrorState cause={registrations.error} operation="read" onRetry={registrations.reload} />}
       {records.length ? (
         <div className="table-scroll">
-          <table className="data-table" style={{ width: "100%", tableLayout: "fixed" }}>
+          <table className="data-table staff-table">
             <thead>
               <tr>
-                <th style={{ width: "28%", padding: "12px 10px" }}>Mã hồ sơ</th>
-                <th style={{ width: "28%", padding: "12px 10px" }}>Tên shop</th>
-                <th style={{ width: "28%", padding: "12px 10px" }}>Email doanh nghiệp</th>
-                <th style={{ width: "16%", padding: "12px 10px" }}>Trạng thái</th>
+                <th style={{ width: "28%" }}>Mã hồ sơ</th>
+                <th style={{ width: "28%" }}>Tên shop</th>
+                <th style={{ width: "28%" }}>Email doanh nghiệp</th>
+                <th style={{ width: "16%" }}>Trạng thái</th>
               </tr>
             </thead>
             <tbody>
@@ -244,18 +182,18 @@ export function StaffSellersScreen() {
                     }}
                     title="Nhấn để xem chi tiết hồ sơ người bán"
                   >
-                    <td style={{ padding: "12px 10px", wordBreak: "break-word", overflowWrap: "anywhere" }}>
-                      <Link href={detailHref} onClick={(event) => event.stopPropagation()}>
+                    <td className="staff-break">
+                      <Link className="staff-link" href={detailHref} onClick={(event) => event.stopPropagation()}>
                         <code>{registration.registrationId}</code>
                       </Link>
                     </td>
-                    <td style={{ padding: "12px 10px", wordBreak: "break-word" }}>
-                      <strong><TruncatedText text={registration.shopName} label="Tên gian hàng" maxWidth={220} /></strong>
+                    <td className="staff-break">
+                      <strong><TruncatedText text={registration.shopName} label="Tên gian hàng" maxWidth={180} /></strong>
                     </td>
-                    <td style={{ padding: "12px 10px", wordBreak: "break-word", overflowWrap: "anywhere" }}>
-                      <TruncatedText text={registration.businessEmail ?? "—"} label="Email doanh nghiệp" maxWidth={220} />
+                    <td className="staff-break">
+                      <TruncatedText text={registration.businessEmail ?? "—"} label="Email doanh nghiệp" maxWidth={180} />
                     </td>
-                    <td style={{ padding: "12px 10px" }}>
+                    <td>
                       <Badge tone={statusTone(registration.status)}>
                         {statusLabel(registration.status)}
                       </Badge>
@@ -284,11 +222,12 @@ export function StaffSellersScreen() {
           totalItems={registrations.data.total}
           loading={registrations.loading}
           onPageChange={(nextPage) => setPage(nextPage)}
+          onPageSizeChange={(size) => { setPage(1); setPageSize(size); }}
           itemLabel="hồ sơ"
         />
       )}
     </Card>
-  </>;
+  </div>;
 }
 
 function RegistrationDetails({
@@ -377,40 +316,42 @@ export function StaffSellerDetailScreen() {
     }
   }
 
-  return <>
+  return <div className="page-stack">
     <PageHeading title="Chi tiết hồ sơ người bán" description={`Mã hồ sơ: ${id}`} />
-    {registration.error && <p role="alert" className="notice">Không tải được chi tiết hồ sơ: {registration.error.message}</p>}
-    {error && <p role="alert" className="notice">{error}</p>}
-    {saved && <p role="status" className="form-success">{saved}</p>}
-    <Card className="card-pad">
+    {registration.error && <ErrorState cause={registration.error} operation="read" onRetry={registration.reload} title="Không tải được chi tiết hồ sơ" />}
+    {error && <Notice tone="danger" role="alert">{error}</Notice>}
+    {saved && <Notice tone="success" role="status">{saved}</Notice>}
+    <Card className="card-pad staff-card-body">
       {registration.data ? (
-        <RegistrationDetails
-          registration={registration.data}
-          onPreview={(label, url) => setPreviewDoc({ label, url })}
-        />
+        <div className="staff-facts">
+          <RegistrationDetails
+            registration={registration.data}
+            onPreview={(label, url) => setPreviewDoc({ label, url })}
+          />
+        </div>
       ) : (
         <NoData title={registration.loading ? "Đang tải hồ sơ…" : registration.error ? "Không tải được chi tiết hồ sơ" : "Không có dữ liệu hồ sơ"} />
       )}
       {canDecide && <>
         <label className="field-wrap">Lý do từ chối<textarea className="textarea-field" value={reason} onChange={(event) => setReason(event.target.value)} /></label>
-        <div className="action-row"><button type="button" className="button button-primary" disabled={busy} onClick={() => void decide(true)}>{busy ? "Đang xử lý…" : "Phê duyệt"}</button><button type="button" className="button button-secondary" disabled={busy || !reason.trim()} onClick={() => void decide(false)}>Từ chối</button></div>
+        <div className="action-row"><button type="button" className="button button-primary" disabled={busy} onClick={() => void decide(true)}>{busy ? "Đang xử lý…" : "Phê duyệt"}</button><button type="button" className="button button-danger" disabled={busy || !reason.trim()} onClick={() => void decide(false)}>Từ chối</button></div>
       </>}
 
       {/* Quản lý gian hàng sau khi đã duyệt */}
       {registration.data && registration.data.status?.toUpperCase() === "APPROVED" && sellerId && (
-        <div style={{ marginTop: 24, borderTop: "1px solid var(--border)", paddingTop: 16 }}>
-          <h3 style={{ fontSize: 16, marginBottom: 12 }}>Quản trị trạng thái gian hàng</h3>
+        <div className="staff-section">
+          <h2>Quản trị trạng thái gian hàng</h2>
           <StaffWarehouseRetry sellerProfileId={id} />
           {sellerProfile.data && (
-            <div style={{ marginBottom: 16 }}>
-              <div className="info-row"><span>Trạng thái gian hàng:</span><strong><Badge tone={sellerProfile.data.status === "Active" ? "green" : "red"}>{sellerProfile.data.status?.toUpperCase() === "ACTIVE" ? "Đang hoạt động" : sellerProfile.data.status?.toUpperCase() === "SUSPENDED" ? "Đang đình chỉ" : sellerProfile.data.status || "Hoạt động"}</Badge></strong></div>
-              <div className="info-row"><span>Điểm uy tín:</span><strong>{sellerProfile.data.reputationScore ?? 100} ({sellerProfile.data.trustLevel || "Chuẩn mực"})</strong></div>
+            <div className="staff-facts">
+              <div className="info-row"><span>Trạng thái gian hàng:</span><strong><Badge tone={semanticStatusTone(sellerProfile.data.status || "Active")}>{mapStatusLabel(SELLER_PROFILE_STATUS, sellerProfile.data.status || "Active")}</Badge></strong></div>
+              <div className="info-row"><span>Điểm uy tín:</span><strong>{sellerProfile.data.reputationScore ?? 100} ({mapStatusLabel(TRUST_LEVEL, sellerProfile.data.trustLevel || "Standard")})</strong></div>
               <div className="info-row"><span>Số lần bị kỷ luật:</span><strong>{sellerProfile.data.penaltyCount ?? 0}</strong></div>
             </div>
           )}
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <label className="field-wrap" style={{ margin: 0 }}>
+          <div className="staff-form">
+            <label className="field-wrap">
               <span>Lý do đình chỉ (nếu đình chỉ gian hàng)</span>
               <input
                 className="field"
@@ -422,8 +363,7 @@ export function StaffSellerDetailScreen() {
             <div className="action-row">
               <button
                 type="button"
-                className="button button-secondary"
-                style={{ color: "var(--red)" }}
+                className="button button-danger"
                 disabled={busy || !suspendReason.trim()}
                 onClick={() => void handleSuspend(true)}
               >
@@ -444,5 +384,5 @@ export function StaffSellerDetailScreen() {
     </Card>
 
     <DocPreviewModal previewDoc={previewDoc} onClose={() => setPreviewDoc(null)} />
-  </>;
+  </div>;
 }

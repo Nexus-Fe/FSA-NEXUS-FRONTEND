@@ -1,6 +1,8 @@
 "use client";
 
+import { orderStatusTone, type OrderViewer } from "@/lib/order-status-tone";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { normalizeStatus } from "@/lib/status-labels";
 import { returnBanner, shipmentStatusLabel } from "../shipment-labels";
 import type { ShipmentEvent, TimelineEvent } from "../types";
@@ -8,15 +10,7 @@ import "./shipping-tracking.css";
 
 function formatEventTime(value: string | null | undefined): string {
   if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  return formatDateTimeVN(value, "") || value;
 }
 
 function eventIcon(status: string): IconName {
@@ -43,6 +37,7 @@ export function ShipmentTimelineList({
   onRefresh,
   refreshing = false,
   title = "Hành trình vận đơn",
+  viewer,
 }: {
   events: TimelineEvent[];
   carrierEvents?: ShipmentEvent[] | null;
@@ -50,6 +45,7 @@ export function ShipmentTimelineList({
   onRefresh?: () => void;
   refreshing?: boolean;
   title?: string;
+  viewer?: OrderViewer;
 }) {
   const banner = returnBanner(events);
   // Display newest milestone first like Shopee
@@ -80,13 +76,13 @@ export function ShipmentTimelineList({
       </div>
 
       {banner === "returning" && (
-        <div className="shipment-alert-strip is-warning" role="status" style={{ marginBottom: 12 }}>
+        <div className={`shipment-alert-strip ${viewer ? "is-danger" : "is-warning"}`} role="status" style={{ marginBottom: 12 }}>
           <Icon name="rotateCcw" size={16} />
           <span>Kiện hàng đang được hoàn về kho người bán.</span>
         </div>
       )}
       {banner === "returned" && (
-        <div className="shipment-alert-strip is-warning" role="status" style={{ marginBottom: 12 }}>
+        <div className={`shipment-alert-strip ${viewer ? "is-danger" : "is-warning"}`} role="status" style={{ marginBottom: 12 }}>
           <Icon name="rotateCcw" size={16} />
           <span>Kiện hàng đã hoàn về kho người bán.</span>
         </div>
@@ -118,7 +114,7 @@ export function ShipmentTimelineList({
             return (
               <li
                 key={`${event.status}-${event.occurredAt}-${index}`}
-                className={`shipment-timeline-item${eventToneClass(event.status, isLatest)}`}
+                className={`shipment-timeline-item${viewer ? ` is-order-${orderStatusTone(event.status, viewer)}` : eventToneClass(event.status, isLatest)}`}
               >
                 <div className="shipment-timeline-rail">
                   <span className="shipment-timeline-dot">

@@ -9,6 +9,7 @@ import { BackendImage } from "@/components/ui/BackendImage";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { Icon } from "@/components/ui/Icon";
+import { Notice } from "@/components/ui/Notice";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
 import { formatMoney, resolveImageUrl } from "@/lib/presentation";
@@ -50,7 +51,7 @@ function AuctionMilestones({ workspace, orders, result }: {
   });
   return <Card className="card-pad">
     <div className="shipment-stepper-head">
-      <span className="shipment-stepper-title"><Icon name="gavel" size={18} />Tiến trình phiên đấu giá</span>
+      <h2 className="shipment-stepper-title"><Icon name="gavel" size={18} />Tiến trình phiên đấu giá</h2>
       <Badge tone={auctionStatusTone(status)}>{badgeLabel}</Badge>
     </div>
     <ol className="shipment-stepper" aria-label="Các mốc của phiên đấu giá">{steps.map((step) => <li key={step.label}
@@ -132,7 +133,7 @@ export function SellerAuctionDetailScreen({ auctionId, requestedEdit = false }: 
       <ButtonLink href={ROUTES.seller.auctions} variant="secondary">Danh sách phiên</ButtonLink>
       <button className="button button-secondary" type="button" onClick={refresh}>Tải lại phiên</button>
     </div>} />
-    {notice && <p className={notice.error ? "form-error" : "form-success"} role={notice.error ? "alert" : "status"}>{notice.text}</p>}
+    {notice && <Notice tone={notice.error ? "danger" : "success"} role={notice.error ? "alert" : "status"}>{notice.text}</Notice>}
     {workspace.error && <ErrorState cause={workspace.error} onRetry={workspace.reload} />}
     {!workspace.data && workspace.loading && <LoadingState label="Đang tải phiên đấu giá…" />}
     {workspace.data && <>
@@ -156,7 +157,7 @@ export function SellerAuctionDetailScreen({ auctionId, requestedEdit = false }: 
           setNotice({ error: true, text: "Phiên vừa thay đổi. Hãy kiểm tra trạng thái và thông số mới nhất trước khi sửa lại." });
           refresh();
         }} />}
-      <ConfirmDialog open={cancel} title="Hủy phiên đấu giá?" confirmLabel="Xác nhận hủy phiên"
+      <ConfirmDialog open={cancel} title="Hủy phiên đấu giá?" confirmLabel="Xác nhận hủy phiên" tone="danger"
         cancelLabel="Quay lại" busy={cancelling} error={cancelError} onClose={() => setCancel(false)} onConfirm={() => void cancelAuction()}>
         <label className="field-wrap">Lý do hủy (không bắt buộc)
           <input className="field" value={cancelReason} maxLength={1000} disabled={cancelling} onChange={(event) => setCancelReason(event.target.value)} />
@@ -172,8 +173,9 @@ function SellerAuctionGeneral({ workspace, refreshSignal, onEdit, onCancel, onBi
   const { detail, approvedAt, reservePriceAmount } = workspace;
   const auctionId = detail.auctionId;
   const [page, setPage] = useState(1);
-  const history = useApiResource(`seller-auction-changes:${auctionId}:${page}`,
-    (signal) => auctionService.history(auctionId, page, signal).then((response) => response.data));
+  const [pageSize, setPageSize] = useState(10);
+  const history = useApiResource(`seller-auction-changes:${auctionId}:${page}:${pageSize}:${detail.rowVersion}`,
+    (signal) => auctionService.history(auctionId, page, signal, pageSize).then((response) => response.data), { keepPreviousData: true });
   const reloadHistory = history.reload;
   useEffect(() => {
     if (refreshSignal && refreshSignal > 0) reloadHistory();
@@ -204,10 +206,10 @@ function SellerAuctionGeneral({ workspace, refreshSignal, onEdit, onCancel, onBi
         <div className="info-row"><span>Gia hạn chống đặt phút cuối</span><strong>{detail.antiSnipingExtensionMinutes} phút · {detail.extensionCount}/{detail.maxExtensionCount} lần</strong></div>
         <div className="action-row">
           {(status === "ENDED" || status === "SETTLED" || status === "FAILED" || status === "CANCELLED") &&
-            <ButtonLink href={ROUTES.seller.auctionResult(auctionId)}>Xem kết quả</ButtonLink>}
+            <ButtonLink href={ROUTES.seller.auctionResult(auctionId)} variant="secondary">Xem kết quả</ButtonLink>}
           {status === "PENDING_APPROVAL" && <button type="button" className="button button-primary" onClick={onEdit}>Chỉnh sửa phiên đấu giá</button>}
           {(status === "PENDING_APPROVAL" || status === "SCHEDULED" || (status === "RUNNING" && detail.bidCount === 0)) &&
-            <button type="button" className="button button-secondary" onClick={onCancel}>Hủy phiên</button>}
+            <button type="button" className="button button-danger" onClick={onCancel}>Hủy phiên</button>}
           {status === "FAILED" && <ButtonLink href={ROUTES.seller.recreateAuction(auctionId)} variant="secondary">Tạo lại phiên</ButtonLink>}
         </div>
       </Card>
@@ -229,7 +231,7 @@ function SellerAuctionGeneral({ workspace, refreshSignal, onEdit, onCancel, onBi
             <tbody>{history.data.items.map((entry) => <tr key={entry.historyId}><td>{dateText(entry.changedAt)}</td>
               <td>{statusLabel(entry.toStatus)}</td><td>{entry.reason ?? "—"}</td></tr>)}</tbody></table></div>
             : !history.error && <NoData title="Chưa có lịch sử trạng thái" />}
-        <PaginationBar pagination={history.data?.pagination} page={page} setPage={setPage} />
+        <PaginationBar pagination={history.data?.pagination} page={page} setPage={setPage} loading={history.loading} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
       </Card>
     </div>
     <Card className="card-pad seller-auction-product">

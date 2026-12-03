@@ -9,6 +9,7 @@ export { AdminPenaltiesScreen } from "./AdminPenaltiesScreen";
 export { AdminRolesScreen } from "./AdminRolesScreen";
 export { AdminUsersScreen } from "./AdminUsersScreen";
 export { AdminShipmentsScreen } from "./AdminShipmentsScreen";
+export { AdminSubOrderRevenueScreen } from "./finance/AdminSubOrderRevenueScreen";
 export { AdminOverviewScreen, AdminContractScreen } from "./AdminScreens";
 
 // Services

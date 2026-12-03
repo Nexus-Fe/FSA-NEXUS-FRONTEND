@@ -113,9 +113,9 @@
 /* GHN 5-Step Lifecycle Stepper */
 .ghn-stepper-box {
   padding: 16px 18px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: rgba(253, 250, 245, 0.72);
+  border-radius: 0;
+  border: 1px solid var(--color-hairline-soft, #e5e5e5);
+  background: var(--color-soft-cloud, #f5f5f5);
   display: grid;
   gap: 14px;
 }
@@ -174,9 +174,9 @@
 }
 
 .ghn-stepper-item.is-current {
-  border-color: var(--primary-border);
-  background: var(--primary-soft);
-  color: var(--primary);
+  border-color: #c4b5fd;
+  background: #f5f3ff;
+  color: #5b21b6;
 }
 
 .ghn-stepper-item.is-exception {
@@ -203,8 +203,8 @@
 }
 
 .ghn-stepper-item.is-current .ghn-stepper-dot {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: #5b21b6;
+  border-color: #5b21b6;
   color: #fff;
 }
 
@@ -353,18 +353,16 @@
   display: grid;
   gap: 10px;
   padding: 16px 18px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: rgba(253, 250, 245, 0.86);
+  border-radius: 0;
+  border: 1px solid var(--color-hairline-soft, #e5e5e5);
+  background: var(--color-soft-cloud, #f5f5f5);
   text-align: left;
   width: 100%;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+  transition: border-color 0.16s ease-out;
 }
 
 .admin-shipment-party-card:hover {
-  border-color: var(--primary-border);
-  box-shadow: 0 10px 24px rgba(31, 32, 36, 0.06);
-  transform: translateY(-1px);
+  border-color: var(--color-ink, #111111);
 }
 
 .admin-shipment-party-head {

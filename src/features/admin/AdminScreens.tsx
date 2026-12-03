@@ -11,6 +11,7 @@ import { AdminConfigsScreen } from "./AdminConfigsScreen";
 import { AdminCouponsScreen } from "./AdminCouponsScreen";
 import { AdminLedgerScreen } from "./AdminLedgerScreen";
 import { AdminRolesScreen } from "./AdminRolesScreen";
+import "./admin-core.css";
 
 export {
   AdminCategoriesScreen,
@@ -30,6 +31,7 @@ const adminWorkspaces = [
   ["Điều chỉnh số dư ví", "Ghi nhận bút toán tăng hoặc giảm số dư ví kèm lý do đối soát", ROUTES.admin.ledger],
   ["Duyệt rút tiền", "Xem xét và phê duyệt các yêu cầu rút tiền trong phân hệ quản trị", ROUTES.admin.withdrawals],
   ["Thông báo & Event Logs", "Tra cứu lịch sử thông báo và nhật ký sự kiện đồng bộ", ROUTES.admin.notifications],
+  ["Đơn hàng con & Doanh thu", "Theo dõi SubOrder, chiết khấu sàn và thống kê ví thu nhập hệ thống", ROUTES.admin.subOrders],
   ["Vận đơn & Giả lập GHN", "Quản lý vận đơn, kiểm tra mã GHN và mô phỏng trạng thái giao hàng", ROUTES.admin.shipments],
 ] as const;
 
@@ -81,37 +83,39 @@ export function AdminOverviewScreen() {
   const data = overview.data;
 
   return (
-    <>
+    <div className="page-stack">
       <PageHeading
         overline="Quản trị hệ thống"
         title="Tổng quan vận hành hệ thống"
         description="Theo dõi tình trạng hoạt động của người dùng và các phân hệ trên sàn."
         action={
-          <button
-            type="button"
-            className="button button-secondary button-small"
-            disabled={overview.loading}
-            onClick={overview.reload}
-          >
-            {overview.loading ? "Đang làm mới…" : "Làm mới dữ liệu"}
-          </button>
+          <div className="admin-core-actions">
+            <button
+              type="button"
+              className="button button-secondary button-small"
+              disabled={overview.loading}
+              onClick={overview.reload}
+            >
+              {overview.loading ? "Đang làm mới…" : "Làm mới dữ liệu"}
+            </button>
+          </div>
         }
       />
 
-      <div className="grid-3" style={{ marginBottom: "24px" }}>
-        <Card className="card-pad">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: "13px", color: "var(--muted)" }}>Tài khoản toàn sàn</span>
+      <div className="grid-3 admin-core-stats">
+        <Card className="card-pad admin-core-stat">
+          <div className="admin-core-stat-head">
+            <h2>Tài khoản toàn sàn</h2>
             <Badge tone="indigo">Người dùng</Badge>
           </div>
-          <strong style={{ display: "block", fontSize: "24px", margin: "10px 0 4px" }}>
+          <strong>
             {data?.usersCount != null
               ? data.usersCount.toLocaleString("vi-VN")
               : overview.loading
                 ? "Đang tải…"
                 : "—"}
           </strong>
-          <small style={{ display: "block", color: "var(--muted)", marginBottom: "10px" }}>
+          <small>
             Tổng số tài khoản người dùng trên toàn sàn
           </small>
           <Link className="button button-secondary button-small" href={ROUTES.admin.users}>
@@ -119,22 +123,22 @@ export function AdminOverviewScreen() {
           </Link>
         </Card>
 
-        <Card className="card-pad">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: "13px", color: "var(--muted)" }}>Phiên đấu giá</span>
+        <Card className="card-pad admin-core-stat">
+          <div className="admin-core-stat-head">
+            <h2>Phiên đấu giá</h2>
             <Badge tone="amber">Đấu giá</Badge>
           </div>
-          <strong style={{ display: "block", fontSize: "24px", margin: "10px 0 4px" }}>
+          <strong>
             {data?.auctionsCount != null
               ? data.auctionsCount.toLocaleString("vi-VN")
               : overview.loading
                 ? "Đang tải…"
                 : "—"}
           </strong>
-          <small style={{ display: "block", color: "var(--muted)", marginBottom: "10px" }}>
+          <small>
             Tổng số phiên đấu giá trên toàn sàn
           </small>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <div className="admin-core-buttons">
             <Link className="button button-secondary button-small" href={ROUTES.admin.auctions}>
               Giám sát đấu giá
             </Link>
@@ -144,19 +148,19 @@ export function AdminOverviewScreen() {
           </div>
         </Card>
 
-        <Card className="card-pad">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: "13px", color: "var(--muted)" }}>Quản lý xử phạt</span>
+        <Card className="card-pad admin-core-stat">
+          <div className="admin-core-stat-head">
+            <h2>Quản lý xử phạt</h2>
             <Badge tone="red">Xử phạt</Badge>
           </div>
-          <strong style={{ display: "block", fontSize: "24px", margin: "10px 0 4px" }}>
+          <strong>
             {data?.penaltiesCount != null
               ? data.penaltiesCount.toLocaleString("vi-VN")
               : overview.loading
                 ? "Đang tải…"
                 : "—"}
           </strong>
-          <small style={{ display: "block", color: "var(--muted)", marginBottom: "10px" }}>
+          <small>
             Tổng số án phạt vi phạm toàn sàn
           </small>
           <Link className="button button-secondary button-small" href={ROUTES.admin.penalties}>
@@ -171,14 +175,14 @@ export function AdminOverviewScreen() {
       />
       <div className="form-grid">
         {adminWorkspaces.map(([title, description, href]) => (
-          <Link className="card card-pad" href={href} key={href}>
+          <Link className="card card-pad admin-core-workspace" href={href} key={href}>
             <h2>{title}</h2>
             <p>{description}</p>
             <span className="button button-secondary button-small">Mở khu vực</span>
           </Link>
         ))}
       </div>
-    </>
+    </div>
   );
 }
 

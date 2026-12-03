@@ -1,5 +1,6 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type FormEvent } from "react";
@@ -11,10 +12,11 @@ import { Badge, Card, NoData, PageHeading } from "@/components/ui/Primitives";
 import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { accountService } from "./account.service";
 import { canToggle, changedPreferences, otherSessionCount, preferenceKey, sortSessions, validateKycFile, type ActiveSession, type PreferenceRow } from "./account-rules";
 
-const when = (value: string) => new Date(value).toLocaleString("vi-VN");
+const when = (value: string) => formatDateTimeVN(value);
 
 /** Where the account is signed in. Another device can be signed out, and "sign out everywhere" also ends this session. */
 export function SessionsScreen() {
@@ -66,7 +68,7 @@ export function SessionsScreen() {
         <button type="button" className="button button-secondary" onClick={() => { setFailure(null); setTarget("all"); }}>Đăng xuất tất cả thiết bị{otherSessionCount(list) ? ` (${otherSessionCount(list)} thiết bị khác)` : ""}</button>
       </div>
     </Card> : !sessions.error && <NoData title="Không có phiên đăng nhập nào." />}
-    <ConfirmDialog open={target !== null} title={target === "all" ? "Đăng xuất tất cả thiết bị?" : "Đăng xuất thiết bị này?"} confirmLabel="Đăng xuất" busy={busy} error={failure} onConfirm={() => void confirm()} onClose={() => setTarget(null)}>
+    <ConfirmDialog tone="danger" open={target !== null} title={target === "all" ? "Đăng xuất tất cả thiết bị?" : "Đăng xuất thiết bị này?"} confirmLabel="Đăng xuất" busy={busy} error={failure} onConfirm={() => void confirm()} onClose={() => setTarget(null)}>
       <p>{target === "all" ? "Mọi thiết bị, kể cả thiết bị này, sẽ bị đăng xuất và bạn phải đăng nhập lại." : "Thiết bị đó sẽ phải đăng nhập lại. Phiên của bạn ở đây không bị ảnh hưởng."}</p>
     </ConfirmDialog>
   </div>;
@@ -168,8 +170,8 @@ function PreferenceToggle({
           display: "inline-block",
           width: 38,
           height: 22,
-          borderRadius: 999,
-          background: enabled ? "var(--primary, #6e1e2b)" : "#cbd5e1",
+          borderRadius: "var(--radius-control)",
+          background: enabled ? "var(--primary, var(--primary))" : "var(--line)",
           transition: "background-color 0.18s ease",
           flexShrink: 0,
         }}
@@ -197,7 +199,7 @@ function PreferenceToggle({
             width: 18,
             height: 18,
             borderRadius: "50%",
-            background: "#fff",
+            background: "var(--surface)",
             boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
             transition: "left 0.18s ease",
           }}
@@ -436,9 +438,9 @@ export function SellerDocumentsScreen() {
           <strong>Trạng thái hồ sơ đăng ký: </strong>
           <Badge tone={statusBadge.tone}>{statusBadge.label}</Badge>
           {sellerStatus.data?.rejectionReason && (
-            <p className="notice" role="status" style={{ marginTop: 8, marginBottom: 0 }}>
+            <Notice role="status" style={{ marginTop: 8, marginBottom: 0 }}>
               Lý do từ chối: <strong>{sellerStatus.data.rejectionReason}</strong>
-            </p>
+            </Notice>
           )}
         </div>
         <Link className="button button-secondary button-small" href={ROUTES.buyer.becomeSeller}>

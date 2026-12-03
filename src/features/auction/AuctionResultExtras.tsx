@@ -1,3 +1,6 @@
+import { Badge } from "@/components/ui/Primitives";
+import { buyerOrderStatusTone } from "@/lib/order-status-tone";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { myDepositLabel, offerStatusLabel, phaseLabel } from "./auction-outcome";
 import type { AuctionResult } from "./types";
@@ -30,10 +33,10 @@ export function AuctionResultExtras({ result, showPrivate = false, won = false, 
     <div className="info-row"><span>Giai đoạn</span><strong>{orderClosed ? "Đơn đã kết thúc" : phaseLabel(result.phase)}</strong></div>
     {result.myDeposit && <div className="info-row"><span>Cọc của bạn</span><strong className="tabular-nums">{formatMoney(result.myDeposit.amount)} · {myDepositLabel(result.myDeposit.status, won)}</strong></div>}
     {showPrivate && (result.settlement || orderStatus) && <>
-      {!orderClosed && result.settlement && <><div className="info-row"><span>Cọc được trừ vào đơn</span><strong className="tabular-nums">{formatMoney(result.settlement.depositAmount)}</strong></div>
+      {won && !orderClosed && result.settlement && <><div className="info-row"><span>Cọc được trừ vào đơn</span><strong className="tabular-nums">{formatMoney(result.settlement.depositAmount)}</strong></div>
         <div className="info-row"><span>Còn cần thanh toán (chưa gồm phí giao hàng)</span><strong className="tabular-nums">{formatMoney(result.settlement.remainingAmount)}</strong></div></>}
-      <div className="info-row"><span>Trạng thái đơn</span><strong>{auctionOrderStatusLabel(orderStatus ?? result.settlement?.settlementStatus ?? "")}</strong></div>
+      <div className="info-row"><span>Trạng thái đơn</span>{orderStatus ? <Badge tone={buyerOrderStatusTone(orderStatus)}>{auctionOrderStatusLabel(orderStatus)}</Badge> : <strong>{auctionOrderStatusLabel(result.settlement?.settlementStatus ?? "")}</strong>}</div>
     </>}
-    {showPrivate && result.secondChance && <div className="info-row"><span>Lời mời người về nhì</span><strong>{offerStatusLabel(result.secondChance.status)}{result.secondChance.respondBy ? ` · hạn ${new Date(result.secondChance.respondBy).toLocaleString("vi-VN")}` : ""}</strong></div>}
+    {showPrivate && result.secondChance && <div className="info-row"><span>Lời mời người về nhì</span><strong>{offerStatusLabel(result.secondChance.status)}{result.secondChance.respondBy ? ` · hạn ${formatDateTimeVN(result.secondChance.respondBy)}` : ""}</strong></div>}
   </>;
 }

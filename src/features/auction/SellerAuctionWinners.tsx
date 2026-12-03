@@ -6,6 +6,8 @@ import { ErrorState, LoadingState } from "@/components/ui/States";
 import { FluidChoiceBar } from "@/components/ui/FluidChoiceBar";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { sellerOrderStatusTone } from "@/features/seller/seller-order-rules";
+import { AUCTION_ORDER_STATUS, statusLabel } from "@/lib/status-labels";
 import { formatMoney } from "@/lib/presentation";
 import { dateText } from "./AuctionPages";
 import { AuctionOrderAmounts } from "./SellerAuctionOrderDetail";
@@ -22,6 +24,7 @@ type ResultEntry = {
   name?: string | null;
   amount: number;
   label: string;
+  orderStatus?: string;
   wonAt?: string | null;
   deadline?: string | null;
   paidAt?: string | null;
@@ -33,6 +36,7 @@ type ResultEntry = {
 function fromOrder(order: AuctionOrderSummary, determinedAt?: string | null): ResultEntry {
   return {
     key: order.id,
+    orderStatus: order.paymentFailed ? "PaymentFailed" : order.status,
     bidKey: order.winningBidId,
     amount: order.winningAmount,
     label: order.paymentFailed ? "Thanh toán thất bại" : order.status.toLowerCase() === "refunded" ? "Đã hoàn tiền" :
@@ -41,7 +45,11 @@ function fromOrder(order: AuctionOrderSummary, determinedAt?: string | null): Re
     deadline: order.paymentDeadlineAt,
     paidAt: order.paidAt,
     failedAt: order.paymentFailed ? order.cancelledAt : null,
-    reason: order.cancellationReason === "PaymentTimeout" ? "Người mua không thanh toán trước hạn." : null,
+    reason: order.cancellationReason === "PaymentTimeout"
+      ? "Người mua không thanh toán trước hạn."
+      : order.cancellationReason === "Buyer declined auction purchase before payment."
+        ? "Người mua đã từ chối nhận đơn trước khi thanh toán."
+        : null,
     orderId: order.paidAt ? order.id : null,
   };
 }
@@ -76,6 +84,7 @@ export function SellerAuctionWinners({ workspace, result, orders, onChanged }: {
 
   if (offer && (offerStatus === "declined" || offerStatus === "expired")) {
     failed.push({ key: offer.bidKey, bidKey: offer.bidKey, amount: offer.amount,
+      orderStatus: "Failed",
       label: offerStatus === "expired" ? "Lời mời hết hạn" : "Đã từ chối lời mời", wonAt: offer.offeredAt,
       deadline: offer.expiresAt, failedAt: offer.respondedAt, reason: offer.responseReason });
   }
@@ -86,7 +95,7 @@ export function SellerAuctionWinners({ workspace, result, orders, onChanged }: {
       options={[{ value: "winner", label: "Người thắng" }, { value: "failed", label: "Thanh toán thất bại" }]}
       value={view} onChange={setView} />
     {view === "winner" && result && mayAnswerBelowReserve(result) &&
-      <SellerReserveApprovalPanel auctionId={workspace.detail.auctionId} deadline={result.settlement?.sellerApprovalDeadlineAt} onAnswered={onChanged} />}
+      <SellerReserveApprovalPanel auctionId={workspace.detail.auctionId} deadline={result.settlement?.sellerApprovalDeadlineAt} runnerUpPrice={result.secondChance?.status === "ApprovalPending" ? result.secondChance.offerPrice : null} onAnswered={onChanged} />}
     {entries.length ? entries.map((entry) => <ResultCard key={entry.key} auctionId={workspace.detail.auctionId}
       entry={entry} />)
       : <NoData title={view === "failed" ? "Chưa có lần thanh toán thất bại" : "Chưa có người thắng"} />}
@@ -101,9 +110,11 @@ function ResultCard({ auctionId, entry }: { auctionId: string; entry: ResultEntr
     (signal) => auctionOrderService.detail(entry.orderId ?? "", signal));
   const bidder = participant.data?.items[0];
   const name = bidder?.displayName ?? entry.name ?? "Ẩn danh";
+  const status = order.data?.status ?? entry.orderStatus;
+  const label = order.data?.status ? statusLabel(AUCTION_ORDER_STATUS, order.data.status) : entry.label;
   return <>
     <Card className="card-pad seller-auction-result-card">
-      <div className="action-row"><h2>{name}</h2><Badge tone="slate">{entry.label}</Badge>
+      <div className="action-row"><h2>{name}</h2><Badge tone={sellerOrderStatusTone(status ?? "Pending")}>{label}</Badge>
         {bidder && <Badge tone="slate">Hạng {bidder.rank}</Badge>}</div>
       <div className="info-row"><span>Giá đặt</span><strong>{formatMoney(entry.amount)}</strong></div>
       <div className="info-row"><span>Uy tín hiện tại</span><strong>{bidder?.reputation ?? "—"}</strong></div>

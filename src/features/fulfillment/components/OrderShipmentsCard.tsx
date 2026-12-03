@@ -1,13 +1,15 @@
 "use client";
 
+import { Notice } from "@/components/ui/Notice";
 import { useState } from "react";
 import { Badge, Card, NoData } from "@/components/ui/Primitives";
 import { Icon } from "@/components/ui/Icon";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { describeError, formatError } from "@/lib/errors/error-messages";
 import { formatMoney } from "@/lib/presentation";
 import { fulfillmentService } from "../services/fulfillment.service";
-import { shipmentStatusLabel } from "../shipment-labels";
+import { shipmentStatusLabel, shipmentStatusTone } from "../shipment-labels";
 import { TrackingCodeBar } from "./TrackingCodeBar";
 import { ShipmentTimelineList } from "./ShipmentTimelineList";
 import type { SubOrderShipment } from "../types";
@@ -15,9 +17,7 @@ import "./shipping-tracking.css";
 
 function formatTime(value: string | null | undefined): string {
   if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("vi-VN");
+  return formatDateTimeVN(value, "") || value;
 }
 
 function ShipmentTimelinePanel({
@@ -40,9 +40,9 @@ function ShipmentTimelinePanel({
 
   if (timeline.error) {
     return (
-      <p className="notice" role="alert">
+      <Notice tone="danger" role="alert">
         {formatError(describeError(timeline.error, { operation: "read" }))}
-      </p>
+      </Notice>
     );
   }
 
@@ -79,7 +79,7 @@ function ShipmentRow({
           <Icon name="package" size={16} />
           {shipment.shopName} · {shipment.subOrderNo}
         </strong>
-        <Badge>{shipmentStatusLabel(shipment.status)}</Badge>
+        <Badge tone={shipmentStatusTone(shipment.status)}>{shipmentStatusLabel(shipment.status)}</Badge>
       </div>
 
       <TrackingCodeBar
@@ -184,9 +184,9 @@ export function OrderShipmentsCard({ orderId }: { orderId: string }) {
       </div>
 
       {tracking.error && (
-        <p className="notice" role="alert" style={{ marginTop: 12 }}>
+        <Notice tone="danger" role="alert" style={{ marginTop: 12 }}>
           {formatError(describeError(tracking.error, { operation: "read" }))}
-        </p>
+        </Notice>
       )}
 
       {shipments.length > 0 ? (

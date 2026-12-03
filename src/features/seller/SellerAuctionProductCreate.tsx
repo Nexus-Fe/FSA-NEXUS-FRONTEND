@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Card, PageHeading } from "@/components/ui/Primitives";
 import { FileDropZone } from "@/components/ui/FileDropZone";
+import { Notice } from "@/components/ui/Notice";
+import { ErrorState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { api, unwrap, type ApiResponse } from "@/lib/api/client";
 import { useApiResource } from "@/lib/api/use-api-resource";
@@ -58,8 +60,8 @@ export function SellerAuctionProductCreate() {
         <label className="field-wrap">Thương hiệu<input className="field" value={brand} onChange={(event) => setBrand(event.target.value)} /></label></div>
       <label className="field-wrap">Mô tả<textarea className="textarea-field" value={description} onChange={(event) => setDescription(event.target.value)} /></label>
       <div className="field-wrap"><span>Ảnh sản phẩm</span><FileDropZone accept="image/jpeg,image/png,image/webp" required hint="JPG, PNG hoặc WEBP · tối đa 10 MB" onFilesChange={(files) => setImage(files[0] ?? null)} /></div>
-      {categories.error && <p className="notice" role="alert">{categories.error.message}</p>}{error && <p className="notice" role="alert">{error}</p>}
-      {created && <p className="form-success" role="status">Đã tạo SKU {created.skuCode}. Nếu bước tải ảnh hoặc gửi duyệt lỗi, sản phẩm vẫn tồn tại với mã {created.productId}.</p>}
+      {categories.error && <ErrorState cause={categories.error} onRetry={categories.reload} />}{error && <Notice tone="danger" role="alert">{error}</Notice>}
+      {created && <Notice tone="success" role="status">Đã tạo SKU {created.skuCode}. Nếu bước tải ảnh hoặc gửi duyệt lỗi, sản phẩm vẫn tồn tại với mã {created.productId}.</Notice>}
       <div className="action-row"><button className="button button-primary" type="submit" disabled={busy || submitted}>{busy ? "Đang xử lý…" : submitted ? "Đã gửi duyệt" : created ? "Tiếp tục gửi duyệt" : "Tạo và gửi duyệt"}</button><Link className="button button-secondary" href={ROUTES.seller.auctionProducts}>Danh sách sản phẩm đấu giá</Link><Link className="button button-secondary" href={ROUTES.seller.auctions}>Danh sách phiên</Link></div>
     </form></Card>
   </>;

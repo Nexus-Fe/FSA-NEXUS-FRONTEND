@@ -5,6 +5,7 @@ import { Card, NoData, PageHeading, SectionHeading, Badge } from "@/components/u
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { ROUTES } from "@/constants/routes";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateTimeVN } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { semanticStatusTone } from "@/lib/status-labels";
 import { walletService } from "./services/wallet.service";
@@ -40,13 +41,7 @@ export function transactionStatus(status: string): string {
 }
 
 export function transactionDate(value: string): string {
-  const date = new Date(value);
-  return Number.isFinite(date.getTime())
-    ? new Intl.DateTimeFormat("vi-VN", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(date)
-    : "Chưa có dữ liệu";
+  return formatDateTimeVN(value, "Chưa có dữ liệu");
 }
 
 export function WalletScreen() {
@@ -64,11 +59,11 @@ export function WalletScreen() {
   const isReady = balance.data?.status?.toUpperCase() === "ACTIVE";
 
   return (
-    <div className="color-indigo">
+    <div className="page-stack buyer-wallet-page">
       <PageHeading title="Ví & lịch sử giao dịch" />
 
       <Card className="card-pad wallet-status">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "20px", flexWrap: "wrap", width: "100%" }}>
+        <div className="buyer-wallet-summary">
           <div>
             <h2>{balance.data && balance.data.lockedBalance > 0 ? "Số dư khả dụng" : "Số dư ví"}</h2>
             {balance.error && <ErrorState title="Không tải được số dư" cause={balance.error} onRetry={balance.reload} />}
@@ -80,7 +75,7 @@ export function WalletScreen() {
                 <p className="status-note">
                   Tổng số dư: <strong>{formatMoney(balance.data.balance)}</strong> · Đang giữ cọc: <strong>{formatMoney(balance.data.lockedBalance)}</strong>
                 </p>
-                <p className="status-note">
+                <p className="status-note buyer-wallet-id">
                   Ví {isReady ? "đã sẵn sàng" : `đang ở trạng thái ${balance.data.status}`}
                   {" · mã "}{balance.data.walletId}
                 </p>
@@ -89,20 +84,20 @@ export function WalletScreen() {
               !balance.error && <NoData title="Chưa xác nhận được ví" />
             )}
           </div>
-          <div className="action-row wallet-actions" style={{ margin: 0, alignSelf: "center" }}>
+          <div className="action-row wallet-actions">
             <Link className="button button-primary" href={ROUTES.buyer.topUp}>Nạp tiền vào ví</Link>
             <Link className="button button-secondary" href={ROUTES.buyer.topUps}>Lịch sử nạp tiền</Link>
           </div>
         </div>
       </Card>
 
-      <div className="split split-even" style={{ marginTop: 18, marginBottom: 18 }}>
-        <Card className="card-pad wallet-pending-topups" style={{ margin: 0 }}><div className="section-heading"><div><h2>Cọc đấu giá đang giữ</h2><p>Số tiền được tạm giữ khi bạn đặt giá đấu giá. Khoản này sẽ được mở lại nếu bạn không thắng.</p></div></div>
+      <div className="split split-even">
+        <Card className="card-pad wallet-pending-topups"><div className="section-heading"><div><h2>Cọc đấu giá đang giữ</h2><p>Số tiền được tạm giữ khi bạn đặt giá đấu giá. Khoản này sẽ được mở lại nếu bạn không thắng.</p></div></div>
           {holds.error ? <ErrorState title="Không tải được danh sách cọc" cause={holds.error} onRetry={holds.reload} /> : holds.loading ? <LoadingState rows={2} label="Đang tải tiền cọc…" /> : holds.data?.items.length ? <ul className="wallet-pending-list">{holds.data.items.map((hold) => <li key={hold.holdId}><Link href={ROUTES.auction.room(hold.auctionId)}>Phiên đấu giá {hold.auctionId.slice(0, 8)}</Link><strong>{formatMoney(hold.amount)}</strong><Badge tone="amber">Đang giữ</Badge></li>)}</ul> : <p>Hiện không có khoản cọc nào đang giữ.</p>}
         </Card>
 
-        <Card className="card-pad wallet-pending-topups" style={{ margin: 0 }}><div className="section-heading"><div><h2>Lượt nạp đang chờ</h2><p>Các khoản nạp tiền đang chờ cổng thanh toán xác nhận.</p></div><Link href={ROUTES.buyer.topUps}>Xem tất cả lượt nạp</Link></div>
-          {topups.error ? <ErrorState title="Không tải được lượt nạp" cause={topups.error} onRetry={topups.reload} /> : topups.loading ? <LoadingState rows={2} label="Đang tải lượt nạp…" /> : pendingTopups.length ? <ul className="wallet-pending-list">{pendingTopups.map((item) => <li key={item.transactionId}><span><Link href={ROUTES.buyer.topUpDetail(item.transactionId)}>{formatMoney(item.amount)}</Link>{item.createdAt && <small className="wallet-row-time"> · {new Date(item.createdAt).toLocaleString("vi-VN")}</small>}</span><Badge tone="amber">Đang xác nhận</Badge></li>)}</ul> : <p>Hiện không có lượt nạp nào đang chờ xử lý.</p>}
+        <Card className="card-pad wallet-pending-topups"><div className="section-heading"><div><h2>Lượt nạp đang chờ</h2><p>Các khoản nạp tiền đang chờ cổng thanh toán xác nhận.</p></div><Link href={ROUTES.buyer.topUps}>Xem tất cả lượt nạp</Link></div>
+          {topups.error ? <ErrorState title="Không tải được lượt nạp" cause={topups.error} onRetry={topups.reload} /> : topups.loading ? <LoadingState rows={2} label="Đang tải lượt nạp…" /> : pendingTopups.length ? <ul className="wallet-pending-list">{pendingTopups.map((item) => <li key={item.transactionId}><span><Link href={ROUTES.buyer.topUpDetail(item.transactionId)}>{formatMoney(item.amount)}</Link>{item.createdAt && <small className="wallet-row-time"> · {formatDateTimeVN(item.createdAt)}</small>}</span><Badge tone="amber">Đang xác nhận</Badge></li>)}</ul> : <p>Hiện không có lượt nạp nào đang chờ xử lý.</p>}
         </Card>
       </div>
 

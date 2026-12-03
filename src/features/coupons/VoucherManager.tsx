@@ -4,27 +4,31 @@ import { useState, type FormEvent } from "react";
 import { AdminPagination, Badge, Card, PageHeading, TruncatedText } from "@/components/ui/Primitives";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
 import { RowActionsMenu } from "@/components/ui/RowActionsMenu";
 import { useToast } from "@/components/ui/Toast";
 import { DataState, ErrorState } from "@/components/ui/States";
 import { FeatureUnavailable, useFeature } from "@/lib/features/FeatureProvider";
 import { useApiResource } from "@/lib/api/use-api-resource";
+import { formatDateVN, toVnDatetimeLocalValue, vnDatetimeLocalToIso } from "@/lib/date-time";
 import { formatMoney } from "@/lib/presentation";
 import { sellerCatalogService } from "@/features/seller/services/catalog.service";
 import { discountService, type CreateDiscountInput, type DiscountScopeType, type DiscountStatus, type DiscountSummary, type DiscountType } from "./services/discount.service";
 import { validateVoucherForm } from "./voucher-outcome";
+import "./coupons.css";
 
 const blank: CreateDiscountInput = { code: "", name: "", scopeType: "Shop", discountType: "Percentage", discountValue: 10, minOrderAmount: 0, maxDiscountAmount: null, maxUsesTotal: null, maxUsesPerUser: 1, isVisible: true, startsAt: null, endsAt: null };
 const scopeName: Record<DiscountScopeType, string> = { System: "Toàn sàn", Shop: "Gian hàng", Product: "Sản phẩm" };
 const statusName: Record<DiscountStatus, string> = { Draft: "Bản nháp", Active: "Đang hoạt động", Inactive: "Tạm dừng", Expired: "Hết hạn" };
 
-const localDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString("vi-VN") : "Không giới hạn");
+const localDate = (value?: string | null) => formatDateVN(value, "Không giới hạn");
 const numberOrNull = (value: string) => (value.trim() ? Number(value) : null);
 
 type Pending = { kind: "status"; item: DiscountSummary; next: DiscountStatus } | { kind: "delete"; item: DiscountSummary } | null;
 
 function VoucherManagerContent({ scope }: { scope: "admin" | "seller" }) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [scopeType, setScopeType] = useState("");
@@ -34,7 +38,7 @@ function VoucherManagerContent({ scope }: { scope: "admin" | "seller" }) {
   const [failure, setFailure] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
   const { showToast } = useToast();
-  const resource = useApiResource(`vouchers:${scope}:${page}:${search}:${status}:${scopeType}`, (signal) => discountService.list({ page, pageSize: 20, search, status, scopeType }, signal));
+  const resource = useApiResource(`vouchers:${scope}:${page}:${pageSize}:${search}:${status}:${scopeType}`, (signal) => discountService.list({ page, pageSize, search, status, scopeType }, signal), { keepPreviousData: true });
   const scopeOptions = Object.entries(scopeName).filter(([key]) => scope === "admin" || key !== "System");
 
   async function runPending() {
@@ -65,14 +69,14 @@ function VoucherManagerContent({ scope }: { scope: "admin" | "seller" }) {
   return (
     <div className="page-stack voucher-page">
       <PageHeading title="Mã giảm giá" description={scope === "admin" ? "Quản lý ưu đãi trên toàn sàn và từng gian hàng." : "Tạo và theo dõi ưu đãi của gian hàng."} action={<button type="button" className="button button-primary" onClick={() => { setNotice(""); setEditing("new"); }}>Tạo mã giảm giá</button>} />
-      {notice && <p className="form-success" role="status">{notice}</p>}
+      {notice && <Notice tone="success" role="status">{notice}</Notice>}
       <Card className="card-pad">
         <div className="voucher-filters">
           <label>Tìm mã hoặc tên<input className="field" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Nhập từ khóa" /></label>
           <label>Phạm vi<select className="select-field" value={scopeType} onChange={(event) => { setScopeType(event.target.value); setPage(1); }}><option value="">Tất cả</option>{scopeOptions.map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select></label>
           <label>Trạng thái<select className="select-field" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">Tất cả</option>{Object.entries(statusName).map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select></label>
         </div>
-        <DataState loading={resource.loading} error={resource.error} empty={!resource.data?.items.length} emptyTitle="Chưa có mã phù hợp" onRetry={resource.reload}>
+        <DataState loading={resource.loading} keepContentWhileLoading={Boolean(resource.data)} busy={resource.refreshing} error={resource.error} empty={!resource.data?.items.length} emptyTitle="Chưa có mã phù hợp" onRetry={resource.reload}>
           <div className="table-scroll">
             <table className="data-table">
               <thead><tr><th>Mã</th><th>Phạm vi</th><th>Giảm</th><th>Lượt dùng</th><th>Hiệu lực</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
@@ -115,13 +119,14 @@ function VoucherManagerContent({ scope }: { scope: "admin" | "seller" }) {
             </table>
           </div>
         </DataState>
-        {resource.data && resource.data.pagination.totalPages > 1 && <AdminPagination page={page} pageSize={resource.data.pagination.pageSize} totalItems={resource.data.pagination.totalCount} totalPages={resource.data.pagination.totalPages} onPageChange={setPage} itemLabel="mã" />}
+        {resource.data && <AdminPagination page={page} pageSize={pageSize} totalItems={resource.data.pagination.totalCount} totalPages={resource.data.pagination.totalPages} loading={resource.loading} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} itemLabel="mã" />}
       </Card>
       {editing && <VoucherFormDialog scope={scope} item={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={(message) => { setEditing(null); setNotice(message); showToast(message, "success"); resource.reload(); }} />}
       <ConfirmDialog
         open={pending !== null}
         title={pending?.kind === "delete" ? `Xóa mã ${pending.item.code}?` : pending?.kind === "status" ? `${pending.next === "Active" ? "Kích hoạt" : "Tạm dừng"} mã ${pending.item.code}?` : ""}
         confirmLabel={pending?.kind === "delete" ? "Xóa mã" : "Xác nhận"}
+        tone={pending?.kind === "delete" ? "danger" : "default"}
         busy={busy}
         error={failure}
         onConfirm={() => void runPending()}
@@ -139,17 +144,49 @@ function VoucherFormDialog({ scope, item, onClose, onSaved }: { scope: "admin" |
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [failure, setFailure] = useState<unknown>(null);
-  const needsSku = form.scopeType === "Product" && !editing;
-  const skus = useApiResource(needsSku && scope === "seller" ? "voucher-own-skus" : null, async (signal) => {
+  const needsProductScope = form.scopeType === "Product" && !editing;
+  const [productQuery, setProductQuery] = useState("");
+  const ownProducts = useApiResource(needsProductScope && scope === "seller" ? "voucher-own-products" : null, async (signal) => {
     const details = await sellerCatalogService.listAllProductDetails(signal);
-    return details.flatMap((detail) => detail.variants.filter((sku) => sku.isActive).map((sku) => ({ id: sku.variantId, label: `${detail.name} · ${sku.skuCode}` })));
+    return details
+      .filter((detail) => detail.saleType?.toUpperCase() !== "AUCTION" && detail.status?.toUpperCase() === "ACTIVE")
+      .map((detail) => {
+        const activeVariantCount = detail.variants.filter((sku) => sku.isActive).length;
+        return {
+          id: detail.productId,
+          name: detail.name,
+          variantCount: activeVariantCount,
+        };
+      })
+      .filter((product) => product.variantCount > 0);
+  });
+
+  const selectedProductIds = new Set(
+    (form.scopes ?? [])
+      .filter((entry) => entry.scopeRefType === "Product" && entry.scopeRefId)
+      .map((entry) => entry.scopeRefId as string),
+  );
+
+  function toggleProductScope(productId: string) {
+    const next = new Set(selectedProductIds);
+    if (next.has(productId)) next.delete(productId);
+    else next.add(productId);
+    setForm({
+      ...form,
+      scopes: [...next].map((id) => ({ scopeRefType: "Product", scopeRefId: id })),
+    });
+  }
+
+  const filteredOwnProducts = (ownProducts.data ?? []).filter((product) => {
+    const q = productQuery.trim().toLowerCase();
+    return !q || product.name.toLowerCase().includes(q);
   });
 
   async function save(event: FormEvent) {
     event.preventDefault();
     const issue = validateVoucherForm(form);
     if (issue) { setProblem(issue); return; }
-    if (needsSku && !form.scopes?.some((entry) => entry.scopeRefId)) { setProblem("Chọn ít nhất một SKU cho mã sản phẩm."); return; }
+    if (needsProductScope && !form.scopes?.some((entry) => entry.scopeRefId)) { setProblem("Chọn ít nhất một sản phẩm cho mã giảm giá sản phẩm."); return; }
     setProblem("");
     setFailure(null);
     setBusy(true);
@@ -178,17 +215,53 @@ function VoucherFormDialog({ scope, item, onClose, onSaved }: { scope: "admin" |
           <label>Loại giảm<select className="select-field" disabled={editing || busy} value={form.discountType} onChange={(event) => setForm({ ...form, discountType: event.target.value as DiscountType })}><option value="Percentage">Phần trăm</option><option value="FixedAmount">Số tiền</option></select></label>
         </div>
         {form.scopeType !== "System" && scope === "admin" && <label>Mã người bán (UUID)<input className="field" disabled={editing || busy} value={form.ownerSellerId ?? ""} onChange={(event) => setForm({ ...form, ownerSellerId: event.target.value })} /></label>}
-        {needsSku && (
-          <label>SKU áp dụng
+        {needsProductScope && (
+          <div className="voucher-product-scope">
+            <label>Sản phẩm áp dụng ({selectedProductIds.size} đã chọn)</label>
+            <small className="status-note">Áp dụng tự động cho tất cả các biến thể / SKU thuộc sản phẩm đã chọn.</small>
             {scope === "seller" ? (
-              <select className="select-field" disabled={busy || skus.loading} value={form.scopes?.[0]?.scopeRefId ?? ""} onChange={(event) => setForm({ ...form, scopes: event.target.value ? [{ scopeRefType: "Sku", scopeRefId: event.target.value }] : [] })}>
-                <option value="">{skus.loading ? "Đang tải SKU…" : "Chọn SKU của bạn"}</option>
-                {skus.data?.map((sku) => <option key={sku.id} value={sku.id}>{sku.label}</option>)}
-              </select>
+              <>
+                <input
+                  className="field"
+                  type="search"
+                  disabled={busy || ownProducts.loading}
+                  value={productQuery}
+                  onChange={(event) => setProductQuery(event.target.value)}
+                  placeholder={ownProducts.loading ? "Đang tải sản phẩm…" : "Tìm theo tên sản phẩm…"}
+                />
+                <div className="voucher-product-picker-list" role="group" aria-label="Danh sách sản phẩm áp dụng mã giảm giá">
+                  {ownProducts.loading ? (
+                    <p className="status-note">Đang tải danh sách sản phẩm…</p>
+                  ) : filteredOwnProducts.length === 0 ? (
+                    <p className="status-note">Không tìm thấy sản phẩm đang hoạt động phù hợp.</p>
+                  ) : (
+                    filteredOwnProducts.map((product) => (
+                      <label key={product.id} className="voucher-checkbox voucher-product-option">
+                        <input
+                          type="checkbox"
+                          disabled={busy}
+                          checked={selectedProductIds.has(product.id)}
+                          onChange={() => toggleProductScope(product.id)}
+                        />
+                        <span>
+                          <strong>{product.name}</strong>
+                          <small> · {product.variantCount} biến thể (áp dụng tất cả SKU)</small>
+                        </span>
+                      </label>
+                    ))
+                  )}
+                </div>
+              </>
             ) : (
-              <input className="field" disabled={busy} value={form.scopes?.[0]?.scopeRefId ?? ""} onChange={(event) => setForm({ ...form, scopes: [{ scopeRefType: "Sku", scopeRefId: event.target.value }] })} placeholder="Mã SKU (UUID)" />
+              <input
+                className="field"
+                disabled={busy}
+                value={form.scopes?.[0]?.scopeRefId ?? ""}
+                onChange={(event) => setForm({ ...form, scopes: event.target.value ? [{ scopeRefType: "Product", scopeRefId: event.target.value }] : [] })}
+                placeholder="Mã sản phẩm (UUID)"
+              />
             )}
-          </label>
+          </div>
         )}
         <div className="voucher-form-grid">
           <label>Giá trị giảm<input className="field" type="number" min="1" max={form.discountType === "Percentage" ? 100 : undefined} disabled={editing || busy} value={form.discountValue} onChange={(event) => setForm({ ...form, discountValue: Number(event.target.value) })} /></label>
@@ -200,11 +273,11 @@ function VoucherFormDialog({ scope, item, onClose, onSaved }: { scope: "admin" |
         </div>
         <div className="voucher-form-grid">
           <label>Lượt mỗi người<input className="field" type="number" min="1" disabled={busy} value={form.maxUsesPerUser} onChange={(event) => setForm({ ...form, maxUsesPerUser: Number(event.target.value) })} /></label>
-          <label>Ngày kết thúc<input className="field" type="datetime-local" disabled={busy} value={form.endsAt?.slice(0, 16) ?? ""} onChange={(event) => setForm({ ...form, endsAt: event.target.value ? new Date(event.target.value).toISOString() : null })} /></label>
+          <label>Ngày kết thúc<input className="field" type="datetime-local" disabled={busy} value={toVnDatetimeLocalValue(form.endsAt)} onChange={(event) => setForm({ ...form, endsAt: vnDatetimeLocalToIso(event.target.value) })} /></label>
         </div>
-        {!editing && <label>Ngày bắt đầu<input className="field" type="datetime-local" disabled={busy} value={form.startsAt?.slice(0, 16) ?? ""} onChange={(event) => setForm({ ...form, startsAt: event.target.value ? new Date(event.target.value).toISOString() : null })} /></label>}
+        {!editing && <label>Ngày bắt đầu<input className="field" type="datetime-local" disabled={busy} value={toVnDatetimeLocalValue(form.startsAt)} onChange={(event) => setForm({ ...form, startsAt: vnDatetimeLocalToIso(event.target.value) })} /></label>}
         <label className="voucher-checkbox"><input type="checkbox" disabled={busy} checked={form.isVisible} onChange={(event) => setForm({ ...form, isVisible: event.target.checked })} />Hiển thị với người mua</label>
-        {problem && <p role="alert" className="form-error">{problem}</p>}
+        {problem && <Notice tone="danger" role="alert">{problem}</Notice>}
         {failure != null && <ErrorState cause={failure} operation="write" />}
         <div className="voucher-dialog-actions">
           <button type="button" className="button button-secondary" disabled={busy} onClick={onClose}>Đóng</button>

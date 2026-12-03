@@ -6,6 +6,8 @@ export type CartItem = {
   productName: string;
   unitPriceSnapshot: number;
   quantity: number;
+  isAvailable?: boolean;
+  disabledReason?: string | null;
 };
 
 export type Cart = {

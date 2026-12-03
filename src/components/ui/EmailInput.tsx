@@ -102,7 +102,7 @@ export function EmailInput({
             <span className="no"><svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01" /></svg></span>
           </span>
         </div>
-        <p className="u434-msg" id={msgId} aria-live="polite">
+        <p className={`u434-msg${effectiveState === "idle" && !helpText ? " is-empty" : ""}`} id={msgId} aria-live="polite">
           <span className="h" aria-hidden={effectiveState !== "idle"}>{helpText}</span>
           <span className="e" aria-hidden={effectiveState !== "err"}>{activeError}</span>
           <span className="s" aria-hidden={effectiveState !== "ok"}>{validText}</span>
