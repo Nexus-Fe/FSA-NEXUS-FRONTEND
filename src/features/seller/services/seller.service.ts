@@ -160,7 +160,7 @@ export function getSellerStatusMeta(status: SellerRegistrationStatus): {
   }
 }
 
-export function classifySellerRegistrationError(error: unknown): ClassifiedSellerError {
+export function classifySellerRegistrationError(error: unknown, minReputationScore = 50): ClassifiedSellerError {
   if (!(error instanceof ApiError)) {
     const message = error instanceof Error ? error.message : "Không thể kết nối tới máy chủ.";
     return {
@@ -275,14 +275,50 @@ export function classifySellerRegistrationError(error: unknown): ClassifiedSelle
     };
   }
 
-  // 5. Other business rules (Reputation < 50, account status, OTP errors)
+  // 5. Other business rules (Reputation < threshold, account status, OTP errors)
+  if (code === "REPUTATION_TOO_LOW") {
+    return {
+      category: "BUSINESS_RULE",
+      categoryLabel: "Quy tắc nghiệp vụ",
+      title: `Điểm uy tín chưa đủ điều kiện mở shop (yêu cầu >= ${minReputationScore})`,
+      detail: `Điểm uy tín hiện tại của bạn chưa đạt mức tối thiểu (${minReputationScore} điểm) để đăng ký làm người bán. Vui lòng hoàn tất thêm đơn hàng để tích lũy đủ điểm.`,
+      errorCode: error.errorCode,
+      status: error.status,
+      traceId: error.traceId,
+      fieldErrors: error.fieldErrors,
+    };
+  }
+
+  if (code === "IDENTITY_CARD_ALREADY_USED") {
+    return {
+      category: "DUPLICATE_PROFILE",
+      categoryLabel: "Trùng hồ sơ",
+      title: "Số CCCD/CMND đã được sử dụng",
+      detail: "Số CCCD/CMND này đã được đăng ký cho một gian hàng khác (quy định 1 CCCD / 1 Shop).",
+      errorCode: error.errorCode,
+      status: error.status,
+      traceId: error.traceId,
+      fieldErrors: error.fieldErrors,
+    };
+  }
+
+  if (code === "SELLER_SUSPENDED") {
+    return {
+      category: "BUSINESS_RULE",
+      categoryLabel: "Quy tắc nghiệp vụ",
+      title: "Hồ sơ người bán đang bị tạm khóa",
+      detail: "Gian hàng của bạn hiện đang bị tạm đình chỉ nên không thể đăng ký lại. Vui lòng liên hệ bộ phận hỗ trợ.",
+      errorCode: error.errorCode,
+      status: error.status,
+      traceId: error.traceId,
+      fieldErrors: error.fieldErrors,
+    };
+  }
+
   return {
     category: "BUSINESS_RULE",
     categoryLabel: "Quy tắc nghiệp vụ",
-    title:
-      code === "REPUTATION_TOO_LOW"
-        ? "Điểm uy tín chưa đủ điều kiện mở shop (yêu cầu >= 50)"
-        : "Không thể thực hiện yêu cầu",
+    title: "Không thể thực hiện yêu cầu",
     detail: msg,
     errorCode: error.errorCode,
     status: error.status,

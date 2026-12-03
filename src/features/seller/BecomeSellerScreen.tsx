@@ -121,6 +121,7 @@ export function BecomeSellerScreen() {
   const [reputationScore, setReputationScore] = useState<number | null>(
     typeof user?.reputationScore === "number" ? user.reputationScore : null,
   );
+  const [minRegisterScore, setMinRegisterScore] = useState<number>(50);
 
   // Sensitive Citizen ID (CCCD) — kept ONLY in ephemeral input state, masked by default, cleared immediately on submit
   const [identityCardNumber, setIdentityCardNumber] = useState("");
@@ -220,29 +221,42 @@ export function BecomeSellerScreen() {
         let currentUserId = user?.id ?? "";
 
         try {
-          const meResponse = await api.get<ApiResponse<Record<string, unknown>>>("/api/v1/me");
-          const me = unwrap(meResponse);
-          currentUserId = String(me.id ?? me.userId ?? user?.id ?? "");
-          const roles = Array.isArray(me.roles)
-            ? me.roles.map((r) => String(r).toLowerCase())
-            : [];
-          meHasSellerRole = roles.includes("seller") || Boolean(me.isSeller);
-          meShopName = typeof me.shopName === "string" ? me.shopName.trim() : "";
+          const [meResult, policyResult] = await Promise.allSettled([
+            api.get<ApiResponse<Record<string, unknown>>>("/api/v1/me"),
+            api.get<ApiResponse<Record<string, unknown>>>("/api/v1/reputation/policy"),
+          ]);
 
-          setPersonal({
-            firstName: String(me.firstName ?? user?.firstName ?? ""),
-            lastName: String(me.lastName ?? user?.lastName ?? ""),
-            email: String(me.email ?? user?.email ?? ""),
-            phoneNumber: String(me.phoneNumber ?? ""),
-          });
-          if (typeof me.phoneNumber === "string") {
-            setShopForm((prev) => ({ ...prev, hotline: prev.hotline || me.phoneNumber as string }));
+          if (policyResult.status === "fulfilled") {
+            const policy = unwrap(policyResult.value);
+            if (typeof policy.minScoreToRegisterSeller === "number") {
+              setMinRegisterScore(policy.minScoreToRegisterSeller);
+            }
           }
-          if (typeof me.reputationScore === "number") {
-            setReputationScore(me.reputationScore);
-          }
-          if (meHasSellerRole && !isSellerRole) {
-            await refreshUser();
+
+          if (meResult.status === "fulfilled") {
+            const me = unwrap(meResult.value);
+            currentUserId = String(me.id ?? me.userId ?? user?.id ?? "");
+            const roles = Array.isArray(me.roles)
+              ? me.roles.map((r) => String(r).toLowerCase())
+              : [];
+            meHasSellerRole = roles.includes("seller") || Boolean(me.isSeller);
+            meShopName = typeof me.shopName === "string" ? me.shopName.trim() : "";
+
+            setPersonal({
+              firstName: String(me.firstName ?? user?.firstName ?? ""),
+              lastName: String(me.lastName ?? user?.lastName ?? ""),
+              email: String(me.email ?? user?.email ?? ""),
+              phoneNumber: String(me.phoneNumber ?? ""),
+            });
+            if (typeof me.phoneNumber === "string") {
+              setShopForm((prev) => ({ ...prev, hotline: prev.hotline || me.phoneNumber as string }));
+            }
+            if (typeof me.reputationScore === "number") {
+              setReputationScore(me.reputationScore);
+            }
+            if (meHasSellerRole && !isSellerRole) {
+              await refreshUser();
+            }
           }
         } catch {
           /* Keep session fallback if /api/v1/me fails */
@@ -465,7 +479,7 @@ export function BecomeSellerScreen() {
       setCurrentStatus("PENDING");
       setNextStep("VERIFY_OTP_VIA_POST_/api/v1/sellers/otp/verify");
     } catch (error) {
-      setClassifiedError(error instanceof ApiError || error instanceof TypeError ? classifySellerRegistrationError(error) : {
+      setClassifiedError(error instanceof ApiError || error instanceof TypeError ? classifySellerRegistrationError(error, minRegisterScore) : {
         category: "BUSINESS_RULE",
         categoryLabel: "Phản hồi hồ sơ",
         title: "Chưa xác nhận được yêu cầu mở shop",
@@ -851,11 +865,17 @@ export function BecomeSellerScreen() {
                   <Card className="card-pad">
                     <h2 style={{ margin: "0 0 14px", fontSize: 18 }}>Các bước mở shop</h2>
                     <div className="info-row"><span>Điểm uy tín hiện tại</span><strong>{reputationScore !== null ? `${reputationScore} điểm` : "Chưa có dữ liệu"}</strong></div>
-                    <div className="info-row"><span>Điểm tối thiểu</span><strong>&gt;= 50 điểm</strong></div>
+                    <div className="info-row"><span>Điểm tối thiểu</span><strong>&gt;= {minRegisterScore} điểm</strong></div>
                     <div className="info-row"><span>Email nhận OTP</span><strong>{shopForm.businessEmail || "Email doanh nghiệp"}</strong></div>
-                    <p className="status-note seller-onboarding-note">Chọn Nộp hồ sơ để nhận OTP qua email doanh nghiệp. Hồ sơ chỉ chuyển đến Staff sau khi bạn xác nhận mã thành công.</p>
+                    {reputationScore !== null && reputationScore < minRegisterScore ? (
+                      <Notice tone="warning" title="Chưa đủ điểm uy tín để mở shop" style={{ marginTop: 12 }}>
+                        Điểm uy tín hiện tại ({reputationScore} điểm) thấp hơn mức tối thiểu ({minRegisterScore} điểm). Hãy mua hàng và hoàn tất thêm đơn hàng để tích lũy đủ điểm trước khi đăng ký.
+                      </Notice>
+                    ) : (
+                      <p className="status-note seller-onboarding-note">Chọn Nộp hồ sơ để nhận OTP qua email doanh nghiệp. Hồ sơ chỉ chuyển đến Staff sau khi bạn xác nhận mã thành công.</p>
+                    )}
                     <div className="seller-onboarding-actions">
-                      <button type="button" className="button button-primary full-width" disabled={initialLoading || otpBusy || Object.keys(validateShopRegistrationFields({ ...shopForm, identityCardNumber })).length > 0 || ghnWriteBlock(locationCheck) !== undefined} onClick={() => void sendBusinessOtp()}>{otpBusy ? "Đang gửi mã…" : "Nộp hồ sơ"}</button>
+                      <button type="button" className="button button-primary full-width" disabled={initialLoading || otpBusy || (reputationScore !== null && reputationScore < minRegisterScore) || Object.keys(validateShopRegistrationFields({ ...shopForm, identityCardNumber })).length > 0 || ghnWriteBlock(locationCheck) !== undefined} onClick={() => void sendBusinessOtp()}>{otpBusy ? "Đang gửi mã…" : "Nộp hồ sơ"}</button>
                       <button type="button" className="button button-secondary full-width" disabled={refreshingStatus || initialLoading} onClick={() => void handleManualRefresh()}>{refreshingStatus ? "Đang kiểm tra…" : "Kiểm tra trạng thái hồ sơ"}</button>
                       {editingAfterReject && <button type="button" className="button button-secondary full-width" onClick={() => setEditingAfterReject(false)}>Hủy chỉnh sửa</button>}
                     </div>

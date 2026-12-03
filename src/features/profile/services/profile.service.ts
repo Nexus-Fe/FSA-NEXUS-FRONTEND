@@ -5,6 +5,7 @@ export type ReputationPolicy = {
   enforcementEnabled: boolean;
   minScoreToBid: number;
   minScoreToSell: number;
+  minScoreToRegisterSeller?: number;
   maxScore: number;
   trustLevels: Array<{ level: string; minScore: number; maxScore: number; description: string }>;
 };
